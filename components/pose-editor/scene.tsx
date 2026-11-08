@@ -86,6 +86,7 @@ export function PoseScene({
   );
 
   const lightPos = light2dToScenePosition(pose.light2d);
+  const hasNewRig = pose.figures.some((figure) => figure.ultimateRigPose);
 
   return (
     <Canvas
@@ -98,10 +99,10 @@ export function PoseScene({
         registerCapture={registerCapture}
         figureRefs={figureRefs}
       />
-      <color attach="background" args={["#0b0b0d"]} />
+      <color attach="background" args={[hasNewRig ? "#eeeaf0" : "#0b0b0d"]} />
       {/* Soft, even base so no part of the matte model reads as pure black */}
       <hemisphereLight args={["#ffffff", "#3a3a44", 0.85]} />
-      <ambientLight intensity={0.25} />
+      <ambientLight intensity={hasNewRig ? 1.2 : 0.25} />
       {/* Key light follows the 2D light control */}
       <directionalLight
         position={lightPos}
@@ -119,14 +120,14 @@ export function PoseScene({
 
       {/* Large white floor that extends to the horizon so the grid always
           sits on solid ground, never cut off. */}
-      <mesh
+      {!hasNewRig && <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.002, 0]}
         receiveShadow
       >
         <planeGeometry args={[200, 200]} />
         <meshStandardMaterial color="#ffffff" roughness={1} metalness={0} />
-      </mesh>
+      </mesh>}
 
       <Grid
         position={[0, 0, 0]}
