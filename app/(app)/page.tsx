@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { CreditCard, Camera, Frame, Palette, RefreshCw, SlidersHorizontal, Users, Wand2, X } from "lucide-react";
+import { CreditCard, Camera, Frame, Palette, RefreshCw, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AccordionSection } from "@/components/pose-editor/accordion";
@@ -114,7 +114,7 @@ function PoseGenerator() {
     null,
   );
   const [pose, setPose] = useState<PoseState>(DEFAULT_POSE);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [showPoints, setShowPoints] = useState(true);
   const [ikDragging, setIkDragging] = useState(true);
@@ -496,7 +496,7 @@ function PoseGenerator() {
       });
       if (needsPartner)
         toast.info("상대역 피규어를 추가했어요", {
-          description: "왼쪽 목록에서 캐릭터를 배정해주세요.",
+          description: "장면 구성에서 캐릭터를 배정해주세요.",
         });
     },
     [pose.figures.length],
@@ -510,7 +510,8 @@ function PoseGenerator() {
         ? p // 장면에는 최소 한 명이 있어야 한다
         : { ...p, figures: p.figures.filter((f) => f.id !== figureId) },
     );
-    setSelection((s) => (s?.figureId === figureId ? null : s));
+    const nextFigure = pose.figures.find((figure) => figure.id !== figureId);
+    setSelection((s) => s?.figureId === figureId && nextFigure ? { figureId: nextFigure.id, bone: null } : s);
   }, [pose.figures]);
 
   const assignCharacter = useCallback(
@@ -657,6 +658,10 @@ function PoseGenerator() {
     let queued = false;
     try {
       const { dataUrl, layout } = await captureFinal();
+      if (layout.some(({ x, y }) => x < 0 || x > 1 || y < 0 || y > 1) &&
+          !window.confirm("인물의 중심이 출력 프레임 밖에 있습니다. 해당 인물이 이미지에 나오지 않거나 일부만 나올 수 있습니다. 계속 생성할까요?")) {
+        return;
+      }
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -752,36 +757,10 @@ function PoseGenerator() {
 
   return (
     <main
-      className={[
-        "grid grid-cols-1 lg:h-[calc(100dvh-4rem)] lg:grid-rows-[minmax(0,1fr)]",
-        resultUrl
-          ? "lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"
-          : "lg:grid-cols-[200px_minmax(0,1fr)_300px] xl:grid-cols-[220px_minmax(0,1fr)_340px]",
-      ].join(" ")}
+      className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]"
     >
-      {/* Left panel — 장면 구성 (결과 뷰에서는 숨김) */}
-      {!resultUrl && (
-        <aside className="flex h-full flex-col gap-4 overflow-y-auto border-r border-[var(--border)] bg-[var(--background)] p-4">
-          <div className="px-1 pb-2 pt-2">
-            <p className="text-xs font-medium text-[var(--accent)]">나만의 장면 만들기</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">포즈 작업실</h1>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">인물을 배치하고 원하는 포즈를 만들어 보세요.</p>
-          </div>
-          <SceneFigures
-            figures={pose.figures}
-            characters={characters ?? []}
-            selectedFigureId={selectedFigureId}
-            loading={characters === null}
-            onSelectFigure={selectFigure}
-            onAddFigure={addFigure}
-            onRemoveFigure={removeFigure}
-            onAssignCharacter={assignCharacter}
-          />
-        </aside>
-      )}
-
       {/* Center — 포즈 에디터 + (결과 시) 생성 이미지가 메인 */}
-      <div className="flex min-h-[50vh] flex-col overflow-hidden bg-[var(--canvas-surround)] lg:flex-row">
+      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)] lg:flex-row">
         {/* 3D 포즈: 결과가 있으면 좁은 왼쪽 사이드(모바일은 상단), 없으면 중앙 전체 */}
         <div
           className={[
@@ -794,15 +773,10 @@ function PoseGenerator() {
         >
           <div
             className={[
-              "relative overflow-hidden rounded-2xl border border-[var(--border)] bg-black",
+              "relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black",
               // 결과 뷰: 캔버스 고정 — 포즈/카메라 조작 불가(정적 스냅샷)
               resultUrl ? "pointer-events-none" : "",
             ].join(" ")}
-            style={{
-              // Contain-fit the chosen aspect ratio inside the container.
-              width: `min(100cqw, calc(100cqh * ${arNum}))`,
-              height: `min(100cqh, calc(100cqw / ${arNum}))`,
-            }}
           >
             <PoseScene
               pose={pose}
@@ -818,6 +792,11 @@ function PoseGenerator() {
               limitJoints={limitJoints}
               onHint={setRigHint}
             />
+            {!resultUrl && <div
+              aria-label={`출력 프레임 ${aspect}`}
+              className="pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"
+              style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
+            />}
             {!resultUrl && pose.figures.some((figure) => figure.ultimateRigPose) && <RigCanvasHelp showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />}
             {rigHint && !resultUrl && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
             <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
@@ -868,9 +847,26 @@ function PoseGenerator() {
       </div>
 
       {/* Sidebar */}
-      <aside className="flex h-full flex-col border-l border-[var(--border)] bg-[var(--background)]">
+      <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)]">
         {/* Accordion sections (independent open/close) */}
         <div className="flex-1 space-y-2.5 overflow-y-auto p-3">
+          <div className="px-1 pb-2 pt-2">
+            <p className="text-xs font-medium text-[var(--accent)]">나만의 장면 만들기</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight">포즈 작업실</h1>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">관절을 직접 움직여 원하는 포즈를 만들어 보세요.</p>
+          </div>
+          <section aria-label="장면 구성" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <SceneFigures
+              figures={pose.figures}
+              characters={characters ?? []}
+              selectedFigureId={selectedFigureId}
+              loading={characters === null}
+              onSelectFigure={selectFigure}
+              onAddFigure={addFigure}
+              onRemoveFigure={removeFigure}
+              onAssignCharacter={assignCharacter}
+            />
+          </section>
           {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
             <PoseDebugPanel
               pose={pose}
@@ -881,12 +877,45 @@ function PoseGenerator() {
               }}
             />
           )}
+          <section aria-label="인물 조작" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <h2 className="text-sm font-semibold">인물 조작</h2>
+            <FigureControls
+              figure={selectedFigure}
+              mode={editMode}
+              onModeChange={changeEditMode}
+              onScaleChange={setFigureScale}
+              onHeightChange={setFigureHeight}
+              onResetPlacement={resetPlacement}
+            />
+            {!pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel
+              figureCount={pose.figures.length}
+              onApply={applyDuoPreset}
+            />}
+            {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
+            {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
+          </section>
+
+          <section aria-label="관절 세부 조정" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <h2 className="text-sm font-semibold">관절 세부 조정{selectedBoneLabel ? ` · ${selectedBoneLabel}` : ""}</h2>
+            {!selectedFigure ? <p className="text-xs text-[var(--muted)]">장면 구성이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <><PosePresets
+              currentBones={selectedFigure?.bones ?? {}}
+              onApplyPreset={applyPresetById}
+              onApplyBones={applyBones}
+            />
+            <BonePanel
+              selected={selectedBone}
+              rotations={selectedFigure?.bones ?? {}}
+              onSelect={selectBoneFromPanel}
+              onRotate={setRotation}
+              onResetBone={resetBone}
+              onResetAll={resetFigurePose}
+            /></>}
+          </section>
+
           <AccordionSection icon={<Frame size={16} />} title="캔버스">
             <CanvasSizeSelector
               value={aspect}
-              onChange={(a: CanvasAspect) =>
-                setPose((p) => ({ ...p, aspect: a }))
-              }
+              onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))}
             />
           </AccordionSection>
 
@@ -902,54 +931,6 @@ function PoseGenerator() {
               onChange={(d) => setPose((p) => ({ ...p, distortion: d }))}
               capture={rawCapture}
             />
-          </AccordionSection>
-
-          <AccordionSection
-            icon={<Users size={16} />}
-            title="피규어"
-            badge={
-              selectedFigure
-                ? (characterById.get(selectedFigure.characterId ?? "")?.name ??
-                  "미배정")
-                : null
-            }
-            defaultOpen
-          >
-            <FigureControls
-              figure={selectedFigure}
-              mode={editMode}
-              onModeChange={changeEditMode}
-              onScaleChange={setFigureScale}
-              onHeightChange={setFigureHeight}
-              onResetPlacement={resetPlacement}
-            />
-            {!pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel
-              figureCount={pose.figures.length}
-              onApply={applyDuoPreset}
-            />}
-            {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
-            {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
-          </AccordionSection>
-
-          <AccordionSection
-            icon={<SlidersHorizontal size={16} />}
-            title="세부 조정"
-            badge={selectedBoneLabel}
-            defaultOpen
-          >
-            {selectedFigure?.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <><PosePresets
-              currentBones={selectedFigure?.bones ?? {}}
-              onApplyPreset={applyPresetById}
-              onApplyBones={applyBones}
-            />
-            <BonePanel
-              selected={selectedBone}
-              rotations={selectedFigure?.bones ?? {}}
-              onSelect={selectBoneFromPanel}
-              onRotate={setRotation}
-              onResetBone={resetBone}
-              onResetAll={resetFigurePose}
-            /></>}
           </AccordionSection>
 
           <AccordionSection
