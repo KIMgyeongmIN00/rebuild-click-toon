@@ -3,13 +3,22 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { createRequire } from "node:module";
 import {
   createUltimateRigPose,
   parseUltimateRigPose,
   ULTIMATE_JOINTS,
   ULTIMATE_RIG_VERSION,
 } from "../lib/pose/ultimate-rig.ts";
-import { DEFAULT_POSE, parsePoseState } from "../types/pose.ts";
+// The application uses extensionless TypeScript imports; compile the schema as
+// CommonJS here, as in test-pose-rig-schema.cjs, so Node can resolve them.
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+require.extensions[".ts"] = (module, filename) => {
+  const source = readFileSync(filename, "utf8");
+  module._compile(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, filename);
+};
+const { DEFAULT_POSE, parsePoseState } = require("../types/pose.ts");
 
 test("explicit rig pose round-trips without sharing mutable joint data", () => {
   const pose = createUltimateRigPose();
