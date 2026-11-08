@@ -8,8 +8,10 @@ import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
+import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
 import {
   Figure,
+  CANVAS_SIZES,
   FigureLayout,
   FigureMode,
   PoseState,
@@ -98,6 +100,7 @@ export function PoseScene({
       <CaptureBinder
         registerCapture={registerCapture}
         figureRefs={figureRefs}
+        aspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h}
       />
       <color attach="background" args={[hasNewRig ? "#eeeaf0" : "#0b0b0d"]} />
       {/* Soft, even base so no part of the matte model reads as pure black */}
@@ -240,9 +243,11 @@ function MannequinFigures({
 function CaptureBinder({
   registerCapture,
   figureRefs,
+  aspect,
 }: {
   registerCapture: (fn: () => CaptureResult) => void;
   figureRefs: React.RefObject<Map<string, THREE.Object3D>>;
+  aspect: number;
 }) {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
@@ -263,9 +268,22 @@ function CaptureBinder({
           hidden.push(o);
         }
       });
-      gl.render(scene, camera);
-      const dataUrl = gl.domElement.toDataURL("image/png");
-      for (const o of hidden) o.visible = true;
+      let dataUrl: string;
+      const width = gl.domElement.width;
+      const height = gl.domElement.height;
+      try {
+        gl.render(scene, camera);
+        const frame = captureFrame(width, height, aspect);
+        const output = document.createElement("canvas");
+        output.width = Math.max(1, Math.round(frame.width));
+        output.height = Math.max(1, Math.round(frame.height));
+        const context = output.getContext("2d");
+        if (!context) throw new Error("캔버스 캡처를 준비할 수 없습니다");
+        context.drawImage(gl.domElement, frame.x, frame.y, frame.width, frame.height, 0, 0, output.width, output.height);
+        dataUrl = output.toDataURL("image/png");
+      } finally {
+        for (const o of hidden) o.visible = true;
+      }
 
       // 픽셀을 뽑은 것과 정확히 같은 카메라 상태에서 피규어 화면 위치를 잰다.
       // 주의: page의 applyDistortion이 이 뒤에 픽셀을 왜곡하므로 좌표가 미세하게
@@ -278,17 +296,18 @@ function CaptureBinder({
         // project()가 v를 덮어쓰므로 거리를 먼저 잰다.
         const depth = camera.position.distanceTo(v);
         v.project(camera); // → NDC(-1..1)
+        const coordinates = frameCoordinates((v.x + 1) / 2, (1 - v.y) / 2, width, height, aspect);
         layout.push({
           figureId,
-          x: (v.x + 1) / 2,
-          y: (1 - v.y) / 2,
+          x: coordinates.x,
+          y: coordinates.y,
           depth,
         });
       });
 
       return { dataUrl, layout };
     });
-  }, [gl, scene, camera, registerCapture, figureRefs]);
+  }, [gl, scene, camera, registerCapture, figureRefs, aspect]);
   return null;
 }
 
