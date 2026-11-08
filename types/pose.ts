@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createUltimateRigPose, ultimateRigPoseSchema } from "../lib/pose/ultimate-rig";
 
 const triple = z.tuple([z.number(), z.number(), z.number()]);
 
@@ -37,6 +38,8 @@ export const figureSchema = z.object({
   id: z.string(),
   characterId: z.string().nullable().default(null),
   bones: z.record(z.string(), triple).default({}),
+  // Separate rig-local angles; never infer these from legacy bones.
+  ultimateRigPose: ultimateRigPoseSchema.optional(),
   // 바닥면 위 배치. 이동 기즈모가 XZ 전용이라 y는 항상 0이다.
   position: triple.default([0, 0, 0]),
   // 좌우 회전(yaw, radian). 두 캐릭터가 마주 보는 구도를 만드는 축.
@@ -110,6 +113,7 @@ export const DEFAULT_POSE: PoseState = {
       id: DEFAULT_FIGURE_ID,
       characterId: null,
       bones: {},
+      ultimateRigPose: createUltimateRigPose(),
       position: [0, 0, 0],
       rotationY: 0,
       scale: 1,
