@@ -34,7 +34,7 @@ function worldRotationAxis(bone: THREE.Object3D, axis: Axis) {
   return direction.normalize();
 }
 
-function Figure({ pose, x, index, figureScale, isDragging, showPoints, ikDragging, limitJoints, onSelect, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
+export function UltimateRigFigure({ pose, x, index, figureScale, isDragging, showPoints, ikDragging, limitJoints, interactive = true, onSelect, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
   const gltf = useGLTF("/models/ultimate-bony.glb");
   const handles = useRef(new Map<UltimateJointId, THREE.Group>());
   const rings = useRef(new Map<string, THREE.Mesh>());
@@ -88,7 +88,11 @@ function Figure({ pose, x, index, figureScale, isDragging, showPoints, ikDraggin
           lowest = Math.min(lowest, vertex.y);
         }
       });
-      if (Number.isFinite(lowest)) body.position.y = groundRootOffset([lowest]);
+      if (Number.isFinite(lowest)) {
+        const parentY = body.parent?.getWorldPosition(new THREE.Vector3()).y ?? 0;
+        const worldScale = body.parent?.getWorldScale(new THREE.Vector3()).y ?? 1;
+        body.position.y = groundRootOffset([lowest - parentY]) / (worldScale || 1);
+      }
       groundDirty.current = false;
     }
     group.updateWorldMatrix(true, false);
@@ -203,7 +207,7 @@ function Figure({ pose, x, index, figureScale, isDragging, showPoints, ikDraggin
   }
   return <group position={[x, 0, 0]}>
     <group ref={content} scale={figureScale}><group position={offset} scale={scale}><primitive object={scene} /></group></group>
-    <group ref={handleGroup}>
+    <group ref={handleGroup} visible={interactive} userData={{ captureHide: true }}>
       {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? "#705c9b" : "#d86c59"} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? "#705c9b" : "#d86c59"} depthTest={false} /></mesh></>}
       {interactiveIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
@@ -317,7 +321,7 @@ export function UltimateRigStudio() {
         <Canvas shadows camera={{ position: [0, 1.5, 7], fov: 42 }}>
           <color attach="background" args={["#eeeaf0"]} /><ambientLight intensity={1.2} /><directionalLight position={[3, 5, 4]} intensity={2} castShadow />
           <Grid args={[12, 12]} cellSize={0.25} sectionSize={1} fadeDistance={20} />
-          <Suspense fallback={null}>{poses.map((pose, index) => <Figure key={index} pose={pose} index={index} figureScale={scales[index] ?? 1} isDragging={dragging} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} x={(index - (poses.length - 1) / 2) * 1.6 + (offsets[index] ?? 0)} onSelect={(figure, selectedJoint) => { setSelected(figure); setJoint(selectedJoint); }} onRotate={rotateJoint} onDragging={setDragging} onTargetDrag={targetDrag} onHint={setHint} />)}</Suspense>
+          <Suspense fallback={null}>{poses.map((pose, index) => <UltimateRigFigure key={index} pose={pose} index={index} figureScale={scales[index] ?? 1} isDragging={dragging} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} x={(index - (poses.length - 1) / 2) * 1.6 + (offsets[index] ?? 0)} onSelect={(figure, selectedJoint) => { setSelected(figure); setJoint(selectedJoint); }} onRotate={rotateJoint} onDragging={setDragging} onTargetDrag={targetDrag} onHint={setHint} />)}</Suspense>
           <OrbitControls makeDefault enabled={!dragging} target={[0, 0.9, 0]} />
         </Canvas>
         <RigCanvasHelp showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={(enabled) => { setLimitJoints(enabled); setMessage(enabled ? "관절 제한이 켜졌습니다. 기존 포즈는 유지하며 다음 관절 조작부터 제한합니다." : "관절 제한이 해제되었습니다. 과도한 회전은 모델 변형을 일으킬 수 있습니다."); }} />
