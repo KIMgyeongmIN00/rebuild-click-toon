@@ -1,0 +1,44 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// Isolated, unauthenticated browser smoke test. Start the rebuild app first.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+async function main() {
+  const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    const count = page.getByText(/장면 구성 · \d\/\d/);
+    await count.waitFor();
+    assert.match(await count.textContent(), /1\//);
+    await page.getByRole("button", { name: "캐릭터 추가" }).click();
+    await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
+    // Storage is debounced; wait for the actual saved scene, not a fixed delay.
+    await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {
+      if (!key.includes("pose")) return false;
+      try { return JSON.parse(value).figures?.length === 2; } catch { return false; }
+    }));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
+    await page.getByRole("button", { name: "이미지 생성" }).click();
+    await page.waitForURL("**/login");
+    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
+    await page.goto(`${origin}/characters/new`, { waitUntil: "domcontentloaded" });
+    await page.getByText("레퍼런스 추가와 AI 생성은 로그인 후 이용할 수 있어요").waitFor();
+    assert.equal(await page.locator('input[type="file"]').count(), 0);
+    const response = await page.request.post(`${origin}/api/characters`, { multipart: {} });
+    assert.equal(response.status(), 401);
+    console.log("Guest scene persists through reload and login navigation; reference upload is gated in UI and API.");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+}
+main().catch((error) => { console.error(error); process.exitCode = 1; });

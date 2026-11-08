@@ -1,0 +1,169 @@
+import { after, NextRequest, NextResponse } from "next/server";
+import { trackServer } from "@/lib/analytics/server";
+import { nanoid } from "nanoid";
+import { z } from "zod";
+import { serverSupabase } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session";
+import { adapters } from "@/lib/providers";
+import { isBetaUnlimited } from "@/lib/quota";
+import { figureLayoutSchema, parsePoseState } from "@/types/pose";
+import {
+  characterIdsFromPose,
+  unassignedFigureIds,
+} from "@/lib/generation/figures";
+import { dataUrlToBuffer } from "@/lib/utils";
+import { stubQueue } from "@/lib/jobs/stub";
+import { makeTriggerQueue } from "@/lib/jobs/trigger";
+import { demoQueue } from "@/lib/jobs/demo";
+import { isDemoMode } from "@/lib/demo";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 30; // 시연 모드 after() 백그라운드 작업(지연+업로드) 여유
+
+const RENDER_BUCKET = "renders";
+
+const layoutSchema = z.array(figureLayoutSchema).optional();
+
+// 비동기 enqueue. 로그인과 캐릭터 소유권 확인 후 베타 정책을 적용한다.
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getSessionUser();
+    if (!user)
+      return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+
+    const body = await req.json();
+    const provider = String(body.provider ?? "") as "google" | "openai";
+    const poseRenderDataUrl = String(body.poseRenderDataUrl ?? "");
+    const extraPrompt =
+      typeof body.extraPrompt === "string" && body.extraPrompt.trim()
+        ? body.extraPrompt
+        : null;
+    const pose = parsePoseState(body.pose);
+    // 캡처 시점 마네킹들의 화면 위치 — 프롬프트에서 마네킹↔캐릭터를 잇는 근거.
+    const layout = layoutSchema.parse(body.layout) ?? null;
+    const idempotencyKey =
+      typeof body.idempotencyKey === "string" && body.idempotencyKey
+        ? body.idempotencyKey
+        : nanoid(16);
+
+    // 등장인물은 장면(pose.figures)이 단일 진실 공급원이다.
+    const missing = unassignedFigureIds(pose);
+    if (missing.length)
+      return NextResponse.json(
+        { error: "캐릭터가 배정되지 않은 피규어가 있습니다." },
+        { status: 400 },
+      );
+    const characterIds = characterIdsFromPose(pose);
+    if (!characterIds.length)
+      return NextResponse.json(
+        { error: "장면에 캐릭터가 없습니다." },
+        { status: 400 },
+      );
+
+    if (!adapters[provider])
+      return NextResponse.json(
+        { error: `unknown provider: ${provider}` },
+        { status: 400 },
+      );
+    if (!poseRenderDataUrl.startsWith("data:"))
+      return NextResponse.json(
+        { error: "poseRenderDataUrl must be a data URL" },
+        { status: 400 },
+      );
+
+    const sb = serverSupabase();
+    const demo = await isDemoMode();
+
+    // 등장인물 전원이 본인 캐릭터인지 확인 — 한 명이라도 아니면 거절.
+    const charRes = await sb
+      .from("characters")
+      .select("id,owner")
+      .is("deleted_at", null)
+      .in("id", characterIds);
+    if (charRes.error) throw charRes.error;
+    const owned = new Set(
+      (charRes.data ?? [])
+        .filter((c) => c.owner === user.id)
+        .map((c) => c.id as string),
+    );
+    if (characterIds.some((id) => !owned.has(id)))
+      return NextResponse.json(
+        { error: "캐릭터를 찾을 수 없습니다." },
+        { status: 404 },
+      );
+
+    // 대표 캐릭터 — 스토리지 경로 prefix와 갤러리 대표 이름에 쓰인다.
+    const primaryId = characterIds[0];
+
+    // 렌더 업로드
+    const render = dataUrlToBuffer(poseRenderDataUrl);
+    const renderExt =
+      render.mime === "image/jpeg"
+        ? "jpg"
+        : render.mime === "image/webp"
+          ? "webp"
+          : "png";
+    const renderPath = `${primaryId}/${nanoid(12)}.${renderExt}`;
+    const rup = await sb.storage
+      .from(RENDER_BUCKET)
+      .upload(renderPath, render.buffer, {
+        contentType: render.mime,
+        upsert: false,
+      });
+    if (rup.error) throw rup.error;
+
+    // 원자적 enqueue + 예약 차감 (잔액 부족 시 예외)
+    const enq = await sb.rpc("enqueue_metered_generation", {
+      p_character_id: primaryId,
+      p_provider: provider,
+      p_pose: pose,
+      p_render_path: renderPath,
+      p_extra_prompt: extraPrompt,
+      p_idempotency_key: idempotencyKey,
+      p_owner: user.id,
+      p_kind: "pose",
+      p_character_ids: characterIds,
+      p_figure_layout: layout,
+      p_unlimited: demo || isBetaUnlimited(user),
+    });
+    // Only an explicit database rejection proves that this upload is unused.
+    if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
+      const cleanup = await sb.storage.from(RENDER_BUCKET).remove([renderPath]);
+      if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
+    }
+    if (enq.error && /HOURLY_GENERATION_LIMIT/.test(enq.error.message)) {
+      return NextResponse.json({ error: "시간당 새로운 AI 생성은 3회까지 가능합니다. 잠시 후 다시 시도해 주세요.", code: "HOURLY_GENERATION_LIMIT" }, { status: 429 });
+    }
+    if (enq.error && /GENERATION_IN_PROGRESS/.test(enq.error.message)) {
+      return NextResponse.json({ error: "이미 생성 중인 작업이 있습니다. 완료된 후 다시 시도해 주세요.", code: "GENERATION_IN_PROGRESS" }, { status: 409 });
+    }
+    if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
+      after(() => trackServer("quota_limit_reached", { kind: "pose" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
+      return NextResponse.json({ error: "사용 가능한 AI 생성 횟수가 없습니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+    }
+    if (enq.error) throw enq.error;
+    const generationId = enq.data as string;
+    after(() => trackServer("generation_queued", { generation_id: generationId, kind: "pose", provider }, { userId: user.id, eventKey: generationId, isDemo: demo }));
+
+    // 비동기 처리 트리거: 시연 모드 → 데모 큐(지정 이미지), 아니면 Trigger.dev / 스텁
+    const origin = process.env.APP_URL ?? req.nextUrl.origin;
+    const queue = demo
+      ? demoQueue
+      : process.env.TRIGGER_SECRET_KEY
+        ? makeTriggerQueue(origin)
+        : stubQueue;
+    await queue.enqueue({ generationId });
+
+    return NextResponse.json(
+      { generationId, status: "queued" },
+      { status: 202 },
+    );
+  } catch (e) {
+    console.error("[generate enqueue]", e);
+    return NextResponse.json(
+      { error: "내부 오류가 발생했습니다." },
+      { status: 500 },
+    );
+  }
+}
