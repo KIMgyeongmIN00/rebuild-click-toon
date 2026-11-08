@@ -17,6 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
+import { UltimateRigControls } from "@/components/pose-editor/ultimate-rig-controls";
+import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
+import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { SceneFigures } from "@/components/pose-editor/scene-figures";
@@ -113,6 +116,10 @@ function PoseGenerator() {
   const [pose, setPose] = useState<PoseState>(DEFAULT_POSE);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [editMode, setEditMode] = useState<EditMode>("bone");
+  const [showPoints, setShowPoints] = useState(true);
+  const [ikDragging, setIkDragging] = useState(true);
+  const [limitJoints, setLimitJoints] = useState(true);
+  const [rigHint, setRigHint] = useState<string | null>(null);
   const [provider, setProvider] = useState<Provider>("google");
   const [extraPrompt, setExtraPrompt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -329,10 +336,10 @@ function PoseGenerator() {
   const onRotateBone = useCallback(
     (figureId: string, bone: string, rot: [number, number, number]) => {
       notePoseEdit();
-      updateFigure(figureId, (f) => ({
+      updateFigure(figureId, (f) => f.ultimateRigPose ? ({
         ...f,
-        bones: { ...f.bones, [bone]: rot },
-      }));
+        ultimateRigPose: { ...f.ultimateRigPose, joints: { ...f.ultimateRigPose.joints, [bone]: rot } },
+      }) : ({ ...f, bones: { ...f.bones, [bone]: rot } }));
     },
     [updateFigure, notePoseEdit],
   );
@@ -441,6 +448,7 @@ function PoseGenerator() {
         id,
         characterId: null,
         bones: {},
+        ultimateRigPose: createUltimateRigPose(),
         position: [rightmost + FIGURE_SPACING, 0, 0],
         rotationY: 0,
         scale: 1,
@@ -568,9 +576,10 @@ function PoseGenerator() {
   // Human-readable name of the currently selected joint, for the 세부 조정 badge.
   const selectedBoneLabel = useMemo(() => {
     if (!selectedBone) return null;
+    if (selectedFigure?.ultimateRigPose && selectedBone in ULTIMATE_JOINTS) return ULTIMATE_JOINTS[selectedBone as UltimateJointId].label;
     const b = CONTROL_BONES.find((x) => x.name === selectedBone);
     return b ? `${b.group} ${b.label}` : selectedBone;
-  }, [selectedBone]);
+  }, [selectedBone, selectedFigure]);
 
   const aspect = pose.aspect;
   const dims = CANVAS_SIZES[aspect];
@@ -757,7 +766,6 @@ function PoseGenerator() {
             <p className="text-xs font-medium text-[var(--accent)]">나만의 장면 만들기</p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight">포즈 작업실</h1>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">인물을 배치하고 원하는 포즈를 만들어 보세요.</p>
-            <Link href="/studio/new-rig" className="mt-3 inline-block text-xs font-medium text-[var(--accent)] underline underline-offset-4">새 모델 작업실 열기 (실험 중)</Link>
           </div>
           <SceneFigures
             figures={pose.figures}
@@ -805,8 +813,14 @@ function PoseGenerator() {
               onRotateBone={onRotateBone}
               onTransformFigure={onTransformFigure}
               registerCapture={registerCapture}
+              showPoints={showPoints}
+              ikDragging={ikDragging}
+              limitJoints={limitJoints}
+              onHint={setRigHint}
             />
-            <div className="pointer-events-none absolute left-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
+            {!resultUrl && pose.figures.some((figure) => figure.ultimateRigPose) && <RigCanvasHelp showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />}
+            {rigHint && !resultUrl && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
+            <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
               {resultUrl
                 ? "포즈"
                 : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
@@ -909,10 +923,12 @@ function PoseGenerator() {
               onHeightChange={setFigureHeight}
               onResetPlacement={resetPlacement}
             />
-            <DuoPresetsPanel
+            {!pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel
               figureCount={pose.figures.length}
               onApply={applyDuoPreset}
-            />
+            />}
+            {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
+            {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
           </AccordionSection>
 
           <AccordionSection
@@ -921,7 +937,7 @@ function PoseGenerator() {
             badge={selectedBoneLabel}
             defaultOpen
           >
-            <PosePresets
+            {selectedFigure?.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <><PosePresets
               currentBones={selectedFigure?.bones ?? {}}
               onApplyPreset={applyPresetById}
               onApplyBones={applyBones}
@@ -933,7 +949,7 @@ function PoseGenerator() {
               onRotate={setRotation}
               onResetBone={resetBone}
               onResetAll={resetFigurePose}
-            />
+            /></>}
           </AccordionSection>
 
           <AccordionSection

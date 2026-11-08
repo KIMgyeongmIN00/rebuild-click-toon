@@ -5,6 +5,9 @@ import { OrbitControls, TransformControls, Grid } from "@react-three/drei";
 import * as THREE from "three";
 import { FigureMannequin } from "./figure-mannequin";
 import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
+import { UltimateRigFigure } from "./ultimate-rig-studio";
+import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
+import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 import {
   Figure,
   FigureLayout,
@@ -39,6 +42,10 @@ type Props = {
   ) => void;
   onTransformFigure: (figureId: string, patch: FigureTransformPatch) => void;
   registerCapture: (fn: () => CaptureResult) => void;
+  showPoints: boolean;
+  ikDragging: boolean;
+  limitJoints: boolean;
+  onHint: (hint: string | null) => void;
 };
 
 export function PoseScene({
@@ -50,7 +57,12 @@ export function PoseScene({
   onRotateBone,
   onTransformFigure,
   registerCapture,
+  showPoints,
+  ikDragging,
+  limitJoints,
+  onHint,
 }: Props) {
+  const [dragging, setDragging] = useState(false);
   // 본 참조는 반드시 피규어별로 네임스페이스를 나눈다 — 본 이름만으로 키를
   // 잡으면 두 피규어의 "head"가 서로를 덮어쓴다.
   const boneRefs = useRef(new Map<string, THREE.Object3D>());
@@ -132,17 +144,43 @@ export function PoseScene({
 
       <Suspense fallback={null}>
         <MannequinFigures
-          figures={pose.figures}
+          figures={pose.figures.filter((figure) => !figure.ultimateRigPose)}
           selection={selection}
           boneEditing={boneEditing}
           onSelect={onSelect}
           registerBone={registerBone}
           registerFigureRoot={registerFigureRoot}
         />
+        {pose.figures.filter((figure) => figure.ultimateRigPose).map((figure, index) => (
+          <group
+            key={figure.id}
+            ref={(obj) => registerFigureRoot(figure.id, obj)}
+            position={figure.position}
+            rotation={[0, figure.rotationY, 0]}
+            scale={figure.scale}
+            onClick={(event) => { event.stopPropagation(); if (!boneEditing) onSelect({ figureId: figure.id, bone: null }); }}
+          >
+            <UltimateRigFigure
+              pose={figure.ultimateRigPose!} x={0} index={index} figureScale={1} groundScale={figure.scale}
+              isDragging={dragging} interactive={boneEditing} showPoints={showPoints}
+              ikDragging={ikDragging} limitJoints={limitJoints}
+              onSelect={(_, joint) => onSelect({ figureId: figure.id, bone: joint })}
+              onRotate={(_, joint, rotation) => onRotateBone(figure.id, joint, rotation)}
+              onDragging={setDragging} onHint={onHint}
+              onTargetDrag={(scene, _, joint, target) => {
+                const result = solveUltimateLimbIk(scene, joint as UltimateEffector, target, 0.01, limitJoints);
+                for (const [id, rotation] of Object.entries(result.rotations)) {
+                  onRotateBone(figure.id, id as UltimateJointId, rotation);
+                }
+                return result.reached;
+              }}
+            />
+          </group>
+        ))}
       </Suspense>
 
       <SceneGizmo
-        selection={selection}
+        selection={selection && boneEditing && pose.figures.find((f) => f.id === selection.figureId)?.ultimateRigPose ? null : selection}
         figureMode={figureMode}
         boneRefs={boneRefs}
         figureRefs={figureRefs}
@@ -150,7 +188,7 @@ export function PoseScene({
         onTransformFigure={onTransformFigure}
       />
 
-      <OrbitControls makeDefault enableDamping target={pose.camera.target} />
+      <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
     </Canvas>
   );
 }

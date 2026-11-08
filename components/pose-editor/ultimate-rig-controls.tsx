@@ -1,29 +1,29 @@
 "use client";
 
-import { useState } from "react";
 import { ULTIMATE_JOINTS, type UltimateJointId, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { ULTIMATE_JOINT_LIMITS, clampUltimateRotation } from "@/lib/pose/ultimate-rig-limits";
-import { applySquat } from "@/lib/pose/ultimate-rig-commands";
+import { applySquat, solveSquat } from "@/lib/pose/ultimate-rig-commands";
 
 const joints = Object.keys(ULTIMATE_JOINTS) as UltimateJointId[];
 
-export function UltimateRigControls({ figureId, pose, selected, limitJoints, onSelect, onChange }: {
-  figureId: string;
+const geometry = { upperLeg: 1.9094, lowerLeg: 2.0141, lowerRestPitch: Math.atan2(0.1135, 2.0109) };
+const maxSquatKnee = solveSquat(1, geometry).maxKneeRadians;
+
+export function UltimateRigControls({ pose, selected, limitJoints, onSelect, onChange }: {
   pose: UltimateRigPose;
   selected: string | null;
   limitJoints: boolean;
   onSelect: (joint: string | null) => void;
   onChange: (pose: UltimateRigPose) => void;
 }) {
-  const [depths, setDepths] = useState<Record<string, number>>({});
+  const depth = Math.max(0, Math.min(1, ((pose.joints.knee_l?.[0] ?? 0) + (pose.joints.knee_r?.[0] ?? 0)) / (2 * maxSquatKnee)));
   const joint: UltimateJointId = selected && selected in ULTIMATE_JOINTS ? selected as UltimateJointId : "elbow_l";
   const rotation = pose.joints[joint] ?? [0, 0, 0];
   return <div className="space-y-3 text-xs">
-    <label className="block">앉는 깊이: {Math.round((depths[figureId] ?? 0) * 100)}%
-      <input aria-label="앉는 깊이" className="mt-2 block w-full accent-[var(--accent)]" type="range" min="0" max="1" step="0.01" value={depths[figureId] ?? 0} onChange={(event) => {
+    <label className="block">앉는 깊이 (양쪽 무릎 기준): {Math.round(depth * 100)}%
+      <input aria-label="앉는 깊이" className="mt-2 block w-full accent-[var(--accent)]" type="range" min="0" max="1" step="0.01" value={depth} onChange={(event) => {
         const depth = Number(event.target.value);
-        setDepths((previous) => ({ ...previous, [figureId]: depth }));
-        onChange(applySquat(pose, depth, { upperLeg: 1.9094, lowerLeg: 2.0141, lowerRestPitch: Math.atan2(0.1135, 2.0109) }).pose);
+        onChange(applySquat(pose, depth, geometry).pose);
       }} />
     </label>
     <label className="block">관절
@@ -42,7 +42,7 @@ export function UltimateRigControls({ figureId, pose, selected, limitJoints, onS
         }} />
       </label>;
     })}
-    <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2" onClick={() => { setDepths((previous) => ({ ...previous, [figureId]: 0 })); onChange({ ...pose, joints: {} }); }}>선택 인물 포즈 초기화</button>
+    <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2" onClick={() => onChange({ ...pose, joints: {} })}>선택 인물 포즈 초기화</button>
     <p className="text-[var(--muted)]">기존 모델의 포즈 프리셋은 관절 기준이 달라 새 모델에 적용되지 않습니다.</p>
   </div>;
 }

@@ -34,7 +34,7 @@ function worldRotationAxis(bone: THREE.Object3D, axis: Axis) {
   return direction.normalize();
 }
 
-export function UltimateRigFigure({ pose, x, index, figureScale, isDragging, showPoints, ikDragging, limitJoints, interactive = true, onSelect, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
+export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, onSelect, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
   const gltf = useGLTF("/models/ultimate-bony.glb");
   const handles = useRef(new Map<UltimateJointId, THREE.Group>());
   const rings = useRef(new Map<string, THREE.Mesh>());
@@ -65,7 +65,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, isDragging, sho
       if (node) node.rotation.set(...(pose.joints[id] ?? [0, 0, 0]), "XYZ");
     }
     groundDirty.current = true;
-  }, [pose, scene, figureScale]);
+  }, [pose, scene, figureScale, groundScale]);
   useFrame(() => {
     const group = handleGroup.current;
     const body = content.current;
