@@ -6,6 +6,7 @@ import { isDemoMode } from "@/lib/demo";
 import { demoQueue } from "@/lib/jobs/demo";
 import { stubQueue } from "@/lib/jobs/stub";
 import { makeTriggerQueue } from "@/lib/jobs/trigger";
+import { MAX_FIGURES } from "@/types/pose";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       return NextResponse.json({ error: "유효한 요청 식별자가 필요합니다." }, { status: 400 });
 
     const sb = serverSupabase();
+    const source = await sb.from("generations").select("pose").eq("id", id).eq("owner", user.id).maybeSingle();
+    if (source.error) throw source.error;
+    if (Array.isArray(source.data?.pose?.figures) && source.data.pose.figures.length > MAX_FIGURES)
+      return NextResponse.json({ error: `인물은 최대 ${MAX_FIGURES}명까지 지원합니다.` }, { status: 400 });
     const { data, error } = await sb.rpc("enqueue_quality_retry", {
       p_owner: user.id,
       p_generation_id: id,

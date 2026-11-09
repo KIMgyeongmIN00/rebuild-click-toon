@@ -29,6 +29,7 @@ const query = {
   in() { return Promise.resolve({ data: owned ? [{ id: "char", owner: "user" }] : [], error: null }); },
   insert() { return this; },
   single() { return Promise.resolve({ data: { id: "char" }, error: null }); },
+  maybeSingle() { return Promise.resolve({ data: { render_path: "existing-render.png" }, error: null }); },
   then(resolvePromise) { return Promise.resolve({ error: null }).then(resolvePromise); },
 };
 const db = {

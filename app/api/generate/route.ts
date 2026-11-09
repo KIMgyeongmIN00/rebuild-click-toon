@@ -6,7 +6,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { adapters } from "@/lib/providers";
 import { isBetaUnlimited } from "@/lib/quota";
-import { figureLayoutSchema, parsePoseState } from "@/types/pose";
+import { figureLayoutSchema, MAX_FIGURES, parsePoseState } from "@/types/pose";
 import {
   characterIdsFromPose,
   unassignedFigureIds,
@@ -39,6 +39,9 @@ export async function POST(req: NextRequest) {
       typeof body.extraPrompt === "string" && body.extraPrompt.trim()
         ? body.extraPrompt
         : null;
+    if (Array.isArray(body.pose?.figures) && body.pose.figures.length > MAX_FIGURES) {
+      return NextResponse.json({ error: `한 장면에는 최대 ${MAX_FIGURES}명까지 사용할 수 있습니다.` }, { status: 400 });
+    }
     const pose = parsePoseState(body.pose);
     // 캡처 시점 마네킹들의 화면 위치 — 프롬프트에서 마네킹↔캐릭터를 잇는 근거.
     const layout = layoutSchema.parse(body.layout) ?? null;
@@ -128,7 +131,7 @@ export async function POST(req: NextRequest) {
       p_unlimited: demo || isBetaUnlimited(user),
     });
     // Only an explicit database rejection proves that this upload is unused.
-    if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
+    if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET|IDEMPOTENCY_KEY_CONFLICT|IDEMPOTENCY_TARGET_DELETED|INVALID_CHARACTER_OWNER/.test(enq.error.message)) {
       const cleanup = await sb.storage.from(RENDER_BUCKET).remove([renderPath]);
       if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
     }
@@ -144,6 +147,21 @@ export async function POST(req: NextRequest) {
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;
+    // Concurrent requests can upload different files before the RPC returns the
+    // same job. Only the path committed on that job belongs to the worker.
+    const saved = await sb.from("generations").select("render_path")
+      .eq("id", generationId).eq("owner", user.id).maybeSingle();
+    if (saved.error) throw saved.error;
+    if (!saved.data) throw new Error("Enqueued generation unavailable");
+    if (saved.data.render_path !== renderPath) {
+      // Cleanup is best-effort: the committed job must still be dispatched.
+      try {
+        const cleanup = await sb.storage.from(RENDER_BUCKET).remove([renderPath]);
+        if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
+      } catch (error) {
+        console.error("[generate cleanup]", error);
+      }
+    }
     after(() => trackServer("generation_queued", { generation_id: generationId, kind: "pose", provider }, { userId: user.id, eventKey: generationId, isDemo: demo }));
 
     // 비동기 처리 트리거: 시연 모드 → 데모 큐(지정 이미지), 아니면 Trigger.dev / 스텁

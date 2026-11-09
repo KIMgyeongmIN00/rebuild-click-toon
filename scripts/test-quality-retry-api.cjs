@@ -13,11 +13,13 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 
 const sourceId = "11111111-1111-4111-8111-111111111111";
 const retryId = "22222222-2222-4222-8222-222222222222";
-let user, rpcResult, jobStatus, calls;
+let user, rpcResult, jobStatus, calls, sourcePose;
 const queue = { enqueue: async (job) => calls.push(["enqueue", job]) };
 const db = {
   rpc: async (name, args) => { calls.push([name, args]); return rpcResult; },
-  from: () => ({ select() { return this; }, eq() { return this; }, async single() { return { data: { status: jobStatus }, error: null }; } }),
+  from: () => ({ select() { return this; }, eq() { return this; },
+    async maybeSingle() { return { data: { pose: sourcePose }, error: null }; },
+    async single() { return { data: { status: jobStatus }, error: null }; } }),
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
@@ -28,12 +30,13 @@ Module._load = function (name, ...args) {
     "@/lib/jobs/demo": { demoQueue: queue },
     "@/lib/jobs/stub": { stubQueue: queue },
     "@/lib/jobs/trigger": { makeTriggerQueue: () => queue },
+    "@/types/pose": { MAX_FIGURES: 2 },
   };
   return name in mocks ? mocks[name] : load.call(this, name, ...args);
 };
 const { NextRequest } = require("next/server");
 const { POST } = require("../app/api/generations/[id]/retry/route.ts");
-beforeEach(() => { user = { id: "owner" }; rpcResult = { data: retryId, error: null }; jobStatus = "queued"; calls = []; });
+beforeEach(() => { user = { id: "owner" }; rpcResult = { data: retryId, error: null }; jobStatus = "queued"; calls = []; sourcePose = { figures: [{ id: "f1" }] }; });
 const request = (body, id = sourceId) => POST(new NextRequest("http://localhost/test", {
   method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" },
 }), { params: Promise.resolve({ id }) });
@@ -67,6 +70,19 @@ test("duplicate request with an already started job does not dispatch again", as
   const res = await request({ idempotencyKey: "abc" });
   assert.equal(res.status, 202);
   assert.equal(calls.length, 1);
+});
+
+test("historical three-person poses cannot bypass the current two-person limit", async () => {
+  sourcePose = { figures: [{ id: "f1" }, { id: "f2" }, { id: "f3" }] };
+  assert.equal((await request({ idempotencyKey: "abc" })).status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("two-person and legacy poses remain retryable", async () => {
+  for (const pose of [{ figures: [{ id: "f1" }, { id: "f2" }] }, { bones: {} }]) {
+    sourcePose = pose;
+    assert.equal((await request({ idempotencyKey: "abc" })).status, 202);
+  }
 });
 
 test("maps policy errors without exposing DB details", async () => {

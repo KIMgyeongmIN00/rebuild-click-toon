@@ -5,6 +5,7 @@ import {
   signedUrl,
 } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
+import { MAX_FIGURES } from "@/types/pose";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,8 @@ export async function GET(
       result_url: url,
       retryRootId: rootId,
       retryRemaining,
-      retryAvailable: gen.status === "done" && retryRemaining > 0,
+      retryAvailable: gen.status === "done" && retryRemaining > 0 &&
+        (!Array.isArray(gen.pose?.figures) || gen.pose.figures.length <= MAX_FIGURES),
     });
   } catch (e) {
     console.error("[generations/:id]", e);
@@ -78,18 +80,35 @@ export async function DELETE(
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     const { id } = await ctx.params;
     const sb = serverSupabase();
-    const res = await sb
+    // Check ownership and terminal status in the DELETE itself, so a concurrent
+    // state change cannot free an active job's slot between a read and a write.
+    const del = await sb
       .from("generations")
-      .select("result_path,owner")
+      .delete()
       .eq("id", id)
+      .eq("owner", user.id)
+      .in("status", ["done", "failed"])
+      .select("result_path")
       .maybeSingle();
-    if (res.error) throw res.error;
-    if (!res.data || res.data.owner !== user.id)
-      return NextResponse.json({ error: "not found" }, { status: 404 });
-    if (res.data.result_path)
-      await sb.storage.from(RESULT_BUCKET).remove([res.data.result_path]);
-    const del = await sb.from("generations").delete().eq("id", id);
     if (del.error) throw del.error;
+    if (!del.data) {
+      const active = await sb.from("generations").select("id")
+        .eq("id", id).eq("owner", user.id).maybeSingle();
+      if (active.error) throw active.error;
+      if (active.data)
+        return NextResponse.json({ error: "진행 중인 작업은 삭제할 수 없습니다.", code: "GENERATION_IN_PROGRESS" }, { status: 409 });
+      return NextResponse.json({ error: "not found" }, { status: 404 });
+    }
+    if (del.data.result_path) {
+      // The row deletion has committed. A storage failure cannot roll it back;
+      // log it without implying that retrying this DELETE can restore the row.
+      try {
+        const cleanup = await sb.storage.from(RESULT_BUCKET).remove([del.data.result_path]);
+        if (cleanup.error) console.error("[generations/:id cleanup]", cleanup.error);
+      } catch (error) {
+        console.error("[generations/:id cleanup]", error);
+      }
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[generations/:id]", e);
