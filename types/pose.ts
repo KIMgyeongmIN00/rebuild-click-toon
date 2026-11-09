@@ -6,8 +6,8 @@ const triple = z.tuple([z.number(), z.number(), z.number()]);
 export const POSE_MODEL_ID = "skinned-v3";
 
 // 한 장면에 세울 수 있는 마네킹 수. 레퍼런스 이미지가 늘수록 캐릭터 정체성
-// 유지가 약해지므로 품질 안전선으로 3체까지만 허용한다.
-export const MAX_FIGURES = 3;
+// 유지가 약해지므로 품질 안전선으로 2체까지만 허용한다.
+export const MAX_FIGURES = 2;
 
 export const FIGURE_SCALE_MIN = 0.4;
 export const FIGURE_SCALE_MAX = 2;
@@ -85,7 +85,8 @@ const sceneFields = {
 
 export const poseStateSchema = z.object({
   modelId: z.string().default(POSE_MODEL_ID),
-  figures: z.array(figureSchema).min(1).max(MAX_FIGURES),
+  // 과거 생성 기록은 3인 데이터도 읽을 수 있어야 한다. 신규 작업 한도는 별도 검증한다.
+  figures: z.array(figureSchema).min(1).max(3),
   ...sceneFields,
 });
 

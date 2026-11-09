@@ -81,7 +81,7 @@ export const DEBUG_POSE_EXAMPLE: PoseIntentDraft = {
 export function debugPoseContext() {
   return [
     "계산 지침: calculationGuide를 먼저 읽고 인물별 배치 → 팔마다 up/fwd/bend 선택 → 공식 계산 → 관절 한계 점검 순서로 작업하세요. 설명을 붙인 것만으로 접촉 자세가 완성됐다고 간주하지 마세요. formulas/examples는 후보 생성 규칙이며 정확한 손 위치를 보장하지 않습니다.",
-    "요청한 자세를 아래 데이터 맵에 맞춰 JSON만 출력하세요. 관절과 yaw는 도 단위입니다. figures는 1~3개이며 배열 순서로 기존 인물에 적용됩니다. 누락 관절은 T 포즈로 초기화되므로 팔을 내릴 때 shoulder_l/r도 명시하세요. characterId는 출력하지 마세요. 접촉 메타데이터는 의도이며 IK가 아닙니다.",
+    "요청한 자세를 아래 데이터 맵에 맞춰 JSON만 출력하세요. 관절과 yaw는 도 단위입니다. figures는 1~2개이며 배열 순서로 기존 인물에 적용됩니다. 누락 관절은 T 포즈로 초기화되므로 팔을 내릴 때 shoulder_l/r도 명시하세요. characterId는 출력하지 마세요. 접촉 메타데이터는 의도이며 IK가 아닙니다.",
     JSON.stringify(POSE_LANGUAGE_DATA_MAP, null, 2),
     "출력 형식 예시:",
     "interaction.relation은 interactionRelations 목록 중 하나만 사용하세요. 일반적인 신체 접촉은 touching, 받쳐 주는 동작은 support입니다. description은 설명 메타데이터이며 관절을 자동 조정하지 않습니다.",

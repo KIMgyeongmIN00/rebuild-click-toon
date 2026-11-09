@@ -74,7 +74,7 @@ export const POSE_CALCULATION_GUIDE = {
     "6. contacts.maxDistance는 목표 허용 거리일 뿐 자동 계산/강제되지 않는다. 손과 목표점의 실측 거리 없이 접촉 성공을 주장하지 않는다. 최종 후보는 3D 미리보기에서 확인한다.",
   ],
   beforeOutput: [
-    "figures는 1~3개, id는 고유하며 contacts가 참조하는 figureId가 실제 존재하는가?",
+    "figures는 1~2개, id는 고유하며 contacts가 참조하는 figureId가 실제 존재하는가?",
     "joints의 누락값은 T 포즈로 초기화된다. 몸 옆으로 내릴 팔도 shoulder/elbow를 명시했는가?",
     "모든 값이 계산된 유한 숫자이고 degree 단위이며 관절별 한계 안인가?",
     "양손의 목표가 다른데 같은 값을 복사하지 않았는가? 어깨를 바꾼 뒤 팔꿈치 축을 재계산했는가?",

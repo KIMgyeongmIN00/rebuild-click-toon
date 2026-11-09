@@ -5,6 +5,7 @@ import {
   FIGURE_SCALE_MIN,
   FIGURE_Y_MAX,
   FIGURE_Y_MIN,
+  MAX_FIGURES,
   type PoseState,
 } from "@/types/pose";
 
@@ -173,7 +174,7 @@ export const POSE_LANGUAGE_DATA_MAP: {
     "Two-person relations require placement and yaw as well as joint rotations.",
     "For face-to-face scenes, the left figure usually has positive yaw and the right figure negative yaw.",
     "A contact intent records desired contact only. The current rig has no inverse kinematics or collision solver.",
-    "Keep figures at most three per scene; use one role per figure and never swap character ids in the conversion layer.",
+    "Keep figures at most two per scene; use one role per figure and never swap character ids in the conversion layer.",
   ],
 };
 
@@ -226,8 +227,8 @@ function validateInteractionIntent(draft: PoseIntentDraft) {
 export function poseIntentToState(draft: PoseIntentDraft): PoseState {
   if (draft.schema !== "clicktoon.pose-intent/v1")
     throw new Error("Unsupported pose intent schema");
-  if (draft.figures.length < 1 || draft.figures.length > 3)
-    throw new Error("A pose intent must contain between one and three figures");
+  if (draft.figures.length < 1 || draft.figures.length > MAX_FIGURES)
+    throw new Error(`A pose intent must contain between one and ${MAX_FIGURES} figures`);
   if (new Set(draft.figures.map((figure) => figure.id)).size !== draft.figures.length)
     throw new Error("Figure ids must be unique");
   validateInteractionIntent(draft);

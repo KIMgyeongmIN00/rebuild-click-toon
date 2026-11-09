@@ -1,5 +1,5 @@
 "use client";
-import { PoseState } from "@/types/pose";
+import { MAX_FIGURES, PoseState } from "@/types/pose";
 import { Provider } from "@/lib/providers/types";
 
 // 미로그인 상태에서 "이미지 생성"을 누른 시점의 스냅샷. 가입/로그인 후 홈으로
@@ -31,9 +31,16 @@ export function takePendingGeneration(): PendingGeneration | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    localStorage.removeItem(KEY);
     const p = JSON.parse(raw) as PendingGeneration;
-    if (Date.now() - p.createdAt > 30 * 60 * 1000) return null;
+    if (Date.now() - p.createdAt > 30 * 60 * 1000) {
+      localStorage.removeItem(KEY);
+      return null;
+    }
+    // 이전 모델의 대기 요청을 신규 작업실에 자동 복원하거나 실행하지 않는다.
+    // 값은 그대로 보존하고 사용자가 새 요청을 만들 때만 교체한다.
+    if (!Array.isArray(p.pose?.figures) || !p.pose.figures.length || p.pose.figures.length > MAX_FIGURES ||
+        !p.pose.figures.every((figure) => figure.ultimateRigPose)) return null;
+    localStorage.removeItem(KEY);
     return p;
   } catch {
     return null;
