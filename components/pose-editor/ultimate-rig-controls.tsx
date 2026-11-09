@@ -43,6 +43,5 @@ export function UltimateRigControls({ pose, selected, limitJoints, onSelect, onC
       </label>;
     })}
     <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2" onClick={() => onChange({ ...pose, joints: {} })}>선택 인물 포즈 초기화</button>
-    <p className="text-[var(--muted)]">기존 모델의 포즈 프리셋은 관절 기준이 달라 새 모델에 적용되지 않습니다.</p>
   </div>;
 }

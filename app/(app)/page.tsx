@@ -18,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
 import { UltimateRigControls } from "@/components/pose-editor/ultimate-rig-controls";
+import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
+import { UltimateRigPresets } from "@/components/pose-editor/ultimate-rig-presets";
 import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
 import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -32,6 +34,8 @@ import { DistortionPanel } from "@/components/pose-editor/distortion-panel";
 import { RenderModeSelector } from "@/components/pose-editor/render-mode";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
+import { UltimateDuoPresetsPanel } from "@/components/pose-editor/ultimate-duo-presets-panel";
+import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
 import { PRESETS, applyPreset } from "@/components/pose-editor/presets";
 import {
   DUO_PRESETS,
@@ -502,6 +506,30 @@ function PoseGenerator() {
     [pose.figures.length],
   );
 
+  const applyUltimateDuoPreset = useCallback((id: string) => {
+    const preset = ULTIMATE_DUO_PRESETS.find((item) => item.id === id);
+    if (!preset || pose.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) return;
+    const needsPartner = pose.figures.length < 2;
+    const partnerId = nanoid(8);
+    track("pose_preset_applied", { preset_id: id, preset_type: "duo" });
+    if (needsPartner) track("figure_added", { figure_count: 2, via: "duo_preset" });
+    notePoseEdit();
+    setPose((current) => {
+      if (current.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) return current;
+      const figures = current.figures.length >= 2 ? current.figures : [...current.figures, {
+        id: partnerId, characterId: null, bones: {}, ultimateRigPose: createUltimateRigPose(),
+        position: [FIGURE_SPACING, 0, 0] as [number, number, number], rotationY: 0, scale: 1,
+      }];
+      const [first, second, ...rest] = figures;
+      const apply = (figure: Figure, placement: typeof preset.left): Figure => ({
+        ...figure, position: [...placement.position], rotationY: placement.rotationY,
+        ultimateRigPose: structuredClone(placement.pose),
+      });
+      return { ...current, figures: [apply(first, preset.left), apply(second, preset.right), ...rest] };
+    });
+    if (needsPartner) toast.info("상대역 피규어를 추가했어요", { description: "장면 구성에서 캐릭터를 배정해주세요." });
+  }, [pose.figures, notePoseEdit]);
+
   const removeFigure = useCallback((figureId: string) => {
     if (pose.figures.length <= 1 || !pose.figures.some((figure) => figure.id === figureId)) return;
     track("figure_removed", { figure_count: pose.figures.length - 1 });
@@ -782,7 +810,7 @@ function PoseGenerator() {
               pose={pose}
               selection={selection}
               figureMode={editMode === "rotate" ? "rotate" : "translate"}
-              boneEditing={editMode === "bone"}
+              boneEditing={!!selectedFigure?.ultimateRigPose || editMode === "bone"}
               onSelect={setSelection}
               onRotateBone={onRotateBone}
               onTransformFigure={onTransformFigure}
@@ -879,25 +907,31 @@ function PoseGenerator() {
           )}
           <section aria-label="인물 조작" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
             <h2 className="text-sm font-semibold">인물 조작</h2>
-            <FigureControls
+            {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
+              figure={selectedFigure}
+              onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
+              onScaleChange={setFigureScale}
+              onReset={resetPlacement}
+            /> : <FigureControls
               figure={selectedFigure}
               mode={editMode}
               onModeChange={changeEditMode}
               onScaleChange={setFigureScale}
               onHeightChange={setFigureHeight}
               onResetPlacement={resetPlacement}
-            />
+            />}
             {!pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel
               figureCount={pose.figures.length}
               onApply={applyDuoPreset}
             />}
+            {selectedFigure?.ultimateRigPose && pose.figures.slice(0, 2).every((figure) => !!figure.ultimateRigPose) && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="2인 구도 프리셋"><UltimateDuoPresetsPanel figureCount={pose.figures.length} onApply={applyUltimateDuoPreset} /></AccordionSection>}
             {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
             {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
           </section>
 
           <section aria-label="관절 세부 조정" className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
             <h2 className="text-sm font-semibold">관절 세부 조정{selectedBoneLabel ? ` · ${selectedBoneLabel}` : ""}</h2>
-            {!selectedFigure ? <p className="text-xs text-[var(--muted)]">장면 구성이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <><PosePresets
+            {!selectedFigure ? <p className="text-xs text-[var(--muted)]">장면 구성이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <><UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /><AccordionSection icon={<span aria-hidden="true">✦</span>} title="자세 프리셋"><UltimateRigPresets onApply={(next, id) => { track("pose_preset_applied", { preset_id: id, preset_type: "single" }); notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /></AccordionSection></> : <><PosePresets
               currentBones={selectedFigure?.bones ?? {}}
               onApplyPreset={applyPresetById}
               onApplyBones={applyBones}
