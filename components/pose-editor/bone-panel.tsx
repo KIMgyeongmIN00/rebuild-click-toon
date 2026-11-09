@@ -45,10 +45,10 @@ export function BonePanel({
                   type="button"
                   onClick={() => onSelect(b.name)}
                   className={[
-                    "rounded-md border px-2 py-1 text-xs transition",
+                    "rounded-md px-2 py-1 text-xs transition",
                     selected === b.name
-                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--foreground)]"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]",
+                      ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+                      : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]",
                   ].join(" ")}
                 >
                   {b.label}
@@ -60,13 +60,13 @@ export function BonePanel({
       </div>
 
       {!selected && (
-        <div className="rounded-md border border-dashed border-[var(--border)] p-3 text-xs text-[var(--muted)]">
+        <div className="rounded-md bg-[var(--surface-2)] p-3 text-xs text-[var(--muted)]">
           본을 선택하면 회전 슬라이더가 나타나고, 캔버스에는 회전 gizmo가 표시됩니다. 캔버스에서 직접 드래그하거나 슬라이더로 조작하세요. 인체 가동범위 내로 자동 제한됩니다.
         </div>
       )}
 
       {selected && current && limits && (
-        <div className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+        <div className="space-y-3 py-2">
           <div className="flex items-center justify-between">
             <div className="text-sm font-medium">{BONE_LABEL[selected]}</div>
             <Button

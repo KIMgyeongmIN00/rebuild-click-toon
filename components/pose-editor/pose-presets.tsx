@@ -57,7 +57,7 @@ export function PosePresets({
                   key={p.id}
                   type="button"
                   onClick={() => onApplyPreset(p.id)}
-                  className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--foreground)]"
+                  className="rounded-md bg-[var(--surface-2)] px-2.5 py-1.5 text-xs text-[var(--muted)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--foreground)]"
                 >
                   {p.label}
                 </button>
@@ -104,7 +104,7 @@ export function PosePresets({
             {saved.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] pl-2.5"
+                className="flex items-center gap-1 rounded-md bg-[var(--surface-2)] pl-2.5"
               >
                 <button
                   type="button"

@@ -37,7 +37,7 @@ export function LightPad2D({
   return (
     <div
       className={[
-        "space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3",
+        "space-y-3 py-2",
         disabled ? "opacity-50" : "",
       ].join(" ")}
     >
@@ -49,7 +49,7 @@ export function LightPad2D({
       </div>
 
       {disabled && disabledNote && (
-        <div className="rounded-md border border-dashed border-[var(--border)] px-2 py-1.5 text-[10px] text-[var(--muted)]">
+        <div className="rounded-md bg-[var(--surface-2)] px-2 py-1.5 text-[10px] text-[var(--muted)]">
           {disabledNote}
         </div>
       )}
@@ -66,7 +66,7 @@ export function LightPad2D({
         }}
         onPointerUp={() => (dragging.current = false)}
         className={[
-          "relative aspect-square w-full overflow-hidden rounded-md border border-[var(--border)]",
+          "relative aspect-square w-full overflow-hidden rounded-md",
           disabled ? "cursor-not-allowed" : "cursor-crosshair",
         ].join(" ")}
         style={{
@@ -126,7 +126,7 @@ export function LightPad2D({
           value={light.color}
           disabled={disabled}
           onChange={(e) => onChange({ ...light, color: e.target.value })}
-          className="h-7 w-10 cursor-pointer rounded border border-[var(--border)] bg-transparent disabled:cursor-not-allowed"
+          className="h-7 w-10 cursor-pointer rounded bg-transparent disabled:cursor-not-allowed"
         />
         <span className="text-xs text-[var(--muted)]">{light.color}</span>
       </div>

@@ -11,7 +11,7 @@ export function UltimateRigPresets({ onApply }: { onApply: (pose: UltimateRigPos
       <div className="grid grid-cols-2 gap-1.5">
         {ULTIMATE_RIG_PRESETS.filter((preset) => preset.group === group).map((preset) => <button
           key={preset.id} type="button" onClick={() => onApply(ultimatePoseForPreset(preset), preset.id)}
-          className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs text-[var(--foreground)] hover:border-[var(--accent)]"
+          className="rounded-lg bg-[var(--surface-2)] px-2.5 py-2 text-xs text-[var(--foreground)] transition hover:bg-[var(--accent)]/15"
         >{preset.label}</button>)}
       </div>
     </div>)}

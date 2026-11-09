@@ -11,9 +11,11 @@ import { applySquat, clampFigureScale, groundRootOffset } from "@/lib/pose/ultim
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { z } from "zod";
 import { RigCanvasHelp } from "./rig-canvas-help";
+import { MAX_FIGURES } from "@/types/pose";
 
-const STORAGE_KEY = "clicktoon:ultimate-bony:studio:v1";
-const studioSchema = z.object({ poses: z.array(ultimateRigPoseSchema).min(1).max(3), scales: z.array(z.number().finite()).optional(), depths: z.array(z.number().finite()).optional(), offsets: z.array(z.number().finite()).optional() }).strict();
+const STORAGE_KEY = "clicktoon:ultimate-bony:studio:v2";
+const PREVIOUS_STORAGE_KEY = "clicktoon:ultimate-bony:studio:v1";
+const studioSchema = z.object({ poses: z.array(ultimateRigPoseSchema).min(1).max(MAX_FIGURES), scales: z.array(z.number().finite()).optional(), depths: z.array(z.number().finite()).optional(), offsets: z.array(z.number().finite()).optional() }).strict();
 const ids = Object.keys(ULTIMATE_JOINTS) as UltimateJointId[];
 // Large body joints remain reachable without covering the screen in handles.
 // Fingers are intentionally available through the precision controls only.
@@ -34,7 +36,7 @@ function worldRotationAxis(bone: THREE.Object3D, axis: Axis) {
   return direction.normalize();
 }
 
-export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, onSelect, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
+export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, selectedJoint = null, hasLockedJoint = false, onSelect, onHoverJoint, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; selectedJoint?: UltimateJointId | null; hasLockedJoint?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onHoverJoint?: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
   const gltf = useGLTF("/models/ultimate-bony.glb");
   const handles = useRef(new Map<UltimateJointId, THREE.Group>());
   const rings = useRef(new Map<string, THREE.Mesh>());
@@ -47,6 +49,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
   const [hoveredAxis, setHoveredAxis] = useState<Axis | null>(null);
   const [activeHandle, setActiveHandle] = useState<{ id: UltimateJointId; axis: Axis | null } | null>(null);
   const [targetLine, setTargetLine] = useState<{ start: [number, number, number]; end: [number, number, number]; reached: boolean } | null>(null);
+  const jointHint = (id: UltimateJointId) => `${ULTIMATE_JOINTS[id].label} · ${effectors.includes(id) && ikDragging ? "드래그하여 이동 · 링으로 회전" : "클릭하여 선택 · 링으로 회전"}`;
   useEffect(() => () => removeNativeDrag.current?.(), []);
   const { scene, scale, offset } = useMemo(() => {
     const scene = cloneSkinned(gltf.scene);
@@ -211,16 +214,20 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
       {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? "#705c9b" : "#d86c59"} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? "#705c9b" : "#d86c59"} depthTest={false} /></mesh></>}
       {interactiveIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-      <mesh visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === null)} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHovered(id); setHoveredAxis(null); onHint(`${ULTIMATE_JOINTS[id].label} · ${effectors.includes(id) && ikDragging ? "드래그하여 이동 · 링으로 회전" : "클릭하여 선택 · 링으로 회전"}`); } }} onPointerOut={() => { if (!drag.current) onHint(null); }} onPointerDown={(event) => begin(event, id)}>
-        <sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color="#705c9b" transparent opacity={effectors.includes(id) && ikDragging ? (hovered === id ? 0.8 : showPoints ? 0.45 : 0) : 0} depthWrite={false} depthTest={false} />
-        {(!effectors.includes(id) || !ikDragging) && <Billboard><mesh raycast={() => null}><ringGeometry args={[0.045, 0.062, 24]} /><meshBasicMaterial color="#705c9b" transparent opacity={hovered === id ? 0.9 : showPoints ? 0.5 : 0} depthWrite={false} depthTest={false} /></mesh></Billboard>}
+      {/* Keep the joint active while the pointer moves between its center and rotation rings. */}
+      <mesh onPointerOver={() => { if (!isDragging && !drag.current && (!hasLockedJoint || selectedJoint === id)) { setHovered(id); onHint(jointHint(id)); } }} onPointerOut={() => { if (!isDragging && !drag.current) { setHovered((previous) => previous === id ? null : previous); setHoveredAxis(null); onHint(null); } }}>
+        <sphereGeometry args={[0.23, 16, 12]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {hovered === id && axisVectors.map((_, axisIndex) => {
+      <mesh visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === null)} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHovered(id); onHoverJoint?.(index, id); setHoveredAxis(null); onHint(jointHint(id)); } }} onPointerDown={(event) => begin(event, id)}>
+        <sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color="#705c9b" transparent opacity={effectors.includes(id) && ikDragging ? (hovered === id || selectedJoint === id ? 0.8 : showPoints ? 0.45 : 0) : 0} depthWrite={false} depthTest={false} />
+        {(!effectors.includes(id) || !ikDragging) && <Billboard><mesh raycast={() => null}><ringGeometry args={[0.045, 0.062, 24]} /><meshBasicMaterial color="#705c9b" transparent opacity={hovered === id || selectedJoint === id ? 0.9 : showPoints ? 0.5 : 0} depthWrite={false} depthTest={false} /></mesh></Billboard>}
+      </mesh>
+      {(hovered === id || selectedJoint === id) && axisVectors.map((_, axisIndex) => {
         const axis = axisIndex as Axis;
         const [min, max] = ULTIMATE_JOINT_LIMITS[id][axis];
         if (limitJoints && min === max) return null;
         const highlighted = activeHandle?.id === id ? activeHandle.axis === axis : hoveredAxis === axis;
-        return <mesh key={axis} visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === axis)} ref={(mesh) => { if (mesh) rings.current.set(`${id}:${axis}`, mesh); else rings.current.delete(`${id}:${axis}`); }} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHoveredAxis(axis); } }} onPointerOut={() => { if (!drag.current) setHoveredAxis((previous) => previous === axis ? null : previous); }} onPointerDown={(event) => begin(event, id, axis)}>
+        return <mesh key={axis} visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === axis)} ref={(mesh) => { if (mesh) rings.current.set(`${id}:${axis}`, mesh); else rings.current.delete(`${id}:${axis}`); }} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHoveredAxis(axis); onHint(jointHint(id)); } }} onPointerOut={() => { if (!drag.current) setHoveredAxis((previous) => previous === axis ? null : previous); }} onPointerDown={(event) => begin(event, id, axis)}>
           <torusGeometry args={[0.18, 0.025, 8, 48]} /><meshBasicMaterial transparent opacity={0} depthTest={false} depthWrite={false} />
           <mesh raycast={() => null}><torusGeometry args={[0.18, 0.008, 8, 48]} /><meshBasicMaterial color={axisColors[axis]} transparent opacity={highlighted ? 1 : 0.4} depthTest={false} depthWrite={false} /></mesh>
         </mesh>;
@@ -237,13 +244,20 @@ export function UltimateRigStudio() {
   const [offsets, setOffsets] = useState([0]);
   const [selected, setSelected] = useState(0);
   const [joint, setJoint] = useState<UltimateJointId>("elbow_l");
+  const [lockedJoint, setLockedJoint] = useState<{ figure: number; joint: UltimateJointId } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [showPoints, setShowPoints] = useState(true);
+  const [showPoints, setShowPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
   const [message, setMessage] = useState("기존 작업실의 포즈 데이터와 별도로 저장됩니다.");
   const [hint, setHint] = useState<string | null>(null);
   const rotation = poses[selected]?.joints[joint] ?? [0, 0, 0];
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && !dragging) setLockedJoint(null); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dragging]);
 
   function save() {
     try {
@@ -254,7 +268,7 @@ export function UltimateRigStudio() {
 
   function load() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(PREVIOUS_STORAGE_KEY);
       if (!raw) { setMessage("저장된 새 모델 포즈가 없습니다."); return; }
       const parsed = studioSchema.safeParse(JSON.parse(raw));
       if (!parsed.success) { setMessage("저장 데이터 형식이 올바르지 않아 불러오지 않았습니다."); return; }
@@ -297,6 +311,7 @@ export function UltimateRigStudio() {
   };
 
   function setFigureCount(count: number) {
+    if (!Number.isInteger(count) || count < 1 || count > MAX_FIGURES) return;
     if (count < poses.length && !window.confirm("인물 수를 줄이면 제외된 인물의 현재 포즈가 사라집니다. 계속할까요?")) return;
     setPoses((current) => count < current.length ? current.slice(0, count) : [...current, ...Array.from({ length: count - current.length }, createUltimateRigPose)]);
     setScales((current) => Array.from({ length: count }, (_, i) => current[i] ?? 1));
@@ -318,17 +333,17 @@ export function UltimateRigStudio() {
     <div className="mb-4"><h1 className="text-xl font-semibold">새 모델 포즈 작업실</h1><p className="mt-1 text-sm text-[var(--muted)]">캔버스의 조작 안내와 간편 설정에서 관절 편집 방법을 확인하세요. AI 생성과 기존 프리셋 연동은 아직 지원하지 않습니다.</p></div>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="relative h-[55vh] min-h-[360px] overflow-hidden rounded-2xl bg-[#eeeaf0] lg:h-[70vh]">
-        <Canvas shadows camera={{ position: [0, 1.5, 7], fov: 42 }}>
+        <Canvas shadows camera={{ position: [0, 1.5, 7], fov: 42 }} onPointerMissed={() => setLockedJoint(null)}>
           <color attach="background" args={["#eeeaf0"]} /><ambientLight intensity={1.2} /><directionalLight position={[3, 5, 4]} intensity={2} castShadow />
           <Grid args={[12, 12]} cellSize={0.25} sectionSize={1} fadeDistance={20} />
-          <Suspense fallback={null}>{poses.map((pose, index) => <UltimateRigFigure key={index} pose={pose} index={index} figureScale={scales[index] ?? 1} isDragging={dragging} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} x={(index - (poses.length - 1) / 2) * 1.6 + (offsets[index] ?? 0)} onSelect={(figure, selectedJoint) => { setSelected(figure); setJoint(selectedJoint); }} onRotate={rotateJoint} onDragging={setDragging} onTargetDrag={targetDrag} onHint={setHint} />)}</Suspense>
+          <Suspense fallback={null}>{poses.map((pose, index) => <UltimateRigFigure key={index} pose={pose} index={index} figureScale={scales[index] ?? 1} isDragging={dragging} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} selectedJoint={lockedJoint?.figure === index ? lockedJoint.joint : null} hasLockedJoint={!!lockedJoint} x={(index - (poses.length - 1) / 2) * 1.6 + (offsets[index] ?? 0)} onSelect={(figure, selectedJoint) => { setSelected(figure); setJoint(selectedJoint); setLockedJoint({ figure, joint: selectedJoint }); }} onHoverJoint={(figure, hoveredJoint) => setLockedJoint((locked) => locked && (locked.figure !== figure || locked.joint !== hoveredJoint) ? null : locked)} onRotate={rotateJoint} onDragging={setDragging} onTargetDrag={targetDrag} onHint={setHint} />)}</Suspense>
           <OrbitControls makeDefault enabled={!dragging} target={[0, 0.9, 0]} />
         </Canvas>
         <RigCanvasHelp showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={(enabled) => { setLimitJoints(enabled); setMessage(enabled ? "관절 제한이 켜졌습니다. 기존 포즈는 유지하며 다음 관절 조작부터 제한합니다." : "관절 제한이 해제되었습니다. 과도한 회전은 모델 변형을 일으킬 수 있습니다."); }} />
         {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{hint}</div>}
       </div>
       <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-5 text-sm text-[#403a43]">
-        <label className="block">인물 수<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={poses.length} onChange={(event) => setFigureCount(Number(event.target.value))}><option value={1}>1명</option><option value={2}>2명</option><option value={3}>3명</option></select></label>
+        <label className="block">인물 수<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={poses.length} onChange={(event) => setFigureCount(Number(event.target.value))}><option value={1}>1명</option><option value={2}>2명</option></select></label>
         <label className="block">선택 인물<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{poses.map((_, index) => <option key={index} value={index}>{index + 1}번 인물</option>)}</select></label>
         {poses.length > 1 && <label className="block">인물 좌우 위치: {(offsets[selected] ?? 0).toFixed(1)}<input className="mt-2 block w-full" type="range" min="-2" max="2" step="0.05" value={offsets[selected] ?? 0} onChange={(event) => setOffsets((current) => current.map((value, index) => index === selected ? Number(event.target.value) : value))} /></label>}
         <label className="block">키 배율: {(scales[selected] ?? 1).toFixed(2)}배<input className="mt-2 block w-full" type="range" min="0.5" max="2" step="0.05" value={scales[selected] ?? 1} onChange={(event) => setFigureScale(Number(event.target.value))} /></label>

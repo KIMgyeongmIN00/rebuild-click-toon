@@ -90,12 +90,20 @@ export function PoseScene({
   const lightPos = light2dToScenePosition(pose.light2d);
   const hasNewRig = pose.figures.some((figure) => figure.ultimateRigPose);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !dragging && selection?.bone) onSelect({ ...selection, bone: null });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dragging, onSelect, selection]);
+
   return (
     <Canvas
       shadows={{ type: THREE.PCFShadowMap }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
       camera={{ position: pose.camera.position, fov: pose.camera.fov }}
-      onPointerMissed={() => onSelect(null)}
+      onPointerMissed={() => onSelect(selection?.bone ? { ...selection, bone: null } : null)}
     >
       <CaptureBinder
         registerCapture={registerCapture}
@@ -167,6 +175,9 @@ export function PoseScene({
             <UltimateRigFigure
               pose={figure.ultimateRigPose!} x={0} index={index} figureScale={1} groundScale={figure.scale}
               isDragging={dragging} interactive={boneEditing} showPoints={showPoints}
+              selectedJoint={selection?.figureId === figure.id ? selection.bone as UltimateJointId | null : null}
+              hasLockedJoint={!!selection?.bone}
+              onHoverJoint={(_, joint) => { if (selection?.bone && (selection.figureId !== figure.id || selection.bone !== joint)) onSelect({ ...selection, bone: null }); }}
               ikDragging={ikDragging} limitJoints={limitJoints}
               onSelect={(_, joint) => onSelect({ figureId: figure.id, bone: joint })}
               onRotate={(_, joint, rotation) => onRotateBone(figure.id, joint, rotation)}

@@ -16,18 +16,11 @@ export function UltimateRigControls({ pose, selected, limitJoints, onSelect, onC
   onSelect: (joint: string | null) => void;
   onChange: (pose: UltimateRigPose) => void;
 }) {
-  const depth = Math.max(0, Math.min(1, ((pose.joints.knee_l?.[0] ?? 0) + (pose.joints.knee_r?.[0] ?? 0)) / (2 * maxSquatKnee)));
   const joint: UltimateJointId = selected && selected in ULTIMATE_JOINTS ? selected as UltimateJointId : "elbow_l";
   const rotation = pose.joints[joint] ?? [0, 0, 0];
   return <div className="space-y-3 text-xs">
-    <label className="block">앉는 깊이 (양쪽 무릎 기준): {Math.round(depth * 100)}%
-      <input aria-label="앉는 깊이" className="mt-2 block w-full accent-[var(--accent)]" type="range" min="0" max="1" step="0.01" value={depth} onChange={(event) => {
-        const depth = Number(event.target.value);
-        onChange(applySquat(pose, depth, geometry).pose);
-      }} />
-    </label>
     <label className="block">관절
-      <select className="mt-1 w-full rounded-lg border border-[var(--border)] bg-white p-2" value={joint} onChange={(event) => onSelect(event.target.value)}>
+      <select className="mt-1 w-full rounded-lg bg-[var(--surface-2)] p-2" value={joint} onChange={(event) => onSelect(event.target.value)}>
         {joints.map((id) => <option key={id} value={id}>{ULTIMATE_JOINTS[id].label}</option>)}
       </select>
     </label>
@@ -42,6 +35,15 @@ export function UltimateRigControls({ pose, selected, limitJoints, onSelect, onC
         }} />
       </label>;
     })}
-    <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2" onClick={() => onChange({ ...pose, joints: {} })}>선택 인물 포즈 초기화</button>
+  </div>;
+}
+
+export function UltimatePoseControls({ pose, onChange }: { pose: UltimateRigPose; onChange: (pose: UltimateRigPose) => void }) {
+  const depth = Math.max(0, Math.min(1, ((pose.joints.knee_l?.[0] ?? 0) + (pose.joints.knee_r?.[0] ?? 0)) / (2 * maxSquatKnee)));
+  return <div className="space-y-3 text-xs">
+    <label className="block">앉는 깊이 (양쪽 무릎 기준): {Math.round(depth * 100)}%
+      <input aria-label="앉는 깊이" className="mt-2 block w-full accent-[var(--accent)]" type="range" min="0" max="1" step="0.01" value={depth} onChange={(event) => onChange(applySquat(pose, Number(event.target.value), geometry).pose)} />
+    </label>
+    <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 hover:bg-[var(--accent)]/15" onClick={() => onChange({ ...pose, joints: {} })}>선택 인물 포즈 초기화</button>
   </div>;
 }

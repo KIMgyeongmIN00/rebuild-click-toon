@@ -16,6 +16,7 @@ async function main() {
     await page.goto(origin, { waitUntil: "domcontentloaded" });
     const count = page.getByText(/장면 구성 · \d\/\d/);
     await count.waitFor();
+    await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
     assert.match(await count.textContent(), /1\//);
     await page.getByRole("button", { name: "캐릭터 추가" }).click();
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
@@ -27,6 +28,7 @@ async function main() {
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     await page.getByRole("button", { name: "이미지 생성" }).click();
+    await page.getByRole("button", { name: "이미지 생성하기" }).click();
     await page.waitForURL("**/login");
     await page.goto(origin, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));

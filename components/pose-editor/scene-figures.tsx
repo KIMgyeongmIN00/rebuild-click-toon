@@ -61,15 +61,16 @@ export function SceneFigures({
             <div
               key={f.id}
               className={[
-                "rounded-md border transition",
+                "rounded-lg transition",
                 active
-                  ? "border-[var(--accent)] bg-[var(--accent)]/10"
-                  : "border-[var(--border)] bg-[var(--surface)]",
+                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+                  : "bg-[var(--surface-2)]",
               ].join(" ")}
             >
               <div className="flex items-center gap-2 p-2">
                 <button
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onSelectFigure(f.id)}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
@@ -110,8 +111,9 @@ export function SceneFigures({
 
               <button
                 type="button"
+                aria-expanded={open}
                 onClick={() => setPickerFor(open ? null : f.id)}
-                className="flex w-full items-center gap-1 border-t border-[var(--border)] px-2 py-1.5 text-[10px] text-[var(--muted)] transition hover:text-[var(--foreground)]"
+                className="flex w-full items-center gap-1 px-2 pb-2 text-[10px] text-[var(--muted)] transition hover:text-[var(--foreground)]"
               >
                 <ChevronDown
                   size={11}
@@ -121,7 +123,7 @@ export function SceneFigures({
               </button>
 
               {open && (
-                <div className="border-t border-[var(--border)] p-2">
+                <div className="p-2 pt-0">
                   <CharacterPicker
                     characters={characters}
                     selectedId={f.characterId}

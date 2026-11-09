@@ -37,7 +37,7 @@ export function CharacterPicker({
           ))}
         </div>
       ) : characters.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[var(--border)] p-3 text-xs text-[var(--muted)]">
+        <div className="rounded-md bg-[var(--surface-2)] p-3 text-xs text-[var(--muted)]">
           등록된 캐릭터가 없습니다.{" "}
           <Link href="/characters/new" className="text-[var(--accent)]">
             추가하기
@@ -51,21 +51,23 @@ export function CharacterPicker({
               <button
                 key={c.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelect(c.id)}
                 title={c.name}
                 className={[
-                  "relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 transition",
+                  "relative h-16 w-16 shrink-0 overflow-hidden rounded-md transition",
                   active
-                    ? "border-[var(--accent)]"
-                    : "border-transparent hover:border-[var(--border)]",
+                    ? "bg-[var(--accent)]"
+                    : "hover:opacity-80",
                 ].join(" ")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={c.thumb_url ?? c.ref_url}
                   alt={c.name}
-                  className="h-full w-full object-cover"
+                  className={active ? "h-full w-full object-cover opacity-60" : "h-full w-full object-cover"}
                 />
+                {active && <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-xl font-bold text-white">✓</span>}
               </button>
             );
           })}

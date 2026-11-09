@@ -29,13 +29,14 @@ export function CanvasSizeSelector({
             <button
               key={aspect}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(aspect)}
               title={`${dim.label} · ${dim.w}×${dim.h}`}
               className={[
-                "flex flex-col items-center gap-1 rounded-md border px-1 py-2 transition",
+                "flex flex-col items-center gap-1 rounded-md px-1 py-2 transition",
                 active
-                  ? "border-[var(--accent)] bg-[var(--accent)]/15"
-                  : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
+                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+                  : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
               ].join(" ")}
             >
               <span className="flex h-7 w-7 items-center justify-center">

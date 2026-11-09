@@ -21,7 +21,7 @@ export function AccordionSection({
   const [open, setOpen] = useState(defaultOpen);
   const isOpen = forceOpen || open;
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+    <div className="rounded-xl bg-[var(--surface)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -46,7 +46,7 @@ export function AccordionSection({
         />
       </button>
       {isOpen ? (
-        <div className="space-y-4 border-t border-[var(--border)] px-3.5 pb-4 pt-3">
+        <div className="space-y-4 px-3.5 pb-4 pt-1">
           {children}
         </div>
       ) : null}

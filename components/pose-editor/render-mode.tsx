@@ -42,12 +42,13 @@ export function RenderModeSelector({
             <button
               key={o.id}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(o.id)}
               className={[
-                "flex flex-col items-start gap-1 rounded-md border px-3 py-2 text-left transition",
+                "flex flex-col items-start gap-1 rounded-md px-3 py-2 text-left transition",
                 active
-                  ? "border-[var(--accent)] bg-[var(--accent)]/15"
-                  : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
+                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+                  : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
               ].join(" ")}
             >
               <span className="flex items-center gap-1.5 text-sm font-medium">

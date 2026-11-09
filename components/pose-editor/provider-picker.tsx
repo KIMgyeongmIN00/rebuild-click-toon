@@ -19,12 +19,13 @@ export function ProviderPicker({
         <button
           key={o.id}
           type="button"
+          aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
           className={[
-            "rounded-md border px-3 py-2 text-left text-sm transition",
+            "rounded-md px-3 py-2 text-left text-sm transition",
             value === o.id
-              ? "border-[var(--accent)] bg-[var(--accent)]/15"
-              : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
+              ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+              : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
           ].join(" ")}
         >
           <div className="font-medium">{o.label}</div>

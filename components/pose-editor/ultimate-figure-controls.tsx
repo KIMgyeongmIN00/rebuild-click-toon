@@ -30,6 +30,6 @@ export function UltimateFigureControls({ figure, onTransform, onScaleChange, onR
     <label className="block">방향: {degrees}°
       <input aria-label="방향" className="mt-2 block w-full accent-[var(--accent)]" type="range" min={Math.min(-180, degrees)} max={Math.max(180, degrees)} step="1" value={degrees} onChange={(event) => onTransform({ rotationY: Number(event.target.value) * Math.PI / 180 })} />
     </label>
-    <button type="button" className="rounded-lg border border-[var(--border)] px-3 py-2" onClick={onReset}>배치 초기화</button>
+    <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 hover:bg-[var(--accent)]/15" onClick={onReset}>배치 초기화</button>
   </div>;
 }

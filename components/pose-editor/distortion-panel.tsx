@@ -59,7 +59,7 @@ export function DistortionPanel({
   }, [value.type, value.strength, capture]);
 
   return (
-    <div className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+    <div className="space-y-3 py-2">
       <div className="flex items-center justify-between">
         <div className="text-sm font-medium">카메라 왜곡</div>
         <div className="text-[10px] text-[var(--muted)]">캡처 시 적용</div>
@@ -72,15 +72,16 @@ export function DistortionPanel({
             <button
               key={d.id}
               type="button"
+              aria-pressed={active}
               title={d.hint}
               onClick={() =>
                 onChange({ ...value, type: d.id as DistortionType })
               }
               className={[
-                "rounded-md border px-2 py-1.5 text-xs transition",
+                "rounded-md px-2 py-1.5 text-xs transition",
                 active
-                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--foreground)]"
-                  : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]",
+                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
+                  : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]",
               ].join(" ")}
             >
               {d.label}
@@ -112,7 +113,7 @@ export function DistortionPanel({
       )}
 
       {value.type !== "none" && (
-        <div className="overflow-hidden rounded-md border border-[var(--border)] bg-black">
+        <div className="overflow-hidden rounded-md bg-black">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
