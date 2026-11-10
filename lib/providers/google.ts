@@ -7,6 +7,8 @@ import {
 } from "./types";
 import { buildPrompt, buildConceptPrompt } from "./prompt";
 import { withRetry } from "./retry";
+import { geminiUsage } from "@/lib/generation/usage";
+import type { GenerateContentResponse } from "@google/genai";
 
 const MODEL =
   process.env.GOOGLE_IMAGE_MODEL ?? "gemini-3.1-flash-image-preview";
@@ -94,7 +96,7 @@ export const googleAdapter: GenerateAdapter = {
 };
 
 function extractImage(
-  response: { candidates?: { content?: { parts?: unknown[] } }[] },
+  response: GenerateContentResponse,
   prompt: string,
 ): GenerateResult {
   const parts = response.candidates?.[0]?.content?.parts ?? [];
@@ -107,6 +109,8 @@ function extractImage(
         mime: inline.mimeType ?? "image/png",
         prompt,
         model: MODEL,
+        usage: geminiUsage(response.usageMetadata),
+        requestId: response.responseId ?? null,
       };
     }
   }

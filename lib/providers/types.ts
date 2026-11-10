@@ -1,6 +1,7 @@
 import { PoseState } from "@/types/pose";
 import { CharacterMeta } from "@/types/character";
 import type { PromptFigure } from "./prompt";
+import type { GenerationUsage } from "@/lib/generation/usage";
 
 export type ReferenceImage = { buffer: Buffer; mime: string };
 
@@ -34,6 +35,8 @@ export type GenerateResult = {
   mime: string;
   prompt: string;
   model: string;
+  usage?: GenerationUsage | null;
+  requestId?: string | null;
 };
 
 export type Provider = "google" | "openai";

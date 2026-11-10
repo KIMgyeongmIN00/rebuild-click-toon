@@ -7,6 +7,7 @@ import {
 } from "./types";
 import { buildPrompt, buildConceptPrompt } from "./prompt";
 import { withRetry } from "./retry";
+import { openAIUsage } from "@/lib/generation/usage";
 
 const MODEL = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-2";
 
@@ -62,6 +63,8 @@ export const openaiAdapter: GenerateAdapter = {
       mime: "image/png",
       prompt,
       model: MODEL,
+      usage: openAIUsage(result.usage),
+      requestId: result._request_id ?? null,
     };
   },
 
@@ -94,6 +97,8 @@ export const openaiAdapter: GenerateAdapter = {
       mime: "image/png",
       prompt,
       model: MODEL,
+      usage: openAIUsage(result.usage),
+      requestId: result._request_id ?? null,
     };
   },
 };
