@@ -64,9 +64,10 @@ export function makeTriggerQueue(callbackOrigin: string): JobQueue {
         kind === "pose"
           ? await signedDownloadUrl(RENDER_BUCKET, gen.render_path)
           : undefined;
-      const upload = await signedUploadUrl(
-        RESULT_BUCKET,
-        `${gen.character_id}/${nanoid(12)}.png`,
+      const resultStem = `${gen.character_id}/${nanoid(12)}`;
+      const [png, jpg, webp] = await Promise.all(
+        (["png", "jpg", "webp"] as const).map((extension) =>
+          signedUploadUrl(RESULT_BUCKET, `${resultStem}.${extension}`)),
       );
 
       await tasks.trigger<typeof generateImageTask>(
@@ -83,8 +84,13 @@ export function makeTriggerQueue(callbackOrigin: string): JobQueue {
           renderUrl,
           resultUpload: {
             bucket: RESULT_BUCKET,
-            path: upload.path,
-            token: upload.token,
+            path: png.path,
+            token: png.token,
+          },
+          resultUploads: {
+            png: { path: png.path, token: png.token },
+            jpg: { path: jpg.path, token: jpg.token },
+            webp: { path: webp.path, token: webp.token },
           },
           callbackUrl: `${callbackOrigin}/api/generations/${job.generationId}/callback`,
         },

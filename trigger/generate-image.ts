@@ -5,6 +5,7 @@ import type { Provider } from "@/lib/providers/types";
 import type { PromptFigure } from "@/lib/providers/prompt";
 import type { CharacterMeta } from "@/types/character";
 import type { PoseState } from "@/types/pose";
+import { imageExtension } from "@/lib/generation/image-format";
 
 type PayloadCharacter = {
   name: string;
@@ -29,6 +30,8 @@ type GeneratePayload = {
   size: { w: number; h: number; aspect: string };
   renderUrl?: string; // pose 모드에서만
   resultUpload: { bucket: string; path: string; token: string };
+  /** New jobs provide one signed destination per supported output format. */
+  resultUploads?: Record<"png" | "jpg" | "webp", { path: string; token: string }>;
   callbackUrl: string;
 
   // ── 배포 스큐 호환 (한 릴리스 뒤 제거) ──
@@ -123,6 +126,10 @@ export const generateImageTask = task({
     }
 
     const providerDurationMs = Date.now() - providerStartedAt;
+    const extension = imageExtension(result.mime);
+    if (!extension) throw new Error("unsupported provider image MIME type");
+    // Older in-flight jobs retain their original single signed upload target.
+    const upload = payload.resultUploads?.[extension] ?? payload.resultUpload;
 
     // presigned 업로드 — Supabase 클라이언트(→Realtime→WebSocket) 없이 순수 PUT.
     // Node<22 워커에서 createClient가 WebSocket 부재로 실패하던 문제 회피. (service key 불필요)
@@ -133,9 +140,9 @@ export const generateImageTask = task({
         "NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing in task env",
       );
     const uploadUrl = new URL(
-      `${base}/storage/v1/object/upload/sign/${payload.resultUpload.bucket}/${payload.resultUpload.path}`,
+      `${base}/storage/v1/object/upload/sign/${payload.resultUpload.bucket}/${upload.path}`,
     );
-    uploadUrl.searchParams.set("token", payload.resultUpload.token);
+    uploadUrl.searchParams.set("token", upload.token);
     const up = await fetch(uploadUrl.toString(), {
       method: "PUT",
       headers: {
@@ -152,7 +159,7 @@ export const generateImageTask = task({
 
     await postCallback(payload.callbackUrl, payload.generationId, {
       status: "done",
-      result_path: payload.resultUpload.path,
+      result_path: upload.path,
       model: result.model,
       prompt: result.prompt,
       provider_audit: {
