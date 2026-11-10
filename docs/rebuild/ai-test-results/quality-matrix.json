@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scale": "0=실패, 1=심각한 오류, 2=부분 성공, 3=양호, 4=거의 정확",
+  "criteria": ["character_identity", "pose_accuracy", "limb_anatomy", "composition", "artifact_free"],
+  "cases": [
+    { "id": "single-standing", "figures": 1, "description": "정면 전신 차렷 자세" },
+    { "id": "single-bent", "figures": 1, "description": "팔과 다리가 굽혀진 전신 자세" },
+    { "id": "single-occluded", "figures": 1, "description": "얼굴 또는 몸 앞에서 손이 겹치는 자세" },
+    { "id": "duo-separated", "figures": 2, "description": "다른 캐릭터 두 명이 나란히 서 있는 자세" },
+    { "id": "duo-contact", "figures": 2, "description": "두 캐릭터가 손을 맞대는 자세" }
+  ]
+}
