@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySignature } from "@/lib/crypto/hmac";
 import { markDone, markFailed } from "@/lib/generation/finalize";
+import { recordProviderAudit } from "@/lib/generation/provider-audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,6 +57,15 @@ export async function POST(
         model: String(body.model),
         prompt: typeof body.prompt === "string" ? body.prompt : "",
       });
+      // Audit failure must not turn an already completed generation into a
+      // retried provider request. Missing telemetry is visible in server logs.
+      if (body.provider_audit) {
+        try {
+          await recordProviderAudit(id, body.provider_audit);
+        } catch {
+          console.error("[generation provider audit] write failed", { generationId: id });
+        }
+      }
     } else if (body.status === "failed") {
       await markFailed(id, String(body.error ?? "worker reported failure"));
     } else {

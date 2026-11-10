@@ -86,10 +86,12 @@ export const generateImageTask = task({
   retry: { maxAttempts: 2 },
   run: async (payload: GeneratePayload) => {
     const characters = resolveCharacters(payload);
+    let providerStartedAt = 0;
     let result;
     if (payload.kind === "concept") {
       // 경로 B — 단일 레퍼런스 → 컨셉아트 (등장인물 1명 고정)
       const ref = await fetchImage(characters[0].refUrl);
+      providerStartedAt = Date.now();
       result = await adapters[payload.provider].generateConcept({
         characterName: characters[0].name,
         characterMeta: characters[0].meta,
@@ -104,6 +106,7 @@ export const generateImageTask = task({
         Promise.all(characters.map((c) => fetchImage(c.refUrl))),
         fetchImage(payload.renderUrl),
       ]);
+      providerStartedAt = Date.now();
       result = await adapters[payload.provider].generate({
         characters: characters.map((c, i) => ({
           name: c.name,
@@ -118,6 +121,8 @@ export const generateImageTask = task({
         size: payload.size,
       });
     }
+
+    const providerDurationMs = Date.now() - providerStartedAt;
 
     // presigned 업로드 — Supabase 클라이언트(→Realtime→WebSocket) 없이 순수 PUT.
     // Node<22 워커에서 createClient가 WebSocket 부재로 실패하던 문제 회피. (service key 불필요)
@@ -150,6 +155,13 @@ export const generateImageTask = task({
       result_path: payload.resultUpload.path,
       model: result.model,
       prompt: result.prompt,
+      provider_audit: {
+        provider: payload.provider,
+        model: result.model,
+        requestId: result.requestId ?? null,
+        durationMs: providerDurationMs,
+        usage: result.usage ?? null,
+      },
     });
     return { generationId: payload.generationId };
   },
