@@ -15,6 +15,7 @@ import { makeThumbnail } from "@/lib/image/thumbnail";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { track } from "@/lib/analytics/browser";
+import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 
 const INITIAL: CharacterFormValue = {
   name: "",
@@ -88,7 +89,7 @@ export default function NewCharacterPage() {
       ) : mode === "upload" ? (
         <UploadFunnel />
       ) : (
-        <ConceptFlow />
+        <><HourlyUsage kind="generation" /><ConceptFlow /></>
       )}
     </main>
   );
