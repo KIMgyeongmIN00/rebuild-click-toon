@@ -21,6 +21,8 @@ let user = null;
 let rpcCalls = [];
 let owned = true;
 let rpcError = null;
+let uploads = 0;
+let demo = false;
 const query = {
   select() { return this; },
   is() { return this; },
@@ -34,7 +36,7 @@ const query = {
 };
 const db = {
   from: () => query,
-  storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) },
+  storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; }, remove: async () => ({ error: null }) }) },
   rpc: async (name, args) => { rpcCalls.push({ name, args }); return { data: "generation", error: rpcError }; },
 };
 const queue = { enqueue: async () => {} };
@@ -48,7 +50,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/jobs/stub") return { stubQueue: queue };
   if (name === "@/lib/jobs/trigger") return { makeTriggerQueue: () => queue };
   if (name === "@/lib/jobs/demo") return { demoQueue: queue };
-  if (name === "@/lib/demo") return { isDemoMode: async () => false };
+  if (name === "@/lib/demo") return { isDemoMode: async () => demo };
   if (name === "@/types/pose") return { figureLayoutSchema: require("zod").z.any(), parsePoseState: () => ({}) };
   if (name === "@/types/character") return { characterMetaSchema: { parse: () => ({}) } };
   if (name === "@/lib/generation/figures") return { characterIdsFromPose: () => ["char"], unassignedFigureIds: () => [] };
@@ -67,6 +69,29 @@ const conceptRequest = () => {
   form.set("provider", "google");
   return { formData: async () => form, nextUrl: { origin: "http://localhost" } };
 };
+
+test("production without Trigger rejects before uploads or reservations, while demo remains usable", async () => {
+  const originalEnv = process.env.NODE_ENV;
+  const originalKey = process.env.TRIGGER_SECRET_KEY;
+  process.env.NODE_ENV = "production";
+  delete process.env.TRIGGER_SECRET_KEY;
+  user = { id: "user" }; rpcCalls = []; uploads = 0; owned = true;
+  try {
+    for (const response of [await pose.POST(poseRequest()), await concept.POST(conceptRequest())]) {
+      assert.equal(response.status, 503);
+      assert.equal(response.body.code, "GENERATION_UNAVAILABLE");
+    }
+    assert.equal(uploads, 0);
+    assert.equal(rpcCalls.length, 0);
+    demo = true;
+    assert.equal((await pose.POST(poseRequest())).status, 202);
+    assert.equal((await concept.POST(conceptRequest())).status, 202);
+  } finally {
+    demo = false;
+    if (originalEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalEnv;
+    if (originalKey === undefined) delete process.env.TRIGGER_SECRET_KEY; else process.env.TRIGGER_SECRET_KEY = originalKey;
+  }
+});
 
 test("unauthenticated requests are rejected before database access", async () => {
   user = null; rpcCalls = [];

@@ -13,7 +13,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 
 const sourceId = "11111111-1111-4111-8111-111111111111";
 const retryId = "22222222-2222-4222-8222-222222222222";
-let user, rpcResult, jobStatus, calls, sourcePose;
+let user, rpcResult, jobStatus, calls, sourcePose, demo;
 const queue = { enqueue: async (job) => calls.push(["enqueue", job]) };
 const db = {
   rpc: async (name, args) => { calls.push([name, args]); return rpcResult; },
@@ -26,7 +26,7 @@ Module._load = function (name, ...args) {
   const mocks = {
     "@/lib/supabase/server": { serverSupabase: () => db },
     "@/lib/supabase/session": { getSessionUser: async () => user },
-    "@/lib/demo": { isDemoMode: async () => false },
+    "@/lib/demo": { isDemoMode: async () => demo },
     "@/lib/jobs/demo": { demoQueue: queue },
     "@/lib/jobs/stub": { stubQueue: queue },
     "@/lib/jobs/trigger": { makeTriggerQueue: () => queue },
@@ -36,10 +36,28 @@ Module._load = function (name, ...args) {
 };
 const { NextRequest } = require("next/server");
 const { POST } = require("../app/api/generations/[id]/retry/route.ts");
-beforeEach(() => { user = { id: "owner" }; rpcResult = { data: retryId, error: null }; jobStatus = "queued"; calls = []; sourcePose = { figures: [{ id: "f1" }] }; });
+beforeEach(() => { user = { id: "owner" }; rpcResult = { data: retryId, error: null }; jobStatus = "queued"; calls = []; sourcePose = { figures: [{ id: "f1" }] }; demo = false; });
 const request = (body, id = sourceId) => POST(new NextRequest("http://localhost/test", {
   method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" },
 }), { params: Promise.resolve({ id }) });
+
+test("production without Trigger rejects before creating a quality retry", async () => {
+  const originalEnv = process.env.NODE_ENV;
+  const originalKey = process.env.TRIGGER_SECRET_KEY;
+  process.env.NODE_ENV = "production";
+  delete process.env.TRIGGER_SECRET_KEY;
+  try {
+    const response = await request({ idempotencyKey: "key" });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "GENERATION_UNAVAILABLE");
+    assert.equal(calls.length, 0);
+    demo = true;
+    assert.equal((await request({ idempotencyKey: "key" })).status, 202);
+  } finally {
+    if (originalEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalEnv;
+    if (originalKey === undefined) delete process.env.TRIGGER_SECRET_KEY; else process.env.TRIGGER_SECRET_KEY = originalKey;
+  }
+});
 
 test("login and a valid identifier are required", async () => {
   user = null;

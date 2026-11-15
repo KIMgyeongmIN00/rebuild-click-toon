@@ -40,6 +40,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     if (!parsed.success)
       return NextResponse.json({ error: "유효한 요청 식별자가 필요합니다." }, { status: 400 });
 
+    const demo = await isDemoMode();
+    if (!demo && process.env.NODE_ENV === "production" && !process.env.TRIGGER_SECRET_KEY?.trim())
+      return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+
     const sb = serverSupabase();
     const source = await sb.from("generations").select("pose").eq("id", id).eq("owner", user.id).maybeSingle();
     if (source.error) throw source.error;
@@ -62,7 +66,6 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const job = await sb.from("generations").select("status").eq("id", generationId).eq("owner", user.id).single();
     if (job.error) throw job.error;
     if (job.data.status === "queued") {
-      const demo = await isDemoMode();
       const queue = demo ? demoQueue : process.env.TRIGGER_SECRET_KEY
         ? makeTriggerQueue(process.env.APP_URL ?? req.nextUrl.origin)
         : stubQueue;
