@@ -1,0 +1,128 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS loader isolates the route's network dependencies. */
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const Module = require("node:module");
+const ts = require("typescript");
+// Real rig modules: the route's output is checked through the actual data map and solver.
+require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
+const degrees = (joints) => Object.fromEntries(Object.entries(joints).map(([id, rotation]) => [id, rotation.map((value) => Math.round(value * 1800 / Math.PI) / 10 || 0)]));
+
+test("route observes once, then estimates once, and omits non-visible joints", async () => {
+  const calls = [];
+  let reservations = 0;
+  const responses = [
+    { view: "front", subjectLaterality: "left is image right", joints: [
+      { id: "head", visibility: "visible", screenDirection: "up", bending: "straight" },
+      { id: "knee_l", visibility: "cropped", screenDirection: "unknown", bending: "unknown" },
+      { id: "shoulder_l", visibility: "visible", screenDirection: "down", bending: "straight" },
+      { id: "elbow_l", visibility: "visible", screenDirection: "down", bending: "bent" },
+    ] },
+    { angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.9 }, { id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }, { id: "elbow_l", direction: [0, 0, 1], confidence: 0.5 }], camera: { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.9 }, placement: { support: "airborne", clearanceRatio: 0.3 } },
+  ];
+  const stubs = {
+    "openai": { __esModule: true, default: class { responses = { create: async (input) => { calls.push(input); return { output_text: JSON.stringify(responses.shift()) }; } }; } },
+    "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user" }) },
+    "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
+    "@/lib/pose/ultimate-rig": require("../lib/pose/ultimate-rig.ts"),
+    "@/lib/pose/ultimate-rig-data-map": require("../lib/pose/ultimate-rig-data-map.ts"),
+    "@/lib/pose/ultimate-rig-semantic-pose": require("../lib/pose/ultimate-rig-semantic-pose.ts"),
+    "@/lib/pose/reference-camera": require("../lib/pose/reference-camera.ts"),
+    "@/lib/pose/reference-pose-examples": { referencePoseExamplesText: () => "preset-examples" },
+    "./observation": require("../app/api/reference-pose/observation.ts"),
+  };
+  const routePath = require.resolve("../app/api/reference-pose/route.ts");
+  const compiled = ts.transpileModule(readFileSync(routePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const mod = new Module(routePath, module);
+  mod.filename = routePath;
+  mod.paths = Module._nodeModulePaths(require("node:path").dirname(routePath));
+  mod.require = (name) => Object.hasOwn(stubs, name) ? stubs[name] : module.require(name);
+  mod._compile(compiled, routePath);
+  const oldEnv = process.env.NODE_ENV;
+  const oldKey = process.env.OPENAI_API_KEY;
+  const oldModel = process.env.OPENAI_POSE_MODEL;
+  process.env.NODE_ENV = "development";
+  process.env.OPENAI_API_KEY = "mock-only";
+  delete process.env.OPENAI_POSE_MODEL;
+  try {
+    const request = (pose) => {
+      const form = new FormData();
+      if (pose !== undefined) form.set("pose", pose);
+      form.set("image", new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "test.png", { type: "image/png" }));
+      return new Request("http://localhost/api/reference-pose", { method: "POST", headers: { origin: "http://localhost", "content-length": "100" }, body: form });
+    };
+    const response = await mod.exports.POST(request());
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const high = await response.json();
+    // Neither confidence nor observed visibility filters the answer: the 0.5-confidence
+    // forearm is applied. The shin is dropped only because its thigh was not reported.
+    assert.deepEqual(degrees(high.pose.joints), { neck: [10, 0, 0], neck1: [10, 0, 0], head: [10, 0, 0], shoulder_l: [0, 0, -90], elbow_l: [0, -90, 0] });
+    assert.equal("lowConfidence" in high, false);
+    assert.match(calls[1].input[0].content[0].text, /infer its most plausible natural pose/);
+    assert.doesNotMatch(calls[1].input[0].content[0].text, /Omit cropped|Return only body parts/);
+    assert.deepEqual(high.placement, { support: "airborne", clearanceRatio: 0.3 });
+    assert.equal(reservations, 1);
+    assert.equal(calls.length, 2);
+    for (const call of calls) {
+      assert.equal(call.model, "gpt-6.1-terra");
+      assert.equal(call.store, false);
+      assert.equal(call.reasoning.effort, "low");
+      assert.equal(call.text.format.strict, true);
+    }
+    assert.match(calls[1].input[0].content[0].text, /RIG DATA MAP clicktoon\.rig-data-map\/v1/);
+    assert.match(calls[1].input[0].content[0].text, /preset-examples/);
+    assert.match(calls[0].input[0].content[0].text, /"shoulder_l":"left upper arm/);
+    assert.match(calls[1].input[0].content[0].text, /cropped/);
+    assert.match(calls[1].input[0].content[0].text, /CAMERA GUIDE/);
+    // Examples are words only: each call carries exactly one image, the user's.
+    for (const call of calls) assert.deepEqual(call.input[0].content.map((part) => part.type), ["input_text", "input_image"]);
+    assert.match(calls[0].input[0].content[1].image_url, /^data:image\/png;base64,/);
+
+    const observation = { view: "front", subjectLaterality: "unknown", joints: [
+      { id: "head", visibility: "visible", screenDirection: "up", bending: "straight" },
+      { id: "knee_l", visibility: "occluded", screenDirection: "unknown", bending: "unknown" },
+    ] };
+    const camera = { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.5 };
+    responses.push(observation, { angles: [{ id: "head", degrees: [0, 30, 0], confidence: 0.3 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "unknown", clearanceRatio: 0.4 } });
+    const lowResponse = await mod.exports.POST(request());
+    assert.equal(lowResponse.status, 200);
+    assert.equal(lowResponse.headers.get("cache-control"), "no-store");
+    const low = await lowResponse.json();
+    assert.deepEqual(low.placement, { support: "unknown", clearanceRatio: null });
+    assert.deepEqual(degrees(low.pose.joints), { neck: [0, 10, 0], neck1: [0, 10, 0], head: [0, 10, 0] });
+
+    // Nothing solvable (a shin without its thigh) leaves no joint to preview.
+    responses.push(observation, { angles: [], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "grounded", clearanceRatio: 0 } });
+    const rejected = await mod.exports.POST(request());
+    assert.equal(rejected.status, 422);
+    assert.equal(rejected.headers.get("cache-control"), "no-store");
+
+    // Limbs are figure-frame directions, so they are solved against the pose being edited:
+    // with the torso already leaning 40 degrees to the subject's left, a straight-down arm needs less shoulder rotation.
+    const lean = -10 * Math.PI / 180;
+    const current = { rigVersion: "ultimate-bony/v1", rotationSpace: "bone-local-xyz-radians", joints: { spine: [0, 0, lean], spine1: [0, 0, lean], spine2: [0, 0, lean], chest: [0, 0, lean] } };
+    responses.push({ view: "front", subjectLaterality: "unknown", joints: [{ id: "shoulder_l", visibility: "visible", screenDirection: "down", bending: "straight" }] },
+      { angles: [], limbs: [{ id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }], camera, placement: { support: "grounded", clearanceRatio: 0 } });
+    const leaning = await (await mod.exports.POST(request(JSON.stringify(current)))).json();
+    assert.deepEqual(degrees(leaning.pose.joints), { shoulder_l: [0, 0, -50] });
+    assert.equal((await mod.exports.POST(request("{not json"))).status, 400);
+    assert.equal((await mod.exports.POST(request(JSON.stringify({ ...current, rigVersion: "skinned-v3" })))).status, 400);
+
+    for (const [input, expected] of [
+      [{ support: "grounded", clearanceRatio: 0.5 }, { support: "grounded", clearanceRatio: 0 }],
+      [{ support: "airborne", clearanceRatio: 5 }, { support: "airborne", clearanceRatio: 1 }],
+      [{ support: "airborne", clearanceRatio: -0.5 }, { support: "unknown", clearanceRatio: null }],
+      [{ support: "airborne", clearanceRatio: null }, { support: "unknown", clearanceRatio: null }],
+    ]) {
+      responses.push(observation, { angles: [{ id: "head", degrees: [0, 0, 0], confidence: 0.9 }], limbs: [], camera, placement: input });
+      const res = await mod.exports.POST(request());
+      assert.equal(res.status, 200);
+      assert.deepEqual((await res.json()).placement, expected);
+    }
+  } finally {
+    if (oldEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = oldEnv;
+    if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;
+    if (oldModel === undefined) delete process.env.OPENAI_POSE_MODEL; else process.env.OPENAI_POSE_MODEL = oldModel;
+  }
+});

@@ -8,6 +8,7 @@ import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
+import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
 import {
   Figure,
@@ -24,6 +25,7 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
+export type CameraCommand = { id: string; action: "preview"; camera: ReferenceCamera; figure: Figure } | { id: string; action: "cancel" | "apply" };
 
 export type FigureTransformPatch = {
   position?: [number, number, number];
@@ -48,6 +50,7 @@ type Props = {
   ikDragging: boolean;
   limitJoints: boolean;
   onHint: (hint: string | null) => void;
+  cameraCommand: CameraCommand | null;
 };
 
 export function PoseScene({
@@ -63,6 +66,7 @@ export function PoseScene({
   ikDragging,
   limitJoints,
   onHint,
+  cameraCommand,
 }: Props) {
   const [dragging, setDragging] = useState(false);
   // 본 참조는 반드시 피규어별로 네임스페이스를 나눈다 — 본 이름만으로 키를
@@ -102,7 +106,7 @@ export function PoseScene({
     <Canvas
       shadows={{ type: THREE.PCFShadowMap }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
-      camera={{ position: pose.camera.position, fov: pose.camera.fov }}
+      camera={{ position: pose.camera.position, fov: pose.camera.fov, near: 0.001 }}
       onPointerMissed={() => onSelect(selection?.bone ? { ...selection, bone: null } : null)}
     >
       <CaptureBinder
@@ -204,8 +208,37 @@ export function PoseScene({
       />
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
+      <ReferenceCameraController command={cameraCommand} outputAspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h} />
     </Canvas>
   );
+}
+
+function ReferenceCameraController({ command, outputAspect }: { command: CameraCommand | null; outputAspect: number }) {
+  const { camera, controls } = useThree();
+  const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  useEffect(() => {
+    const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
+    if (!command || !orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
+    if (command.action === "preview") {
+      if (!saved.current) saved.current = { position: camera.position.clone(), target: orbit.target.clone() };
+      const { figure, camera: estimate } = command;
+      const height = 1.7 * figure.scale;
+      const center = estimate.framing === "portrait" ? 0.86 : estimate.framing === "upper_body" ? 0.7 : 0.5;
+      const frameHeight = height * (estimate.framing === "portrait" ? 0.32 : estimate.framing === "upper_body" ? 0.65 : 1.15);
+      const aspect = Math.min(camera.aspect, outputAspect);
+      const width = height * (estimate.framing === "portrait" ? 0.36 : estimate.framing === "upper_body" ? 0.8 : 1.0);
+      const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
+      const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees) + figure.rotationY;
+      const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
+      orbit.target.set(figure.position[0], figure.position[1] + height * center, figure.position[2]);
+      camera.position.copy(orbit.target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
+      orbit.update();
+    } else if (command.action === "cancel") {
+      if (saved.current) { camera.position.copy(saved.current.position); orbit.target.copy(saved.current.target); orbit.update(); }
+      saved.current = null;
+    } else saved.current = null;
+  }, [camera, controls, command, outputAspect]);
+  return null;
 }
 
 // useGLTF가 서스펜드하므로 반드시 <Suspense> 안에서 호출돼야 한다. 템플릿은
