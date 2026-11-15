@@ -1,0 +1,3661 @@
+{
+  "schema": "clicktoon.rig-research-map/v1",
+  "purpose": "신규 리그의 관절 구조와 이미지 기반 포즈 해석을 검토하고 메모하기 위한 독립 연구 데이터. 서비스 실행 데이터가 아님.",
+  "sources": {
+    "model": "public/models/ultimate-bony.glb",
+    "jointMapping": "lib/pose/ultimate-rig.ts",
+    "limits": "lib/pose/ultimate-rig-limits.ts",
+    "calculationGuide": "lib/pose/reference-pose-guide.ts"
+  },
+  "modelSummary": {
+    "rigVersion": "ultimate-bony/v1",
+    "editorJointCount": 54,
+    "gltfNodeCount": 179,
+    "skinJointCounts": [
+      120
+    ],
+    "note": "GLB 스킨 관절 전체와 편집 가능한 54개 관절은 다르다. 보조 뼈는 아래 목록에 포함하지 않는다."
+  },
+  "conventions": {
+    "side": "인물 자신의 왼쪽과 오른쪽. 화면 방향과 다를 수 있음.",
+    "restLocalTranslation": "GLB 원본 부모 기준 평행이동; 모델 정규화 전 단위이며 월드 좌표나 미터로 단정하지 않음.",
+    "restLocalRotationQuaternionXYZW": "GLB 노드의 로컬 기준 자세 쿼터니언 [x,y,z,w].",
+    "rotation": "로컬 XYZ Euler, 라디안 절대값. 상위 관절 회전이 자식의 월드 변환에 누적됨.",
+    "limits": "현재 코드의 독립 축별 임시 편집 범위(도). 해부학적 한계 또는 모든 축 조합의 안전성을 보장하지 않음.",
+    "occlusion": "보이지 않는 관절, 깊이, 비틀림은 단일 이미지로 확정할 수 없음.",
+    "memo": "meaning, note, review, imageAnalysis 필드는 검토를 위해 작성 가능. 이 파일의 변경은 서비스 또는 AI 프롬프트에 자동 반영되지 않음."
+  },
+  "sceneContext": {
+    "figurePosition": {
+      "type": "[x,y,z]",
+      "meaning": "인물의 월드 배치; y는 현재 접지 보정된 모델의 최저 표면 높이"
+    },
+    "figureRotationY": {
+      "unit": "radian",
+      "meaning": "인물 전체의 월드 Y 회전; 골반 로컬 회전과 별개"
+    },
+    "figureScale": {
+      "meaning": "인물 전체 배율"
+    },
+    "camera": {
+      "meaning": "시점 및 프레이밍; 관절의 로컬 회전과 별개"
+    },
+    "interactions": {
+      "meaning": "두 인물 간 접촉·상대 위치는 개별 관절 하나만으로 확정되지 않으며 별도 모델링 필요"
+    }
+  },
+  "joints": [
+    {
+      "id": "root",
+      "node": "Hips",
+      "labelKo": "골반",
+      "side": "center",
+      "group": "몸통",
+      "meaning": "골반과 하위 몸 전체의 기준 회전",
+      "model": {
+        "parentNode": "Root",
+        "parentJointId": null,
+        "childJointIds": [
+          "hip_l",
+          "hip_r",
+          "spine"
+        ],
+        "restLocalTranslation": [
+          0,
+          4.7661149111754275,
+          0.018608514219522476
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -35,
+            "max": 35,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -180,
+            "max": 180,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "spine",
+      "node": "Spine",
+      "labelKo": "허리",
+      "side": "center",
+      "group": "몸통",
+      "meaning": "척추의 개별 구간 회전; 하위 몸통과 상지에 누적",
+      "model": {
+        "parentNode": "Hips",
+        "parentJointId": "root",
+        "childJointIds": [
+          "spine1"
+        ],
+        "restLocalTranslation": [
+          -1.1825031694575233e-16,
+          0.5482734685207467,
+          0.012736429992808412
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "spine1",
+      "node": "Spine1",
+      "labelKo": "허리 2",
+      "side": "center",
+      "group": "몸통",
+      "meaning": "척추의 개별 구간 회전; 하위 몸통과 상지에 누적",
+      "model": {
+        "parentNode": "Spine",
+        "parentJointId": "spine",
+        "childJointIds": [
+          "spine2"
+        ],
+        "restLocalTranslation": [
+          -1.5757071573456e-16,
+          0.5482730924247186,
+          0.008572366940897608
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "spine2",
+      "node": "Spine2",
+      "labelKo": "허리 3",
+      "side": "center",
+      "group": "몸통",
+      "meaning": "척추의 개별 구간 회전; 하위 몸통과 상지에 누적",
+      "model": {
+        "parentNode": "Spine1",
+        "parentJointId": "spine1",
+        "childJointIds": [
+          "chest"
+        ],
+        "restLocalTranslation": [
+          -1.5930543921053685e-16,
+          0.5482730924247194,
+          -0.0179589037786539
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "chest",
+      "node": "Chest",
+      "labelKo": "가슴",
+      "side": "center",
+      "group": "몸통",
+      "meaning": "가슴 회전; 목과 양팔의 부모",
+      "model": {
+        "parentNode": "Spine2",
+        "parentJointId": "spine2",
+        "childJointIds": [
+          "neck",
+          "clavicle_l",
+          "clavicle_r"
+        ],
+        "restLocalTranslation": [
+          -2.3957212958289707e-16,
+          0.5482734685207413,
+          -0.021958407374574232
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "neck",
+      "node": "Neck",
+      "labelKo": "목",
+      "side": "center",
+      "group": "머리와 목",
+      "meaning": "목의 개별 구간 회전; 머리 방향에 누적",
+      "model": {
+        "parentNode": "Chest",
+        "parentJointId": "chest",
+        "childJointIds": [
+          "neck1"
+        ],
+        "restLocalTranslation": [
+          -1.2192116984972456e-16,
+          0.4351418587566531,
+          5.204170427930569e-18
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "neck1",
+      "node": "Neck1",
+      "labelKo": "목 2",
+      "side": "center",
+      "group": "머리와 목",
+      "meaning": "목의 개별 구간 회전; 머리 방향에 누적",
+      "model": {
+        "parentNode": "Neck",
+        "parentJointId": "neck",
+        "childJointIds": [
+          "head"
+        ],
+        "restLocalTranslation": [
+          -7.719492835491171e-17,
+          0.2190289309804907,
+          0.03302244399674204
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "head",
+      "node": "Head",
+      "labelKo": "머리",
+      "side": "center",
+      "group": "머리와 목",
+      "meaning": "머리 방향 조절",
+      "model": {
+        "parentNode": "Neck1",
+        "parentJointId": "neck1",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -7.719490599245445e-17,
+          0.21902900951459525,
+          0.03302244211583211
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "clavicle_l",
+      "node": "LeftShoulder",
+      "labelKo": "왼쪽 쇄골",
+      "side": "left",
+      "group": "팔",
+      "meaning": "쇄골 회전; 어깨 전체 위치와 팔 방향에 영향",
+      "model": {
+        "parentNode": "Chest",
+        "parentJointId": "chest",
+        "childJointIds": [
+          "shoulder_l"
+        ],
+        "restLocalTranslation": [
+          0.388264185867932,
+          0.14213655235234945,
+          -0.013861397281289153
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "shoulder_l",
+      "node": "LeftUpperArm",
+      "labelKo": "왼쪽 위팔",
+      "side": "left",
+      "group": "팔",
+      "meaning": "위팔 방향 조절; 팔꿈치와 손에 영향",
+      "model": {
+        "parentNode": "LeftShoulder",
+        "parentJointId": "clavicle_l",
+        "childJointIds": [
+          "elbow_l"
+        ],
+        "restLocalTranslation": [
+          0.32288491062102065,
+          0,
+          -9.540979117872439e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -90,
+            "max": 90,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -120,
+            "max": 120,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -120,
+            "max": 120,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상과 다른 축이 기본 회전일 때 Z 양수는 위팔을 올리는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "elbow_l",
+      "node": "LeftLowerArm",
+      "labelKo": "왼쪽 팔꿈치",
+      "side": "left",
+      "group": "팔",
+      "meaning": "아래팔 방향 조절; 팔꿈치 굽힘과 전완 회전",
+      "model": {
+        "parentNode": "LeftUpperArm",
+        "parentJointId": "shoulder_l",
+        "childJointIds": [
+          "wrist_l"
+        ],
+        "restLocalTranslation": [
+          1.4815512895584104,
+          -4.76837158203125e-7,
+          -0.0003106141426626706
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -70,
+            "max": 70,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -145,
+            "max": 0,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 Y 음수는 아래팔을 +Z 방향으로 굽히는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "wrist_l",
+      "node": "LeftHand",
+      "labelKo": "왼손",
+      "side": "left",
+      "group": "손",
+      "meaning": "손 방향 조절; 손가락 전체에 영향",
+      "model": {
+        "parentNode": "LeftLowerArm",
+        "parentJointId": "elbow_l",
+        "childJointIds": [
+          "thumb_l1"
+        ],
+        "restLocalTranslation": [
+          1.368260383605957,
+          -4.768371608676603e-7,
+          0.0003106085547264284
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -45,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -60,
+            "max": 60,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "clavicle_r",
+      "node": "RightShoulder",
+      "labelKo": "오른쪽 쇄골",
+      "side": "right",
+      "group": "팔",
+      "meaning": "쇄골 회전; 어깨 전체 위치와 팔 방향에 영향",
+      "model": {
+        "parentNode": "Chest",
+        "parentJointId": "chest",
+        "childJointIds": [
+          "shoulder_r"
+        ],
+        "restLocalTranslation": [
+          -0.3882641858679321,
+          0.14213655235234945,
+          -0.013861397281289004
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -20,
+            "max": 20,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "shoulder_r",
+      "node": "RightUpperArm",
+      "labelKo": "오른쪽 위팔",
+      "side": "right",
+      "group": "팔",
+      "meaning": "위팔 방향 조절; 팔꿈치와 손에 영향",
+      "model": {
+        "parentNode": "RightShoulder",
+        "parentJointId": "clavicle_r",
+        "childJointIds": [
+          "elbow_r"
+        ],
+        "restLocalTranslation": [
+          -0.32288491062102054,
+          8.881784197001252e-16,
+          9.367506770274758e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -90,
+            "max": 90,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -120,
+            "max": 120,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -120,
+            "max": 120,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상과 다른 축이 기본 회전일 때 Z 음수는 위팔을 올리는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "elbow_r",
+      "node": "RightLowerArm",
+      "labelKo": "오른쪽 팔꿈치",
+      "side": "right",
+      "group": "팔",
+      "meaning": "아래팔 방향 조절; 팔꿈치 굽힘과 전완 회전",
+      "model": {
+        "parentNode": "RightUpperArm",
+        "parentJointId": "shoulder_r",
+        "childJointIds": [
+          "wrist_r"
+        ],
+        "restLocalTranslation": [
+          -1.4815512895584109,
+          -4.76837158203125e-7,
+          -0.00031061414266166966
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -70,
+            "max": 70,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 145,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 Y 양수는 아래팔을 +Z 방향으로 굽히는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "wrist_r",
+      "node": "RightHand",
+      "labelKo": "오른손",
+      "side": "right",
+      "group": "손",
+      "meaning": "손 방향 조절; 손가락 전체에 영향",
+      "model": {
+        "parentNode": "RightLowerArm",
+        "parentJointId": "elbow_r",
+        "childJointIds": [
+          "thumb_r1"
+        ],
+        "restLocalTranslation": [
+          -1.3682603836059561,
+          -4.768371599794818e-7,
+          0.0003106085547265689
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -45,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -30,
+            "max": 30,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -60,
+            "max": 60,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "hip_l",
+      "node": "LeftUpperLeg",
+      "labelKo": "왼쪽 허벅지",
+      "side": "left",
+      "group": "다리",
+      "meaning": "허벅지 방향 조절; 무릎과 발에 영향",
+      "model": {
+        "parentNode": "Hips",
+        "parentJointId": "root",
+        "childJointIds": [
+          "knee_l"
+        ],
+        "restLocalTranslation": [
+          0.45938271284103405,
+          -0.2615620699889041,
+          2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -100,
+            "max": 35,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -35,
+            "max": 35,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -45,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 X 음수는 기본 아래쪽 다리를 +Z 방향으로 움직이는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "knee_l",
+      "node": "LeftLowerLeg",
+      "labelKo": "왼쪽 무릎",
+      "side": "left",
+      "group": "다리",
+      "meaning": "종아리 방향 조절; 무릎 굽힘",
+      "model": {
+        "parentNode": "LeftUpperLeg",
+        "parentJointId": "hip_l",
+        "childJointIds": [
+          "ankle_l"
+        ],
+        "restLocalTranslation": [
+          0.00016634086199945886,
+          -1.9094404501088036,
+          -0.0000488490266499636
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 145,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 X 양수는 아래팔이 아닌 종아리를 -Z 방향으로 굽히는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "ankle_l",
+      "node": "LeftFoot",
+      "labelKo": "왼발",
+      "side": "left",
+      "group": "발",
+      "meaning": "발 방향 조절; 발끝에 영향",
+      "model": {
+        "parentNode": "LeftLowerLeg",
+        "parentJointId": "knee_l",
+        "childJointIds": [
+          "toes_l"
+        ],
+        "restLocalTranslation": [
+          -0.00016651966100245108,
+          -2.010929139652281,
+          -0.11354586712952569
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -35,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "toes_l",
+      "node": "LeftToes",
+      "labelKo": "왼발가락",
+      "side": "left",
+      "group": "발",
+      "meaning": "발가락 방향 조절",
+      "model": {
+        "parentNode": "LeftFoot",
+        "parentJointId": "ankle_l",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -1.8252177547140036e-11,
+          -0.5841822091313307,
+          0.5446215718578038
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -20,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "hip_r",
+      "node": "RightUpperLeg",
+      "labelKo": "오른쪽 허벅지",
+      "side": "right",
+      "group": "다리",
+      "meaning": "허벅지 방향 조절; 무릎과 발에 영향",
+      "model": {
+        "parentNode": "Hips",
+        "parentJointId": "root",
+        "childJointIds": [
+          "knee_r"
+        ],
+        "restLocalTranslation": [
+          -0.45938271284103405,
+          -0.2615620699889041,
+          -6.245004513516506e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -100,
+            "max": 35,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -35,
+            "max": 35,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -45,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 X 음수는 기본 아래쪽 다리를 +Z 방향으로 움직이는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "knee_r",
+      "node": "RightLowerLeg",
+      "labelKo": "오른쪽 무릎",
+      "side": "right",
+      "group": "다리",
+      "meaning": "종아리 방향 조절; 무릎 굽힘",
+      "model": {
+        "parentNode": "RightUpperLeg",
+        "parentJointId": "hip_r",
+        "childJointIds": [
+          "ankle_r"
+        ],
+        "restLocalTranslation": [
+          -0.0001663428758871821,
+          -1.9094404501086837,
+          -0.00004884683289919228
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 145,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": [
+          "조상이 기본 회전일 때 X 양수는 아래팔이 아닌 종아리를 -Z 방향으로 굽히는 시작점"
+        ]
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "ankle_r",
+      "node": "RightFoot",
+      "labelKo": "오른발",
+      "side": "right",
+      "group": "발",
+      "meaning": "발 방향 조절; 발끝에 영향",
+      "model": {
+        "parentNode": "RightLowerLeg",
+        "parentJointId": "knee_r",
+        "childJointIds": [
+          "toes_r"
+        ],
+        "restLocalTranslation": [
+          0.00016652169518460713,
+          -2.010929139529026,
+          -0.11354586930941103
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -35,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "toes_r",
+      "node": "RightToes",
+      "labelKo": "오른발가락",
+      "side": "right",
+      "group": "발",
+      "meaning": "발가락 방향 조절",
+      "model": {
+        "parentNode": "RightFoot",
+        "parentJointId": "ankle_r",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -1.5188406088384454e-11,
+          -0.5841822091974022,
+          0.5446215717869324
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -20,
+            "max": 45,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_l1",
+      "node": "LeftThumb1",
+      "labelKo": "왼쪽 엄지 1",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftHand",
+        "parentJointId": "wrist_l",
+        "childJointIds": [
+          "thumb_l2"
+        ],
+        "restLocalTranslation": [
+          0.3086764818858745,
+          -1.3322676295501878e-14,
+          0.24970245756286696
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -65,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_l2",
+      "node": "LeftThumb2",
+      "labelKo": "왼쪽 엄지 2",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftThumb1",
+        "parentJointId": "thumb_l1",
+        "childJointIds": [
+          "thumb_l3"
+        ],
+        "restLocalTranslation": [
+          0.07159123861051553,
+          -0.06016476268372095,
+          0.16856648015294215
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -65,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_l3",
+      "node": "LeftThumb3",
+      "labelKo": "왼쪽 엄지 3",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftThumb2",
+        "parentJointId": "thumb_l2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          0.059225859052282726,
+          -0.049772986524317275,
+          0.1394513461178103
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -65,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_l1",
+      "node": "LeftIndex1",
+      "labelKo": "왼쪽 검지 1",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger1_l2"
+        ],
+        "restLocalTranslation": [
+          0.3146117423193795,
+          -1.2434497875801753e-14,
+          0.1778290737830962
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_l2",
+      "node": "LeftIndex2",
+      "labelKo": "왼쪽 검지 2",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftIndex1",
+        "parentJointId": "finger1_l1",
+        "childJointIds": [
+          "finger1_l3"
+        ],
+        "restLocalTranslation": [
+          0.18400288191407288,
+          0,
+          0
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_l3",
+      "node": "LeftIndex3",
+      "labelKo": "왼쪽 검지 3",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftIndex2",
+        "parentJointId": "finger1_l2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          0.18564389415091664,
+          8.881784197001252e-16,
+          -2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_l1",
+      "node": "LeftMiddle1",
+      "labelKo": "왼쪽 중지 1",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger2_l2"
+        ],
+        "restLocalTranslation": [
+          0.3146117423193786,
+          -1.3322676295501878e-14,
+          0.04682907378309617
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_l2",
+      "node": "LeftMiddle2",
+      "labelKo": "왼쪽 중지 2",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftMiddle1",
+        "parentJointId": "finger2_l1",
+        "childJointIds": [
+          "finger2_l3"
+        ],
+        "restLocalTranslation": [
+          0.19872311246719931,
+          0,
+          0
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_l3",
+      "node": "LeftMiddle3",
+      "labelKo": "왼쪽 중지 3",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftMiddle2",
+        "parentJointId": "finger2_l2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          0.20049540568298863,
+          8.881784197001252e-16,
+          -3.469446951953614e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_l1",
+      "node": "LeftRing1",
+      "labelKo": "왼쪽 약지 1",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger3_l2"
+        ],
+        "restLocalTranslation": [
+          0.3146117423193786,
+          -1.3322676295501878e-14,
+          -0.07567092621690383
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_l2",
+      "node": "LeftRing2",
+      "labelKo": "왼쪽 약지 2",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftRing1",
+        "parentJointId": "finger3_l1",
+        "childJointIds": [
+          "finger3_l3"
+        ],
+        "restLocalTranslation": [
+          0.18400288191407288,
+          0,
+          -2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_l3",
+      "node": "LeftRing3",
+      "labelKo": "왼쪽 약지 3",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftRing2",
+        "parentJointId": "finger3_l2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          0.18564389415091576,
+          0,
+          -1.3877787807814457e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_l1",
+      "node": "LeftPinky1",
+      "labelKo": "왼쪽 새끼 1",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger4_l2"
+        ],
+        "restLocalTranslation": [
+          0.3146117423193786,
+          -1.3322676295501878e-14,
+          -0.19267092621690388
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_l2",
+      "node": "LeftPinky2",
+      "labelKo": "왼쪽 새끼 2",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPinky1",
+        "parentJointId": "finger4_l1",
+        "childJointIds": [
+          "finger4_l3"
+        ],
+        "restLocalTranslation": [
+          0.15640244962696315,
+          0,
+          -2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_l3",
+      "node": "LeftPinky3",
+      "labelKo": "왼쪽 새끼 3",
+      "side": "left",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "LeftPinky2",
+        "parentJointId": "finger4_l2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          0.1577973100282799,
+          2.6645352591003757e-15,
+          -5.551115123125783e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -100,
+            "max": 5,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_r1",
+      "node": "RightThumb1",
+      "labelKo": "오른쪽 엄지 1",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightHand",
+        "parentJointId": "wrist_r",
+        "childJointIds": [
+          "thumb_r2"
+        ],
+        "restLocalTranslation": [
+          -0.30867648188587404,
+          -1.2434497875801753e-14,
+          0.24970245756286796
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 65,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_r2",
+      "node": "RightThumb2",
+      "labelKo": "오른쪽 엄지 2",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightThumb1",
+        "parentJointId": "thumb_r1",
+        "childJointIds": [
+          "thumb_r3"
+        ],
+        "restLocalTranslation": [
+          -0.07159123861051286,
+          -0.0601647626837174,
+          0.16856648015294212
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 65,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "thumb_r3",
+      "node": "RightThumb3",
+      "labelKo": "오른쪽 엄지 3",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightThumb2",
+        "parentJointId": "thumb_r2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -0.059225859052284946,
+          -0.049772986524312834,
+          0.13945134611781185
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": -25,
+            "max": 25,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -40,
+            "max": 40,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -15,
+            "max": 65,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_r1",
+      "node": "RightIndex1",
+      "labelKo": "오른쪽 검지 1",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger1_r2"
+        ],
+        "restLocalTranslation": [
+          -0.3146117423193786,
+          -1.2434497875801753e-14,
+          0.17782907378309615
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_r2",
+      "node": "RightIndex2",
+      "labelKo": "오른쪽 검지 2",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightIndex1",
+        "parentJointId": "finger1_r1",
+        "childJointIds": [
+          "finger1_r3"
+        ],
+        "restLocalTranslation": [
+          -0.18400288191407288,
+          0,
+          2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger1_r3",
+      "node": "RightIndex3",
+      "labelKo": "오른쪽 검지 3",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightIndex2",
+        "parentJointId": "finger1_r2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -0.18564389415091576,
+          -8.881784197001252e-16,
+          -8.326672684688674e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_r1",
+      "node": "RightMiddle1",
+      "labelKo": "오른쪽 중지 1",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger2_r2"
+        ],
+        "restLocalTranslation": [
+          -0.3146117423193786,
+          -1.3322676295501878e-14,
+          0.04682907378309616
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_r2",
+      "node": "RightMiddle2",
+      "labelKo": "오른쪽 중지 2",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightMiddle1",
+        "parentJointId": "finger2_r1",
+        "childJointIds": [
+          "finger2_r3"
+        ],
+        "restLocalTranslation": [
+          -0.19872311246719931,
+          0,
+          3.469446951953614e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger2_r3",
+      "node": "RightMiddle3",
+      "labelKo": "오른쪽 중지 3",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightMiddle2",
+        "parentJointId": "finger2_r2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -0.2004954056829895,
+          0,
+          -7.632783294297951e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_r1",
+      "node": "RightRing1",
+      "labelKo": "오른쪽 약지 1",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger3_r2"
+        ],
+        "restLocalTranslation": [
+          -0.3146117423193786,
+          -1.3322676295501878e-14,
+          -0.07567092621690386
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_r2",
+      "node": "RightRing2",
+      "labelKo": "오른쪽 약지 2",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightRing1",
+        "parentJointId": "finger3_r1",
+        "childJointIds": [
+          "finger3_r3"
+        ],
+        "restLocalTranslation": [
+          -0.18400288191407288,
+          0,
+          2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger3_r3",
+      "node": "RightRing3",
+      "labelKo": "오른쪽 약지 3",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightRing2",
+        "parentJointId": "finger3_r2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -0.18564389415091487,
+          -1.7763568394002505e-15,
+          -6.938893903907228e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_r1",
+      "node": "RightPinky1",
+      "labelKo": "오른쪽 새끼 1",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPalm",
+        "parentJointId": null,
+        "childJointIds": [
+          "finger4_r2"
+        ],
+        "restLocalTranslation": [
+          -0.3146117423193786,
+          -1.3322676295501878e-14,
+          -0.1926709262169038
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": -15,
+            "max": 15,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_r2",
+      "node": "RightPinky2",
+      "labelKo": "오른쪽 새끼 2",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPinky1",
+        "parentJointId": "finger4_r1",
+        "childJointIds": [
+          "finger4_r3"
+        ],
+        "restLocalTranslation": [
+          -0.15640244962696315,
+          0,
+          -2.7755575615628914e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    },
+    {
+      "id": "finger4_r3",
+      "node": "RightPinky3",
+      "labelKo": "오른쪽 새끼 3",
+      "side": "right",
+      "group": "손가락",
+      "meaning": "손가락 개별 마디 회전; 해당 마디 이후에 영향",
+      "model": {
+        "parentNode": "RightPinky2",
+        "parentJointId": "finger4_r2",
+        "childJointIds": [],
+        "restLocalTranslation": [
+          -0.15779731002827813,
+          0,
+          -8.326672684688674e-17
+        ],
+        "restLocalRotationQuaternionXYZW": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": {
+        "space": "bone-local",
+        "eulerOrder": "XYZ",
+        "poseUnit": "radian",
+        "editorLimitsDegrees": {
+          "x": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "y": {
+            "min": 0,
+            "max": 0,
+            "enabled": false,
+            "meaning": null,
+            "note": ""
+          },
+          "z": {
+            "min": -5,
+            "max": 100,
+            "enabled": true,
+            "meaning": null,
+            "note": ""
+          }
+        },
+        "directionHints": []
+      },
+      "imageAnalysis": {
+        "visibleClues": [],
+        "occlusionNotes": "",
+        "depthAmbiguityNotes": "",
+        "examples": []
+      },
+      "review": {
+        "status": "unreviewed",
+        "memo": "",
+        "verifiedDirections": [],
+        "questions": []
+      }
+    }
+  ]
+}
