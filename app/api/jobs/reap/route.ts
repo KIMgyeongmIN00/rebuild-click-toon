@@ -6,11 +6,12 @@ import { serverSupabase } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Backstop reaper: 30분 넘게 queued/processing에 멈춰 있는 생성을 failed로 정리한다.
+// 각 워커 시도는 최대 60분, 최대 2회다. 여유 시간을 더해 고아 작업을 정리한다.
 // (워커 사망·TIMED_OUT 등 콜백 없는 유실 대비 — SDD D5 / 사용자 #8)
 // Trigger.dev 스케줄 task가 HMAC 서명으로 호출한다.
 const MAX_SKEW_MS = 5 * 60 * 1000;
-const STUCK_MINUTES = 30;
+// 큐 대기가 무제한으로 길어지면 이 시간만으로 실제 실행 여부를 보장할 수 없다.
+const STUCK_MINUTES = 150;
 
 export async function POST(req: NextRequest) {
   try {
