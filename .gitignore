@@ -55,3 +55,6 @@ mcp-servers.json
 
 # Supabase CLI 로컬 캐시
 supabase/.temp/
+
+# local experiment outputs (synthetic datasets, AI response records)
+/artifacts/
