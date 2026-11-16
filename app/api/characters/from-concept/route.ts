@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { isBetaUnlimited } from "@/lib/quota";
 import { adapters } from "@/lib/providers";
+import { GENERATION_PROVIDER, isActiveProvider, type Provider } from "@/lib/providers/types";
 import { stubQueue } from "@/lib/jobs/stub";
 import { makeTriggerQueue } from "@/lib/jobs/trigger";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
@@ -32,9 +33,7 @@ export async function POST(req: NextRequest) {
     const thumb = form.get("thumb");
     const name = String(form.get("name") ?? "").trim();
     const metaRaw = String(form.get("meta") ?? "{}");
-    const provider = String(form.get("provider") ?? "google") as
-      | "google"
-      | "openai";
+    const provider = String(form.get("provider") ?? GENERATION_PROVIDER) as Provider;
 
     if (!(file instanceof File) || file.size === 0)
       return NextResponse.json(
@@ -43,9 +42,9 @@ export async function POST(req: NextRequest) {
       );
     if (!name)
       return NextResponse.json({ error: "name required" }, { status: 400 });
-    if (!adapters[provider])
+    if (!isActiveProvider(provider) || !adapters[provider])
       return NextResponse.json(
-        { error: `unknown provider: ${provider}` },
+        { error: "지원하지 않는 AI 모델입니다." },
         { status: 400 },
       );
     for (const f of [file, ...(thumb instanceof File ? [thumb] : [])]) {

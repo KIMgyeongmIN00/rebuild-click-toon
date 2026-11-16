@@ -1,4 +1,5 @@
 "use client";
+import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -356,7 +357,7 @@ function ConceptFlow() {
     }
     setPhase("generating");
     setError("");
-    track("generation_requested", { kind: "concept", provider: "google", figure_count: 1, aspect: "3:4", render_mode: "color" });
+    track("generation_requested", { kind: "concept", provider: GENERATION_PROVIDER, figure_count: 1, aspect: "3:4", render_mode: "color" });
     let queued = false;
     let requestRejected = false;
     try {
@@ -369,7 +370,7 @@ function ConceptFlow() {
         "meta",
         JSON.stringify({ mainConcept: concept, proportions: {}, tags: [] }),
       );
-      form.set("provider", "google");
+      form.set("provider", GENERATION_PROVIDER);
       const r = await fetch("/api/characters/from-concept", {
         method: "POST",
         body: form,

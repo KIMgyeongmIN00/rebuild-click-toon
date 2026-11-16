@@ -62,7 +62,8 @@ const mocks = {
   nanoid: { nanoid: () => `unique-${++serial}` },
   "@/lib/supabase/server": { serverSupabase: () => db, RESULT_BUCKET: "results" },
   "@/lib/supabase/session": { getSessionUser: async () => user },
-  "@/lib/providers": { adapters: { google: {} } },
+  "@/lib/providers": { adapters: { openai: {} } },
+  "@/lib/providers/types": { GENERATION_PROVIDER: "openai", isActiveProvider: (value) => value === "openai" },
   "@/lib/quota": { isBetaUnlimited: () => true },
   "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: require("zod").z.any(), parsePoseState: (pose) => pose },
   "@/lib/generation/figures": { characterIdsFromPose: () => ["character"], unassignedFigureIds: () => [] },
@@ -84,7 +85,7 @@ function handler(file) {
 }
 const { POST } = handler("app/api/generate/route.ts");
 const { DELETE } = handler("app/api/generations/[id]/route.ts");
-const generate = (key = "same-key") => POST({ json: async () => ({ provider: "google",
+const generate = (key = "same-key") => POST({ json: async () => ({ provider: "openai",
   pose: { figures: [{ id: "f1", characterId: "character" }] },
   poseRenderDataUrl: "data:image/png;base64,eA==", idempotencyKey: key,
 }), nextUrl: { origin: "https://example.invalid" } });

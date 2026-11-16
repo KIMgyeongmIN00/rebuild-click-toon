@@ -41,6 +41,16 @@ export type GenerateResult = {
 
 export type Provider = "google" | "openai";
 
+/**
+ * Providers accepted for new generations. Gemini was removed from the product
+ * on 2026-11-16; its adapter and type remain for existing rows (history,
+ * audit records and quality retries of older generations).
+ */
+export const GENERATION_PROVIDER: Provider = "openai";
+export function isActiveProvider(value: unknown): value is Provider {
+  return value === GENERATION_PROVIDER;
+}
+
 /** User-facing display names for each provider (used in UI labels/tags). */
 export const PROVIDER_LABELS: Record<Provider, string> = {
   google: "Google Gemini",

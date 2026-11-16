@@ -46,7 +46,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => db, REF_BUCKET: "refs" };
   if (name === "@/lib/analytics/server") return { trackServer: () => {} };
-  if (name === "@/lib/providers") return { adapters: { google: {} } };
+  if (name === "@/lib/providers") return { adapters: { google: {}, openai: {} } };
   if (name === "@/lib/jobs/stub") return { stubQueue: queue };
   if (name === "@/lib/jobs/trigger") return { makeTriggerQueue: () => queue };
   if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => false, makeQstashQueue: () => queue };
@@ -62,12 +62,12 @@ Module._load = function (name, ...args) {
 const quota = require("../app/api/quota/route.ts");
 const pose = require("../app/api/generate/route.ts");
 const concept = require("../app/api/characters/from-concept/route.ts");
-const poseRequest = () => ({ json: async () => ({ provider: "google", poseRenderDataUrl: "data:image/png;base64,eA==" }), nextUrl: { origin: "http://localhost" } });
-const conceptRequest = () => {
+const poseRequest = (provider = "openai") => ({ json: async () => ({ provider, poseRenderDataUrl: "data:image/png;base64,eA==" }), nextUrl: { origin: "http://localhost" } });
+const conceptRequest = (provider = "openai") => {
   const form = new FormData();
   form.set("file", new File(["x"], "rough.png", { type: "image/png" }));
   form.set("name", "test");
-  form.set("provider", "google");
+  form.set("provider", provider);
   return { formData: async () => form, nextUrl: { origin: "http://localhost" } };
 };
 
@@ -92,6 +92,16 @@ test("production without Trigger rejects before uploads or reservations, while d
     if (originalEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalEnv;
     if (originalKey === undefined) delete process.env.TRIGGER_SECRET_KEY; else process.env.TRIGGER_SECRET_KEY = originalKey;
   }
+});
+
+test("Gemini was removed: new pose and concept requests for it are rejected before any work", async () => {
+  user = { id: "user" }; rpcCalls = []; uploads = 0; owned = true;
+  for (const response of [await pose.POST(poseRequest("google")), await concept.POST(conceptRequest("google"))]) {
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error, "지원하지 않는 AI 모델입니다.");
+  }
+  assert.equal(uploads, 0);
+  assert.equal(rpcCalls.length, 0);
 });
 
 test("unauthenticated requests are rejected before database access", async () => {

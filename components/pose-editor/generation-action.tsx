@@ -2,14 +2,10 @@
 
 import { useId, useState } from "react";
 import { ChevronDown, RefreshCw, Wand2 } from "lucide-react";
-import { ProviderPicker } from "@/components/pose-editor/provider-picker";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { Provider } from "@/lib/providers/types";
 
 type GenerationActionProps = {
-  provider: Provider;
-  onProviderChange: (provider: Provider) => void;
   extraPrompt: string;
   onExtraPromptChange: (prompt: string) => void;
   busy: boolean;
@@ -21,8 +17,6 @@ type GenerationActionProps = {
 
 /** Opens generation settings from the persistent action area without starting a job. */
 export function GenerationAction({
-  provider,
-  onProviderChange,
   extraPrompt,
   onExtraPromptChange,
   busy,
@@ -40,10 +34,6 @@ export function GenerationAction({
     <div className="space-y-2">
       {open && (
         <div id={panelId} className="max-h-[min(45dvh,24rem)] space-y-3 overflow-y-auto rounded-xl bg-[var(--surface-2)] p-3">
-          <div className="space-y-2">
-            <p className="text-xs font-medium">AI 모델</p>
-            <ProviderPicker value={provider} onChange={onProviderChange} />
-          </div>
           <div>
             <label htmlFor={promptId} className="mb-1.5 block text-xs font-medium">
               추가 지시 <span className="font-normal text-[var(--muted)]">(선택)</span>

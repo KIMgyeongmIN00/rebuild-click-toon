@@ -5,6 +5,7 @@ import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { adapters } from "@/lib/providers";
+import { isActiveProvider, type Provider } from "@/lib/providers/types";
 import { isBetaUnlimited } from "@/lib/quota";
 import { figureLayoutSchema, MAX_FIGURES, parsePoseState } from "@/types/pose";
 import {
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
     const body = await req.json();
-    const provider = String(body.provider ?? "") as "google" | "openai";
+    const provider = String(body.provider ?? "") as Provider;
     const poseRenderDataUrl = String(body.poseRenderDataUrl ?? "");
     const extraPrompt =
       typeof body.extraPrompt === "string" && body.extraPrompt.trim()
@@ -65,9 +66,9 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
 
-    if (!adapters[provider])
+    if (!isActiveProvider(provider) || !adapters[provider])
       return NextResponse.json(
-        { error: `unknown provider: ${provider}` },
+        { error: "지원하지 않는 AI 모델입니다." },
         { status: 400 },
       );
     if (!poseRenderDataUrl.startsWith("data:"))

@@ -69,7 +69,7 @@ import {
   Selection,
 } from "@/types/pose";
 import { CharacterWithUrls } from "@/types/character";
-import { Provider } from "@/lib/providers/types";
+import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { applyDistortion } from "@/lib/distortion";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
@@ -134,7 +134,6 @@ function PoseGenerator() {
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
   const [rigHint, setRigHint] = useState<string | null>(null);
-  const [provider, setProvider] = useState<Provider>("google");
   const [extraPrompt, setExtraPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [genStatus, setGenStatus] = useState<"queued" | "processing" | null>(
@@ -283,7 +282,6 @@ function PoseGenerator() {
         if (pending && restored && resumable) {
           setPose(restored);
           setSelection({ figureId: restored.figures[0].id, bone: null });
-          setProvider(pending.provider);
           setExtraPrompt(pending.extraPrompt);
           toast.info("가입 완료! 요청했던 이미지를 이어서 생성할게요.");
           setResumeArmed(true);
@@ -751,7 +749,7 @@ function PoseGenerator() {
       return;
     }
     setBusy(true);
-    track("generation_requested", { kind: "pose", provider, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
+    track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
     setResultUrl(null);
     setResultGenerationId(null);
     setRetryRootId(null);
@@ -770,7 +768,7 @@ function PoseGenerator() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          provider,
+          provider: GENERATION_PROVIDER,
           poseRenderDataUrl: dataUrl,
           pose,
           // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
@@ -1104,7 +1102,7 @@ function PoseGenerator() {
               </Button>
             </Link>
           )}
-          <GenerationAction provider={provider} onProviderChange={setProvider} extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
+          <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
           <Button
             variant="secondary"
             type="button"
