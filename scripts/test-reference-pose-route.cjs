@@ -120,6 +120,22 @@ test("route observes once, then estimates once, and omits non-visible joints", a
       assert.equal(res.status, 200);
       assert.deepEqual((await res.json()).placement, expected);
     }
+
+    // Production serves the feature too, but logs counters only: no model answer text.
+    process.env.NODE_ENV = "production";
+    const logged = [];
+    const info = console.info;
+    console.info = (line) => logged.push(String(line));
+    try {
+      responses.push(observation, { angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [], camera, placement: { support: "grounded", clearanceRatio: 0 } });
+      const res = await mod.exports.POST(request());
+      assert.equal(res.status, 200);
+      assert.equal(logged.length, 1);
+      assert.match(logged[0], /"usage"/);
+      assert.doesNotMatch(logged[0], /"observation"|screenDirection|"limbs"|"angles"/);
+    } finally { console.info = info; }
+    const crossSite = new Request("http://localhost/api/reference-pose", { method: "POST", headers: { origin: "https://evil.example", "content-length": "100" }, body: new FormData() });
+    assert.equal((await mod.exports.POST(crossSite)).status, 403);
   } finally {
     if (oldEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = oldEnv;
     if (oldKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = oldKey;

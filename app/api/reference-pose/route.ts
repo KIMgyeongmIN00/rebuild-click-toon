@@ -33,16 +33,23 @@ function normalizePlacement(placement: z.infer<typeof resultSchema>["placement"]
   return { support: "unknown" as const, clearanceRatio: null };
 }
 
-// Local-only safety guard; not a replacement for a shared production quota.
+// Per-isolate guard against double submission; the hourly quota is enforced
+// in the database by reserve_reference_pose_analysis.
 const active = new Set<string>();
 
+/** Same-origin browser requests only. APP_URL covers a proxy that rewrites request.url. */
+function allowedOrigin(origin: string | null, requestUrl: string): boolean {
+  if (!origin) return false;
+  const allowed = new Set([new URL(requestUrl).origin]);
+  try { if (process.env.APP_URL) allowed.add(new URL(process.env.APP_URL).origin); } catch { /* invalid APP_URL adds nothing */ }
+  return allowed.has(origin);
+}
+
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== "development") return new Response(null, { status: 404 });
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) return new Response(null, { status: 403 });
+  if (!allowedOrigin(request.headers.get("origin"), request.url)) return new Response(null, { status: 403 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "개발용 OpenAI API 키가 설정되지 않았습니다." }, { status: 503 });
+  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "지금은 이미지 포즈 분석을 사용할 수 없습니다." }, { status: 503 });
   const length = Number(request.headers.get("content-length"));
   if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: "4MB 이하 이미지를 선택해 주세요." }, { status: 413 });
   let form: FormData;
@@ -101,10 +108,16 @@ export async function POST(request: Request) {
     const joints = Object.fromEntries(solved.applied.map((id) => [id, solved.pose.joints[id]]));
     const diagnostics = { observed: observation.joints.length, visible: visible.size, proposed: parts.length, unreachable: solved.rejected.length, joints: Object.keys(joints).length };
     // Development-only trace of what the model answered and how it was solved (no image bytes).
-    console.info(`[reference-pose] ${JSON.stringify({ model, usage: { observe: observed.usage ?? null, estimate: response.usage ?? null }, observation, estimate: result, rejected: solved.rejected, joints, diagnostics })}`);
+    // Production logs carry cost and quality counters only; development keeps
+    // the full model answer for analysis. Image bytes are never logged.
+    const usage = { observe: observed.usage ?? null, estimate: response.usage ?? null };
+    console.info(`[reference-pose] ${JSON.stringify(process.env.NODE_ENV === "development"
+      ? { model, usage, observation, estimate: result, rejected: solved.rejected, joints, diagnostics }
+      : { model, usage, camera: result.camera, rejected: solved.rejected, diagnostics })}`);
     if (!Object.keys(joints).length) return NextResponse.json({ error: "이미지에서 포즈를 읽지 못했습니다. 다른 이미지를 사용하거나 직접 포즈를 조정해 주세요.", diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ pose: { rigVersion: "ultimate-bony/v1", rotationSpace: "bone-local-xyz-radians", joints }, camera: result.camera, placement: normalizePlacement(result.placement) }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    console.error("[reference-pose] analysis failed", error instanceof Error ? error.message : String(error));
     return NextResponse.json({ error: "이미지 분석에 실패했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
   } finally { active.delete(user.id); }
 }
