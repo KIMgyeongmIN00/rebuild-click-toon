@@ -3,7 +3,12 @@
 - `clicktoon.site`는 Cloudflare DNS를 사용하며 하이웍스 MX·SPF를 유지한다.
 - 리빌드 전용 Worker `clicktoon-rebuild`가 `https://app.clicktoon.site`에 연결되어 있다. `workers.dev`는 비활성화했으며 레거시 배포와 분리되어 있다.
 - 신규 Supabase 키, 운영 AI 키, Trigger 운영 키 및 콜백 비밀값을 Worker에 설정했다. 키 값은 저장소에 기록하지 않는다.
-- Trigger 리빌드 프로젝트 `proj_goooxoptpswxnywnamcl`의 운영 환경 변수는 설정했다. 작업 배포는 `Deployments are not available for this organization` 응답으로 실패했으며 해결 전 AI 생성은 정상 동작을 보장할 수 없다.
+- Trigger 리빌드 프로젝트 `proj_goooxoptpswxnywnamcl`은 작업 배포가 `Deployments are not available for this organization`으로 막혀 있다(Trigger.dev 문의 결과 보안상 불가). 그래서 2026-11-16에 생성 작업 큐를 **Upstash QStash**로 전환했다(`lib/jobs/qstash.ts`, `app/api/jobs/run/route.ts`).
+- QStash 운영 값 `QSTASH_URL`(us-east-1), `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`를 Worker 시크릿으로 설정했다. QStash가 설정돼 있으면 Trigger보다 우선하며, Trigger 키와 코드는 되돌리기용으로 남아 있다.
+- 2026-11-16 배포 버전 `01a9b175-b6e9-4703-97d9-c0e976b92e22`(브랜치 `qstash-job-queue`, 커밋 `78cc58f`). 직전 버전은 `4ef7f258-bc32-40a8-b630-7fb61b281412`이며 `npx wrangler rollback <버전>`으로 되돌릴 수 있다.
+- 정리 작업은 QStash 스케줄 `reap-stuck-generations`(`*/10 * * * *` → `POST /api/jobs/reap`)가 호출한다. 등록·갱신은 `scripts/qstash-schedules.mjs`.
+- 배포 후 `/`, `/login`, GLB 200, 서명 없는·위조된 `/api/jobs/run` 401, 개발 전용 라우트 404를 확인했다. **운영에서의 실제 이미지 생성 1건(Worker 안 실행의 CPU·메모리 한도 포함)은 아직 검증하지 않았다.**
+- 운영 빌드는 `wrangler.jsonc`의 `vars` 값을 `NEXT_PUBLIC_ANALYTICS_*`, `NEXT_PUBLIC_MIXPANEL_*`, `APP_URL` 환경 변수로 넘겨 실행했다. `.env.local`은 분석이 꺼진 로컬 값이라 그대로 빌드하면 운영 분석이 꺼진다.
 - 홈페이지·로그인·작업실·환불 정책 HTTP 200, 신규 GLB 200, 개발 전용 리그 API 404를 확인했다. 실제 로그인, Supabase Auth 리디렉션, AI 생성 및 콜백은 추가 검증이 필요하다.
 - OpenNext의 Next.js Node proxy 지원은 실험적이므로 실제 인증 갱신과 API 동작을 검증해야 한다.
 - 모델 원본 압축파일은 `.assetsignore`로 배포에서 제외한다. GLB는 사용한다.
