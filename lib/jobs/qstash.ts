@@ -1,0 +1,62 @@
+import { Client, Receiver } from "@upstash/qstash";
+import type { JobQueue, GenerationJob } from "./queue";
+
+/**
+ * QStash delivers each job as a signed HTTP request to /api/jobs/run, where
+ * the app itself runs the generation. One retry gives two attempts in total,
+ * matching the former Trigger.dev task (retry.maxAttempts = 2).
+ */
+export const QSTASH_MAX_RETRIES = 1;
+/**
+ * Per-attempt HTTP timeout. Pinned so two attempts stay well inside the
+ * reaper's 150-minute cutoff on every plan (pay-as-you-go would allow 2h).
+ */
+export const QSTASH_ATTEMPT_TIMEOUT = "15m";
+export const QSTASH_RUN_PATH = "/api/jobs/run";
+export const QSTASH_REAP_PATH = "/api/jobs/reap";
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * Local development may use the SDK's built-in dev server (QSTASH_DEV=true),
+ * which needs no token or keys and is ignored by the SDK in production.
+ * Otherwise publishing and verifying both need all three values.
+ */
+export function qstashConfigured(env: Env = process.env): boolean {
+  if (env.QSTASH_DEV === "true" && env.NODE_ENV !== "production") return true;
+  return Boolean(env.QSTASH_TOKEN?.trim() && env.QSTASH_CURRENT_SIGNING_KEY?.trim() && env.QSTASH_NEXT_SIGNING_KEY?.trim());
+}
+
+/** Reads QSTASH_TOKEN, QSTASH_URL and QSTASH_DEV from the environment. */
+export function makeQstashQueue(origin: string): JobQueue {
+  return {
+    async enqueue(job: GenerationJob) {
+      await new Client().publishJSON({
+        url: `${origin}${QSTASH_RUN_PATH}`,
+        body: { generationId: job.generationId },
+        retries: QSTASH_MAX_RETRIES,
+        timeout: QSTASH_ATTEMPT_TIMEOUT,
+        // The generation UUID is globally unique and stable across retries.
+        deduplicationId: `generation-${job.generationId}`,
+      });
+    },
+  };
+}
+
+/**
+ * Verifies the Upstash-Signature JWT, including that it was issued for this
+ * exact URL. Signing keys fall back to the dev server's keys when QSTASH_DEV
+ * is set outside production.
+ */
+export async function verifyQstashRequest(input: { signature: string | null; body: string; url: string }): Promise<boolean> {
+  if (!input.signature) return false;
+  const receiver = new Receiver({
+    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
+    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+  });
+  try {
+    return await receiver.verify({ signature: input.signature, body: input.body, url: input.url, clockTolerance: 5 });
+  } catch {
+    return false;
+  }
+}

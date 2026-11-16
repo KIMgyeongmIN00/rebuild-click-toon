@@ -6,6 +6,7 @@ import { isDemoMode } from "@/lib/demo";
 import { demoQueue } from "@/lib/jobs/demo";
 import { stubQueue } from "@/lib/jobs/stub";
 import { makeTriggerQueue } from "@/lib/jobs/trigger";
+import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { MAX_FIGURES } from "@/types/pose";
 
 export const runtime = "nodejs";
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       return NextResponse.json({ error: "유효한 요청 식별자가 필요합니다." }, { status: 400 });
 
     const demo = await isDemoMode();
-    if (!demo && process.env.NODE_ENV === "production" && !process.env.TRIGGER_SECRET_KEY?.trim())
+    if (!demo && process.env.NODE_ENV === "production" && !qstashConfigured() && !process.env.TRIGGER_SECRET_KEY?.trim())
       return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     const sb = serverSupabase();
@@ -66,9 +67,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const job = await sb.from("generations").select("status").eq("id", generationId).eq("owner", user.id).single();
     if (job.error) throw job.error;
     if (job.data.status === "queued") {
-      const queue = demo ? demoQueue : process.env.TRIGGER_SECRET_KEY
-        ? makeTriggerQueue(process.env.APP_URL ?? req.nextUrl.origin)
-        : stubQueue;
+      const origin = process.env.APP_URL ?? req.nextUrl.origin;
+      const queue = demo ? demoQueue : qstashConfigured()
+        ? makeQstashQueue(origin)
+        : process.env.TRIGGER_SECRET_KEY
+          ? makeTriggerQueue(origin)
+          : stubQueue;
       await queue.enqueue({ generationId });
     }
     return NextResponse.json({ generationId, status: job.data.status }, { status: 202 });

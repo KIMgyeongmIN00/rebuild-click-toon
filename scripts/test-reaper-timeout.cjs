@@ -24,6 +24,8 @@ Module._load = function (name, ...args) {
     "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} },
     "@/lib/analytics/generation": { trackGenerationOutcome: () => {} },
     "@/lib/crypto/hmac": { verifySignature: () => true },
+    // The HMAC path (former Trigger.dev schedule) is exercised here; QStash in test-qstash-jobs.cjs.
+    "@/lib/jobs/qstash": { QSTASH_REAP_PATH: "/api/jobs/reap", qstashConfigured: () => false, verifyQstashRequest: async () => false },
     "@/lib/supabase/server": { serverSupabase: () => ({ from: () => query }) },
   };
   return name in mocks ? mocks[name] : load.call(this, name, ...args);

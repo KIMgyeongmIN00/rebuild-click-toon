@@ -49,6 +49,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/providers") return { adapters: { google: {} } };
   if (name === "@/lib/jobs/stub") return { stubQueue: queue };
   if (name === "@/lib/jobs/trigger") return { makeTriggerQueue: () => queue };
+  if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => false, makeQstashQueue: () => queue };
   if (name === "@/lib/jobs/demo") return { demoQueue: queue };
   if (name === "@/lib/demo") return { isDemoMode: async () => demo };
   if (name === "@/types/pose") return { figureLayoutSchema: require("zod").z.any(), parsePoseState: () => ({}) };

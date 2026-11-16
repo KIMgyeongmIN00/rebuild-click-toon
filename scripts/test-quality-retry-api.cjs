@@ -30,6 +30,7 @@ Module._load = function (name, ...args) {
     "@/lib/jobs/demo": { demoQueue: queue },
     "@/lib/jobs/stub": { stubQueue: queue },
     "@/lib/jobs/trigger": { makeTriggerQueue: () => queue },
+    "@/lib/jobs/qstash": { qstashConfigured: () => false, makeQstashQueue: () => queue },
     "@/types/pose": { MAX_FIGURES: 2 },
   };
   return name in mocks ? mocks[name] : load.call(this, name, ...args);

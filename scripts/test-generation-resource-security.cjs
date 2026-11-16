@@ -69,6 +69,7 @@ const mocks = {
   "@/lib/utils": { dataUrlToBuffer: () => ({ buffer: Buffer.from("image"), mime: "image/png" }) },
   "@/lib/jobs/stub": { stubQueue: queue },
   "@/lib/jobs/trigger": { makeTriggerQueue: () => queue },
+  "@/lib/jobs/qstash": { qstashConfigured: () => false, makeQstashQueue: () => queue },
   "@/lib/jobs/demo": { demoQueue: queue },
   "@/lib/demo": { isDemoMode: async () => false },
 };

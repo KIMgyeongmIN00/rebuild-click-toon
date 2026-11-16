@@ -8,6 +8,7 @@ import { isBetaUnlimited } from "@/lib/quota";
 import { adapters } from "@/lib/providers";
 import { stubQueue } from "@/lib/jobs/stub";
 import { makeTriggerQueue } from "@/lib/jobs/trigger";
+import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
 
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
 
     const sb = serverSupabase();
     const demo = await isDemoMode();
-    if (!demo && process.env.NODE_ENV === "production" && !process.env.TRIGGER_SECRET_KEY?.trim())
+    if (!demo && process.env.NODE_ENV === "production" && !qstashConfigured() && !process.env.TRIGGER_SECRET_KEY?.trim())
       return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     // 러프 이미지 업로드 → 초기 ref
@@ -156,9 +157,11 @@ export async function POST(req: NextRequest) {
     const origin = process.env.APP_URL ?? req.nextUrl.origin;
     const queue = demo
       ? demoQueue
-      : process.env.TRIGGER_SECRET_KEY
-        ? makeTriggerQueue(origin)
-        : stubQueue;
+      : qstashConfigured()
+        ? makeQstashQueue(origin)
+        : process.env.TRIGGER_SECRET_KEY
+          ? makeTriggerQueue(origin)
+          : stubQueue;
     await queue.enqueue({ generationId });
 
     return NextResponse.json(
