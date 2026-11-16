@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { REF_BUCKET, RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { adapters } from "@/lib/providers";
 import { Provider, ReferenceImage } from "@/lib/providers/types";
+import { imageExtension } from "@/lib/generation/image-format";
+import type { GenerationUsage } from "@/lib/generation/usage";
 import { CANVAS_SIZES, figureLayoutSchema, parsePoseState } from "@/types/pose";
 import { characterIdsFromPose, buildPromptFigures } from "@/lib/generation/figures";
 import { characterMetaSchema } from "@/types/character";
@@ -28,9 +30,15 @@ async function downloadRef(
 // 호출하고 결과를 업로드한 뒤 출력 필드를 반환한다. 실패 시 throw(호출자가 failed 처리).
 //
 // AI 키는 서버 env 폴백(`lib/providers/*`)을 사용한다.
-export async function runGeneration(
-  generationId: string,
-): Promise<{ resultPath: string; model: string; prompt: string }> {
+export type GenerationRunResult = {
+  resultPath: string;
+  model: string;
+  prompt: string;
+  /** Same metadata the Trigger.dev worker reports; see recordProviderAudit. */
+  audit: { provider: Provider; model: string; requestId: string | null; durationMs: number; usage: GenerationUsage | null };
+};
+
+export async function runGeneration(generationId: string): Promise<GenerationRunResult> {
   const sb = serverSupabase();
 
   const genRes = await sb
@@ -45,15 +53,19 @@ export async function runGeneration(
   if (!adapters[provider]) throw new Error(`unknown provider: ${provider}`);
 
   let result;
+  // Measures only the provider call, not storage downloads, as the worker does.
+  let providerStartedAt = 0;
   if (gen.kind === "concept") {
     // 경로 B — 대표 캐릭터 1명의 레퍼런스 → 컨셉아트 (포즈 렌더 불필요)
     const [character] = await loadGenerationCharactersOrdered(sb, gen, [gen.character_id]);
     const meta = characterMetaSchema.parse(character.meta);
     const dims = CANVAS_SIZES["3:4"];
+    const referenceImage = await downloadRef(sb, character.ref_path);
+    providerStartedAt = Date.now();
     result = await adapters[provider].generateConcept({
       characterName: character.name,
       characterMeta: meta,
-      referenceImage: await downloadRef(sb, character.ref_path),
+      referenceImage,
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)
       size: { w: dims.w, h: dims.h, aspect: "3:4" },
@@ -82,7 +94,12 @@ export async function runGeneration(
 
     const aspect = pose.aspect ?? "3:4";
     const dims = CANVAS_SIZES[aspect] ?? CANVAS_SIZES["3:4"];
+    const poseRenderImage = {
+      buffer: Buffer.from(await rDl.data.arrayBuffer()),
+      mime: rDl.data.type || "image/png",
+    };
 
+    providerStartedAt = Date.now();
     result = await adapters[provider].generate({
       characters: characters.map((c, i) => ({
         name: c.name,
@@ -94,10 +111,7 @@ export async function runGeneration(
         ids,
         layout.success ? layout.data : null,
       ),
-      poseRenderImage: {
-        buffer: Buffer.from(await rDl.data.arrayBuffer()),
-        mime: rDl.data.type || "image/png",
-      },
+      poseRenderImage,
       pose,
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)
@@ -105,12 +119,10 @@ export async function runGeneration(
     });
   }
 
-  const ext =
-    result.mime === "image/jpeg" || result.mime === "image/jpg"
-      ? "jpg"
-      : result.mime === "image/webp"
-        ? "webp"
-        : "png";
+  const durationMs = Date.now() - providerStartedAt;
+  // Reject a MIME type the result bucket cannot serve, as the worker does.
+  const ext = imageExtension(result.mime);
+  if (!ext) throw new Error("unsupported provider image MIME type");
   const resultPath = `${gen.character_id}/${nanoid(12)}.${ext}`;
   const up = await sb.storage
     .from(RESULT_BUCKET)
@@ -120,5 +132,10 @@ export async function runGeneration(
     });
   if (up.error) throw up.error;
 
-  return { resultPath, model: result.model, prompt: result.prompt };
+  return {
+    resultPath,
+    model: result.model,
+    prompt: result.prompt,
+    audit: { provider, model: result.model, requestId: result.requestId ?? null, durationMs, usage: result.usage ?? null },
+  };
 }
