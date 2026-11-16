@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
 import { Images, Plus } from "lucide-react";
 
@@ -27,12 +28,13 @@ export default function GalleryPage() {
       try {
         const r = await fetch("/api/generations");
         const json = await r.json();
-        if (r.status === 401) throw new Error("로그인 후 내 작품을 확인할 수 있어요.");
-        if (!r.ok) throw new Error(json.error ?? "작품을 불러오지 못했어요.");
+        if (r.status === 401) throw new FriendlyError(FRIENDLY.galleryLogin);
+        if (!r.ok) throw new FriendlyError(FRIENDLY.galleryLoad);
         setItems(json.items);
       } catch (e) {
-        setLoadError((e as Error).message);
-        if ((e as Error).message !== "로그인 후 내 작품을 확인할 수 있어요.") toast.error(`불러오기 실패: ${(e as Error).message}`);
+        const message = friendlyMessage(e, FRIENDLY.galleryLoad);
+        setLoadError(message);
+        if (message !== FRIENDLY.galleryLogin) toast.error(message);
         setItems([]);
       }
     })();

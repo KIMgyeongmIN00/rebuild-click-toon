@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { parseUltimateRigPose, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { referenceCameraSchema, type ReferenceCamera } from "@/lib/pose/reference-camera";
 import { referencePlacementSchema, type ReferencePlacement } from "@/lib/pose/reference-placement";
+import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { HourlyUsage } from "./hourly-usage";
 
 export type ReferencePoseResult = { pose: UltimateRigPose; camera: ReferenceCamera; placement: ReferencePlacement };
@@ -35,20 +36,20 @@ async function prepareUpload(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     if (bitmap.width > MAX_SIDE || bitmap.height > MAX_SIDE || bitmap.width * bitmap.height > MAX_PIXELS) {
-      throw new Error("이미지는 한 변 4096px, 전체 1600만 화소 이하여야 합니다.");
+      throw new FriendlyError(FRIENDLY.poseTooLarge);
     }
     const scale = Math.min(1, UPLOAD_SIDE / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("이미지를 처리하지 못했어요. 다른 이미지를 선택해 주세요.");
+    if (!context) throw new FriendlyError(FRIENDLY.poseUnreadable);
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-    if (!blob) throw new Error("이미지를 처리하지 못했어요. 다른 이미지를 선택해 주세요.");
-    if (blob.size > SERVER_MAX_BYTES) throw new Error("이미지가 너무 커서 분석할 수 없어요. 더 작은 이미지를 선택해 주세요.");
+    if (!blob) throw new FriendlyError(FRIENDLY.poseUnreadable);
+    if (blob.size > SERVER_MAX_BYTES) throw new FriendlyError(FRIENDLY.poseTooLarge);
     return blob;
   } finally {
     bitmap.close();
@@ -111,14 +112,17 @@ function AuthenticatedReferencePosePanel({
       setPreview(false);
     }
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
-      setMessage("10MB 이하의 JPEG, PNG 또는 WebP 이미지를 선택해 주세요.");
+      setMessage(FRIENDLY.poseFileType);
       return;
     }
 
     setBusy(true);
     try {
-      if (!(await hasValidSignature(file))) throw new Error("이미지 형식을 확인할 수 없습니다.");
-      const upload = await prepareUpload(file);
+      if (!(await hasValidSignature(file))) throw new FriendlyError(FRIENDLY.poseUnreadable);
+      // A browser that cannot decode the file throws a DOMException here.
+      const upload = await prepareUpload(file).catch((error: unknown) => {
+        throw error instanceof FriendlyError ? error : new FriendlyError(FRIENDLY.poseUnreadable);
+      });
       if (request !== generation.current) return;
       const form = new FormData();
       form.append("image", upload, "reference.jpg");
@@ -126,12 +130,18 @@ function AuthenticatedReferencePosePanel({
       const response = await fetch("/api/reference-pose", { method: "POST", body: form });
       window.dispatchEvent(new Event("clicktoon:hourly-usage"));
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "이미지 분석에 실패했습니다.");
+      if (!response.ok) throw new FriendlyError(friendlyResponseError("pose", response.status));
       if (request !== generation.current) return;
-      const placement = referencePlacementSchema.parse(data.placement);
-      const accepted = await onPreview({ pose: parseUltimateRigPose(data.pose), camera: referenceCameraSchema.parse(data.camera), placement });
+      let result: ReferencePoseResult;
+      try {
+        result = { pose: parseUltimateRigPose(data.pose), camera: referenceCameraSchema.parse(data.camera), placement: referencePlacementSchema.parse(data.placement) };
+      } catch {
+        throw new FriendlyError(FRIENDLY.poseApplyFailed);
+      }
+      const { placement } = result;
+      const accepted = await onPreview(result);
       if (request !== generation.current) return;
-      if (!accepted) throw new Error("포즈를 적용하지 못했어요. 다시 분석해 주세요.");
+      if (!accepted) throw new FriendlyError(FRIENDLY.poseApplyFailed);
       setPreview(true);
       const poseMessage = "AI가 추정한 포즈와 카메라 구도를 확인해 주세요. 가려진 부위는 AI가 추론해 채운 값이라 실제와 다를 수 있습니다.";
       const heightMessage = placement.support === "airborne"
@@ -140,7 +150,7 @@ function AuthenticatedReferencePosePanel({
         : " 바닥과의 거리를 판단하기 어려워 기존 높이를 유지했어요.";
       setMessage(poseMessage + heightMessage);
     } catch (error) {
-      if (request === generation.current) setMessage(error instanceof Error ? error.message : "이미지를 분석하지 못했어요. 다시 시도해 주세요.");
+      if (request === generation.current) setMessage(friendlyMessage(error, FRIENDLY.poseBusy));
     } finally {
       if (request === generation.current) setBusy(false);
     }

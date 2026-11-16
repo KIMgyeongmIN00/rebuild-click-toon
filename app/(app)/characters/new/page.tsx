@@ -1,5 +1,6 @@
 "use client";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
+import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -183,12 +184,12 @@ function UploadFunnel() {
       form.set("meta", JSON.stringify(value.meta));
       const r = await fetch("/api/characters", { method: "POST", body: form });
       const json = await r.json();
-      if (!r.ok) throw new Error(json.error ?? "업로드 실패");
+      if (!r.ok) throw new FriendlyError(friendlyResponseError("character", r.status, json.code));
       toast.success("캐릭터 추가 완료");
       track("character_created", { mode: "upload", storage: "server" });
       router.replace(`/characters/${json.character.id}`);
     } catch (e) {
-      toast.error(`업로드 실패: ${(e as Error).message}`);
+      toast.error(friendlyMessage(e, FRIENDLY.characterSave));
       setSubmitting(false);
     }
   }
@@ -330,20 +331,22 @@ function ConceptFlow() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [adopting, setAdopting] = useState(false);
 
-  async function poll(genId: string) {
+  // Waits about five minutes; a longer job is reported as still running and
+  // finishes in the background (see pollGeneration in the workroom).
+  async function poll(genId: string): Promise<"done" | "pending"> {
     for (let i = 0; i < 120; i++) {
       await new Promise((res) => setTimeout(res, 2500));
       const r = await fetch(`/api/generations/${genId}`);
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "상태 조회 실패");
+      if (!r.ok) throw new FriendlyError(friendlyResponseError("generation", r.status, j.code));
       if (j.generation?.status === "done") {
         setResultUrl(j.result_url);
-        return;
+        return "done";
       }
       if (j.generation?.status === "failed")
-        throw new Error(j.generation?.error_message ?? "생성 실패");
+        throw new FriendlyError(friendlyGenerationFailure(j.generation?.error_message));
     }
-    throw new Error("시간 초과 — 잠시 후 캐릭터 페이지에서 확인해주세요");
+    return "pending";
   }
 
   async function generate() {
@@ -384,17 +387,21 @@ function ConceptFlow() {
           setPhase("input");
           return;
         }
-        throw new Error(json.error ?? "요청 실패");
+        throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
       setCharacterId(json.character.id);
       track("character_created", { mode: "concept", storage: "server" });
       setGenerationId(json.generationId);
       queued = true;
-      await poll(json.generationId);
+      if (await poll(json.generationId) === "pending") {
+        toast.info(FRIENDLY.stillRunningConcept, { duration: 10000 });
+        router.replace(`/characters/${json.character.id}`);
+        return;
+      }
       setPhase("done");
     } catch (e) {
       if (!queued && !requestRejected) track("generation_request_failed", { kind: "concept", stage: "capture_or_network" });
-      setError((e as Error).message);
+      setError(friendlyMessage(e, FRIENDLY.busy));
       setPhase("failed");
     }
   }
@@ -409,11 +416,11 @@ function ConceptFlow() {
         body: JSON.stringify({ generationId }),
       });
       const json = await r.json();
-      if (!r.ok) throw new Error(json.error ?? "채택 실패");
+      if (!r.ok) throw new FriendlyError(friendlyResponseError("character", r.status, json.code));
       toast.success("컨셉아트를 대표 이미지로 설정했어요");
       router.replace(`/characters/${characterId}`);
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(friendlyMessage(e, FRIENDLY.characterSave));
       setAdopting(false);
     }
   }

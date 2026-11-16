@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Plus, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CharacterCard } from "@/components/characters/character-card";
@@ -32,10 +33,10 @@ export default function CharactersPage() {
       try {
         const r = await fetch("/api/characters");
         const json = await r.json();
-        if (!r.ok) throw new Error(json.error ?? "load failed");
+        if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad);
         setItems(json.items);
       } catch (e) {
-        toast.error(`불러오기 실패: ${(e as Error).message}`);
+        toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
         setItems([]);
       }
     })();

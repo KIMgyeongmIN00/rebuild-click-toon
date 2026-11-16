@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Edit3, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,11 +30,11 @@ export default function CharacterDetailPage({
       try {
         const r = await fetch(`/api/characters/${id}`);
         const json = await r.json();
-        if (!r.ok) throw new Error(json.error ?? "load failed");
+        if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : r.status === 404 ? FRIENDLY.characterNotFound : FRIENDLY.charactersLoad);
         setCharacter(json.character);
         setGenerations(json.generations ?? []);
       } catch (e) {
-        toast.error(`불러오기 실패: ${(e as Error).message}`);
+        toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
       }
     })();
   }, [id]);
@@ -53,15 +54,14 @@ export default function CharacterDetailPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: draft.name, meta: draft.meta }),
       });
-      const json = await r.json();
-      if (!r.ok) throw new Error(json.error ?? "save failed");
+      if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : r.status === 400 ? FRIENDLY.characterInput : FRIENDLY.characterSave);
       toast.success("저장 완료");
       setCharacter((c) =>
         c ? { ...c, name: draft.name, meta: draft.meta } : c,
       );
       setEditing(false);
     } catch (e) {
-      toast.error(`저장 실패: ${(e as Error).message}`);
+      toast.error(friendlyMessage(e, FRIENDLY.characterSave));
     } finally {
       setSaving(false);
     }
@@ -71,12 +71,11 @@ export default function CharacterDetailPage({
     if (!confirm("캐릭터를 삭제할까요? 기존 생성 결과와 작업 이력은 보존됩니다.")) return;
     try {
       const r = await fetch(`/api/characters/${id}`, { method: "DELETE" });
-      const json = await r.json();
-      if (!r.ok) throw new Error(json.error ?? "delete failed");
+      if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.characterDelete);
       toast.success("삭제 완료");
       router.replace("/characters");
     } catch (e) {
-      toast.error(`삭제 실패: ${(e as Error).message}`);
+      toast.error(friendlyMessage(e, FRIENDLY.characterDelete));
     }
   }
 

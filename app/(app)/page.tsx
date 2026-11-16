@@ -69,6 +69,7 @@ import {
 } from "@/types/pose";
 import { CharacterWithUrls } from "@/types/character";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
+import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { applyDistortion } from "@/lib/distortion";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
@@ -261,7 +262,7 @@ function PoseGenerator() {
       try {
         const r = await fetch("/api/characters");
         const json = await r.json();
-        if (!r.ok) throw new Error(json.error ?? "load failed");
+        if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad);
         const items: CharacterWithUrls[] = json.items;
         setCharacters(items);
 
@@ -288,7 +289,7 @@ function PoseGenerator() {
           seedFirstCharacter(items);
         }
       } catch (e) {
-        toast.error(`캐릭터 불러오기 실패: ${(e as Error).message}`);
+        toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
         setCharacters([]);
       }
       refreshQuota();
@@ -678,13 +679,16 @@ function PoseGenerator() {
   }
 
   // 생성은 비동기 — enqueue 후 row 상태를 폴링한다(done/failed까지). (SDD §4-D3)
-  async function pollGeneration(generationId: string): Promise<void> {
+  // The queue may take up to two 15-minute attempts. The screen waits about
+  // five minutes, then reports "still running" instead of a failure; the
+  // result still lands in the gallery when the job finishes.
+  async function pollGeneration(generationId: string): Promise<"done" | "pending"> {
     const maxAttempts = 150; // ~5분 (2s 간격)
     for (let i = 0; i < maxAttempts; i++) {
       await new Promise((res) => setTimeout(res, 2000));
       const r = await fetch(`/api/generations/${generationId}`);
       const json = await r.json();
-      if (!r.ok) throw new Error(json.error ?? "상태 조회 실패");
+      if (!r.ok) throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       const status = json.generation?.status;
       if (status === "processing") setGenStatus("processing");
       if (status === "done") {
@@ -693,13 +697,20 @@ function PoseGenerator() {
         setRetryRootId(typeof json.retryRootId === "string" ? json.retryRootId : null);
         setRetryRemaining(typeof json.retryRemaining === "number" ? json.retryRemaining : null);
         toast.success("생성 완료");
-        return;
+        return "done";
       }
       if (status === "failed") {
-        throw new Error(json.generation?.error_message ?? "생성에 실패했습니다");
+        throw new FriendlyError(friendlyGenerationFailure(json.generation?.error_message));
       }
     }
-    throw new Error("시간 초과 — 잠시 후 갤러리에서 확인해주세요");
+    return "pending";
+  }
+
+  function noteStillRunning() {
+    toast.info(FRIENDLY.stillRunning, {
+      duration: 10000,
+      action: { label: "내 작품 보기", onClick: () => router.push("/gallery") },
+    });
   }
 
   async function generate() {
@@ -769,18 +780,18 @@ function PoseGenerator() {
             },
           });
         } else {
-          toast.error(json.error ?? "생성 요청 실패", { duration: 8000 });
+          toast.error(friendlyResponseError("generation", r.status, json.code), { duration: 8000 });
         }
         return;
       }
       queued = true;
-      await pollGeneration(json.generationId);
+      if (await pollGeneration(json.generationId) === "pending") noteStillRunning();
       refreshQuota();
     } catch (e) {
       if (!queued) track("generation_request_failed", { kind: "pose", stage: "capture_or_network" });
-      const msg = (e as Error).message;
+      const msg = friendlyMessage(e, FRIENDLY.busy);
       setGenError(msg);
-      toast.error(`생성 실패: ${msg}`, { duration: 8000 });
+      toast.error(msg, { duration: 8000 });
     } finally {
       setBusy(false);
       setGenStatus(null);
@@ -804,12 +815,12 @@ function PoseGenerator() {
       if (!r.ok) {
         // Only a definite client rejection establishes that no job was queued.
         if (r.status >= 400 && r.status < 500) retryRequestKeyRef.current = null;
-        throw new Error(json.error ?? "재시도 요청에 실패했습니다.");
+        throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
       retryRequestKeyRef.current = null;
-      await pollGeneration(json.generationId);
+      if (await pollGeneration(json.generationId) === "pending") noteStillRunning();
     } catch (e) {
-      toast.error(`재시도 실패: ${(e as Error).message}`, { duration: 8000 });
+      toast.error(friendlyMessage(e, FRIENDLY.busy), { duration: 8000 });
       // A queued attempt can fail or time out after consuming an attempt.
       try {
         const r = await fetch(`/api/generations/${retryRootId}`);
@@ -836,8 +847,8 @@ function PoseGenerator() {
       a.download = "pose-preview.png";
       a.click();
       track("pose_capture_downloaded", { figure_count: pose.figures.length });
-    } catch (e) {
-      toast.error(`캡처 실패: ${(e as Error).message}`);
+    } catch {
+      toast.error(FRIENDLY.captureFailed);
     }
   }
 
