@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { ChevronDown, CreditCard, Camera, Frame, Lightbulb, Palette, RefreshCw, Settings2, X } from "lucide-react";
+import { ChevronDown, CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, RefreshCw, Settings2, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationAction } from "@/components/pose-editor/generation-action";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
@@ -23,7 +23,8 @@ import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure
 import { UltimateRigPresets } from "@/components/pose-editor/ultimate-rig-presets";
 import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
 import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
-import type { PhotoPoseApply } from "@/components/pose-editor/reference-pose-panel";
+import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
+import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
@@ -84,7 +85,7 @@ const EMPTY_CAPTURE: CaptureResult = { dataUrl: "", layout: [] };
 const PoseDebugPanel = dynamic(() =>
   import("@/components/pose-editor/pose-debug-panel").then((m) => m.PoseDebugPanel),
 );
-const ReferencePosePanel = dynamic(() => import("@/components/pose-editor/reference-pose-panel").then((m) => m.ReferencePosePanel), { ssr: false });
+const PhotoPoseFlow = dynamic(() => import("@/components/pose-editor/photo-pose-flow").then((m) => m.PhotoPoseFlow), { ssr: false });
 
 // useSearchParams needs a Suspense boundary in Next 16.
 export default function HomePage() {
@@ -122,6 +123,9 @@ function PoseGenerator() {
     null,
   );
   const [pose, setPose] = useState<PoseState>(DEFAULT_POSE);
+  const history = useUndoHistory(pose, setPose);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [photoRequest, setPhotoRequest] = useState<PhotoPoseRequest | null>(null);
   const [cameraCommand, setCameraCommand] = useState<import("@/components/pose-editor/scene").CameraCommand | null>(null);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
@@ -202,6 +206,8 @@ function PoseGenerator() {
         }
       : restored;
     setPose(next);
+    // Restoring the saved scene is the starting point, not an undo step.
+    history.rebase(next);
     setSelection({ figureId: next.figures[0].id, bone: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -237,6 +243,7 @@ function PoseGenerator() {
       const { data } = await browserSupabase().auth.getUser();
       const isAuthed = !!data.user;
       setAuthed(isAuthed);
+      setUserId(data.user?.id ?? null);
 
       if (!isAuthed) {
         // 미로그인: 브라우저 로컬 캐릭터로 동작
@@ -278,6 +285,7 @@ function PoseGenerator() {
 
         if (pending && restored && resumable) {
           setPose(restored);
+          history.rebase(restored);
           setSelection({ figureId: restored.figures[0].id, bone: null });
           setExtraPrompt(pending.extraPrompt);
           toast.info("가입 완료! 요청했던 이미지를 이어서 생성할게요.");
@@ -306,6 +314,36 @@ function PoseGenerator() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeArmed]);
+
+  // Undo can remove the selected figure; fall back to the first one.
+  useEffect(() => {
+    if (selection && !pose.figures.some((figure) => figure.id === selection.figureId)) setSelection({ figureId: pose.figures[0].id, bone: null });
+  }, [pose.figures, selection]);
+
+  const editingLocked = !!resultUrl;
+  const { undo: undoEdit, redo: redoEdit } = history;
+  // Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+V pastes a photo.
+  // Text fields keep their own undo and paste; an open dialog keeps the keys.
+  useEffect(() => {
+    const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    const dialogOpen = () => !!document.querySelector('[aria-modal="true"]');
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || typing(event.target) || dialogOpen() || editingLocked) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) { event.preventDefault(); undoEdit(); }
+      else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redoEdit(); }
+    };
+    const onPaste = (event: ClipboardEvent) => {
+      if (typing(event.target) || editingLocked) return;
+      const file = imageFileFrom(event.clipboardData);
+      if (!file) return;
+      event.preventDefault();
+      setPhotoRequest({ id: crypto.randomUUID(), file });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("paste", onPaste);
+    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("paste", onPaste); };
+  }, [undoEdit, redoEdit, editingLocked]);
 
   const selectedFigureId = selection?.figureId ?? null;
   const selectedBone = selection?.bone ?? null;
@@ -826,6 +864,14 @@ function PoseGenerator() {
               : "flex-1",
           ].join(" ")}
           style={{ containerType: "size" }}
+          onDragOver={(event) => { if (!resultUrl && event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+          onDrop={(event) => {
+            if (resultUrl) return;
+            const file = imageFileFrom(event.dataTransfer);
+            if (!file) return;
+            event.preventDefault();
+            setPhotoRequest({ id: crypto.randomUUID(), file });
+          }}
         >
           <div
             className={[
@@ -854,7 +900,11 @@ function PoseGenerator() {
               className="pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"
               style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
             />}
-            <RigCanvasHelp controlsVisible={!resultUrl && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
+            <RigCanvasHelp leading={!resultUrl && <>
+              <button type="button" onClick={history.undo} disabled={!history.canUndo} title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" className="flex items-center rounded-full border border-white/80 bg-white/90 p-2 shadow-sm backdrop-blur-sm hover:bg-white disabled:opacity-40"><Undo2 size={15} aria-hidden="true" /></button>
+              <button type="button" onClick={history.redo} disabled={!history.canRedo} title="다시 실행 (Ctrl+Y)" aria-label="다시 실행" className="flex items-center rounded-full border border-white/80 bg-white/90 p-2 shadow-sm backdrop-blur-sm hover:bg-white disabled:opacity-40"><Redo2 size={15} aria-hidden="true" /></button>
+              <button type="button" onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} title="사진에서 자세 가져오기 (Ctrl+V로 붙여 넣기)" className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white"><ImagePlus size={15} aria-hidden="true" /> 사진</button>
+            </>} controlsVisible={!resultUrl && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
             {rigHint && !resultUrl && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
             <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
               {resultUrl
@@ -924,9 +974,6 @@ function PoseGenerator() {
               onAssignCharacter={assignCharacter}
             />
           </section>
-          <AccordionSection icon={<span aria-hidden="true">✦</span>} title="사진에서 자세 가져오기 (베타)">
-            <ReferencePosePanel authenticated={authed === true} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} onApply={applyPhotoPose} />
-          </AccordionSection>
           {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
             <PoseDebugPanel
               pose={pose}
@@ -1061,6 +1108,7 @@ function PoseGenerator() {
           </Button>
         </div>
       </aside>
+      <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} onApply={applyPhotoPose} />
     </main>
   );
 }

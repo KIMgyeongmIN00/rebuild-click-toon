@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HelpCircle, Maximize2, Minimize2, SlidersHorizontal, X } from "lucide-react";
 import { useWorkspaceDisplay } from "@/components/workspace-layout";
 
 type RigCanvasHelpProps = {
   controlsVisible?: boolean;
+  /** Extra toolbar buttons shown first, such as undo and redo. */
+  leading?: ReactNode;
   showPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
@@ -16,7 +18,7 @@ type RigCanvasHelpProps = {
 
 /** Place inside a position-relative canvas container; the surrounding overlay passes pointer events through. */
 export function RigCanvasHelp({
-  controlsVisible = true, showPoints, ikDragging, limitJoints,
+  controlsVisible = true, leading, showPoints, ikDragging, limitJoints,
   onShowPointsChange, onIkDraggingChange, onLimitJointsChange,
 }: RigCanvasHelpProps) {
   const [panel, setPanel] = useState<"help" | "settings" | null>(null);
@@ -25,6 +27,7 @@ export function RigCanvasHelp({
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 text-[#403a43] sm:inset-x-4 sm:top-4">
       <div className="pointer-events-auto flex flex-wrap gap-2">
+        {leading}
         {controlsVisible && <button type="button" aria-expanded={panel === "help"} onClick={() => setPanel(panel === "help" ? null : "help")} className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#756487]">
           <HelpCircle size={15} aria-hidden="true" /> 조작 안내
         </button>}
