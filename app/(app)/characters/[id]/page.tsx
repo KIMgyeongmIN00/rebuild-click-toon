@@ -97,7 +97,7 @@ export default function CharacterDetailPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/?character=${character.id}`}>
+          <Link href={`/workshop?character=${character.id}`}>
             <Button>
               <Wand2 /> 포즈 생성
             </Button>

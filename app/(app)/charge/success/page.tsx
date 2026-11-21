@@ -115,7 +115,7 @@ function Confirm() {
           )}
 
           <div className="mt-6 flex gap-2">
-            <Link href="/">
+            <Link href="/workshop">
               <Button>포즈 생성하러 가기</Button>
             </Link>
             <Link href="/charge">

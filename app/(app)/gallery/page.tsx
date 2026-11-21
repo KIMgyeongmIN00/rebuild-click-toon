@@ -48,7 +48,7 @@ export default function GalleryPage() {
           <h1 className="text-3xl font-semibold tracking-tight">내 작품</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">내 계정에서 만든 이미지를 한곳에 모아보세요.</p>
         </div>
-        <Link href="/" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition hover:opacity-90">
+        <Link href="/workshop" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition hover:opacity-90">
           <Plus size={16} /> 새 장면 만들기
         </Link>
       </div>

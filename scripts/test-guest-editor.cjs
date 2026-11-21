@@ -13,7 +13,7 @@ async function main() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
     const count = page.getByText(/장면 구성 · \d\/\d/);
     await count.waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
@@ -30,7 +30,7 @@ async function main() {
     await page.getByRole("button", { name: "이미지 생성" }).click();
     await page.getByRole("button", { name: "이미지 생성하기" }).click();
     await page.waitForURL("**/login");
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     await page.goto(`${origin}/characters/new`, { waitUntil: "domcontentloaded" });
     await page.getByText("레퍼런스 추가와 AI 생성은 로그인 후 이용할 수 있어요").waitFor();

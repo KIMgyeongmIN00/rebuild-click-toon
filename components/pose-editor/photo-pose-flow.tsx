@@ -249,7 +249,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
             </> : (
               <div className="space-y-3 rounded-xl bg-[var(--surface-2)] p-4 text-sm">
                 <p>사진으로 자세를 가져오려면 로그인해 주세요.</p>
-                <Link href="/login" className="inline-block"><Button type="button" size="sm">로그인하기</Button></Link>
+                <Link href="/login?next=/workshop" className="inline-block"><Button type="button" size="sm">로그인하기</Button></Link>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">

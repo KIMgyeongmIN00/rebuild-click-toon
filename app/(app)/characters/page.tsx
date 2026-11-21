@@ -98,7 +98,7 @@ export default function CharactersPage() {
               <div key={c.id} className="group relative">
                 {/* 서버 캐릭터 카드(CharacterCard)와 동일한 모양 */}
                 <Link
-                  href={`/?character=${encodeURIComponent(c.id)}`}
+                  href={`/workshop?character=${encodeURIComponent(c.id)}`}
                   className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
                 >
                   <div className="relative aspect-square w-full bg-[var(--surface-2)]">

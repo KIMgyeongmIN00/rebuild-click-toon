@@ -18,7 +18,7 @@ export function WorkspaceLayout({
 }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
-  const isStudio = pathname === "/";
+  const isStudio = pathname === "/workshop";
   const isExpanded = isStudio && expanded;
 
   return (

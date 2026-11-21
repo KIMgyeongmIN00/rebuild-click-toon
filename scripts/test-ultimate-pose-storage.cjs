@@ -11,7 +11,7 @@ async function main() {
   });
   try {
     const initial = await browser.newPage();
-    await initial.goto(origin);
+    await initial.goto(`${origin}/workshop`);
     await initial.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
     const defaultPose = await initial.evaluate(() => JSON.parse(localStorage.getItem("clicktoon:pose:ultimate:last:v2")));
     await initial.close();
@@ -38,7 +38,7 @@ async function main() {
           sessionStorage.setItem("fixture-set", "yes");
         }
       }, { value: raw, key: previousKey });
-      await page.goto(origin);
+      await page.goto(`${origin}/workshop`);
       await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
       const saved = await page.evaluate((key) => ({
         previous: localStorage.getItem(key),

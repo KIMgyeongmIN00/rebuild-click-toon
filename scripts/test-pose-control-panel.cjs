@@ -6,7 +6,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ["--enable-unsafe-swiftshader"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(process.env.TEST_BASE_URL || "http://localhost:1059", { waitUntil: "domcontentloaded" });
+    await page.goto(`${process.env.TEST_BASE_URL || "http://localhost:1059"}/workshop`, { waitUntil: "domcontentloaded" });
     await page.getByText("장면 구성 · 1/2").waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
     await page.getByRole("button", { name: "포즈 및 구도 프리셋" }).click();

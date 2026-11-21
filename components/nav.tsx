@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard } from "lucide-react";
+import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { isDemoUi } from "@/lib/demo-client";
 
 const TABS = [
-  { href: "/", label: "포즈 작업실", icon: Wand2, exact: true },
+  { href: "/", label: "홈", icon: Home, exact: true },
+  { href: "/workshop", label: "포즈 작업실", icon: Wand2, exact: false },
   { href: "/characters", label: "캐릭터 모음", icon: Sparkles, exact: false },
   { href: "/gallery", label: "내 작품", icon: Images, exact: false },
   { href: "/me", label: "마이페이지", icon: User, exact: false },

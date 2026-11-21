@@ -26,7 +26,7 @@ export default function ChargePage() {
           </Card>
         ))}
       </div>
-      <Link className="mt-6 inline-block text-sm text-[var(--accent)] underline" href="/">작업실로 돌아가기</Link>
+      <Link className="mt-6 inline-block text-sm text-[var(--accent)] underline" href="/workshop">작업실로 돌아가기</Link>
     </main>
   );
 }

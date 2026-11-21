@@ -80,7 +80,7 @@ function Login() {
         className="order-2 flex flex-1 items-center justify-center px-6 pb-14 pt-8 sm:px-12 md:order-1 md:py-16"
       >
       <div className="w-full max-w-[390px]">
-        <Link href="/" className="mb-10 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> 작업실로 돌아가기</Link>
+        <Link href="/workshop" className="mb-10 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> 작업실로 돌아가기</Link>
         <div className="mb-8">
           <p className="mb-3 text-xs font-semibold tracking-[0.16em] text-[var(--accent)]">WELCOME TO CLICKTOON</p>
           <h1 className="text-3xl font-semibold tracking-tight">다시 만나 반가워요</h1>

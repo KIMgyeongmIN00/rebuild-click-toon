@@ -95,7 +95,7 @@ test("pose debug URL is development-only while normal pages remain accessible", 
     }
     process.env.NODE_ENV = "development";
     assert.equal((await proxy(new NextRequest("http://localhost/?poseDebug=1"))).status, 200);
-    assert.match(fs.readFileSync("app/(app)/page.tsx", "utf8"), /process\.env\.NODE_ENV === "development" && searchParams/);
+    assert.match(fs.readFileSync("app/(app)/workshop/page.tsx", "utf8"), /process\.env\.NODE_ENV === "development" && searchParams/);
     assert.match(fs.readFileSync("components/pose-editor/pose-debug-panel.tsx", "utf8"), /process\.env\.NODE_ENV !== "development"/);
   } finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
 });

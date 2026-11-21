@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   const off = req.nextUrl.searchParams.get("off") === "1";
   const secure = req.nextUrl.protocol === "https:";
   const res = NextResponse.redirect(
-    new URL(off ? "/?demo=off" : "/?demo=on", req.nextUrl.origin),
+    new URL(off ? "/workshop?demo=off" : "/workshop?demo=on", req.nextUrl.origin),
   );
 
   if (off) {
