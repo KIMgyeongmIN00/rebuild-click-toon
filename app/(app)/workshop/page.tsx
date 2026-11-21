@@ -30,13 +30,11 @@ import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
 import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
-import { CameraPanel } from "@/components/pose-editor/workshop/camera-panel";
 import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import { addSavedScene, listSavedScenes, type SavedScene, type SavedSceneInput } from "@/lib/pose/saved-scenes";
 import { renderModeForStyle } from "@/lib/pose/paint-styles";
-import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
   FigureControls,
@@ -53,7 +51,7 @@ import {
 } from "@/components/pose-editor/duo-presets";
 import { CONTROL_BONES } from "@/components/pose-editor/bones";
 import { clampRotation } from "@/components/pose-editor/limits";
-import type { CameraState, CaptureResult } from "@/components/pose-editor/scene";
+import type { CaptureResult } from "@/components/pose-editor/scene";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
   listLocalCharacters,
@@ -139,9 +137,6 @@ function PoseGenerator() {
   const initialPoseQuery = searchParams.get("q") ?? "";
   const [tab, setTab] = useState<WorkshopTab>(searchParams.has("q") ? "pose" : "character");
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
-  const readCamera = useRef<() => CameraState | null>(() => null);
-  const registerCamera = useCallback((read: () => CameraState | null) => { readCamera.current = read; }, []);
-  const [cameraCommand, setCameraCommand] = useState<import("@/components/pose-editor/scene").CameraCommand | null>(null);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [activeControl, setActiveControl] = useState<"figure" | "joint" | null>("figure");
@@ -391,7 +386,6 @@ function PoseGenerator() {
     notePoseEdit();
     setPose((current) => ({ ...current, figures }));
     setSelection({ figureId: figures[0].id, bone: null });
-    setCameraCommand({ id: crypto.randomUUID(), action: "frame", camera: analysis.camera, figures });
     return true;
   }
 
@@ -630,16 +624,8 @@ function PoseGenerator() {
     applyUltimateDuoPreset(id);
   }, [pose.figures, applyUltimateDuoPreset]);
 
-  const frameView = useCallback((camera: ReferenceCamera) => {
-    setCameraCommand({ id: crypto.randomUUID(), action: "frame", camera, figures: pose.figures });
-  }, [pose.figures]);
-
   // ★내 자세: apply a saved entry by the scope it was saved with.
   const applySavedScene = useCallback((entry: SavedScene) => {
-    if (entry.scope === "camera") {
-      setCameraCommand({ id: crypto.randomUUID(), action: "set", camera: entry.camera });
-      return;
-    }
     notePoseEdit();
     if (entry.scope === "figure") {
       const target = pose.figures.find((figure) => figure.id === selectedFigureId);
@@ -651,26 +637,20 @@ function PoseGenerator() {
     const figures = entry.figures.map((figure) => ({ ...structuredClone(figure), id: nanoid(8), characterId: figure.characterId && known.has(figure.characterId) ? figure.characterId : null }));
     setPose((current) => ({ ...current, ...(entry.settings ?? {}), figures }));
     setSelection({ figureId: figures[0].id, bone: null });
-    if (entry.camera) setCameraCommand({ id: crypto.randomUUID(), action: "set", camera: entry.camera });
   }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
 
   const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
   const nextSaveName = () => `내 자세 ${listSavedScenes().length + 1}`;
 
   function saveScene({ name, scope, tags, include }: SaveSceneRequest): string | null {
-    const camera = readCamera.current();
     let input: SavedSceneInput;
-    if (scope === "camera") {
-      if (!camera) return "카메라 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
-      input = { name, tags, scope, camera };
-    } else if (scope === "figure") {
+    if (scope === "figure") {
       if (!selectedFigure?.ultimateRigPose) return "저장할 새 모델 인물을 선택해 주세요.";
       input = { name, tags, scope, pose: selectedFigure.ultimateRigPose, height: selectedFigure.position[1] };
     } else {
       input = {
         name, tags, scope,
         figures: pose.figures.map((figure) => ({ ...figure, characterId: include.characters ? figure.characterId : null })),
-        camera: include.camera && camera ? camera : undefined,
         settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, distortion: pose.distortion } : undefined,
       };
     }
@@ -996,8 +976,6 @@ function PoseGenerator() {
               ikDragging={ikDragging}
               limitJoints={limitJoints}
               onHint={setRigHint}
-              cameraCommand={cameraCommand}
-              registerCamera={registerCamera}
               figureLabels={figureLabels}
             />
             {!resultUrl && <div
@@ -1138,13 +1116,9 @@ function PoseGenerator() {
                 />}
               </div>
             </section>
-            <section aria-label="카메라" className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 카메라</h2>
-              <CameraPanel onView={frameView} onLens={(fov) => setCameraCommand({ id: crypto.randomUUID(), action: "lens", fov })} onSaveCamera={() => setSaveDialog("camera")} />
-              <AccordionSection icon={<Camera size={16} />} title="렌즈 왜곡">
-                <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
-              </AccordionSection>
-            </section>
+            <AccordionSection icon={<Camera size={16} />} title="렌즈 왜곡">
+              <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
+            </AccordionSection>
             <section aria-label="비율" className="space-y-2">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
               <CanvasSizeSelector value={aspect} onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))} />

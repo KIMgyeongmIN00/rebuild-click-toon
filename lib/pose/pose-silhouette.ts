@@ -26,7 +26,10 @@ export function poseSilhouette(figures: SilhouetteFigure[], viewDegrees = -30): 
     const yaw = (v: Vector3) => new Vector3(v.x * Math.cos(rotationY) + v.z * Math.sin(rotationY), v.y, -v.x * Math.sin(rotationY) + v.z * Math.cos(rotationY));
     const place = (v: Vector3) => yaw(v).add(new Vector3(position[0] * SCENE_UNIT, position[1] * SCENE_UNIT, position[2] * SCENE_UNIT));
     // Screen right for a camera at `view` around the figure: [cos, 0, -sin] in [left, up, forward].
-    const project = (v: Vector3): [number, number] => [v.x * Math.cos(view) - v.z * Math.sin(view), -v.y];
+    // Rounded so server and browser render identical attributes (their Math
+    // functions may differ in the last digits, which breaks hydration).
+    const round = (value: number) => Math.round(value * 1e4) / 1e4 || 0;
+    const project = (v: Vector3): [number, number] => [round(v.x * Math.cos(view) - v.z * Math.sin(view)), round(-v.y)];
     const axis = (id: Parameters<typeof worldQuaternion>[1], x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(worldQuaternion(joints, id));
     const limb = (id: keyof typeof LIMB_CONTROLS) => new Vector3(...LIMB_CONTROLS[id].rest).applyQuaternion(worldQuaternion(joints, id)).normalize();
 
@@ -63,4 +66,15 @@ export function silhouetteViewBox(silhouettes: Silhouette[], margin = 0.08): str
   const size = Math.max(maxX - minX, maxY - minY) + margin * 2;
   const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
   return `${(cx - size / 2).toFixed(3)} ${(cy - size / 2).toFixed(3)} ${size.toFixed(3)} ${size.toFixed(3)}`;
+}
+
+/**
+ * Approximate top of the head above the ground for a grounded pose, in scene
+ * units before figure scale. The rig puts its lowest point on the ground, so
+ * this is the pose's own height: about 1.7 standing, much less crouched.
+ */
+export function poseTopHeight(pose: UltimateRigPose): number {
+  const [figure] = poseSilhouette([{ pose }], 0);
+  const ys = figure.lines.flatMap(([, y1, , y2]) => [y1, y2]).concat(figure.head.y - figure.head.r, figure.head.y + figure.head.r);
+  return (Math.max(...ys) - Math.min(...ys)) / SCENE_UNIT;
 }

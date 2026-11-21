@@ -17,7 +17,7 @@ Module._resolveFilename = function (request, ...rest) {
 const { buildPrompt } = require("../lib/providers/prompt.ts");
 const { DEFAULT_POSE, parsePoseState, poseStateSchema } = require("../types/pose.ts");
 const { savedSceneSchema, parseTags } = require("../lib/pose/saved-scenes.ts");
-const { poseSilhouette, silhouetteViewBox } = require("../lib/pose/pose-silhouette.ts");
+const { poseSilhouette, poseTopHeight, silhouetteViewBox } = require("../lib/pose/pose-silhouette.ts");
 const { ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } = require("../lib/pose/ultimate-rig-presets.ts");
 
 const character = [{ name: "카일", meta: {} }];
@@ -41,11 +41,10 @@ test("a style adds an art-direction line; scenes without a style keep the old pr
 
 test("saved poses validate per scope and tags are cleaned", () => {
   const base = { id: "a", name: "기본", tags: [], createdAt: 1 };
-  const camera = { position: [0, 1, 4], target: [0, 1, 0], fov: 38 };
-  assert.ok(savedSceneSchema.safeParse({ ...base, scope: "camera", camera }).success);
+  // The view angle is set on the canvas, so camera-only saves no longer exist.
+  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "camera", camera: { position: [0, 1, 4], target: [0, 1, 0], fov: 38 } }).success, false);
   assert.ok(savedSceneSchema.safeParse({ ...base, scope: "figure", pose: DEFAULT_POSE.figures[0].ultimateRigPose }).success);
   assert.ok(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: DEFAULT_POSE.figures }).success);
-  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "camera" }).success, false);
   assert.equal(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: [] }).success, false);
   assert.deepEqual(parseTags("액션, 2인 #전투  액션"), ["액션", "2인", "전투"]);
 });
@@ -60,4 +59,8 @@ test("silhouettes follow the pose: raised arms go above the head, a squat is sho
   const [squat] = poseSilhouette([{ pose: preset("squat") }]);
   assert.ok(height(squat) < height(stand) * 0.8);
   assert.match(silhouetteViewBox([stand]), /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/);
+  // Head-height badges: about the rig's 1.7 standing, clearly lower crouched.
+  const standing = poseTopHeight(preset("base"));
+  assert.ok(standing > 1.5 && standing < 1.9, String(standing));
+  assert.ok(poseTopHeight(preset("squat")) < standing * 0.8);
 });

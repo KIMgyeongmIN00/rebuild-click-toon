@@ -8,8 +8,8 @@ import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
-import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
+import { poseTopHeight } from "@/lib/pose/pose-silhouette";
 import {
   Figure,
   CANVAS_SIZES,
@@ -25,17 +25,6 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
-/**
- * frame: move to an estimated or preset camera that fits these figures.
- * lens: change the field of view, dollying so the subject keeps its size.
- * set: restore a saved camera.
- */
-export type CameraCommand =
-  | { id: string; action: "frame"; camera: ReferenceCamera; figures: Figure[] }
-  | { id: string; action: "lens"; fov: number }
-  | { id: string; action: "set"; camera: CameraState };
-export type CameraState = { position: [number, number, number]; target: [number, number, number]; fov: number };
-
 export type FigureTransformPatch = {
   position?: [number, number, number];
   rotationY?: number;
@@ -59,9 +48,6 @@ type Props = {
   ikDragging: boolean;
   limitJoints: boolean;
   onHint: (hint: string | null) => void;
-  cameraCommand: CameraCommand | null;
-  /** Lets the page read the live camera, e.g. to save it. */
-  registerCamera?: (read: () => CameraState | null) => void;
   /** Badge text above each figure's head, by figure id. Not part of captures. */
   figureLabels?: Record<string, string>;
 };
@@ -79,8 +65,6 @@ export function PoseScene({
   ikDragging,
   limitJoints,
   onHint,
-  cameraCommand,
-  registerCamera,
   figureLabels,
 }: Props) {
   const [dragging, setDragging] = useState(false);
@@ -211,7 +195,7 @@ export function PoseScene({
             />
             {figureLabels?.[figure.id] && (
               // DOM overlay: never part of the WebGL capture.
-              <Html position={[0, 1.95, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
+              <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + 0.15, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
                 <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#403748]/80 px-2 py-0.5 text-[10px] font-medium text-white">{figureLabels[figure.id]}</span>
               </Html>
             )}
@@ -229,69 +213,8 @@ export function PoseScene({
       />
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
-      <ReferenceCameraController command={cameraCommand} outputAspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h} registerCamera={registerCamera} />
     </Canvas>
   );
-}
-
-/**
- * Places a camera as estimated from a photo. Azimuth is in scene yaw: photo
- * figures are built with the photo's reference person at rotationY 0 (see
- * lib/pose/photo-scene). All figures fit in the frame: their spread along the
- * camera's screen-right axis widens it.
- */
-export function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, estimate: ReferenceCamera, figures: Figure[], outputAspect: number) {
-  if (!figures.length) return;
-  const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees);
-  const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
-  const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
-  const along = figures.map((figure) => right.dot(new THREE.Vector3(figure.position[0], 0, figure.position[2])));
-  const spread = Math.max(...along) - Math.min(...along);
-  const height = 1.7 * Math.max(...figures.map((figure) => figure.scale));
-  const center = estimate.framing === "portrait" ? 0.86 : estimate.framing === "upper_body" ? 0.7 : 0.5;
-  const frameHeight = height * (estimate.framing === "portrait" ? 0.32 : estimate.framing === "upper_body" ? 0.65 : 1.15);
-  const aspect = Math.min(camera.aspect, outputAspect);
-  const width = height * (estimate.framing === "portrait" ? 0.36 : estimate.framing === "upper_body" ? 0.8 : 1.0) + spread;
-  const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
-  const sum = figures.reduce((acc, figure) => acc.add(new THREE.Vector3(...figure.position)), new THREE.Vector3());
-  target.copy(sum.divideScalar(figures.length)).add(new THREE.Vector3(0, height * center, 0));
-  camera.position.copy(target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
-  camera.lookAt(target);
-}
-
-/** Changes the field of view and dollies so the subject at `target` keeps its size. */
-function setLens(camera: THREE.PerspectiveCamera, target: THREE.Vector3, fov: number) {
-  const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  camera.position.sub(target).multiplyScalar(scale).add(target);
-  camera.fov = fov;
-  camera.updateProjectionMatrix();
-}
-
-function setCameraState(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: CameraState) {
-  camera.position.set(...state.position);
-  target.set(...state.target);
-  camera.fov = state.fov;
-  camera.updateProjectionMatrix();
-}
-
-function ReferenceCameraController({ command, outputAspect, registerCamera }: { command: CameraCommand | null; outputAspect: number; registerCamera?: (read: () => CameraState | null) => void }) {
-  const { camera, controls } = useThree();
-  useEffect(() => {
-    registerCamera?.(() => {
-      const orbit = controls as unknown as { target: THREE.Vector3 } | null;
-      if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return null;
-      return { position: camera.position.toArray(), target: orbit.target.toArray(), fov: camera.fov };
-    });
-  }, [camera, controls, registerCamera]);
-  useEffect(() => {
-    const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
-    if (!command || !orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    if (command.action === "frame") framePhotoCamera(camera, orbit.target, command.camera, command.figures, outputAspect);
-    else if (command.action === "lens") setLens(camera, orbit.target, command.fov);
-    else setCameraState(camera, orbit.target, command.camera);
-    orbit.update();
-  }, [camera, controls, command, outputAspect]);
-  return null;
 }
 
 // useGLTF가 서스펜드하므로 반드시 <Suspense> 안에서 호출돼야 한다. 템플릿은

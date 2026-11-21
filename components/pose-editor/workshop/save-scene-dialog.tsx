@@ -11,7 +11,7 @@ export type SaveSceneRequest = {
   scope: SavedScene["scope"];
   tags: string[];
   /** Only for the whole scene. */
-  include: { characters: boolean; camera: boolean; settings: boolean };
+  include: { characters: boolean; settings: boolean };
 };
 
 const SUGGESTED_TAGS = [...ULTIMATE_PRESET_GROUPS, "2인"];
@@ -32,7 +32,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, onSa
   const [name, setName] = useState(defaultName);
   const [scope, setScope] = useState<SavedScene["scope"]>(initialScope === "figure" && !canSaveFigure ? "scene" : initialScope);
   const [tagText, setTagText] = useState("");
-  const [include, setInclude] = useState({ characters: true, camera: true, settings: true });
+  const [include, setInclude] = useState({ characters: true, settings: true });
   const [error, setError] = useState("");
   const nameInput = useRef<HTMLInputElement>(null);
 
@@ -69,7 +69,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, onSa
 
         <fieldset className="space-y-1.5">
           <legend className="mb-1 text-xs font-medium">저장 범위</legend>
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-2 gap-1">
             {(Object.keys(SCOPE_LABELS) as SavedScene["scope"][]).map((item) => (
               <label key={item} className={`cursor-pointer rounded-lg px-2 py-2 text-center text-xs transition has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 ${scope === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
                 <input type="radio" name="scope" value={item} checked={scope === item} disabled={item === "figure" && !canSaveFigure} onChange={() => setScope(item)} className="sr-only" />
@@ -78,14 +78,14 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, onSa
             ))}
           </div>
           <p className="text-[11px] text-[var(--muted)]">
-            {scope === "scene" ? "모든 인물의 자세와 배치를 저장해요." : scope === "figure" ? "선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요." : "지금 보이는 카메라 위치와 렌즈만 저장해요."}
+            {scope === "scene" ? "모든 인물의 자세와 배치를 저장해요." : "선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요."}
           </p>
         </fieldset>
 
         {scope === "scene" && (
           <fieldset className="space-y-1.5 text-xs">
             <legend className="mb-1 font-medium">함께 저장</legend>
-            {([["characters", "캐릭터 배정"], ["camera", "카메라 각도"], ["settings", "비율·조명·그림 스타일"]] as const).map(([key, label]) => (
+            {([["characters", "캐릭터 배정"], ["settings", "비율·조명·그림 스타일"]] as const).map(([key, label]) => (
               <label key={key} className="flex items-center gap-2">
                 <input type="checkbox" checked={include[key]} onChange={(event) => setInclude((current) => ({ ...current, [key]: event.target.checked }))} />
                 {label}

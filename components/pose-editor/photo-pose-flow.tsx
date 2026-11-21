@@ -234,8 +234,8 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
               {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
               <HourlyUsage kind="reference" />
               <p className="text-[11px] leading-relaxed text-[var(--muted)]">
-                사진은 자세 분석에만 쓰이며 클릭툰 서버를 거쳐 OpenAI로 전송됩니다. 전송 전에 크기를 줄이고 위치 정보 같은 사진 정보(EXIF)를 지운 사본만 보냅니다.
-                올린 사진은 자세 추출에만 쓰이며 24시간 이내에 삭제됩니다. 전송된 사진에는 OpenAI의 데이터 처리 정책이 적용됩니다. 가려진 부위는 AI가 추론해 채우므로 실제와 다를 수 있습니다.
+                올린 사진은 자세 추출에만 쓰이며 24시간 이내에 삭제됩니다. 분석을 위해 클릭툰 서버를 거쳐 OpenAI로 전송되고, 전송 전에 크기를 줄이고 위치 정보 같은 사진 정보(EXIF)를 지운 사본만 보냅니다.
+                전송된 사진에는 OpenAI의 데이터 처리 정책이 적용됩니다. 가려진 부위는 AI가 추론해 채우므로 실제와 다를 수 있습니다.
               </p>
               <label className="flex items-start gap-2 text-xs leading-relaxed">
                 <input type="checkbox" checked={consented} disabled={busy} onChange={(event) => {

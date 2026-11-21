@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { buildPhotoFigures, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
-import { framePhotoCamera } from "./scene";
+import { poseTopHeight } from "@/lib/pose/pose-silhouette";
+import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 
 /** Person 1 blue, person 2 teal; a person left out of the scene is grey. */
@@ -105,7 +106,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                         interactive={false} isDragging={false} showPoints={false} ikDragging={false} limitJoints
                         onSelect={noop} onRotate={noop} onDragging={noop} onHint={noop}
                       />
-                      <Html position={[0, 1.95, 0]} center zIndexRange={[10, 0]}>
+                      <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + 0.15, 0]} center zIndexRange={[10, 0]}>
                         <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium text-white" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
                       </Html>
                     </group>
@@ -126,7 +127,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                     <input type="checkbox" checked={choice.include} onChange={(event) => setChoices((current) => current.map((item, i) => i === index ? { ...item, include: event.target.checked } : item))} />
                     <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: PERSON_COLORS[index] }} />
                     피규어 {index + 1}
-                    <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? "사진 왼쪽" : "사진 오른쪽"}</span>
+                    {analysis.people.length > 1 && <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? "사진 왼쪽" : "사진 오른쪽"}</span>}
                   </label>
                   {characters.length > 0 && (
                     <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
@@ -134,10 +135,10 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                         <button key={character.id} type="button" role="radio" aria-checked={choice.characterId === character.id} disabled={!choice.include}
                           onClick={() => choose(index, character.id)}
                           className={`flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition disabled:opacity-40 ${choice.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
-                          {character.thumb_url
+                          {(character.thumb_url || character.ref_url)
                             // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
-                            ? <img src={character.thumb_url} alt="" className="h-6 w-6 rounded-full object-cover" />
-                            : <span aria-hidden="true" className="h-6 w-6 rounded-full bg-[var(--surface-2)]" />}
+                            ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-7 w-7 rounded-full bg-white object-cover object-[50%_8%]" />
+                            : <span aria-hidden="true" className="h-7 w-7 rounded-full bg-[var(--surface-2)]" />}
                           {character.name}
                         </button>
                       ))}
@@ -158,7 +159,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
             </p>
           )}
           <p className="text-xs leading-relaxed text-[var(--muted)]">
-            적용하면 지금 장면의 인물이 사진 속 인물로 바뀌고, 카메라도 사진 구도에 맞춰 옮겨져요.
+            적용하면 지금 장면의 인물이 사진 속 인물로 바뀌어요. 캔버스를 드래그해 각도를 맞춰 보세요.
             {airborne && " 공중 자세는 높이를 추정했을 뿐이니 적용 후 직접 조절해 주세요."}
           </p>
         </div>
@@ -171,6 +172,35 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
       </div>
     </div>
   );
+}
+
+/**
+ * Places the preview camera as estimated from the photo, fitting every figure.
+ * The frame is centered on the poses' real height, so a crouched figure sits
+ * in the middle instead of below it. Azimuth is in scene yaw: photo figures
+ * put the reference person at rotationY 0 (see lib/pose/photo-scene).
+ */
+function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, estimate: ReferenceCamera, figures: Figure[], outputAspect: number) {
+  if (!figures.length) return;
+  const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees);
+  const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
+  const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
+  const along = figures.map((figure) => right.dot(new THREE.Vector3(figure.position[0], 0, figure.position[2])));
+  const spread = Math.max(...along) - Math.min(...along);
+  const tops = figures.map((figure) => figure.position[1] + poseTopHeight(figure.ultimateRigPose!) * figure.scale);
+  const bottom = Math.min(...figures.map((figure) => figure.position[1]));
+  const height = Math.max(0.3, Math.max(...tops) - bottom);
+  const standing = 1.7 * Math.max(...figures.map((figure) => figure.scale));
+  // Cropped framings look at the upper body of a standing height.
+  const center = estimate.framing === "portrait" ? bottom + standing * 0.86 : estimate.framing === "upper_body" ? bottom + standing * 0.7 : bottom + height / 2;
+  const frameHeight = estimate.framing === "portrait" ? standing * 0.32 : estimate.framing === "upper_body" ? standing * 0.65 : height * 1.2;
+  const width = (estimate.framing === "full_body" ? Math.max(height, standing * 0.6) : standing * 0.8) + spread;
+  const aspect = Math.min(camera.aspect, outputAspect);
+  const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
+  const sum = figures.reduce((acc, figure) => acc.add(new THREE.Vector3(figure.position[0], 0, figure.position[2])), new THREE.Vector3());
+  target.copy(sum.divideScalar(figures.length)).setY(center);
+  camera.position.copy(target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
+  camera.lookAt(target);
 }
 
 /** Frames the preview with the estimated photo camera once the canvas is ready. */
