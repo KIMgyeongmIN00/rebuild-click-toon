@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { ChevronDown, CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, RefreshCw, Settings2, Undo2, X } from "lucide-react";
+import { CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, RefreshCw, Save, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationAction } from "@/components/pose-editor/generation-action";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
@@ -20,7 +20,6 @@ import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
 import { UltimatePoseControls, UltimateRigControls } from "@/components/pose-editor/ultimate-rig-controls";
 import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
-import { UltimateRigPresets } from "@/components/pose-editor/ultimate-rig-presets";
 import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
 import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
@@ -28,16 +27,23 @@ import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
-import { SceneFigures } from "@/components/pose-editor/scene-figures";
+import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
+import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
+import { CameraPanel } from "@/components/pose-editor/workshop/camera-panel";
+import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
+import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
+import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
+import { addSavedScene, listSavedScenes, type SavedScene, type SavedSceneInput } from "@/lib/pose/saved-scenes";
+import { renderModeForStyle } from "@/lib/pose/paint-styles";
+import type { ReferenceCamera } from "@/lib/pose/reference-camera";
+import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
   FigureControls,
   type EditMode,
 } from "@/components/pose-editor/figure-controls";
 import { DistortionPanel } from "@/components/pose-editor/distortion-panel";
-import { RenderModeSelector } from "@/components/pose-editor/render-mode";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
-import { UltimateDuoPresetsPanel } from "@/components/pose-editor/ultimate-duo-presets-panel";
 import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
 import { PRESETS, applyPreset } from "@/components/pose-editor/presets";
 import {
@@ -46,7 +52,7 @@ import {
 } from "@/components/pose-editor/duo-presets";
 import { CONTROL_BONES } from "@/components/pose-editor/bones";
 import { clampRotation } from "@/components/pose-editor/limits";
-import type { CaptureResult } from "@/components/pose-editor/scene";
+import type { CameraState, CaptureResult } from "@/components/pose-editor/scene";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
   listLocalCharacters,
@@ -87,6 +93,9 @@ const PoseDebugPanel = dynamic(() =>
 );
 const PhotoPoseFlow = dynamic(() => import("@/components/pose-editor/photo-pose-flow").then((m) => m.PhotoPoseFlow), { ssr: false });
 
+const WORKSHOP_TABS = [{ id: "character", label: "캐릭터" }, { id: "pose", label: "자세" }, { id: "adjust", label: "세부조정" }] as const;
+type WorkshopTab = (typeof WORKSHOP_TABS)[number]["id"];
+
 // useSearchParams needs a Suspense boundary in Next 16.
 export default function HomePage() {
   return (
@@ -126,11 +135,15 @@ function PoseGenerator() {
   const history = useUndoHistory(pose, setPose);
   const [userId, setUserId] = useState<string | null>(null);
   const [photoRequest, setPhotoRequest] = useState<PhotoPoseRequest | null>(null);
+  const initialPoseQuery = searchParams.get("q") ?? "";
+  const [tab, setTab] = useState<WorkshopTab>(initialPoseQuery ? "pose" : "character");
+  const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
+  const readCamera = useRef<() => CameraState | null>(() => null);
+  const registerCamera = useCallback((read: () => CameraState | null) => { readCamera.current = read; }, []);
   const [cameraCommand, setCameraCommand] = useState<import("@/components/pose-editor/scene").CameraCommand | null>(null);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [activeControl, setActiveControl] = useState<"figure" | "joint" | null>("figure");
-  const [controlsOpen, setControlsOpen] = useState(true);
   const [showPoints, setShowPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
@@ -328,6 +341,12 @@ function PoseGenerator() {
     const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
     const dialogOpen = () => !!document.querySelector('[aria-modal="true"]');
     const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "s") {
+        // Never the browser's "save page"; open the pose save window instead.
+        event.preventDefault();
+        if (!dialogOpen() && !editingLocked) setSaveDialog("scene");
+        return;
+      }
       if (!(event.metaKey || event.ctrlKey) || event.altKey || typing(event.target) || dialogOpen() || editingLocked) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undoEdit(); }
@@ -585,6 +604,75 @@ function PoseGenerator() {
     if (needsPartner) toast.info("상대역 피규어를 추가했어요", { description: "장면 구성에서 캐릭터를 배정해주세요." });
   }, [pose.figures, notePoseEdit]);
 
+  const applySinglePreset = useCallback((next: UltimateRigPose, id: string) => {
+    if (!selectedFigureId) return;
+    track("pose_preset_applied", { preset_id: id, preset_type: "single" });
+    notePoseEdit();
+    updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
+  }, [selectedFigureId, notePoseEdit, updateFigure]);
+
+  const applyDuoCard = useCallback((id: string) => {
+    if (pose.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) {
+      toast.info("2인 자세는 새 모델 인물에만 적용할 수 있어요.");
+      return;
+    }
+    applyUltimateDuoPreset(id);
+  }, [pose.figures, applyUltimateDuoPreset]);
+
+  const frameView = useCallback((camera: ReferenceCamera) => {
+    setCameraCommand({ id: crypto.randomUUID(), action: "frame", camera, figures: pose.figures });
+  }, [pose.figures]);
+
+  // ★내 자세: apply a saved entry by the scope it was saved with.
+  const applySavedScene = useCallback((entry: SavedScene) => {
+    if (entry.scope === "camera") {
+      setCameraCommand({ id: crypto.randomUUID(), action: "set", camera: entry.camera });
+      return;
+    }
+    notePoseEdit();
+    if (entry.scope === "figure") {
+      const target = pose.figures.find((figure) => figure.id === selectedFigureId);
+      if (!target?.ultimateRigPose) { toast.info("자세를 적용할 새 모델 인물을 선택해 주세요."); return; }
+      updateFigure(target.id, (figure) => ({ ...figure, ultimateRigPose: structuredClone(entry.pose), position: [figure.position[0], entry.height, figure.position[2]] }));
+      return;
+    }
+    const known = new Set((characters ?? []).map((character) => character.id));
+    const figures = entry.figures.map((figure) => ({ ...structuredClone(figure), id: nanoid(8), characterId: figure.characterId && known.has(figure.characterId) ? figure.characterId : null }));
+    setPose((current) => ({ ...current, ...(entry.settings ?? {}), figures }));
+    setSelection({ figureId: figures[0].id, bone: null });
+    if (entry.camera) setCameraCommand({ id: crypto.randomUUID(), action: "set", camera: entry.camera });
+  }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
+
+  const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
+  const nextSaveName = () => `내 자세 ${listSavedScenes().length + 1}`;
+
+  function saveScene({ name, scope, tags, include }: SaveSceneRequest): string | null {
+    const camera = readCamera.current();
+    let input: SavedSceneInput;
+    if (scope === "camera") {
+      if (!camera) return "카메라 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
+      input = { name, tags, scope, camera };
+    } else if (scope === "figure") {
+      if (!selectedFigure?.ultimateRigPose) return "저장할 새 모델 인물을 선택해 주세요.";
+      input = { name, tags, scope, pose: selectedFigure.ultimateRigPose, height: selectedFigure.position[1] };
+    } else {
+      input = {
+        name, tags, scope,
+        figures: pose.figures.map((figure) => ({ ...figure, characterId: include.characters ? figure.characterId : null })),
+        camera: include.camera && camera ? camera : undefined,
+        settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, distortion: pose.distortion } : undefined,
+      };
+    }
+    try {
+      addSavedScene(input);
+    } catch {
+      return "이 브라우저에 저장하지 못했어요. 브라우저 저장 공간이나 시크릿 모드를 확인해 주세요.";
+    }
+    setSaveDialog(null);
+    toast.success("저장했어요. 자세 탭의 ★내 자세에서 다시 불러올 수 있어요.");
+    return null;
+  }
+
   const removeFigure = useCallback((figureId: string) => {
     if (pose.figures.length <= 1 || !pose.figures.some((figure) => figure.id === figureId)) return;
     track("figure_removed", { figure_count: pose.figures.length - 1 });
@@ -644,6 +732,10 @@ function PoseGenerator() {
     const id = pose.figures.find((f) => f.characterId)?.characterId;
     return id ? (characterById.get(id) ?? null) : null;
   }, [pose.figures, characterById]);
+
+  // Head badges: "피규어 1 · 카일" or "미배정".
+  const figureLabels = useMemo(() => Object.fromEntries(pose.figures.map((figure, index) => [figure.id,
+    `피규어 ${index + 1} · ${figure.characterId ? (characterById.get(figure.characterId)?.name ?? "미배정") : "미배정"}`])), [pose.figures, characterById]);
 
   const sceneLabel = useMemo(
     () =>
@@ -894,6 +986,8 @@ function PoseGenerator() {
               limitJoints={limitJoints}
               onHint={setRigHint}
               cameraCommand={cameraCommand}
+              registerCamera={registerCamera}
+              figureLabels={figureLabels}
             />
             {!resultUrl && <div
               aria-label={`출력 프레임 ${aspect}`}
@@ -955,141 +1049,119 @@ function PoseGenerator() {
 
       {/* Sidebar */}
       <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
-        {/* Accordion sections (independent open/close) */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          <div className="px-1 pb-2 pt-2">
-            <p className="text-xs font-medium text-[var(--accent)]">나만의 장면 만들기</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">포즈 작업실</h1>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">관절을 직접 움직여 원하는 포즈를 만들어 보세요.</p>
+        <div className="shrink-0 space-y-3 border-b border-[var(--border)] px-4 pb-3 pt-4">
+          <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
+          <div role="tablist" aria-label="작업실 메뉴" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
+            {WORKSHOP_TABS.map(({ id, label }) => (
+              <button key={id} type="button" role="tab" id={`workshop-tab-${id}`} aria-selected={tab === id} aria-controls={`workshop-panel-${id}`} onClick={() => setTab(id)}
+                className={`rounded-lg px-2 py-2 text-sm font-semibold transition ${tab === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+                {label}
+              </button>
+            ))}
           </div>
-          <section aria-label="장면 구성" className="space-y-3 px-1 py-2">
-            <SceneFigures
-              figures={pose.figures}
-              characters={characters ?? []}
-              selectedFigureId={selectedFigureId}
-              loading={characters === null}
-              onSelectFigure={selectFigure}
-              onAddFigure={addFigure}
-              onRemoveFigure={removeFigure}
-              onAssignCharacter={assignCharacter}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <section role="tabpanel" id="workshop-panel-character" aria-labelledby="workshop-tab-character" hidden={tab !== "character"}>
+            <CharacterTab figures={pose.figures} characters={characters ?? []} loading={characters === null} selectedFigureId={selectedFigureId}
+              onSelectFigure={selectFigure} onAddFigure={addFigure} onRemoveFigure={removeFigure} onAssignCharacter={assignCharacter} />
+          </section>
+          <section role="tabpanel" id="workshop-panel-pose" aria-labelledby="workshop-tab-pose" hidden={tab !== "pose"}>
+            <PoseTab
+              canApplySingle={!!selectedFigure?.ultimateRigPose}
+              initialQuery={initialPoseQuery}
+              onApplySingle={applySinglePreset}
+              onApplyDuo={applyDuoCard}
+              onApplySaved={applySavedScene}
+              legacy={selectedFigure && !selectedFigure.ultimateRigPose ? <div className="space-y-3">
+                <PosePresets currentBones={selectedFigure.bones} onApplyPreset={applyPresetById} onApplyBones={applyBones} />
+                {pose.figures.length >= 2 && !pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel figureCount={pose.figures.length} onApply={applyDuoPreset} />}
+              </div> : undefined}
             />
           </section>
-          {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
-            <PoseDebugPanel
-              pose={pose}
-              disabled={busy}
-              onApply={(figures) => {
-                setPose((current) => ({ ...current, figures }));
-                setSelection({ figureId: figures[0].id, bone: null });
-              }}
-            />
-          )}
-          <AccordionSection icon={<span aria-hidden="true">✦</span>} title="포즈 및 구도 프리셋">
-            {selectedFigure ? <AccordionSection icon={<span aria-hidden="true">✦</span>} title="1인 자세 프리셋">
-              {selectedFigure.ultimateRigPose ? <UltimateRigPresets onApply={(next, id) => { track("pose_preset_applied", { preset_id: id, preset_type: "single" }); notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <PosePresets currentBones={selectedFigure.bones} onApplyPreset={applyPresetById} onApplyBones={applyBones} />}
-            </AccordionSection> : <p className="text-xs text-[var(--muted)]">프리셋을 적용할 인물을 선택해 주세요.</p>}
-            {pose.figures.length >= 2 && !pose.figures.some((figure) => figure.ultimateRigPose) && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="2인 구도 프리셋"><DuoPresetsPanel figureCount={pose.figures.length} onApply={applyDuoPreset} /></AccordionSection>}
-            {pose.figures.length >= 2 && selectedFigure?.ultimateRigPose && pose.figures.slice(0, 2).every((figure) => !!figure.ultimateRigPose) && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="2인 구도 프리셋"><UltimateDuoPresetsPanel figureCount={pose.figures.length} onApply={applyUltimateDuoPreset} /></AccordionSection>}
-          </AccordionSection>
-          <section aria-label="인물 및 관절 조작" className="rounded-xl bg-[var(--surface)]">
-          <div className="lg:sticky lg:top-0 z-10 rounded-xl bg-[var(--surface)]/95 p-3 backdrop-blur-sm" aria-label="주요 조작 카테고리">
-            <button type="button" aria-expanded={controlsOpen} aria-controls="pose-controls-content" onClick={() => setControlsOpen((open) => !open)} className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1.5 text-left text-sm font-semibold text-[var(--foreground)]">
-              인물 및 관절 조작 <ChevronDown size={16} className={`text-[var(--muted)] transition-transform ${controlsOpen ? "rotate-180" : ""}`} />
-            </button>
-            {controlsOpen && (
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
-              {([{ id: "figure", label: "인물 조작" }, { id: "joint", label: "관절 세부 조정" }] as const).map(({ id, label }) => (
-                <button key={id} type="button" aria-expanded={activeControl === id} aria-controls={`pose-control-${id}`} onClick={() => setActiveControl((current) => current === id ? null : id)} className={`rounded-lg px-2 py-2.5 text-xs font-semibold transition ${activeControl === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+          <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"} className="space-y-5">
+            {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
+              <PoseDebugPanel
+                pose={pose}
+                disabled={busy}
+                onApply={(figures) => {
+                  setPose((current) => ({ ...current, figures }));
+                  setSelection({ figureId: figures[0].id, bone: null });
+                }}
+              />
             )}
-          </div>
-          <div id="pose-controls-content" hidden={!controlsOpen} className="px-3 pb-3">
-          <section id="pose-control-figure" aria-label="인물 조작" hidden={activeControl !== "figure"} className="space-y-3 px-1 py-2">
-            {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
-              figure={selectedFigure}
-              onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
-              onScaleChange={setFigureScale}
-              onReset={resetPlacement}
-            /> : <FigureControls
-              figure={selectedFigure}
-              mode={editMode}
-              onModeChange={changeEditMode}
-              onScaleChange={setFigureScale}
-              onHeightChange={setFigureHeight}
-              onResetPlacement={resetPlacement}
-            />}
-            {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
-            {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
-            {selectedFigure?.ultimateRigPose && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="전체 포즈 조정"><UltimatePoseControls pose={selectedFigure.ultimateRigPose} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /></AccordionSection>}
+            <section aria-label="배치" className="space-y-2">
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
+                {([{ id: "figure", label: "인물 배치" }, { id: "joint", label: "관절 세부 조정" }] as const).map(({ id, label }) => (
+                  <button key={id} type="button" aria-pressed={activeControl === id} onClick={() => setActiveControl(id)} className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${activeControl === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div hidden={activeControl !== "figure"} className="space-y-3 px-1 py-2">
+                {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
+                  figure={selectedFigure}
+                  onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
+                  onScaleChange={setFigureScale}
+                  onReset={resetPlacement}
+                /> : <FigureControls
+                  figure={selectedFigure}
+                  mode={editMode}
+                  onModeChange={changeEditMode}
+                  onScaleChange={setFigureScale}
+                  onHeightChange={setFigureHeight}
+                  onResetPlacement={resetPlacement}
+                />}
+                {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
+                {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
+                {selectedFigure?.ultimateRigPose && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="전체 포즈 조정"><UltimatePoseControls pose={selectedFigure.ultimateRigPose} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /></AccordionSection>}
+              </div>
+              <div hidden={activeControl !== "joint"} className="space-y-3 px-1 py-2">
+                <h2 className="text-sm font-semibold">관절 세부 조정{selectedBoneLabel ? ` · ${selectedBoneLabel}` : ""}</h2>
+                {!selectedFigure ? <p className="text-xs text-[var(--muted)]">캐릭터 탭이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <BonePanel
+                  selected={selectedBone}
+                  rotations={selectedFigure?.bones ?? {}}
+                  onSelect={selectBoneFromPanel}
+                  onRotate={setRotation}
+                  onResetBone={resetBone}
+                  onResetAll={resetFigurePose}
+                />}
+              </div>
+            </section>
+            <section aria-label="카메라" className="space-y-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 카메라</h2>
+              <CameraPanel onView={frameView} onLens={(fov) => setCameraCommand({ id: crypto.randomUUID(), action: "lens", fov })} onSaveCamera={() => setSaveDialog("camera")} />
+              <AccordionSection icon={<Camera size={16} />} title="렌즈 왜곡">
+                <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
+              </AccordionSection>
+            </section>
+            <section aria-label="비율" className="space-y-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
+              <CanvasSizeSelector value={aspect} onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))} />
+            </section>
+            <section aria-label="조명" className="space-y-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> 조명</h2>
+              <LightPresets light={pose.light2d} disabled={pose.renderMode === "sketch"} onChange={(l) => setPose((p) => ({ ...p, light2d: l }))} />
+              <LightPad2D
+                light={pose.light2d}
+                onChange={(l) => setPose((p) => ({ ...p, light2d: l }))}
+                disabled={pose.renderMode === "sketch"}
+                disabledNote="라인 스케치에서는 조명이 결과물에 적용되지 않아요. 아래 그림 스타일에서 다른 스타일을 고르면 적용돼요."
+              />
+            </section>
           </section>
-          <section id="pose-control-joint" aria-label="관절 세부 조정" hidden={activeControl !== "joint"} className="space-y-3 px-1 py-2">
-            <h2 className="text-sm font-semibold">관절 세부 조정{selectedBoneLabel ? ` · ${selectedBoneLabel}` : ""}</h2>
-            {!selectedFigure ? <p className="text-xs text-[var(--muted)]">장면 구성이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <BonePanel
-              selected={selectedBone}
-              rotations={selectedFigure?.bones ?? {}}
-              onSelect={selectBoneFromPanel}
-              onRotate={setRotation}
-              onResetBone={resetBone}
-              onResetAll={resetFigurePose}
-            />}
-          </section>
-          </div>
-          </section>
-
-          <AccordionSection icon={<Settings2 size={16} />} title="장면 및 출력 설정">
-          <AccordionSection icon={<Frame size={16} />} title="캔버스">
-            <CanvasSizeSelector
-              value={aspect}
-              onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))}
-            />
-          </AccordionSection>
-
-          <AccordionSection icon={<Camera size={16} />} title="카메라">
-            <DistortionPanel
-              value={pose.distortion}
-              onChange={(d) => setPose((p) => ({ ...p, distortion: d }))}
-              capture={rawCapture}
-            />
-          </AccordionSection>
-
-          <AccordionSection icon={<Lightbulb size={16} />} title="조명">
-            <LightPad2D
-              light={pose.light2d}
-              onChange={(l) => setPose((p) => ({ ...p, light2d: l }))}
-              disabled={pose.renderMode === "sketch"}
-              disabledNote="스케치 모드에서는 광원이 결과물에 적용되지 않습니다. (출력 스타일에서 채색 모드로 전환)"
-            />
-          </AccordionSection>
-
-          <AccordionSection
-            icon={<Palette size={16} />}
-            title="출력 스타일"
-          >
-            <RenderModeSelector
-              value={pose.renderMode}
-              onChange={(m) => setPose((p) => ({ ...p, renderMode: m }))}
-            />
-          </AccordionSection>
-          </AccordionSection>
         </div>
 
         {/* Persistent action footer */}
-        <div className="shrink-0 space-y-2 bg-[var(--surface)] p-4">
+        <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-semibold"><Palette size={13} aria-hidden="true" /> 그림 스타일</span>
+            <span className="text-[10px] text-[var(--muted)]">
+              {demo ? "🎬 시연 모드 — 무제한 생성" : quotaUnlimited ? "베타 생성 무제한" : authed === false ? "가입하면 베타 기간 무제한 생성" : quotaLeft !== null ? `남은 포즈 생성 ${quotaLeft}회` : ""}
+            </span>
+          </div>
+          <StylePicker value={pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : null)} disabled={busy}
+            onChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))} />
           {authed && !demo && <HourlyUsage kind="generation" />}
-          <p className="text-center text-[10px] text-[var(--muted)]">
-            {demo
-              ? "🎬 시연 모드 — 무제한 생성 (지정 이미지)"
-              : quotaUnlimited
-                ? "베타 생성 크레딧 무제한"
-                : authed === false
-              ? "가입하면 베타 기간 무제한 생성"
-              : quotaLeft !== null
-                ? `남은 포즈 생성 ${quotaLeft}회`
-                : " "}
-          </p>
           {authed && !demo && !quotaUnlimited && quotaLeft === 0 && (
             <Link href="/charge" className="block">
               <Button variant="secondary" className="w-full">
@@ -1097,17 +1169,14 @@ function PoseGenerator() {
               </Button>
             </Link>
           )}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" type="button" onClick={() => setSaveDialog("scene")} title="자세 저장 (Ctrl+S)"><Save /> 자세 저장</Button>
+            <Button variant="secondary" type="button" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
+          </div>
           <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={downloadCapture}
-            className="w-full"
-          >
-            <Camera /> 캔버스 캡처
-          </Button>
         </div>
       </aside>
+      {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()} onSave={saveScene} onClose={closeSaveDialog} />}
       <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} onApply={applyPhotoPose} />
     </main>
   );

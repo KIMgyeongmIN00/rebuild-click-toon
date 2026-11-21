@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, TransformControls, Grid } from "@react-three/drei";
+import { OrbitControls, TransformControls, Grid, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { FigureMannequin } from "./figure-mannequin";
 import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
@@ -25,8 +25,16 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
-/** Moves the orbit camera to an estimated photo camera that frames these figures. */
-export type CameraCommand = { id: string; action: "frame"; camera: ReferenceCamera; figures: Figure[] };
+/**
+ * frame: move to an estimated or preset camera that fits these figures.
+ * lens: change the field of view, dollying so the subject keeps its size.
+ * set: restore a saved camera.
+ */
+export type CameraCommand =
+  | { id: string; action: "frame"; camera: ReferenceCamera; figures: Figure[] }
+  | { id: string; action: "lens"; fov: number }
+  | { id: string; action: "set"; camera: CameraState };
+export type CameraState = { position: [number, number, number]; target: [number, number, number]; fov: number };
 
 export type FigureTransformPatch = {
   position?: [number, number, number];
@@ -52,6 +60,10 @@ type Props = {
   limitJoints: boolean;
   onHint: (hint: string | null) => void;
   cameraCommand: CameraCommand | null;
+  /** Lets the page read the live camera, e.g. to save it. */
+  registerCamera?: (read: () => CameraState | null) => void;
+  /** Badge text above each figure's head, by figure id. Not part of captures. */
+  figureLabels?: Record<string, string>;
 };
 
 export function PoseScene({
@@ -68,6 +80,8 @@ export function PoseScene({
   limitJoints,
   onHint,
   cameraCommand,
+  registerCamera,
+  figureLabels,
 }: Props) {
   const [dragging, setDragging] = useState(false);
   // 본 참조는 반드시 피규어별로 네임스페이스를 나눈다 — 본 이름만으로 키를
@@ -195,6 +209,12 @@ export function PoseScene({
                 return result.reached;
               }}
             />
+            {figureLabels?.[figure.id] && (
+              // DOM overlay: never part of the WebGL capture.
+              <Html position={[0, 1.95, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
+                <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#403748]/80 px-2 py-0.5 text-[10px] font-medium text-white">{figureLabels[figure.id]}</span>
+              </Html>
+            )}
           </group>
         ))}
       </Suspense>
@@ -209,7 +229,7 @@ export function PoseScene({
       />
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
-      <ReferenceCameraController command={cameraCommand} outputAspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h} />
+      <ReferenceCameraController command={cameraCommand} outputAspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h} registerCamera={registerCamera} />
     </Canvas>
   );
 }
@@ -239,12 +259,36 @@ export function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.
   camera.lookAt(target);
 }
 
-function ReferenceCameraController({ command, outputAspect }: { command: CameraCommand | null; outputAspect: number }) {
+/** Changes the field of view and dollies so the subject at `target` keeps its size. */
+function setLens(camera: THREE.PerspectiveCamera, target: THREE.Vector3, fov: number) {
+  const scale = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  camera.position.sub(target).multiplyScalar(scale).add(target);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+
+function setCameraState(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: CameraState) {
+  camera.position.set(...state.position);
+  target.set(...state.target);
+  camera.fov = state.fov;
+  camera.updateProjectionMatrix();
+}
+
+function ReferenceCameraController({ command, outputAspect, registerCamera }: { command: CameraCommand | null; outputAspect: number; registerCamera?: (read: () => CameraState | null) => void }) {
   const { camera, controls } = useThree();
+  useEffect(() => {
+    registerCamera?.(() => {
+      const orbit = controls as unknown as { target: THREE.Vector3 } | null;
+      if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return null;
+      return { position: camera.position.toArray(), target: orbit.target.toArray(), fov: camera.fov };
+    });
+  }, [camera, controls, registerCamera]);
   useEffect(() => {
     const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!command || !orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    framePhotoCamera(camera, orbit.target, command.camera, command.figures, outputAspect);
+    if (command.action === "frame") framePhotoCamera(camera, orbit.target, command.camera, command.figures, outputAspect);
+    else if (command.action === "lens") setLens(camera, orbit.target, command.fov);
+    else setCameraState(camera, orbit.target, command.camera);
     orbit.update();
   }, [camera, controls, command, outputAspect]);
   return null;

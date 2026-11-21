@@ -1,5 +1,6 @@
 import { CharacterMeta } from "@/types/character";
 import { PoseState } from "@/types/pose";
+import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 
 export type PromptCharacter = { name: string; meta: CharacterMeta };
 
@@ -115,6 +116,9 @@ export function buildPrompt(
 
   // 채색 모드일 때만 광원 지시.
   if (!sketch) lines.push(describeLight(pose));
+  const style = pose.style ? PAINT_STYLES[pose.style] : null;
+  const mono = pose.style === "mono_tone";
+  if (style?.direction && !sketch) lines.push(`ART STYLE: ${style.direction}.`);
 
   // ── 출력 ──
   if (sketch) {
@@ -122,6 +126,12 @@ export function buildPrompt(
       multi
         ? `OUTPUT: black-and-white LINE ART only — clean inked contour lines of all ${n} characters together in one scene, each in its mapped pose, on a plain white background. No color fills, no shading, no gradients, no lighting, no background scene, no mannequin or skeleton overlay.`
         : `OUTPUT: black-and-white LINE ART only — clean inked contour lines of the character in the new pose on a plain white background. No color fills, no shading, no gradients, no lighting, no background scene, no mannequin or skeleton overlay.`,
+    );
+  } else if (mono) {
+    lines.push(
+      multi
+        ? `OUTPUT: a single high-quality black-and-white manga panel showing all ${n} characters together in one scene, each in its mapped pose, shaded with grayscale screentone. No color, no mannequins, no skeletons, no grid, no 3D-render artifacts.`
+        : `OUTPUT: a single high-quality black-and-white manga panel of the character in the new pose, shaded with grayscale screentone. No color, no mannequin, no skeleton, no grid, no 3D-render artifacts.`,
     );
   } else {
     lines.push(

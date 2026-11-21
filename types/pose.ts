@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createUltimateRigPose, ultimateRigPoseSchema } from "../lib/pose/ultimate-rig";
+import { PAINT_STYLE_IDS } from "../lib/pose/paint-styles";
 
 const triple = z.tuple([z.number(), z.number(), z.number()]);
 
@@ -80,6 +81,9 @@ const sceneFields = {
     .default({ type: "none", strength: 0.5 }),
   // Output style: "sketch" = line art only, "color" = full color + shading.
   renderMode: z.enum(["sketch", "color"]).default("color"),
+  // Drawing style. Absent on scenes saved before styles existed, which keep
+  // their original prompt.
+  style: z.enum(PAINT_STYLE_IDS).optional(),
   aspect: z.enum(["1:1", "3:4", "4:3", "9:16", "16:9"]).default("3:4"),
 };
 
@@ -124,6 +128,7 @@ export const DEFAULT_POSE: PoseState = {
   camera: { position: [0, 1.4, 4], target: [0, 1, 0], fov: 50 },
   distortion: { type: "none", strength: 0.5 },
   renderMode: "color",
+  style: "modern_webtoon",
   aspect: "3:4",
 };
 

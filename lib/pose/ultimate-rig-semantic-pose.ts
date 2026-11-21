@@ -22,7 +22,8 @@ const RADIANS = Math.PI / 180;
 const quaternion = (rotation: readonly number[] | undefined) =>
   new Quaternion().setFromEuler(new Euler(rotation?.[0] ?? 0, rotation?.[1] ?? 0, rotation?.[2] ?? 0, "XYZ"));
 
-function worldQuaternion(joints: Joints, id: UltimateJointId | null): Quaternion {
+/** Orientation of a joint in the figure frame (the root's parent). */
+export function worldQuaternion(joints: Joints, id: UltimateJointId | null): Quaternion {
   const result = new Quaternion();
   for (let current = id; current; current = parentJoint(current)) result.premultiply(quaternion(joints[current]));
   return result;

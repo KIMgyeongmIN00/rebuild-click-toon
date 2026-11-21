@@ -1,0 +1,63 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// Workroom tabs: styles in the prompt, saved poses, silhouettes.
+//   node --test scripts/test-workshop-tabs.cjs
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const test = require("node:test");
+const ts = require("typescript");
+require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
+// Resolve the "@/..." alias for modules that use it.
+const resolve = Module._resolveFilename;
+Module._resolveFilename = function (request, ...rest) {
+  if (request.startsWith("@/")) request = path.join(__dirname, "..", request.slice(2));
+  return resolve.call(this, request, ...rest);
+};
+const { buildPrompt } = require("../lib/providers/prompt.ts");
+const { DEFAULT_POSE, parsePoseState, poseStateSchema } = require("../types/pose.ts");
+const { savedSceneSchema, parseTags } = require("../lib/pose/saved-scenes.ts");
+const { poseSilhouette, silhouetteViewBox } = require("../lib/pose/pose-silhouette.ts");
+const { ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } = require("../lib/pose/ultimate-rig-presets.ts");
+
+const character = [{ name: "카일", meta: {} }];
+const figures = [{ characterIndex: 0, descriptor: "in the center" }];
+const prompt = (pose) => buildPrompt(character, figures, pose);
+
+test("a style adds an art-direction line; scenes without a style keep the old prompt", () => {
+  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined });
+  assert.equal(legacy.style, undefined);
+  assert.doesNotMatch(prompt(legacy), /ART STYLE/);
+  assert.match(prompt({ ...legacy, style: "watercolor" }), /ART STYLE: watercolor illustration/);
+  const mono = prompt({ ...legacy, style: "mono_tone" });
+  assert.match(mono, /black-and-white manga panel/);
+  assert.doesNotMatch(mono, /fully colored/);
+  // Line sketch is the sketch render mode, with no extra style line.
+  const sketch = prompt({ ...legacy, style: "line_sketch", renderMode: "sketch" });
+  assert.match(sketch, /LINE ART only/);
+  assert.doesNotMatch(sketch, /ART STYLE/);
+  assert.equal(poseStateSchema.safeParse({ ...DEFAULT_POSE, style: "oil_painting" }).success, false);
+});
+
+test("saved poses validate per scope and tags are cleaned", () => {
+  const base = { id: "a", name: "기본", tags: [], createdAt: 1 };
+  const camera = { position: [0, 1, 4], target: [0, 1, 0], fov: 38 };
+  assert.ok(savedSceneSchema.safeParse({ ...base, scope: "camera", camera }).success);
+  assert.ok(savedSceneSchema.safeParse({ ...base, scope: "figure", pose: DEFAULT_POSE.figures[0].ultimateRigPose }).success);
+  assert.ok(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: DEFAULT_POSE.figures }).success);
+  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "camera" }).success, false);
+  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: [] }).success, false);
+  assert.deepEqual(parseTags("액션, 2인 #전투  액션"), ["액션", "2인", "전투"]);
+});
+
+test("silhouettes follow the pose: raised arms go above the head, a squat is shorter", () => {
+  const preset = (id) => ultimatePoseForPreset(ULTIMATE_RIG_PRESETS.find((item) => item.id === id));
+  const [cheer] = poseSilhouette([{ pose: preset("cheer") }]);
+  const handY = Math.min(...cheer.lines.map(([, y1, , y2]) => Math.min(y1, y2)));
+  assert.ok(handY < cheer.head.y - cheer.head.r, "hands above the head");
+  const height = (sil) => Math.max(...sil.lines.flatMap(([, y1, , y2]) => [y1, y2])) - (sil.head.y - sil.head.r);
+  const [stand] = poseSilhouette([{ pose: preset("base") }]);
+  const [squat] = poseSilhouette([{ pose: preset("squat") }]);
+  assert.ok(height(squat) < height(stand) * 0.8);
+  assert.match(silhouetteViewBox([stand]), /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/);
+});
