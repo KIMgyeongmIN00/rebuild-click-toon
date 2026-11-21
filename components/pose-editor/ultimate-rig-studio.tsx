@@ -36,7 +36,7 @@ function worldRotationAxis(bone: THREE.Object3D, axis: Axis) {
   return direction.normalize();
 }
 
-export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, selectedJoint = null, hasLockedJoint = false, onSelect, onHoverJoint, onRotate, onDragging, onTargetDrag, onHint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; selectedJoint?: UltimateJointId | null; hasLockedJoint?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onHoverJoint?: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void }) {
+export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, selectedJoint = null, hasLockedJoint = false, onSelect, onHoverJoint, onRotate, onDragging, onTargetDrag, onHint, tint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; selectedJoint?: UltimateJointId | null; hasLockedJoint?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onHoverJoint?: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void; /** Recolors the body, e.g. to tell people apart in a preview. */ tint?: string }) {
   const gltf = useGLTF("/models/ultimate-bony.glb");
   const handles = useRef(new Map<UltimateJointId, THREE.Group>());
   const rings = useRef(new Map<string, THREE.Mesh>());
@@ -59,9 +59,21 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     const center = box.getCenter(new THREE.Vector3());
     const scale = 1.7 / (size.y || 1);
     const offset: [number, number, number] = [-center.x * scale, -box.min.y * scale, -center.z * scale];
-    scene.traverse((object) => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      // Clones share materials with the cached model: tint a private copy.
+      if (!tint) return;
+      const recolor = (material: THREE.Material) => {
+        const copy = material.clone();
+        if ("color" in copy && copy.color instanceof THREE.Color) copy.color.set(tint);
+        return copy;
+      };
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
+    });
     return { scene, scale, offset };
-  }, [gltf.scene]);
+  }, [gltf.scene, tint]);
   useEffect(() => {
     for (const id of ids) {
       const node = scene.getObjectByName(ULTIMATE_JOINTS[id].node);

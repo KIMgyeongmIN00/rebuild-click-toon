@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { parseUltimateRigPose, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
-import { referenceCameraSchema, type ReferenceCamera } from "@/lib/pose/reference-camera";
-import { referencePlacementSchema, type ReferencePlacement } from "@/lib/pose/reference-placement";
+import { parsePhotoAnalysis, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
+import type { CharacterWithUrls } from "@/types/character";
 import { HourlyUsage } from "./hourly-usage";
+import { PhotoPoseReview } from "./photo-pose-review";
 
-export type ReferencePoseResult = { pose: UltimateRigPose; camera: ReferenceCamera; placement: ReferencePlacement };
+/** What the review dialog hands back for the parent to build the scene. */
+export type PhotoPoseApply = { analysis: PhotoAnalysis; choices: PhotoSceneChoice[]; imageAspect: number };
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_PIXELS = 16_000_000;
@@ -32,7 +32,7 @@ async function hasValidSignature(file: File): Promise<boolean> {
  * drops all metadata (location, device) and shrinks large photos so they fit
  * the server limit. Transparent areas become white.
  */
-async function prepareUpload(file: File): Promise<Blob> {
+async function prepareUpload(file: File): Promise<{ blob: Blob; aspect: number }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     if (bitmap.width > MAX_SIDE || bitmap.height > MAX_SIDE || bitmap.width * bitmap.height > MAX_PIXELS) {
@@ -50,67 +50,50 @@ async function prepareUpload(file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
     if (!blob) throw new FriendlyError(FRIENDLY.poseUnreadable);
     if (blob.size > SERVER_MAX_BYTES) throw new FriendlyError(FRIENDLY.poseTooLarge);
-    return blob;
+    return { blob, aspect: canvas.width / canvas.height };
   } finally {
     bitmap.close();
   }
 }
 
 /**
- * The parent owns the temporary rig preview and its original-pose snapshot.
- * It must return false when the candidate cannot be converted safely.
- * No image bytes are passed to callbacks or persisted by this component.
+ * Uploads a photo, then opens the person and character review. Applying from
+ * the review replaces the scene in one step. No image bytes are passed to
+ * callbacks or persisted: the review's photo is a local object URL that is
+ * revoked when it closes.
  */
 type ReferencePosePanelProps = {
   authenticated: boolean;
-  /** The selected figure's current pose; limb directions are solved against it. */
-  basePose: UltimateRigPose;
-  onPreview: (result: ReferencePoseResult) => boolean | Promise<boolean>;
-  onApply: () => boolean;
-  onCancel: () => void;
+  characters: CharacterWithUrls[];
+  /** Characters on the scene's current figures, in order. */
+  currentCharacterIds: (string | null)[];
+  onApply: (result: PhotoPoseApply) => boolean;
 };
 
 export function ReferencePosePanel(props: ReferencePosePanelProps) {
   if (!props.authenticated) {
-    return <p className="text-xs text-[var(--muted)]">이미지로 포즈를 불러오려면 로그인해 주세요.</p>;
+    return <p className="text-xs text-[var(--muted)]">사진으로 자세를 가져오려면 로그인해 주세요.</p>;
   }
   return <AuthenticatedReferencePosePanel {...props} />;
 }
 
-function AuthenticatedReferencePosePanel({
-  basePose,
-  onPreview,
-  onApply,
-  onCancel,
-}: ReferencePosePanelProps) {
+type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number };
+
+function AuthenticatedReferencePosePanel({ characters, currentCharacterIds, onApply }: ReferencePosePanelProps) {
   const [consented, setConsented] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState(false);
   const [message, setMessage] = useState("");
+  const [review, setReview] = useState<Review | null>(null);
   const generation = useRef(0);
-  const onCancelRef = useRef(onCancel);
 
-  useEffect(() => { onCancelRef.current = onCancel; }, [onCancel]);
-  useEffect(() => () => {
-    generation.current += 1;
-    onCancelRef.current();
-  }, []);
-
-  function cancel() {
-    generation.current += 1;
-    setBusy(false);
-    setPreview(false);
-    setMessage("");
-    onCancel();
-  }
+  // A pending request must not open a dialog after the panel is gone.
+  useEffect(() => () => { generation.current += 1; }, []);
+  useEffect(() => () => { if (review) URL.revokeObjectURL(review.photoUrl); }, [review]);
 
   async function analyze(file: File) {
     const request = ++generation.current;
     setMessage("");
-    if (preview) {
-      onCancel();
-      setPreview(false);
-    }
+    setReview(null);
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
       setMessage(FRIENDLY.poseFileType);
       return;
@@ -125,30 +108,19 @@ function AuthenticatedReferencePosePanel({
       });
       if (request !== generation.current) return;
       const form = new FormData();
-      form.append("image", upload, "reference.jpg");
-      form.append("pose", JSON.stringify(basePose));
+      form.append("image", upload.blob, "reference.jpg");
       const response = await fetch("/api/reference-pose", { method: "POST", body: form });
       window.dispatchEvent(new Event("clicktoon:hourly-usage"));
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new FriendlyError(friendlyResponseError("pose", response.status));
       if (request !== generation.current) return;
-      let result: ReferencePoseResult;
+      let analysis: PhotoAnalysis;
       try {
-        result = { pose: parseUltimateRigPose(data.pose), camera: referenceCameraSchema.parse(data.camera), placement: referencePlacementSchema.parse(data.placement) };
+        analysis = parsePhotoAnalysis(data);
       } catch {
         throw new FriendlyError(FRIENDLY.poseApplyFailed);
       }
-      const { placement } = result;
-      const accepted = await onPreview(result);
-      if (request !== generation.current) return;
-      if (!accepted) throw new FriendlyError(FRIENDLY.poseApplyFailed);
-      setPreview(true);
-      const poseMessage = "AI가 추정한 포즈와 카메라 구도를 확인해 주세요. 가려진 부위는 AI가 추론해 채운 값이라 실제와 다를 수 있습니다.";
-      const heightMessage = placement.support === "airborne"
-        ? " 공중 자세로 추정해 높이를 조정했어요. 실제 높이는 이미지에서 정확히 알 수 없으니 확인 후 직접 조절해 주세요."
-        : placement.support === "grounded" ? " 바닥에 닿은 자세로 추정해 높이를 조정했어요."
-        : " 바닥과의 거리를 판단하기 어려워 기존 높이를 유지했어요.";
-      setMessage(poseMessage + heightMessage);
+      setReview({ analysis, photoUrl: URL.createObjectURL(upload.blob), imageAspect: upload.aspect });
     } catch (error) {
       if (request === generation.current) setMessage(friendlyMessage(error, FRIENDLY.poseBusy));
     } finally {
@@ -160,19 +132,19 @@ function AuthenticatedReferencePosePanel({
     <div className="space-y-3 text-xs">
       <HourlyUsage kind="reference" />
       <p className="leading-relaxed text-[var(--muted)]">
-        선택한 이미지는 포즈 분석을 위해 클릭툰 서버를 거쳐 OpenAI로 전송됩니다. 전송 전에 크기를 줄이고 위치 정보 같은 사진 정보(EXIF)를 지운 사본만 보냅니다.
-        클릭툰은 이미지를 저장하지 않으며, 전송된 이미지에는 OpenAI의 데이터 처리 정책이 적용됩니다.
-        한 사람의 대략적인 포즈만 지원하며, 가려진 부위는 AI가 추론해 채우므로 실제와 다를 수 있습니다.
+        선택한 사진은 자세 분석을 위해 클릭툰 서버를 거쳐 OpenAI로 전송됩니다. 전송 전에 크기를 줄이고 위치 정보 같은 사진 정보(EXIF)를 지운 사본만 보냅니다.
+        클릭툰은 사진을 저장하지 않으며, 전송된 사진에는 OpenAI의 데이터 처리 정책이 적용됩니다.
+        사진 속 최대 두 사람의 대략적인 자세를 가져오며, 가려진 부위는 AI가 추론해 채우므로 실제와 다를 수 있습니다.
       </p>
       <label className="flex items-start gap-2 leading-relaxed">
         <input type="checkbox" checked={consented} onChange={(event) => setConsented(event.target.checked)} disabled={busy} />
-        <span>위 처리 방식을 확인했고 이 이미지를 사용할 권리가 있습니다.</span>
+        <span>위 처리 방식을 확인했고 이 사진을 사용할 권리가 있습니다.</span>
       </label>
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
         disabled={!consented || busy}
-        aria-label="포즈를 분석할 이미지 선택"
+        aria-label="자세를 가져올 사진 선택"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -180,17 +152,22 @@ function AuthenticatedReferencePosePanel({
         }}
         className="block w-full text-xs text-[var(--muted)] file:mr-2 file:rounded-md file:border-0 file:bg-[var(--surface-2)] file:px-3 file:py-2 file:text-[var(--foreground)] disabled:opacity-50"
       />
-      {busy && <p role="status" className="text-[var(--muted)]">이미지에서 포즈를 분석하고 있어요. 20초 정도 걸려요.</p>}
+      {busy && <p role="status" className="text-[var(--muted)]">사진에서 인물과 자세를 찾고 있어요. 20~30초 정도 걸려요.</p>}
       {message && <p role="status" className="leading-relaxed text-[var(--muted)]">{message}</p>}
-      {(preview || busy) && (
-        <div className="flex gap-2">
-          {preview && <Button type="button" size="sm" onClick={() => {
-            const applied = onApply();
-            setPreview(false);
-            setMessage(applied ? "포즈를 적용했어요." : "포즈가 변경되어 다시 분석해 주세요.");
-          }}>포즈 적용</Button>}
-          <Button type="button" size="sm" variant="secondary" onClick={cancel}>취소</Button>
-        </div>
+      {review && (
+        <PhotoPoseReview
+          analysis={review.analysis}
+          photoUrl={review.photoUrl}
+          imageAspect={review.imageAspect}
+          characters={characters}
+          currentCharacterIds={currentCharacterIds}
+          onClose={() => setReview(null)}
+          onApply={(choices) => {
+            const applied = onApply({ analysis: review.analysis, choices, imageAspect: review.imageAspect });
+            setReview(null);
+            setMessage(applied ? "사진 속 자세를 장면에 적용했어요." : FRIENDLY.poseApplyFailed);
+          }}
+        />
       )}
     </div>
   );

@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { FIGURE_SPACING, type Figure } from "../../types/pose";
+import { createUltimateRigPose, parseUltimateRigPose, type UltimateRigPose } from "./ultimate-rig";
+import { referenceCameraSchema, type ReferenceCamera } from "./reference-camera";
+import { referencePlacementSchema, type ReferencePlacement } from "./reference-placement";
+import { referenceFigureHeight } from "./reference-preview";
+
+/** One person found in a photo by /api/reference-pose. */
+export type PhotoPerson = {
+  /** Only the joints the solve wrote; merge onto a rest pose. */
+  pose: UltimateRigPose;
+  placement: ReferencePlacement;
+  /** Body center as a fraction of image width, and full standing height as a fraction of image height. */
+  screen: { centerX: number; heightRatio: number };
+  /** Pelvis yaw relative to the person the camera azimuth is measured from. */
+  facingDegrees: number;
+};
+export type PhotoAnalysis = { camera: ReferenceCamera; people: PhotoPerson[] };
+
+const personSchema = z.object({
+  pose: z.unknown(),
+  placement: referencePlacementSchema,
+  screen: z.object({ centerX: z.number().finite().min(0).max(1), heightRatio: z.number().finite().positive() }).strict(),
+  facingDegrees: z.number().finite().min(-180).max(180),
+}).strict();
+
+/** Validates the API answer. Throws on anything unexpected. */
+export function parsePhotoAnalysis(data: unknown): PhotoAnalysis {
+  const parsed = z.object({ camera: referenceCameraSchema, people: z.array(personSchema).min(1).max(2) }).strict().parse(data);
+  return { camera: parsed.camera, people: parsed.people.map((person) => ({ ...person, pose: parseUltimateRigPose(person.pose) })) };
+}
+
+/** Closest and farthest two figures may stand apart, in scene units (a figure is 1.7 tall). */
+const MIN_GAP = FIGURE_SPACING;
+const MAX_GAP = 4;
+
+export type PhotoSceneChoice = { include: boolean; characterId: string | null };
+
+/**
+ * Builds the scene's figures from the photo. Included people are laid out
+ * left to right as they appear in the photo: the horizontal gap in the image
+ * becomes a gap along the estimated camera's screen-right axis, so the
+ * camera framing reproduces the photo's arrangement. Existing figure ids and
+ * scales are reused in order, and every pose starts from the rest pose so no
+ * hand or finger from the previous pose is left behind.
+ */
+export function buildPhotoFigures(analysis: PhotoAnalysis, choices: PhotoSceneChoice[], existing: Figure[], imageAspect: number, newId: () => string): Figure[] {
+  const chosen = analysis.people.map((person, index) => ({ person, choice: choices[index] })).filter((item) => item.choice?.include);
+  const people = chosen.map((item) => item.person);
+  const mean = people.reduce((sum, person) => sum + person.screen.centerX, 0) / (people.length || 1);
+  const meanHeight = people.reduce((sum, person) => sum + person.screen.heightRatio, 0) / (people.length || 1);
+  // Scene units per image width, measured on the people themselves.
+  const unitsPerWidth = (1.7 / Math.max(meanHeight, 0.05)) * (Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 1);
+  let offsets = people.map((person) => (person.screen.centerX - mean) * unitsPerWidth);
+  if (offsets.length === 2) {
+    const gap = offsets[1] - offsets[0];
+    const clamped = Math.min(MAX_GAP, Math.max(MIN_GAP, gap));
+    offsets = [-clamped / 2, clamped / 2];
+  }
+  const azimuth = analysis.camera.azimuthDegrees * Math.PI / 180;
+  const right: [number, number] = [Math.cos(azimuth), -Math.sin(azimuth)];
+  return chosen.map(({ person, choice }, index) => {
+    const previous = existing[index];
+    const scale = previous?.scale ?? 1;
+    const base = { id: previous?.id ?? newId(), characterId: choice.characterId, bones: {}, rotationY: person.facingDegrees * Math.PI / 180, scale };
+    const rest = createUltimateRigPose();
+    const pose: UltimateRigPose = { ...rest, joints: { ...rest.joints, ...person.pose.joints } };
+    const ground: Figure = { ...base, ultimateRigPose: pose, position: [offsets[index] * right[0], 0, offsets[index] * right[1]] };
+    return { ...ground, position: [ground.position[0], referenceFigureHeight(ground, person.placement), ground.position[2]] };
+  });
+}

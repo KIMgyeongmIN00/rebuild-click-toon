@@ -25,7 +25,8 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
-export type CameraCommand = { id: string; action: "preview"; camera: ReferenceCamera; figure: Figure } | { id: string; action: "cancel" | "apply" };
+/** Moves the orbit camera to an estimated photo camera that frames these figures. */
+export type CameraCommand = { id: string; action: "frame"; camera: ReferenceCamera; figures: Figure[] };
 
 export type FigureTransformPatch = {
   position?: [number, number, number];
@@ -213,30 +214,38 @@ export function PoseScene({
   );
 }
 
+/**
+ * Places a camera as estimated from a photo. Azimuth is in scene yaw: photo
+ * figures are built with the photo's reference person at rotationY 0 (see
+ * lib/pose/photo-scene). All figures fit in the frame: their spread along the
+ * camera's screen-right axis widens it.
+ */
+export function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, estimate: ReferenceCamera, figures: Figure[], outputAspect: number) {
+  if (!figures.length) return;
+  const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees);
+  const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
+  const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
+  const along = figures.map((figure) => right.dot(new THREE.Vector3(figure.position[0], 0, figure.position[2])));
+  const spread = Math.max(...along) - Math.min(...along);
+  const height = 1.7 * Math.max(...figures.map((figure) => figure.scale));
+  const center = estimate.framing === "portrait" ? 0.86 : estimate.framing === "upper_body" ? 0.7 : 0.5;
+  const frameHeight = height * (estimate.framing === "portrait" ? 0.32 : estimate.framing === "upper_body" ? 0.65 : 1.15);
+  const aspect = Math.min(camera.aspect, outputAspect);
+  const width = height * (estimate.framing === "portrait" ? 0.36 : estimate.framing === "upper_body" ? 0.8 : 1.0) + spread;
+  const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
+  const sum = figures.reduce((acc, figure) => acc.add(new THREE.Vector3(...figure.position)), new THREE.Vector3());
+  target.copy(sum.divideScalar(figures.length)).add(new THREE.Vector3(0, height * center, 0));
+  camera.position.copy(target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
+  camera.lookAt(target);
+}
+
 function ReferenceCameraController({ command, outputAspect }: { command: CameraCommand | null; outputAspect: number }) {
   const { camera, controls } = useThree();
-  const saved = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   useEffect(() => {
     const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!command || !orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    if (command.action === "preview") {
-      if (!saved.current) saved.current = { position: camera.position.clone(), target: orbit.target.clone() };
-      const { figure, camera: estimate } = command;
-      const height = 1.7 * figure.scale;
-      const center = estimate.framing === "portrait" ? 0.86 : estimate.framing === "upper_body" ? 0.7 : 0.5;
-      const frameHeight = height * (estimate.framing === "portrait" ? 0.32 : estimate.framing === "upper_body" ? 0.65 : 1.15);
-      const aspect = Math.min(camera.aspect, outputAspect);
-      const width = height * (estimate.framing === "portrait" ? 0.36 : estimate.framing === "upper_body" ? 0.8 : 1.0);
-      const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
-      const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees) + figure.rotationY;
-      const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
-      orbit.target.set(figure.position[0], figure.position[1] + height * center, figure.position[2]);
-      camera.position.copy(orbit.target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
-      orbit.update();
-    } else if (command.action === "cancel") {
-      if (saved.current) { camera.position.copy(saved.current.position); orbit.target.copy(saved.current.target); orbit.update(); }
-      saved.current = null;
-    } else saved.current = null;
+    framePhotoCamera(camera, orbit.target, command.camera, command.figures, outputAspect);
+    orbit.update();
   }, [camera, controls, command, outputAspect]);
   return null;
 }

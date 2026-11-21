@@ -27,12 +27,16 @@ function toSemantic(value: Record<string, unknown>): SemanticPose {
 }
 
 /**
- * Accepts, in this order: an API response ({pose}), a rig pose, a server log
+ * Accepts, in this order: an API response ({people: [{pose}]}, person 1), a rig pose, a server log
  * record ({estimate}), a data-map pose ({limbs, angles}) or a bare joint map
  * in radians. Data-map input is solved exactly as the API route solves it.
  */
 function parseInput(text: string, base: UltimateRigPose): Parsed {
-  const value: unknown = JSON.parse(text);
+  let value: unknown = JSON.parse(text);
+  if (!isRecord(value)) throw new Error("JSON 객체가 필요합니다.");
+  // Responses and log records list people; the inspector shows person 1.
+  if (Array.isArray(value.people) && isRecord(value.people[0])) value = value.people[0];
+  else if (isRecord(value.estimate) && Array.isArray(value.estimate.people) && isRecord(value.estimate.people[0])) value = { estimate: value.estimate.people[0] };
   if (!isRecord(value)) throw new Error("JSON 객체가 필요합니다.");
   if (isRecord(value.pose)) return { kind: "API 응답의 pose (라디안)", pose: parseUltimateRigPose(value.pose), rejected: [] };
   if ("rigVersion" in value) return { kind: "리그 포즈 (라디안)", pose: parseUltimateRigPose(value), rejected: [] };
@@ -197,7 +201,7 @@ export function PoseInspector() {
               spellCheck={false}
               value={text}
               onChange={(event) => { setText(event.target.value); setActive(null); }}
-              placeholder={'붙여 넣을 수 있는 형식\n1) API 응답: {"pose": {...}, "camera": ...}\n2) 리그 포즈: {"rigVersion": "ultimate-bony/v1", "joints": {...}}\n3) 서버 로그 한 줄: {"estimate": {"limbs": [...], "angles": [...]}}\n4) 데이터맵 형식: {"limbs": {...}, "angles": {...}}\n5) 관절 각도 맵: {"elbow_l": [0, -1.2, 0]}'}
+              placeholder={'붙여 넣을 수 있는 형식\n1) API 응답: {"people": [{"pose": {...}}], "camera": ...} (1번 인물)\n2) 리그 포즈: {"rigVersion": "ultimate-bony/v1", "joints": {...}}\n3) 서버 로그 한 줄: {"estimate": {"limbs": [...], "angles": [...]}}\n4) 데이터맵 형식: {"limbs": {...}, "angles": {...}}\n5) 관절 각도 맵: {"elbow_l": [0, -1.2, 0]}'}
             />
           </label>
           <label className="flex items-center gap-2 text-xs">

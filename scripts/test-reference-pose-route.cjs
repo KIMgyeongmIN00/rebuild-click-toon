@@ -8,17 +8,22 @@ const ts = require("typescript");
 require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
 const degrees = (joints) => Object.fromEntries(Object.entries(joints).map(([id, rotation]) => [id, rotation.map((value) => Math.round(value * 1800 / Math.PI) / 10 || 0)]));
 
+// The model answers per person; these wrap one person in the response shapes.
+const observe = (view, subjectLaterality, joints) => ({ view, people: [{ subjectLaterality, joints }] });
+const screen = { centerX: 0.5, heightRatio: 0.9 };
+const estimate = ({ camera, placement, angles = [], limbs = [] }) => ({ camera, people: [{ angles, limbs, placement, screen, facingDegrees: 0 }] });
+
 test("route observes once, then estimates once, and omits non-visible joints", async () => {
   const calls = [];
   let reservations = 0;
   const responses = [
-    { view: "front", subjectLaterality: "left is image right", joints: [
+    observe("front", "left is image right", [
       { id: "head", visibility: "visible", screenDirection: "up", bending: "straight" },
       { id: "knee_l", visibility: "cropped", screenDirection: "unknown", bending: "unknown" },
       { id: "shoulder_l", visibility: "visible", screenDirection: "down", bending: "straight" },
       { id: "elbow_l", visibility: "visible", screenDirection: "down", bending: "bent" },
-    ] },
-    { angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.9 }, { id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }, { id: "elbow_l", direction: [0, 0, 1], confidence: 0.5 }], camera: { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.9 }, placement: { support: "airborne", clearanceRatio: 0.3 } },
+    ]),
+    estimate({ angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.9 }, { id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }, { id: "elbow_l", direction: [0, 0, 1], confidence: 0.5 }], camera: { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.9 }, placement: { support: "airborne", clearanceRatio: 0.3 } }),
   ];
   const stubs = {
     "openai": { __esModule: true, default: class { responses = { create: async (input) => { calls.push(input); return { output_text: JSON.stringify(responses.shift()) }; } }; } },
@@ -54,7 +59,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     const response = await mod.exports.POST(request());
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
-    const high = await response.json();
+    const highBody = await response.json();
+    assert.equal(highBody.people.length, 1);
+    const high = highBody.people[0];
     // Neither confidence nor observed visibility filters the answer: the 0.5-confidence
     // forearm is applied. The shin is dropped only because its thigh was not reported.
     assert.deepEqual(degrees(high.pose.joints), { neck: [10, 0, 0], neck1: [10, 0, 0], head: [10, 0, 0], shoulder_l: [0, 0, -90], elbow_l: [0, -90, 0] });
@@ -79,21 +86,21 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     for (const call of calls) assert.deepEqual(call.input[0].content.map((part) => part.type), ["input_text", "input_image"]);
     assert.match(calls[0].input[0].content[1].image_url, /^data:image\/png;base64,/);
 
-    const observation = { view: "front", subjectLaterality: "unknown", joints: [
+    const observation = observe("front", "unknown", [
       { id: "head", visibility: "visible", screenDirection: "up", bending: "straight" },
       { id: "knee_l", visibility: "occluded", screenDirection: "unknown", bending: "unknown" },
-    ] };
+    ]);
     const camera = { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.5 };
-    responses.push(observation, { angles: [{ id: "head", degrees: [0, 30, 0], confidence: 0.3 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "unknown", clearanceRatio: 0.4 } });
+    responses.push(observation, estimate({ angles: [{ id: "head", degrees: [0, 30, 0], confidence: 0.3 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "unknown", clearanceRatio: 0.4 } }));
     const lowResponse = await mod.exports.POST(request());
     assert.equal(lowResponse.status, 200);
     assert.equal(lowResponse.headers.get("cache-control"), "no-store");
-    const low = await lowResponse.json();
+    const low = (await lowResponse.json()).people[0];
     assert.deepEqual(low.placement, { support: "unknown", clearanceRatio: null });
     assert.deepEqual(degrees(low.pose.joints), { neck: [0, 10, 0], neck1: [0, 10, 0], head: [0, 10, 0] });
 
     // Nothing solvable (a shin without its thigh) leaves no joint to preview.
-    responses.push(observation, { angles: [], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "grounded", clearanceRatio: 0 } });
+    responses.push(observation, estimate({ limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.95 }], camera, placement: { support: "grounded", clearanceRatio: 0 } }));
     const rejected = await mod.exports.POST(request());
     assert.equal(rejected.status, 422);
     assert.equal(rejected.headers.get("cache-control"), "no-store");
@@ -102,9 +109,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     // with the torso already leaning 40 degrees to the subject's left, a straight-down arm needs less shoulder rotation.
     const lean = -10 * Math.PI / 180;
     const current = { rigVersion: "ultimate-bony/v1", rotationSpace: "bone-local-xyz-radians", joints: { spine: [0, 0, lean], spine1: [0, 0, lean], spine2: [0, 0, lean], chest: [0, 0, lean] } };
-    responses.push({ view: "front", subjectLaterality: "unknown", joints: [{ id: "shoulder_l", visibility: "visible", screenDirection: "down", bending: "straight" }] },
-      { angles: [], limbs: [{ id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }], camera, placement: { support: "grounded", clearanceRatio: 0 } });
-    const leaning = await (await mod.exports.POST(request(JSON.stringify(current)))).json();
+    responses.push(observe("front", "unknown", [{ id: "shoulder_l", visibility: "visible", screenDirection: "down", bending: "straight" }]),
+      estimate({ limbs: [{ id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }], camera, placement: { support: "grounded", clearanceRatio: 0 } }));
+    const leaning = (await (await mod.exports.POST(request(JSON.stringify(current)))).json()).people[0];
     assert.deepEqual(degrees(leaning.pose.joints), { shoulder_l: [0, 0, -50] });
     assert.equal((await mod.exports.POST(request("{not json"))).status, 400);
     assert.equal((await mod.exports.POST(request(JSON.stringify({ ...current, rigVersion: "skinned-v3" })))).status, 400);
@@ -115,11 +122,39 @@ test("route observes once, then estimates once, and omits non-visible joints", a
       [{ support: "airborne", clearanceRatio: -0.5 }, { support: "unknown", clearanceRatio: null }],
       [{ support: "airborne", clearanceRatio: null }, { support: "unknown", clearanceRatio: null }],
     ]) {
-      responses.push(observation, { angles: [{ id: "head", degrees: [0, 0, 0], confidence: 0.9 }], limbs: [], camera, placement: input });
+      responses.push(observation, estimate({ angles: [{ id: "head", degrees: [0, 0, 0], confidence: 0.9 }], camera, placement: input }));
       const res = await mod.exports.POST(request());
       assert.equal(res.status, 200);
-      assert.deepEqual((await res.json()).placement, expected);
+      assert.deepEqual((await res.json()).people[0].placement, expected);
     }
+
+    // Two people come back left to right with their screen layout and facing;
+    // a person with nothing solvable is dropped and the first person's facing is pinned to 0.
+    const head = (deg) => [{ id: "head", degrees: [deg, 0, 0], confidence: 0.9 }];
+    responses.push({ view: "side", people: [{ subjectLaterality: "a", joints: [] }, { subjectLaterality: "b", joints: [] }] },
+      { camera, people: [
+        { angles: head(20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.8, heightRatio: 0.7 }, facingDegrees: 190 },
+        { angles: head(-20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 1.4, heightRatio: 0.01 }, facingDegrees: 190 },
+      ] });
+    const pair = await (await mod.exports.POST(request())).json();
+    assert.deepEqual(pair.people.map((person) => person.screen), [{ centerX: 0.8, heightRatio: 0.7 }, { centerX: 1, heightRatio: 0.05 }]);
+    assert.deepEqual(pair.people.map((person) => person.facingDegrees), [0, -170]);
+    responses.push({ view: "side", people: [{ subjectLaterality: "a", joints: [] }, { subjectLaterality: "b", joints: [] }] },
+      { camera, people: [
+        { angles: [], limbs: [{ id: "knee_l", direction: [0, -1, 0], confidence: 1 }], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.2, heightRatio: 0.7 }, facingDegrees: 0 },
+        { angles: head(10), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.7, heightRatio: 0.7 }, facingDegrees: 30 },
+      ] });
+    const single = await (await mod.exports.POST(request())).json();
+    assert.equal(single.people.length, 1);
+    assert.equal(single.people[0].facingDegrees, 30);
+    assert.match(calls.at(-1).input[0].content[0].text, /exactly 2 people/);
+
+    // No person in the photo stops after the first call.
+    const before = calls.length;
+    responses.push({ view: "landscape", people: [] });
+    const nobody = await mod.exports.POST(request());
+    assert.equal(nobody.status, 422);
+    assert.equal(calls.length, before + 1);
 
     // Production serves the feature too, but logs counters only: no model answer text.
     process.env.NODE_ENV = "production";
@@ -127,7 +162,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     const info = console.info;
     console.info = (line) => logged.push(String(line));
     try {
-      responses.push(observation, { angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [], camera, placement: { support: "grounded", clearanceRatio: 0 } });
+      responses.push(observation, estimate({ angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], camera, placement: { support: "grounded", clearanceRatio: 0 } }));
       const res = await mod.exports.POST(request());
       assert.equal(res.status, 200);
       assert.equal(logged.length, 1);

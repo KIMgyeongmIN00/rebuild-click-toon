@@ -22,9 +22,9 @@ import { UltimatePoseControls, UltimateRigControls } from "@/components/pose-edi
 import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
 import { UltimateRigPresets } from "@/components/pose-editor/ultimate-rig-presets";
 import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
-import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
-import type { ReferencePoseResult } from "@/components/pose-editor/reference-pose-panel";
-import { referenceFigureHeight, referenceFigureSnapshot } from "@/lib/pose/reference-preview";
+import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
+import type { PhotoPoseApply } from "@/components/pose-editor/reference-pose-panel";
+import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { SceneFigures } from "@/components/pose-editor/scene-figures";
@@ -122,10 +122,7 @@ function PoseGenerator() {
     null,
   );
   const [pose, setPose] = useState<PoseState>(DEFAULT_POSE);
-  const [referencePreview, setReferencePreview] = useState<{ figureId: string; base: string; pose: UltimateRigPose; height: number } | null>(null);
   const [cameraCommand, setCameraCommand] = useState<import("@/components/pose-editor/scene").CameraCommand | null>(null);
-  const referenceRequest = useRef(0);
-  const latestReferenceContext = useRef<{ pose: PoseState; figureId: string | null }>({ pose: DEFAULT_POSE, figureId: null });
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [activeControl, setActiveControl] = useState<"figure" | "joint" | null>("figure");
@@ -317,46 +314,16 @@ function PoseGenerator() {
     () => pose.figures.find((f) => f.id === selectedFigureId) ?? null,
     [pose.figures, selectedFigureId],
   );
-  useEffect(() => { latestReferenceContext.current = { pose, figureId: selectedFigureId }; }, [pose, selectedFigureId]);
 
-  const activeReferencePreview = referencePreview && selectedFigure?.id === referencePreview.figureId &&
-    referenceFigureSnapshot(selectedFigure) === referencePreview.base ? referencePreview : null;
-  const displayedPose = activeReferencePreview ? {
-    ...pose,
-    figures: pose.figures.map((figure) => figure.id === activeReferencePreview.figureId
-      ? { ...figure, position: [figure.position[0], activeReferencePreview.height, figure.position[2]] as [number, number, number], ultimateRigPose: activeReferencePreview.pose } : figure),
-  } : pose;
-
-  async function previewReference(result: ReferencePoseResult): Promise<boolean> {
-    if (!selectedFigure?.ultimateRigPose) return false;
-    const request = ++referenceRequest.current;
-    const figureId = selectedFigure.id;
-    const base = referenceFigureSnapshot(selectedFigure);
-    const latest = latestReferenceContext.current;
-    const figure = latest.pose.figures.find((item) => item.id === figureId);
-    if (request !== referenceRequest.current || latest.figureId !== figureId || !figure || referenceFigureSnapshot(figure) !== base) return false;
-    const height = referenceFigureHeight(figure, result.placement);
-    const previewFigure: Figure = { ...figure, position: [figure.position[0], height, figure.position[2]] };
-    setReferencePreview({ figureId, base, height, pose: { ...selectedFigure.ultimateRigPose, joints: { ...selectedFigure.ultimateRigPose.joints, ...result.pose.joints } } });
-    setCameraCommand({ id: crypto.randomUUID(), action: "preview", camera: result.camera, figure: previewFigure });
-    return true;
-  }
-
-  function cancelReference() {
-    referenceRequest.current += 1;
-    setReferencePreview(null);
-    setCameraCommand({ id: crypto.randomUUID(), action: "cancel" });
-  }
-
-  function applyReference(): boolean {
-    if (!activeReferencePreview) return false;
-    const { figureId, base, pose: next, height } = activeReferencePreview;
-    setPose((current) => ({ ...current, figures: current.figures.map((figure) =>
-      figure.id === figureId && referenceFigureSnapshot(figure) === base ? { ...figure, position: [figure.position[0], height, figure.position[2]], ultimateRigPose: next } : figure) }));
+  // The photo review already showed the estimate, so applying replaces the
+  // scene's figures in one step and moves the camera to the photo's framing.
+  function applyPhotoPose({ analysis, choices, imageAspect }: PhotoPoseApply): boolean {
+    const figures = buildPhotoFigures(analysis, choices, pose.figures, imageAspect, () => nanoid(8));
+    if (!figures.length) return false;
     notePoseEdit();
-    referenceRequest.current += 1;
-    setReferencePreview(null);
-    setCameraCommand({ id: crypto.randomUUID(), action: "apply" });
+    setPose((current) => ({ ...current, figures }));
+    setSelection({ figureId: figures[0].id, bone: null });
+    setCameraCommand({ id: crypto.randomUUID(), action: "frame", camera: analysis.camera, figures });
     return true;
   }
 
@@ -715,10 +682,6 @@ function PoseGenerator() {
 
   async function generate() {
     if (busy) return;
-    if (activeReferencePreview) {
-      toast.info("이미지 포즈를 적용하거나 취소한 뒤 생성해 주세요.");
-      return;
-    }
     if (authed === null) {
       toast.info("로그인 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
       return;
@@ -836,10 +799,6 @@ function PoseGenerator() {
   }
 
   async function downloadCapture() {
-    if (activeReferencePreview) {
-      toast.info("이미지 포즈를 적용하거나 취소한 뒤 저장해 주세요.");
-      return;
-    }
     try {
       const { dataUrl } = await captureFinal();
       const a = document.createElement("a");
@@ -876,7 +835,7 @@ function PoseGenerator() {
             ].join(" ")}
           >
             <PoseScene
-              pose={displayedPose}
+              pose={pose}
               selection={selection}
               figureMode={editMode === "rotate" ? "rotate" : "translate"}
               boneEditing={!!selectedFigure?.ultimateRigPose || editMode === "bone"}
@@ -965,9 +924,8 @@ function PoseGenerator() {
               onAssignCharacter={assignCharacter}
             />
           </section>
-          <AccordionSection icon={<span aria-hidden="true">✦</span>} title="이미지로 포즈 가져오기 (베타)">
-            {selectedFigure?.ultimateRigPose ? <ReferencePosePanel key={selectedFigure.id} authenticated={authed === true} basePose={selectedFigure.ultimateRigPose} onPreview={previewReference} onApply={applyReference} onCancel={cancelReference} /> : <p className="text-xs text-[var(--muted)]">새 모델 인물을 선택해 주세요.</p>}
-            {activeReferencePreview && <p className="text-xs text-[var(--muted)]">미리보기 중입니다.</p>}
+          <AccordionSection icon={<span aria-hidden="true">✦</span>} title="사진에서 자세 가져오기 (베타)">
+            <ReferencePosePanel authenticated={authed === true} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} onApply={applyPhotoPose} />
           </AccordionSection>
           {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
             <PoseDebugPanel
