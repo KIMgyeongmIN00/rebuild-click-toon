@@ -3,6 +3,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
+import { browserSupabase } from "@/lib/supabase/browser";
 
 /**
  * Shared page data. Each key is fetched once and reused across pages until
@@ -10,6 +11,7 @@ import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
  * of every page fetching on every visit.
  */
 export const queryKeys = {
+  session: ["session"] as const,
   characters: ["characters"] as const,
   quota: ["quota"] as const,
   gallery: ["generations", "list"] as const,
@@ -23,6 +25,16 @@ async function json<T>(url: string, onError: (status: number) => Error): Promise
   if (!response.ok) throw onError(response.status);
   return body as T;
 }
+
+/** The signed-in user, or null. Login and logout reset the whole cache (QueryProvider). */
+export const sessionQuery = queryOptions({
+  queryKey: queryKeys.session,
+  queryFn: async () => {
+    const { data } = await browserSupabase().auth.getUser();
+    return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
+  },
+  staleTime: 5 * 60_000,
+});
 
 export const charactersQuery = queryOptions({
   queryKey: queryKeys.characters,
