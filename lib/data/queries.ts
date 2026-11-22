@@ -1,0 +1,70 @@
+"use client";
+
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import type { CharacterWithUrls } from "@/types/character";
+import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
+
+/**
+ * Shared page data. Each key is fetched once and reused across pages until
+ * it goes stale or a change invalidates it (see invalidate* below), instead
+ * of every page fetching on every visit.
+ */
+export const queryKeys = {
+  characters: ["characters"] as const,
+  quota: ["quota"] as const,
+  gallery: ["generations", "list"] as const,
+  hourlyUsage: ["hourly-usage"] as const,
+  generation: (id: string) => ["generations", "item", id] as const,
+};
+
+async function json<T>(url: string, onError: (status: number) => Error): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw onError(response.status);
+  return body as T;
+}
+
+export const charactersQuery = queryOptions({
+  queryKey: queryKeys.characters,
+  queryFn: async () => (await json<{ items: CharacterWithUrls[] }>("/api/characters", (status) =>
+    new FriendlyError(status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad))).items,
+});
+
+export type Quota = { unlimited?: boolean; paidLeft?: number; pose: { left: number }; concept: { left: number } };
+/** Signed-out visitors get null instead of an error. */
+export const quotaQuery = queryOptions({
+  queryKey: queryKeys.quota,
+  queryFn: async (): Promise<Quota | null> => {
+    const response = await fetch("/api/quota", { cache: "no-store" });
+    return response.ok ? response.json() : null;
+  },
+});
+
+export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string };
+export const galleryQuery = queryOptions({
+  queryKey: queryKeys.gallery,
+  queryFn: async () => (await json<{ items: GalleryItem[] }>("/api/generations", (status) =>
+    new FriendlyError(status === 401 ? FRIENDLY.galleryLogin : FRIENDLY.galleryLoad))).items,
+});
+
+export type HourlyUsage = { exempt: boolean; generation: { used: number; nextAt: string | null }; reference: { used: number; nextAt: string | null } };
+export const hourlyUsageQuery = queryOptions({
+  queryKey: queryKeys.hourlyUsage,
+  queryFn: async (): Promise<HourlyUsage | null> => {
+    const response = await fetch("/api/hourly-usage", { cache: "no-store" });
+    return response.ok ? response.json() : null;
+  },
+  refetchInterval: 30_000,
+});
+
+/** After a generation is requested or finishes: counts, credits and the gallery move. */
+export function invalidateAfterGeneration(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: queryKeys.quota });
+  void client.invalidateQueries({ queryKey: queryKeys.hourlyUsage });
+  void client.invalidateQueries({ queryKey: queryKeys.gallery });
+}
+
+/** After a character is created, changed or deleted. */
+export function invalidateCharacters(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: queryKeys.characters });
+}
