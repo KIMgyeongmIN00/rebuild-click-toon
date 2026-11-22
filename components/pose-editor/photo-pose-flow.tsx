@@ -9,6 +9,7 @@ import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from 
 import type { CharacterWithUrls } from "@/types/character";
 import { HourlyUsage } from "./hourly-usage";
 import { PhotoPoseReview } from "./photo-pose-review";
+import { BusyOverlay } from "./busy-overlay";
 
 /** What the review dialog hands back for the parent to build the scene. */
 export type PhotoPoseApply = { analysis: PhotoAnalysis; choices: PhotoSceneChoice[]; imageAspect: number };
@@ -263,6 +264,14 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
             </div>
           </div>
         </div>
+      )}
+      {busy && (
+        <BusyOverlay
+          title="사진에서 자세를 찾고 있어요"
+          detail="인물과 관절을 살펴보고 있어요"
+          expected="보통 20~30초"
+          actions={<Button type="button" variant="secondary" size="sm" onClick={() => { generation.current += 1; setBusy(false); setMessage("분석을 취소했어요. 다른 사진을 올려 주세요."); }}>분석 취소</Button>}
+        />
       )}
       {review && (
         <PhotoPoseReview
