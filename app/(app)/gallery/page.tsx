@@ -2,43 +2,25 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
+import { useQuery } from "@tanstack/react-query";
+import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
+import { galleryQuery, type GalleryItem } from "@/lib/data/queries";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
 import { Images, Plus } from "lucide-react";
 
 const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
 
-type GalleryItem = {
-  id: string;
-  character_id: string;
-  character_name: string;
-  provider: string;
-  model: string;
-  created_at: string;
-  result_url: string;
-};
 
 export default function GalleryPage() {
-  const [items, setItems] = useState<GalleryItem[] | null>(null);
+  // Cached across visits; a finished generation refreshes it.
+  const gallery = useQuery(galleryQuery);
+  const items: GalleryItem[] | null = gallery.isPending ? null : gallery.data ?? [];
+  const loadError = gallery.isError ? friendlyMessage(gallery.error, FRIENDLY.galleryLoad) : null;
   const [zoom, setZoom] = useState<GalleryItem | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetch("/api/generations");
-        const json = await r.json();
-        if (r.status === 401) throw new FriendlyError(FRIENDLY.galleryLogin);
-        if (!r.ok) throw new FriendlyError(FRIENDLY.galleryLoad);
-        setItems(json.items);
-      } catch (e) {
-        const message = friendlyMessage(e, FRIENDLY.galleryLoad);
-        setLoadError(message);
-        if (message !== FRIENDLY.galleryLogin) toast.error(message);
-        setItems([]);
-      }
-    })();
-  }, []);
+    if (loadError && loadError !== FRIENDLY.galleryLogin) toast.error(loadError);
+  }, [loadError]);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
