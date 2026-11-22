@@ -40,6 +40,9 @@ test("a style adds an art-direction line; scenes without a style keep the old pr
   assert.match(sketch, /LINE ART only/);
   assert.doesNotMatch(sketch, /ART STYLE/);
   assert.equal(poseStateSchema.safeParse({ ...DEFAULT_POSE, style: "oil_painting" }).success, false);
+  // The pose comes from the mannequin only; character sheets (often T-poses) must not lend theirs.
+  assert.match(prompt(legacy), /Ignore its pose, arm and leg positions/);
+  assert.match(prompt(legacy), /pose comes ONLY from this image/);
 });
 
 test("saved poses validate per scope and tags are cleaned", () => {

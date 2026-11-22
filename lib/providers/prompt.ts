@@ -45,6 +45,10 @@ function characterBlock(
       : `Preserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design${sketch ? "" : ", same color palette"}. Do not redesign, restyle, age, or alter the character.`,
   );
 
+  // Reference sheets are often T-poses; the model copied that pose instead of
+  // the mannequin's, so the reference is limited to appearance in words.
+  lines.push(`Use [IMAGE ${no}] ONLY for how ${multi ? `"${c.name}"` : "the character"} looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.`);
+
   const label = multi ? `"${c.name}" — ` : "";
   if (meta.mainConcept) lines.push(`${label}Character concept: ${meta.mainConcept}.`);
   if (meta.outfit) lines.push(`${label}Outfit: ${meta.outfit}.`);
@@ -89,7 +93,7 @@ export function buildPrompt(
   // ── 포즈 ([IMAGE N+1]) + 마네킹↔캐릭터 매핑 + 마네킹 억제 ──
   if (multi) {
     lines.push(
-      `[IMAGE ${poseNo}] is a POSE REFERENCE — plain gray 3D mannequins showing ${n} figures posed together in one scene. Copy ONLY the body poses and the spatial arrangement from it: joint angles, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.`,
+      `[IMAGE ${poseNo}] is a POSE REFERENCE — plain light-gray 3D mannequins showing ${n} figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.`,
     );
     lines.push(`Figure-to-character mapping in [IMAGE ${poseNo}]:`);
     for (const f of figures) {
@@ -103,14 +107,14 @@ export function buildPrompt(
       `Each figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above.`,
     );
     lines.push(
-      `Do NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the dark background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.`,
+      `Do NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.`,
     );
   } else {
     lines.push(
-      `[IMAGE ${poseNo}] is a POSE REFERENCE — a plain gray 3D mannequin. Copy ONLY the body pose from it: joint angles, limb directions, torso orientation, head tilt, and weight distribution.`,
+      `[IMAGE ${poseNo}] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.`,
     );
     lines.push(
-      `Do NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the dark background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.`,
+      `Do NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.`,
     );
   }
 
