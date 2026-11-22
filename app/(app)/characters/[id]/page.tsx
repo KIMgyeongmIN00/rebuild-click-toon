@@ -1,4 +1,6 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateCharacters } from "@/lib/data/queries";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +21,7 @@ export default function CharacterDetailPage({
 }) {
   const { id } = use(params);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [character, setCharacter] = useState<CharacterWithUrls | null>(null);
   const [generations, setGenerations] = useState<GenerationWithUrl[]>([]);
   const [editing, setEditing] = useState(false);
@@ -56,6 +59,7 @@ export default function CharacterDetailPage({
       });
       if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : r.status === 400 ? FRIENDLY.characterInput : FRIENDLY.characterSave);
       toast.success("저장 완료");
+      invalidateCharacters(queryClient);
       setCharacter((c) =>
         c ? { ...c, name: draft.name, meta: draft.meta } : c,
       );
@@ -73,6 +77,7 @@ export default function CharacterDetailPage({
       const r = await fetch(`/api/characters/${id}`, { method: "DELETE" });
       if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.characterDelete);
       toast.success("삭제 완료");
+      invalidateCharacters(queryClient);
       router.replace("/characters");
     } catch (e) {
       toast.error(friendlyMessage(e, FRIENDLY.characterDelete));

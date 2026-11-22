@@ -1,4 +1,6 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateCharacters } from "@/lib/data/queries";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { useEffect, useRef, useState } from "react";
@@ -120,6 +122,7 @@ function ConceptLoginGate() {
 /* ── 경로 A — 3-step 업로드 퍼널 ── */
 function UploadFunnel() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [front, setFront] = useState<File | null>(null);
   const [side, setSide] = useState<File | null>(null);
@@ -186,6 +189,7 @@ function UploadFunnel() {
       const json = await r.json();
       if (!r.ok) throw new FriendlyError(friendlyResponseError("character", r.status, json.code));
       toast.success("캐릭터 추가 완료");
+      invalidateCharacters(queryClient);
       track("character_created", { mode: "upload", storage: "server" });
       router.replace(`/characters/${json.character.id}`);
     } catch (e) {
@@ -321,6 +325,7 @@ type ConceptPhase = "input" | "generating" | "done" | "failed";
 
 function ConceptFlow() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [concept, setConcept] = useState("");
@@ -390,6 +395,7 @@ function ConceptFlow() {
         throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
       setCharacterId(json.character.id);
+      invalidateCharacters(queryClient);
       track("character_created", { mode: "concept", storage: "server" });
       setGenerationId(json.generationId);
       queued = true;
@@ -418,6 +424,7 @@ function ConceptFlow() {
       const json = await r.json();
       if (!r.ok) throw new FriendlyError(friendlyResponseError("character", r.status, json.code));
       toast.success("컨셉아트를 대표 이미지로 설정했어요");
+      invalidateCharacters(queryClient);
       router.replace(`/characters/${characterId}`);
     } catch (e) {
       toast.error(friendlyMessage(e, FRIENDLY.characterSave));
