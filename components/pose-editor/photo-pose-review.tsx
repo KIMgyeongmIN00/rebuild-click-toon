@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { buildPhotoFigures, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
-import { poseTopHeight } from "@/lib/pose/pose-silhouette";
+import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 
@@ -106,7 +106,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                         interactive={false} isDragging={false} showPoints={false} ikDragging={false} limitJoints
                         onSelect={noop} onRotate={noop} onDragging={noop} onHint={noop}
                       />
-                      <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + 0.15, 0]} center zIndexRange={[10, 0]}>
+                      <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[10, 0]}>
                         <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium text-white" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
                       </Html>
                     </group>

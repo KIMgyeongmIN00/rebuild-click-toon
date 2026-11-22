@@ -68,6 +68,9 @@ export function silhouetteViewBox(silhouettes: Silhouette[], margin = 0.08): str
   return `${(cx - size / 2).toFixed(3)} ${(cy - size / 2).toFixed(3)} ${size.toFixed(3)} ${size.toFixed(3)}`;
 }
 
+/** Space between the head and a name badge above it, in scene units. */
+export const BADGE_GAP = 0.3;
+
 /**
  * Approximate top of the head above the ground for a grounded pose, in scene
  * units before figure scale. The rig puts its lowest point on the ground, so

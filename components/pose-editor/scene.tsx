@@ -9,7 +9,7 @@ import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
-import { poseTopHeight } from "@/lib/pose/pose-silhouette";
+import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import {
   Figure,
   CANVAS_SIZES,
@@ -195,7 +195,7 @@ export function PoseScene({
             />
             {figureLabels?.[figure.id] && (
               // DOM overlay: never part of the WebGL capture.
-              <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + 0.15, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
+              <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
                 <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#403748]/80 px-2 py-0.5 text-[10px] font-medium text-white">{figureLabels[figure.id]}</span>
               </Html>
             )}
