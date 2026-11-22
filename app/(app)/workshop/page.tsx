@@ -689,8 +689,12 @@ function PoseGenerator() {
     [updateFigure],
   );
 
+  // Picking a figure as a whole (sidebar slot or its badge on the canvas)
+  // selects it and shows the move handle under its feet.
+  const [pickedFigureId, setPickedFigureId] = useState<string | null>(null);
   const selectFigure = useCallback((figureId: string) => {
     setSelection({ figureId, bone: null });
+    setPickedFigureId(figureId);
   }, []);
 
   // 관절 모드를 벗어나면 관절 선택을 풀어 피규어 기즈모로 전환한다.
@@ -975,6 +979,8 @@ function PoseGenerator() {
               limitJoints={limitJoints}
               onHint={setRigHint}
               figureLabels={figureLabels}
+              pickedFigureId={pickedFigureId}
+              onPickFigure={setPickedFigureId}
             />
             {!resultUrl && <div
               aria-label={`출력 프레임 ${aspect}`}
