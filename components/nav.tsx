@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard } from "lucide-react";
-import { browserSupabase } from "@/lib/supabase/browser";
+import { useQuery } from "@tanstack/react-query";
+import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
 
 const TABS = [
@@ -14,41 +15,19 @@ const TABS = [
   { href: "/me", label: "마이페이지", icon: User, exact: false },
 ];
 
-type Quota = {
-  unlimited?: boolean;
-  paidLeft?: number;
-  pose: { left: number };
-  concept: { left: number };
-};
 
 export function Nav() {
   const pathname = usePathname();
-  const [authed, setAuthed] = useState<boolean | null>(null);
-  const [quota, setQuota] = useState<Quota | null>(null);
+  // Shared cache: moving between pages no longer re-asks for the session and credits.
+  const session = useQuery(sessionQuery);
+  const authed = session.isPending ? null : !!session.data;
+  const quota: Quota | null = useQuery({ ...quotaQuery, enabled: !!session.data }).data ?? null;
   const [demo, setDemo] = useState(false);
 
   useEffect(() => {
     setDemo(isDemoUi());
   }, [pathname]);
 
-  useEffect(() => {
-    let mounted = true;
-    browserSupabase()
-      .auth.getUser()
-      .then(({ data }) => {
-        if (!mounted) return;
-        const isAuthed = !!data.user;
-        setAuthed(isAuthed);
-        if (isAuthed)
-          fetch("/api/quota")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((q) => mounted && setQuota(q))
-            .catch(() => {});
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2 sm:h-16 sm:flex-nowrap sm:gap-6 sm:overflow-x-auto sm:px-6 sm:py-0">
