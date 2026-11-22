@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useRouter } from "next/navigation";
 import { Gift, LogOut, User, CreditCard, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,11 @@ type Quota = { unlimited?: boolean };
 // 내 계정 — 무료 쿼터 현황과 크레딧 잔액, 결제 진입점.
 export default function MyPage() {
   const router = useRouter();
-  const email = useQuery(sessionQuery).data?.email ?? null;
-  const quota: Quota | null = useQuery(quotaQuery).data ?? null;
+  const hydrated = useHydrated();
+  const cachedEmail = useQuery(sessionQuery).data?.email ?? null;
+  const cachedQuota: Quota | null = useQuery(quotaQuery).data ?? null;
+  const email = hydrated ? cachedEmail : null;
+  const quota = hydrated ? cachedQuota : null;
   const [signingOut, setSigningOut] = useState(false);
   const { balance: credits } = useWallet();
 

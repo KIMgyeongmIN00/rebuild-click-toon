@@ -6,6 +6,7 @@ import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditC
 import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 
 const TABS = [
   { href: "/", label: "홈", icon: Home, exact: true },
@@ -19,9 +20,11 @@ const TABS = [
 export function Nav() {
   const pathname = usePathname();
   // Shared cache: moving between pages no longer re-asks for the session and credits.
+  const hydrated = useHydrated();
   const session = useQuery(sessionQuery);
-  const authed = session.isPending ? null : !!session.data;
-  const quota: Quota | null = useQuery({ ...quotaQuery, enabled: !!session.data }).data ?? null;
+  const authed = !hydrated || session.isPending ? null : !!session.data;
+  const cachedQuota: Quota | null = useQuery({ ...quotaQuery, enabled: !!session.data }).data ?? null;
+  const quota = hydrated ? cachedQuota : null;
   const [demo, setDemo] = useState(false);
 
   useEffect(() => {

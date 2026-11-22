@@ -19,6 +19,7 @@ import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
 import { charactersQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
@@ -199,7 +200,9 @@ function PoseGenerator() {
   }, []);
 
   // Credits come from the shared cache; a finished generation refreshes it.
-  const quota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
+  const hydrated = useHydrated();
+  const cachedQuota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
+  const quota = hydrated ? cachedQuota : null;
   const quotaUnlimited = !!quota?.unlimited;
   const quotaLeft = quota?.pose ? quota.pose.left + (quota.paidLeft ?? 0) : null;
 

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { galleryQuery, type GalleryItem } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
 import { Images, Plus } from "lucide-react";
 
@@ -14,7 +15,8 @@ const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
 export default function GalleryPage() {
   // Cached across visits; a finished generation refreshes it.
   const gallery = useQuery(galleryQuery);
-  const items: GalleryItem[] | null = gallery.isPending ? null : gallery.data ?? [];
+  const hydrated = useHydrated();
+  const items: GalleryItem[] | null = !hydrated || gallery.isPending ? null : gallery.data ?? [];
   const loadError = gallery.isError ? friendlyMessage(gallery.error, FRIENDLY.galleryLoad) : null;
   const [zoom, setZoom] = useState<GalleryItem | null>(null);
 

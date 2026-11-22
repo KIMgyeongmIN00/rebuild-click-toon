@@ -2,11 +2,14 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { hourlyUsageQuery, queryKeys } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 
 /** Hourly limits from the shared cache; every place showing them shares one fetch. */
 export function HourlyUsage({ kind }: { kind: "generation" | "reference" }) {
   const client = useQueryClient();
-  const usage = useQuery(hourlyUsageQuery).data ?? null;
+  const hydrated = useHydrated();
+  const cached = useQuery(hourlyUsageQuery).data ?? null;
+  const usage = hydrated ? cached : null;
   // Requests elsewhere announce a change; refresh then.
   useEffect(() => {
     const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.hourlyUsage });

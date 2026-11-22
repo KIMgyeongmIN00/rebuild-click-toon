@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { charactersQuery, sessionQuery } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
 import { Plus, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CharacterCard } from "@/components/characters/character-card";
@@ -18,7 +19,8 @@ import {
 export default function CharactersPage() {
   // Signed-in characters come from the shared cache (also used by the workroom).
   const session = useQuery(sessionQuery);
-  const authed = session.isPending ? null : !!session.data;
+  const hydrated = useHydrated();
+  const authed = !hydrated || session.isPending ? null : !!session.data;
   const server = useQuery({ ...charactersQuery, enabled: authed === true });
   const items: CharacterWithUrls[] | null = authed === null ? null : !authed ? [] : server.isPending ? null : server.data ?? [];
   const [locals, setLocals] = useState<LocalCharacter[] | null>(null);
