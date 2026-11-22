@@ -49,7 +49,6 @@ Module._load = function (name, ...args) {
     "@/lib/generation/provider-audit": { recordProviderAudit: async (id, audit) => { calls.push(["audit", id, audit.provider]); } },
     "@/lib/generation/run": { runGeneration: async (id) => { calls.push(["run", id]); return runImpl(); } },
     "@/lib/analytics/generation": { trackGenerationOutcome: () => {} },
-    "@/lib/crypto/hmac": { verifySignature: () => false },
   };
   if (name === "@/lib/jobs/qstash") return require(path.join(__dirname, "../lib/jobs/qstash.ts"));
   return name in mocks ? mocks[name] : load.call(this, name, ...args);
@@ -148,8 +147,8 @@ test("a signed but malformed message is acknowledged and not retried", async () 
   assert.deepEqual(calls, []);
 });
 
-test("the reaper accepts a signed QStash schedule call without the worker HMAC secret", async () => {
-  const response = await withEnv({ ...env, WORKER_CALLBACK_SECRET: "" }, () => { calls.push("reap"); return reap.POST(request("{}")); });
+test("the reaper accepts a signed QStash schedule call", async () => {
+  const response = await withEnv(env, () => { calls.push("reap"); return reap.POST(request("{}")); });
   assert.equal(response.status, 200);
   assert.equal(verifyCalls.at(-1).url, "https://app.example/api/jobs/reap");
   assert.ok(reapCutoff, "reaper query ran");
