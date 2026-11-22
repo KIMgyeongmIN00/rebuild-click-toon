@@ -147,6 +147,9 @@ function PoseGenerator() {
   const [rigHint, setRigHint] = useState<string | null>(null);
   const [extraPrompt, setExtraPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  // How the last generation ended, shown on the wait screen until the user
+  // moves on, so the wait game is never cut off mid-run.
+  const [genFinish, setGenFinish] = useState<{ kind: "done" | "pending" | "failed"; message?: string } | null>(null);
   const [genStatus, setGenStatus] = useState<"queued" | "processing" | null>(
     null,
   );
@@ -785,7 +788,6 @@ function PoseGenerator() {
         setResultGenerationId(generationId);
         setRetryRootId(typeof json.retryRootId === "string" ? json.retryRootId : null);
         setRetryRemaining(typeof json.retryRemaining === "number" ? json.retryRemaining : null);
-        toast.success("생성 완료");
         return "done";
       }
       if (status === "failed") {
@@ -793,13 +795,6 @@ function PoseGenerator() {
       }
     }
     return "pending";
-  }
-
-  function noteStillRunning() {
-    toast.info(FRIENDLY.stillRunning, {
-      duration: 10000,
-      action: { label: "내 작품 보기", onClick: () => router.push("/gallery") },
-    });
   }
 
   async function generate() {
@@ -831,6 +826,7 @@ function PoseGenerator() {
     setRetryRemaining(null);
     retryRequestKeyRef.current = null;
     setGenError(null);
+    setGenFinish(null);
     setGenStatus("queued");
     let queued = false;
     try {
@@ -870,13 +866,13 @@ function PoseGenerator() {
         return;
       }
       queued = true;
-      if (await pollGeneration(json.generationId) === "pending") noteStillRunning();
+      setGenFinish({ kind: await pollGeneration(json.generationId) });
       refreshQuota();
     } catch (e) {
       if (!queued) track("generation_request_failed", { kind: "pose", stage: "capture_or_network" });
       const msg = friendlyMessage(e, FRIENDLY.busy);
       setGenError(msg);
-      toast.error(msg, { duration: 8000 });
+      setGenFinish({ kind: "failed", message: msg });
     } finally {
       setBusy(false);
       setGenStatus(null);
@@ -887,6 +883,7 @@ function PoseGenerator() {
   async function retryQuality() {
     if (busy || !resultGenerationId || !retryRootId || (!retryRemaining && !retryRequestKeyRef.current)) return;
     setBusy(true);
+    setGenFinish(null);
     setGenStatus("queued");
     try {
       const idempotencyKey = retryRequestKeyRef.current ?? crypto.randomUUID();
@@ -903,9 +900,9 @@ function PoseGenerator() {
         throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
       retryRequestKeyRef.current = null;
-      if (await pollGeneration(json.generationId) === "pending") noteStillRunning();
+      setGenFinish({ kind: await pollGeneration(json.generationId) });
     } catch (e) {
-      toast.error(friendlyMessage(e, FRIENDLY.busy), { duration: 8000 });
+      setGenFinish({ kind: "failed", message: friendlyMessage(e, FRIENDLY.busy) });
       // A queued attempt can fail or time out after consuming an attempt.
       try {
         const r = await fetch(`/api/generations/${retryRootId}`);
@@ -1162,12 +1159,30 @@ function PoseGenerator() {
           <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
         </div>
       </aside>
-      {busy && (
+      {(busy || genFinish) && (
         <BusyOverlay
           title="이미지를 만들고 있어요"
           detail={genStatus === "processing" ? "AI가 그림을 그리고 있어요" : genStatus === "queued" ? "순서를 기다리고 있어요" : "장면을 준비하고 있어요"}
           expected="보통 1~2분"
           actions={genStatus && <Link href="/gallery" className="rounded-xl px-3 py-2 text-xs text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline">기다리지 않고 내 작품에서 확인하기</Link>}
+          finish={busy || !genFinish ? null : genFinish.kind === "done" ? {
+            tone: "done",
+            title: "이미지가 완성됐어요!",
+            action: <Button type="button" onClick={() => setGenFinish(null)}>결과 보러 가기</Button>,
+          } : genFinish.kind === "pending" ? {
+            tone: "done",
+            title: "아직 만들고 있어요",
+            message: FRIENDLY.stillRunning,
+            action: <>
+              <Link href="/gallery"><Button type="button">내 작품 보기</Button></Link>
+              <Button type="button" variant="secondary" onClick={() => setGenFinish(null)}>장면으로 돌아가기</Button>
+            </>,
+          } : {
+            tone: "failed",
+            title: "이미지를 만들지 못했어요",
+            message: genFinish.message,
+            action: <Button type="button" variant="secondary" onClick={() => setGenFinish(null)}>확인</Button>,
+          }}
         />
       )}
       {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()} onSave={saveScene} onClose={closeSaveDialog} />}
