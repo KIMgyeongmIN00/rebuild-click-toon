@@ -10,6 +10,8 @@ export type PromptFigure = {
   characterIndex: number;
   /** describeFigurePlacement가 만든 위치 서술. 예: "on the LEFT" */
   descriptor: string;
+  /** The mannequin's tint in the render, when the render is color-coded. */
+  color?: string;
 };
 
 function describeLight(pose: PoseState): string {
@@ -100,7 +102,12 @@ export function buildPrompt(
       const c = characters[f.characterIndex];
       if (!c) continue;
       lines.push(
-        `- the mannequin ${f.descriptor} is "${c.name}" — draw it as [IMAGE ${f.characterIndex + 1}].`,
+        `- the ${f.color ? `${f.color} ` : ""}mannequin ${f.descriptor} is "${c.name}" — draw it as [IMAGE ${f.characterIndex + 1}].`,
+      );
+    }
+    if (figures.some((f) => f.color)) {
+      lines.push(
+        `The mannequins are tinted different colors ONLY so you can tell which limbs belong to whom where they overlap. Follow each colored mannequin's own arms, hands and legs. Never use these tint colors for the characters' clothes, skin or hair.`,
       );
     }
     lines.push(

@@ -10,6 +10,7 @@ import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
+import { figureColor } from "@/lib/pose/figure-colors";
 import {
   Figure,
   CANVAS_SIZES,
@@ -194,6 +195,7 @@ export function PoseScene({
           >
             <UltimateRigFigure
               pose={figure.ultimateRigPose!} x={0} index={index} figureScale={1} groundScale={figure.scale}
+              tint={pose.figures.length > 1 ? figureColor(pose.figures.indexOf(figure))?.hex : undefined}
               isDragging={dragging} interactive={boneEditing} showPoints={showPoints}
               selectedJoint={selection?.figureId === figure.id ? selection.bone as UltimateJointId | null : null}
               hasLockedJoint={!!selection?.bone}

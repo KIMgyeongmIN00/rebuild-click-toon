@@ -84,6 +84,9 @@ const sceneFields = {
   // Drawing style. Absent on scenes saved before styles existed, which keep
   // their original prompt.
   style: z.enum(PAINT_STYLE_IDS).optional(),
+  // True when the pose render tints each mannequin with its figure color
+  // (lib/pose/figure-colors). Older renders have no colors and no flag.
+  mannequinColors: z.boolean().optional(),
   aspect: z.enum(["1:1", "3:4", "4:3", "9:16", "16:9"]).default("3:4"),
 };
 

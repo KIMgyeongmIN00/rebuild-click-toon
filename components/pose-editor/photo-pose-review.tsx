@@ -10,11 +10,12 @@ import { buildPhotoFigures, type PhotoAnalysis, type PhotoSceneChoice } from "@/
 import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
+import { FIGURE_COLORS } from "@/lib/pose/figure-colors";
 import type { ReferenceCamera } from "@/lib/pose/reference-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 
-/** Person 1 blue, person 2 teal; a person left out of the scene is grey. */
-export const PERSON_COLORS = ["#4c7df0", "#16a394"] as const;
+/** Person 1 blue, person 2 teal (shared figure colors); a person left out is grey. */
+export const PERSON_COLORS = FIGURE_COLORS.map((color) => color.hex);
 const EXCLUDED_COLOR = "#b9b4bf";
 const noop = () => {};
 

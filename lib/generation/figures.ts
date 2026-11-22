@@ -1,6 +1,7 @@
 import { FigureLayout, PoseState } from "@/types/pose";
 import { describeFigurePlacement } from "@/lib/providers/figure-layout";
 import type { PromptFigure } from "@/lib/providers/prompt";
+import { figureColor } from "@/lib/pose/figure-colors";
 
 // 장면(pose.figures)에서 생성 요청에 필요한 두 가지를 뽑아낸다:
 //   1. [IMAGE 1..N] 순서의 캐릭터 id 목록
@@ -63,5 +64,6 @@ export function buildPromptFigures(
   return placed.map((f, i) => ({
     characterIndex: characterIds.indexOf(f.characterId!),
     descriptor: descriptors[i],
+    color: pose.mannequinColors ? figureColor(pose.figures.indexOf(f))?.name : undefined,
   }));
 }

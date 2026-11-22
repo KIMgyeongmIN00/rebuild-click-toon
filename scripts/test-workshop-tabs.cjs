@@ -45,6 +45,18 @@ test("a style adds an art-direction line; scenes without a style keep the old pr
   assert.match(prompt(legacy), /pose comes ONLY from this image/);
 });
 
+test("a color-coded render names each mannequin by color and keeps the tint off the characters", () => {
+  const two = [{ name: "세라", meta: {} }, { name: "빛나리", meta: {} }];
+  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined });
+  const colored = buildPrompt(two, [{ characterIndex: 0, descriptor: "in the CENTER, nearer to the camera", color: "BLUE" }, { characterIndex: 1, descriptor: "in the CENTER, farther from the camera", color: "TEAL (green-blue)" }], legacy);
+  assert.match(colored, /the BLUE mannequin in the CENTER, nearer to the camera is "세라"/);
+  assert.match(colored, /Never use these tint colors for the characters' clothes/);
+  // Renders made before colors keep the old mapping sentence.
+  const plain = buildPrompt(two, [{ characterIndex: 0, descriptor: "on the LEFT" }, { characterIndex: 1, descriptor: "on the RIGHT" }], legacy);
+  assert.match(plain, /- the mannequin on the LEFT is "세라"/);
+  assert.doesNotMatch(plain, /tint colors/);
+});
+
 test("saved poses validate per scope and tags are cleaned", () => {
   const base = { id: "a", name: "기본", tags: [], createdAt: 1 };
   // The view angle is set on the canvas, so camera-only saves no longer exist.

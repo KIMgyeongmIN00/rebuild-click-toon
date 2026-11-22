@@ -824,7 +824,8 @@ function PoseGenerator() {
         body: JSON.stringify({
           provider: GENERATION_PROVIDER,
           poseRenderDataUrl: dataUrl,
-          pose,
+          // The capture tints mannequins by figure when there are several.
+          pose: { ...pose, mannequinColors: pose.figures.length > 1 },
           // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
           layout,
           extraPrompt,
