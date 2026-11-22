@@ -23,6 +23,7 @@ let owned = true;
 let rpcError = null;
 let uploads = 0;
 let demo = false;
+let qstash = true;
 const query = {
   select() { return this; },
   is() { return this; },
@@ -47,9 +48,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/supabase/server") return { serverSupabase: () => db, REF_BUCKET: "refs" };
   if (name === "@/lib/analytics/server") return { trackServer: () => {} };
   if (name === "@/lib/providers") return { adapters: { google: {}, openai: {} } };
-  if (name === "@/lib/jobs/stub") return { stubQueue: queue };
-  if (name === "@/lib/jobs/trigger") return { makeTriggerQueue: () => queue };
-  if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => false, makeQstashQueue: () => queue };
+  if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => qstash, makeQstashQueue: () => queue };
   if (name === "@/lib/jobs/demo") return { demoQueue: queue };
   if (name === "@/lib/demo") return { isDemoMode: async () => demo };
   if (name === "@/types/pose") return { figureLayoutSchema: require("zod").z.any(), parsePoseState: () => ({}) };
@@ -71,11 +70,8 @@ const conceptRequest = (provider = "openai") => {
   return { formData: async () => form, nextUrl: { origin: "http://localhost" } };
 };
 
-test("production without Trigger rejects before uploads or reservations, while demo remains usable", async () => {
-  const originalEnv = process.env.NODE_ENV;
-  const originalKey = process.env.TRIGGER_SECRET_KEY;
-  process.env.NODE_ENV = "production";
-  delete process.env.TRIGGER_SECRET_KEY;
+test("without the QStash queue requests are rejected before uploads or reservations, while demo remains usable", async () => {
+  qstash = false;
   user = { id: "user" }; rpcCalls = []; uploads = 0; owned = true;
   try {
     for (const response of [await pose.POST(poseRequest()), await concept.POST(conceptRequest())]) {
@@ -89,8 +85,7 @@ test("production without Trigger rejects before uploads or reservations, while d
     assert.equal((await concept.POST(conceptRequest())).status, 202);
   } finally {
     demo = false;
-    if (originalEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = originalEnv;
-    if (originalKey === undefined) delete process.env.TRIGGER_SECRET_KEY; else process.env.TRIGGER_SECRET_KEY = originalKey;
+    qstash = true;
   }
 });
 

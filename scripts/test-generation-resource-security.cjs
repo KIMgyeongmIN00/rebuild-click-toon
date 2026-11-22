@@ -68,9 +68,7 @@ const mocks = {
   "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: require("zod").z.any(), parsePoseState: (pose) => pose },
   "@/lib/generation/figures": { characterIdsFromPose: () => ["character"], unassignedFigureIds: () => [] },
   "@/lib/utils": { dataUrlToBuffer: () => ({ buffer: Buffer.from("image"), mime: "image/png" }) },
-  "@/lib/jobs/stub": { stubQueue: queue },
-  "@/lib/jobs/trigger": { makeTriggerQueue: () => queue },
-  "@/lib/jobs/qstash": { qstashConfigured: () => false, makeQstashQueue: () => queue },
+  "@/lib/jobs/qstash": { qstashConfigured: () => true, makeQstashQueue: () => queue },
   "@/lib/jobs/demo": { demoQueue: queue },
   "@/lib/demo": { isDemoMode: async () => false },
 };

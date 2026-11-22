@@ -13,8 +13,6 @@ import {
   unassignedFigureIds,
 } from "@/lib/generation/figures";
 import { dataUrlToBuffer } from "@/lib/utils";
-import { stubQueue } from "@/lib/jobs/stub";
-import { makeTriggerQueue } from "@/lib/jobs/trigger";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
@@ -79,7 +77,8 @@ export async function POST(req: NextRequest) {
 
     const sb = serverSupabase();
     const demo = await isDemoMode();
-    if (!demo && process.env.NODE_ENV === "production" && !qstashConfigured() && !process.env.TRIGGER_SECRET_KEY?.trim())
+    // QStash is the only job queue; without it nothing would ever run the job.
+    if (!demo && !qstashConfigured())
       return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     // 등장인물 전원이 본인 캐릭터인지 확인 — 한 명이라도 아니면 거절.
@@ -168,15 +167,11 @@ export async function POST(req: NextRequest) {
     }
     after(() => trackServer("generation_queued", { generation_id: generationId, kind: "pose", provider }, { userId: user.id, eventKey: generationId, isDemo: demo }));
 
-    // 비동기 처리 트리거: 시연 모드 → 데모 큐(지정 이미지), 아니면 QStash / Trigger.dev / 스텁
+    // 비동기 처리: 시연 모드 → 데모 큐(지정 이미지), 아니면 QStash
     const origin = process.env.APP_URL ?? req.nextUrl.origin;
     const queue = demo
       ? demoQueue
-      : qstashConfigured()
-        ? makeQstashQueue(origin)
-        : process.env.TRIGGER_SECRET_KEY
-          ? makeTriggerQueue(origin)
-          : stubQueue;
+      : makeQstashQueue(origin);
     await queue.enqueue({ generationId });
 
     return NextResponse.json(
