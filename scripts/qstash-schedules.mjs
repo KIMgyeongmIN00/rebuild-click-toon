@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Creates or updates the QStash schedule that replaces the Trigger.dev
+// Creates or updates the QStash schedule for the
 // "reap-stuck-generations" task: every 10 minutes QStash POSTs a signed
 // request to APP_URL/api/jobs/reap.
 //

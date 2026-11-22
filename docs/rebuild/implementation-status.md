@@ -12,7 +12,7 @@
 | 가입자 무제한 베타 | 인증된 회원의 두 생성 API에 무제한 정책 및 안내 반영; 핸들러 모의 테스트 통과 | 실제 생성, 중복 요청·동시성·비용 보호 검증; 베타 종료일 미정 |
 | 신규 결제 | 베타 중 결제 화면 비활성화 및 신규 주문·이니시스 준비 API 차단 | 자동 구독은 별도 PG 계약·정책·구현 필요; 레거시 심사와 분리 |
 | DB / 인증 | 신규 Supabase 연결 설정 확인, 주요 테이블 미구성. 오래된 SECURITY DEFINER 오버로드의 권한 회수 마이그레이션 초안 작성 | 신규 DB에는 미적용. [DB 사전 점검](./new-database-preflight.md)의 권한·순서·RLS·스토리지·Auth 및 사용자 간 격리 검증 |
-| AI / Trigger | 기존 코드 존재, 신규 환경 실연동 미검증 | Trigger 프로젝트 접근, AI 키, 외부에서 접근 가능한 콜백 및 작업 배포 필요 |
+| AI / 작업 큐 | 생성 작업은 Upstash QStash(`/api/jobs/run`, 정리 `/api/jobs/reap`)로만 실행. Trigger.dev는 2026-11-23 삭제 | 로컬은 `QSTASH_DEV=true`, 운영은 QStash 토큰·서명 키 필요 |
 | 이미지 → 포즈 | [기술 설계](./reference-image-pose-design.md), 랜드마크·회전 후보 검증과 저신뢰 관절 보존을 위한 순수 어댑터 작성 | 실제 이미지 추론·회전 계산·작업실 연결·미리보기·정확도 검증은 미완료 |
 | Cloudflare / 분석 | Cloudflare용 Next 런타임·GA 연동 미검증 | 새 도메인, 환경별 시크릿, Next 호환 및 Mixpanel 환경 분리 |
 

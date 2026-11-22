@@ -9,7 +9,7 @@
 | 소스·배포 | 기존 Git/Vercel, 기존 URL, PG 심사 | 별도 저장소 또는 복제본, 별도 Cloudflare Worker·preview·production |
 | 도메인 | 기존 Vercel 주소·DNS 보존 | Cloudflare에서 새 도메인 구매 계획. 실제 이름·결제·등록 전 |
 | Supabase | 기존 프로젝트·키·Auth·Storage | 클릭툰 계정 소유의 새 조직/프로젝트. dev·staging·prod 분리 범위 결정 |
-| Trigger.dev | 기존 프로젝트·worker·callback | 클릭툰 계정 소유 새 프로젝트/환경, 별도 배포와 시크릿 |
+| 작업 큐 | 기존 Trigger.dev 프로젝트·worker·callback | Upstash QStash(앱 라우트 `/api/jobs/run`·`/api/jobs/reap`). Trigger.dev는 2026-11-23 삭제 |
 | Google Analytics | 현재 적용 여부 별도 확인 | 클릭툰 Google 계정의 GA4 속성·웹 스트림 연결 계획 |
 | Mixpanel | 기존 클릭툰 계정 설정 유지 | 계정 신규 생성 제외. 같은 프로젝트 사용 시 환경 구분 및 이벤트 중복만 검토 |
 
@@ -33,7 +33,7 @@ Supabase의 프로젝트 복제는 DB 중심이며 Storage 객체·설정과 Aut
 정적 CDN만으로는 로그인·API·SSR·결제 콜백이 실행되지 않는다. **Cloudflare Workers에서 Next 호환 런타임을 사용해 화면과 App Router API를 함께 실행**하거나, Cloudflare CDN 뒤에 별도 WAS를 두어야 한다. 이 문서는 Workers 경로를 1차 검토 대상으로 한다.
 
 1. [ ] 클릭툰 계정에서 Cloudflare 조직·Workers 권한, 결제 수단·한도·2단계 인증과 백업 관리자 설정.
-2. [ ] 새 복제본을 대상으로 호환성 스파이크. Cloudflare는 현재 신규 Next 앱에 **beta인 vinext**를 권장한다. `next/*`, App Router, `proxy.ts`, `after()`, Node crypto/Buffer, Supabase 인증 쿠키, 3D 클라이언트, 이미지·파일 업로드, Trigger SDK, 결제 form/콜백을 실제 검증한다. [Cloudflare Next 안내](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)
+2. [ ] 새 복제본을 대상으로 호환성 스파이크. Cloudflare는 현재 신규 Next 앱에 **beta인 vinext**를 권장한다. `next/*`, App Router, `proxy.ts`, `after()`, Node crypto/Buffer, Supabase 인증 쿠키, 3D 클라이언트, 이미지·파일 업로드, QStash 서명 검증, 결제 form/콜백을 실제 검증한다. [Cloudflare Next 안내](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)
 3. [ ] vinext의 Next API 재구현과 베타 리스크를 평가하고, 기존 Next 빌드를 적응시키는 [OpenNext](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/)도 비교한다. OpenNext의 Node middleware 제한 등 기능별 차이를 확인한다. **어느 쪽도 기존 앱의 호환이 확인된 상태가 아니다.**
 4. [ ] 선택한 가이드의 최신 절차로 복제본에 어댑터·Wrangler 설정·`nodejs_compat` 등 필요한 호환 설정을 추가하고, 로컬 preview에서 정적 자산, SSR 및 `/api/*` 라우트를 실행한다. 현재 저장소에는 Cloudflare 빌드/배포 설정이 없으므로 그대로 배포 가능하다고 가정하지 않는다.
 5. [ ] 새 Worker의 preview·production을 명시적으로 분리하고 Git 연결·빌드/배포 명령·비밀 변수·롤백을 설정한다. 개발·preview에서 실제 결제 및 운영 데이터를 사용하지 않는다.
@@ -49,21 +49,19 @@ Workers 대시보드 또는 Wrangler에서 민감값을 Secrets로 등록한다.
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 또는 새 공개 키 | 웹 빌드/클라이언트 | 공개 값. 새 프로젝트 값, 빌드 시 주입 방식·환경별 분리 검증 |
 | `SUPABASE_SERVICE_ROLE_KEY` 또는 새 서버 secret | Workers 서버에만 | 비밀·RLS 우회. 브라우저 번들 금지 |
-| `TRIGGER_SECRET_KEY`, `WORKER_CALLBACK_SECRET` | 웹 서버/해당 worker의 각 비밀 설정 | 환경마다 별도 값. 서명 값은 양쪽 일치, 레거시와 분리 |
+| `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | Worker 시크릿 | 운영 전용. 로컬은 `QSTASH_DEV=true`로 대신한다 |
 | `APP_URL` | 웹/worker | 새 환경의 명시적 origin. 콜백·signed URL·인증 도메인 검증 |
 | Google/OpenAI API 키 | 실제 호출하는 작업 런타임 | 서버 전용 비밀, 환경별 권한·한도 |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` 등 GA ID | 클라이언트 빌드 | 공개 ID, 최종 이름·설치 방식은 구현 시 확정 |
 | 이니시스 키·MID | 새 프로젝트가 계약·연동되는 시점 | 공개/비밀 구분, 심사 환경과 분리. 아직 새 프로젝트에 복사하지 않음 |
 
-현재 `next.config.ts`의 Mixpanel 활성화 기본값은 `VERCEL_ENV === production`에 의존한다. Cloudflare에서 동일한 기본값을 가정하면 분석이 꺼질 수 있다. 레거시 설정을 건드리지 않고 새 환경의 공개 빌드 변수와 환경 라벨을 명시적으로 설계·검증한다. 기존 하드코딩된 Trigger project ID도 복제본에서 새 프로젝트 ID로 교체해야 한다.
+현재 `next.config.ts`의 Mixpanel 활성화 기본값은 `VERCEL_ENV === production`에 의존한다. Cloudflare에서 동일한 기본값을 가정하면 분석이 꺼질 수 있다. 레거시 설정을 건드리지 않고 새 환경의 공개 빌드 변수와 환경 라벨을 명시적으로 설계·검증한다.
 
-## 4. Trigger.dev
+## 4. 작업 큐 (Upstash QStash)
 
-- [ ] 클릭툰 계정의 조직과 별도 프로젝트 생성, 운영·테스트 환경 및 비용/동시성 제한 설정.
-- [ ] 복제본의 `trigger.config.ts`를 새 프로젝트에 연결하고 작업·스케줄(`trigger/generate-image.ts`, `trigger/reaper.ts`) 배포한다. 기존 프로젝트를 덮어쓰지 않는다.
-- [ ] 새 Supabase·AI·서명키·`APP_URL`을 Trigger 실행 환경과 웹 서버의 올바른 위치에 각각 설정한다. 새 worker가 레거시 callback이나 DB에 요청하지 않도록 확인한다.
-- [ ] 정상/실패/중복 콜백, 재시도·reaper, 파일 접근·서명 만료, 타임아웃·처리량·로그에 개인정보 미포함을 검증한다.
-- [ ] 배포 버전과 롤백, 큐 중지·재시작·중복 실행 대응을 정한다. [Trigger.dev 배포 안내](https://trigger.dev/docs/deploy-overview)
+- [x] 생성 작업은 QStash가 서명된 요청으로 `/api/jobs/run`을 호출해 실행한다(`lib/jobs/qstash.ts`). Trigger.dev는 조직 배포가 막혀 2026-11-16 대체했고 2026-11-23 코드·SDK·콜백 라우트를 삭제했다.
+- [x] 멈춘 작업 정리는 QStash 스케줄 `reap-stuck-generations`가 10분마다 `/api/jobs/reap`을 호출한다(`scripts/qstash-schedules.mjs`).
+- [ ] Worker에 남은 `TRIGGER_SECRET_KEY`·`WORKER_CALLBACK_SECRET` 시크릿을 삭제한다.
 
 ## 5. Google Analytics (GA4)
 

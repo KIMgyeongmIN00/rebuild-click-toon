@@ -67,7 +67,7 @@ NEXT_PUBLIC_ANALYTICS_ENABLED=false
 - 위 일곱 개가 필수다. `APP_URL`, `QSTASH_DEV`, 분석 설정은 이 값 그대로 둔다(로컬에서 분석 이벤트가 쌓이지 않게 `false`). Mixpanel 관련 값은 비워 둔다.
 - `QSTASH_DEV=true`는 생성 작업 큐를 로컬 QStash 개발 서버로 돌린다. 토큰이나 서명 키가 필요 없다. **`QSTASH_TOKEN`·서명 키(운영 값)는 로컬에 넣지 않는다.**
 - 이미지 생성은 OpenAI만 쓴다(Gemini는 2026-11-16에 제품에서 뺐다). `GOOGLE_GEMINI_API_KEY`는 예전 Gemini 작품을 품질 재시도할 때만 필요하니 넣지 않아도 된다.
-- `TRIGGER_SECRET_KEY`, `WORKER_CALLBACK_SECRET`은 더 이상 필요 없다(Trigger.dev는 QStash로 대체됐다). Discord에 있어도 넣지 않는다.
+- `TRIGGER_SECRET_KEY`, `WORKER_CALLBACK_SECRET`은 쓰지 않는다(Trigger.dev 코드는 삭제됐다). Discord에 있어도 넣지 않는다.
 - 선택: `OPENAI_POSE_MODEL`(이미지 포즈 분석 모델, 기본 `gpt-6.1-terra`).
 - Discord에 `REBUILD_` 접두사가 붙은 이름으로 올라와 있으면 위 이름으로 바꿔서 옮긴다. 대응은 이렇다: `REBUILD_SUPABASE_URL`→`NEXT_PUBLIC_SUPABASE_URL`, `REBUILD_SUPABASE_PUBLISHABLE_OR_ANON_KEY`→`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `REBUILD_SUPABASE_SECRET_OR_SERVICE_ROLE_KEY`→`SUPABASE_SERVICE_ROLE_KEY`, `REBUILD_OPENAI_API_KEY`→`OPENAI_API_KEY`, `REBUILD_GOOGLE_GEMINI_API_KEY`→`GOOGLE_GEMINI_API_KEY`.
 - **prod 키를 넣으면 안 된다.** `REBUILD_*_PROD_*` 이름의 키는 쓰지 않는다. 내가 붙여 넣은 뒤, 값을 출력하지 말고 아래만 검사해서 결과를 알려 줘.
@@ -89,7 +89,7 @@ NEXT_PUBLIC_ANALYTICS_ENABLED=false
 
 - 로컬에서는 `.env.local`의 `QSTASH_DEV=true` 하나로 끝난다. 첫 생성 요청 때 SDK가 `artifacts.upstash.com`에서 개발 서버 실행 파일을 `~/Library/Caches/upstash/qstash-dev`로 내려받아 8080 포트에서 띄운다. 이 동작을 미리 나에게 알려 줘. (작성자가 확인한 범위에서 SDK는 내려받은 파일의 체크섬을 검사하지 않는다.)
 - 8080 포트가 이미 쓰이고 있으면 `QSTASH_DEV_PORT`로 다른 포트를 지정한다.
-- **Trigger.dev는 쓰지 않는다.** `npx trigger.dev ... login/dev/deploy`를 실행하지 마. (조직 차원에서 배포가 막혀 대체한 것이다.)
+- **Trigger.dev는 삭제됐다.** 관련 패키지·작업이 없으니 `npx trigger.dev ...`를 실행하지 마. QStash 없이 생성하면 503(GENERATION_UNAVAILABLE)이 난다.
 - 정리 작업 스케줄(`scripts/qstash-schedules.mjs`)은 운영용이다. 로컬에서는 실행할 필요가 없고, 운영 토큰으로는 절대 실행하지 않는다.
 - 비용 없는 확인: 개발 서버가 뜬 뒤 `curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:1059/api/jobs/run -d '{}'`가 `401`(서명 없음 거부)이면 정상이다.
 

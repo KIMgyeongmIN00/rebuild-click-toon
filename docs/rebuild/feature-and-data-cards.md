@@ -6,7 +6,7 @@
 
 ```text
 사용자 → Next 화면·3D 편집 → API 라우터 → 도메인 서비스 → Supabase DB/Storage
-                                      ├→ AI 작업 발행 → Trigger.dev → AI 제공자
+                                      ├→ AI 작업 발행 → QStash → AI 제공자
                                       │                         └→ 서명 콜백 → 작업 결과
                                       ├→ 결제 인증/승인 → 결제 주문·이용권
                                       └→ 이벤트 → Mixpanel / 향후 GA
@@ -41,7 +41,7 @@
 
 ### F05 AI 작업·모델 공급자
 
-- **현재**: 포즈 이미지와 컨셉 이미지 요청, Google/OpenAI 어댑터, 큐, Trigger.dev, HMAC 콜백, 데모/스텁 대안. `app/api/generate/`, `lib/providers/`, `lib/jobs/`, `trigger/`.
+- **현재**: 포즈 이미지와 컨셉 이미지 요청, Google/OpenAI 어댑터, QStash 큐(`/api/jobs/run`, `/api/jobs/reap`), 데모 큐. `app/api/generate/`, `lib/providers/`, `lib/jobs/`.
 - **상태**: queued → processing → done/failed. **데이터**: `generations`, `generation_characters`, `job_outbox`, `renders`/`results`.
 - **결정**: 모델 선택·요금, 큐 전송과 중복 방지·재처리·타임아웃, 결과 보관 기간, 콜백 검증, 실패 복구와 사용량 차감 기준. outbox 존재만으로 자동 재전송이 완성됐다고 가정하지 않는다.
 

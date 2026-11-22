@@ -12,7 +12,7 @@
 
 1. [현재 기능 및 DB 아키텍처 카드](./feature-and-data-cards.md) — 기능 단위와 관계, 데이터와 결정 항목.
 2. [디자인 시스템 구성안](./design-system-architecture.md) — 토큰, 컴포넌트 계약과 결정 사항.
-3. [계정·인프라·배포 체크리스트](./infrastructure-checklist.md) — 프로젝트 분리, Supabase, Cloudflare, Trigger.dev, GA.
+3. [계정·인프라·배포 체크리스트](./infrastructure-checklist.md) — 프로젝트 분리, Supabase, Cloudflare, Upstash QStash, GA.
 4. [백엔드 라우팅 선택](./backend-routing.md) — Next.js App Router와 NestJS 비교.
 5. [추가 기능 체크리스트](./future-features.md) — 캔버스 엔진과 창작마당. 지금은 구현하지 않는다.
 
@@ -23,7 +23,7 @@
 | 목적 | 현재 기능 유지, KG이니시스 결제창 심사 | 디자인 시스템·DB 재구축 및 차기 서비스 |
 | 코드·배포 | 기존 저장소·Vercel·기존 도메인 유지 | 별도 저장소 또는 독립 복제본, Cloudflare Workers 검증 후 새 도메인 |
 | 데이터·인증 | 기존 Supabase와 계정 유지 | 클릭툰 Google 계정이 소유할 새 Supabase 프로젝트. 데이터 복사 여부 미결정 |
-| 백그라운드·분석 | 기존 Trigger.dev·Mixpanel 설정 유지 | 별도 Trigger.dev 프로젝트/환경, GA 신규 설정 예정. Mixpanel은 기존 클릭툰 계정 사용 |
+| 백그라운드·분석 | 기존 Trigger.dev·Mixpanel 설정 유지 | 생성 작업은 Upstash QStash(Trigger.dev 삭제), GA 신규 설정 예정. Mixpanel은 기존 클릭툰 계정 사용 |
 | 결제 | 기존 테스트 상점·심사 상태 유지 | 레거시와 독립. 계약·키·도메인·콜백 승인 전 실결제 사용 금지 |
 
 실제 Google 계정의 접근·소유권, 신규 서비스의 생성 여부, 도메인 구매, 데이터 이전 범위는 아직 확인하거나 실행하지 않았다. 비용 발생·권한 변경·실데이터 복사 및 기존 DNS 변경은 별도 실행 계획과 확인이 필요하다.

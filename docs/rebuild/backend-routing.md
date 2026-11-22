@@ -7,12 +7,12 @@
 ```text
 브라우저 → Cloudflare Workers의 Next 화면 / app/api/* Route Handler
           → application service → repository / 외부 서비스
-          → Supabase(Auth·DB·Storage), Trigger.dev, AI·결제
+          → Supabase(Auth·DB·Storage), Upstash QStash, AI·결제
 ```
 
-Route Handler는 HTTP와 입력 검증·인증·출력에 집중하고, 정책·트랜잭션은 프레임워크에 종속되지 않은 서비스/DB RPC로, 외부 접근은 어댑터로 분리한다. Trigger.dev는 별도 장기 작업 런타임이지 Next 서버 자체가 아니다. `proxy.ts`는 공통 요청 처리에 쓰되 API의 인증·인가 대체재로 취급하지 않는다.
+Route Handler는 HTTP와 입력 검증·인증·출력에 집중하고, 정책·트랜잭션은 프레임워크에 종속되지 않은 서비스/DB RPC로, 외부 접근은 어댑터로 분리한다. 장기 작업은 QStash가 서명된 요청으로 `/api/jobs/run`을 다시 호출해 실행한다(별도 워커 런타임 없음). `proxy.ts`는 공통 요청 처리에 쓰되 API의 인증·인가 대체재로 취급하지 않는다.
 
-제안 폴더(확정 아님): `app/` 화면·라우트, `features/{domain}/` 유스케이스·타입, `server/` 인증·인프라 어댑터, `components/ui/` 디자인 시스템, `trigger/` 작업. 서버 전용 코드와 클라이언트 코드를 명확히 분리한다.
+제안 폴더(확정 아님): `app/` 화면·라우트, `features/{domain}/` 유스케이스·타입, `server/` 인증·인프라 어댑터, `components/ui/` 디자인 시스템. 서버 전용 코드와 클라이언트 코드를 명확히 분리한다.
 
 ## 결정 비교
 
@@ -20,7 +20,7 @@ Route Handler는 HTTP와 입력 검증·인증·출력에 집중하고, 정책·
 | --- | --- | --- |
 | 구축·운영 | 단일 코드베이스·동일 배포 경계, 초기 단순 | API 서비스·배포·관측·인증 경계 추가 |
 | 분리·확장 | 내부 도메인 계층으로 분리, 배포는 웹과 함께 | 여러 클라이언트·별도 배포·팀 경계에 유리 |
-| 장기 실행·실시간 | 호스팅 제한 확인, 장기 작업은 Trigger.dev 등으로 분리 | 별도 서버에서 유연하게 설계 가능하나 호스팅·운영 필수 |
+| 장기 실행·실시간 | 호스팅 제한 확인, 장기 작업은 QStash 등 큐로 분리 | 별도 서버에서 유연하게 설계 가능하나 호스팅·운영 필수 |
 | Cloudflare | 선택한 호환 런타임에서 Route Handler·Node 호환 검증 필요 | Nest를 위한 별도 실행 환경이 필요할 수 있음. CDN만으로 Nest 서버가 생기지 않음 |
 | 적합한 시점 | 현재 단일 웹 제품·소규모 팀 | 독립 API/SLA, 모바일·외부 클라이언트, 웹과 다른 확장·소유권이 실제로 필요할 때 |
 
