@@ -177,8 +177,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
 /**
  * Places the preview camera as estimated from the photo, fitting every figure.
  * The frame is centered on the poses' real height, so a crouched figure sits
- * in the middle instead of below it. Azimuth is in scene yaw: photo figures
- * put the reference person at rotationY 0 (see lib/pose/photo-scene).
+ * in the middle instead of below it. Azimuth is in scene yaw.
  */
 function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, estimate: ReferenceCamera, figures: Figure[], outputAspect: number) {
   if (!figures.length) return;
@@ -209,7 +208,9 @@ function FrameEstimate({ analysis, figures, aspect }: { analysis: PhotoAnalysis;
   useEffect(() => {
     const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    framePhotoCamera(camera, orbit.target, analysis.camera, figures, aspect);
+    // The figures already carry the photo's angle in their yaw (see
+    // buildPhotoFigures); the preview camera keeps the front and the height.
+    framePhotoCamera(camera, orbit.target, { ...analysis.camera, azimuthDegrees: 0 }, figures, aspect);
     orbit.update();
   }, [analysis, camera, controls, figures, aspect]);
   return <OrbitControls makeDefault target={[0, 0.9, 0]} />;

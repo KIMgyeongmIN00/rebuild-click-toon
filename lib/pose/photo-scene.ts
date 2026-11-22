@@ -37,12 +37,13 @@ const MAX_GAP = 4;
 export type PhotoSceneChoice = { include: boolean; characterId: string | null };
 
 /**
- * Builds the scene's figures from the photo. Included people are laid out
- * left to right as they appear in the photo: the horizontal gap in the image
- * becomes a gap along the estimated camera's screen-right axis, so the
- * camera framing reproduces the photo's arrangement. Existing figure ids and
- * scales are reused in order, and every pose starts from the rest pose so no
- * hand or finger from the previous pose is left behind.
+ * Builds the scene's figures from the photo. The workroom camera is not
+ * moved, so the photo's camera angle is turned into the figures' own yaw:
+ * people are laid out left to right along the default camera's screen axis
+ * (+x), as they appear in the photo, and each is turned so the default
+ * camera sees them from the photo's angle. Existing figure ids and scales
+ * are reused in order, and every pose starts from the rest pose so no hand
+ * or finger from the previous pose is left behind.
  */
 export function buildPhotoFigures(analysis: PhotoAnalysis, choices: PhotoSceneChoice[], existing: Figure[], imageAspect: number, newId: () => string): Figure[] {
   const chosen = analysis.people.map((person, index) => ({ person, choice: choices[index] })).filter((item) => item.choice?.include);
@@ -57,15 +58,19 @@ export function buildPhotoFigures(analysis: PhotoAnalysis, choices: PhotoSceneCh
     const clamped = Math.min(MAX_GAP, Math.max(MIN_GAP, gap));
     offsets = [-clamped / 2, clamped / 2];
   }
-  const azimuth = analysis.camera.azimuthDegrees * Math.PI / 180;
-  const right: [number, number] = [Math.cos(azimuth), -Math.sin(azimuth)];
+  // A camera standing toward the subject's own left (+azimuth) equals the
+  // subject turned the other way in front of a fixed camera.
+  const yaw = (degrees: number) => {
+    const wrapped = ((((degrees + 180) % 360) + 360) % 360) - 180;
+    return wrapped * Math.PI / 180;
+  };
   return chosen.map(({ person, choice }, index) => {
     const previous = existing[index];
     const scale = previous?.scale ?? 1;
-    const base = { id: previous?.id ?? newId(), characterId: choice.characterId, bones: {}, rotationY: person.facingDegrees * Math.PI / 180, scale };
+    const base = { id: previous?.id ?? newId(), characterId: choice.characterId, bones: {}, rotationY: yaw(person.facingDegrees - analysis.camera.azimuthDegrees), scale };
     const rest = createUltimateRigPose();
     const pose: UltimateRigPose = { ...rest, joints: { ...rest.joints, ...person.pose.joints } };
-    const ground: Figure = { ...base, ultimateRigPose: pose, position: [offsets[index] * right[0], 0, offsets[index] * right[1]] };
+    const ground: Figure = { ...base, ultimateRigPose: pose, position: [offsets[index], 0, 0] };
     return { ...ground, position: [ground.position[0], referenceFigureHeight(ground, person.placement), ground.position[2]] };
   });
 }

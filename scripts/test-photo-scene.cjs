@@ -25,17 +25,19 @@ test("front view: left-to-right in the photo becomes -x to +x, reusing figure id
   // 0.4 of the width at 1.7/0.85 = 2 units per image height, square image.
   assert.deepEqual(round(figures[0].position), [-0.4, 0, 0]);
   assert.deepEqual(round(figures[1].position), [0.4, 0, 0]);
-  assert.equal(figures[1].rotationY, Math.PI);
+  assert.equal(Math.abs(figures[1].rotationY), Math.PI, "facing back (±180 is the same yaw)");
   // The previous pose and legacy bones do not leak into the photo pose.
   assert.deepEqual(figures[0].ultimateRigPose.joints, { head: [0.2, 0, 0] });
   assert.deepEqual(figures[0].bones, {});
 });
 
-test("profile camera: the screen-right axis runs along +z, and the gap is clamped", () => {
+test("profile camera: people still line up left to right, turned to the photo's angle; the gap is clamped", () => {
   const figures = buildPhotoFigures({ camera: camera(-90), people: [person(0.45), person(0.5, 180)] }, [{ include: true, characterId: null }, { include: true, characterId: null }], [], 1, newId);
   // A 0.1-unit gap is widened to the minimum spacing, split around the center.
-  assert.deepEqual(round(figures[0].position), [0, 0, -0.4]);
-  assert.deepEqual(round(figures[1].position), [0, 0, 0.4]);
+  assert.deepEqual(round(figures[0].position), [-0.4, 0, 0]);
+  assert.deepEqual(round(figures[1].position), [0.4, 0, 0]);
+  // Seen from the subject's right (-90): person 1 turns +90 to face screen right, person 2 faces back.
+  assert.deepEqual(figures.map((figure) => Math.round(figure.rotationY * 180 / Math.PI)), [90, -90]);
   const far = buildPhotoFigures({ camera: camera(0), people: [person(0), person(1)] }, [{ include: true, characterId: null }, { include: true, characterId: null }], [], 4, newId);
   assert.deepEqual(round(far.map((figure) => figure.position[0])), [-2, 2]);
 });
@@ -45,7 +47,8 @@ test("a person left out is skipped; one person stands at the center; airborne li
   assert.equal(figures.length, 1);
   assert.equal(figures[0].characterId, "mina");
   assert.deepEqual(round(figures[0].position), [0, 0.85, 0]);
-  assert.equal(Math.round(figures[0].rotationY * 180 / Math.PI), 40);
+  // Facing 40 relative to person 1, camera 30 toward person 1's left: 10 left of the camera's view.
+  assert.equal(Math.round(figures[0].rotationY * 180 / Math.PI), 10);
   assert.deepEqual(buildPhotoFigures({ camera: camera(0), people: [person(0.5)] }, [{ include: false, characterId: null }], [], 1, newId), []);
 });
 
