@@ -137,7 +137,6 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   const analyze = useCallback(async (file: File) => {
     const request = ++generation.current;
     setMessage("");
-    setStaged(null);
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
       setMessage(FRIENDLY.poseFileType);
       return;
@@ -173,12 +172,26 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   }, []);
 
   // Without consent a file waits; checking the box starts it.
+  // A new photo is only staged: the user checks the preview, then starts the analysis.
   const take = useCallback((file: File) => {
     setOpen(true);
     setReview(null);
-    if (consented) void analyze(file);
-    else { setStaged(file); setMessage(""); }
-  }, [analyze, consented]);
+    if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
+      setStaged(null);
+      setMessage(FRIENDLY.poseFileType);
+      return;
+    }
+    setStaged(file);
+    setMessage("");
+  }, []);
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!staged) { setPreviewUrl(null); return; }
+    const url = URL.createObjectURL(staged);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [staged]);
 
   const handled = useRef<string | null>(null);
   useEffect(() => {
@@ -188,6 +201,20 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     if (request.file && authenticated) take(request.file);
     else { setOpen(true); setReview(null); }
   }, [request, authenticated, busy, ready, failure, take]);
+
+  // Ctrl+V while the popup is open. The page's own paste handler stands
+  // aside whenever a dialog is open, so this is the only one that runs.
+  useEffect(() => {
+    if (!open || !authenticated || busy || ready || failure) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const file = imageFileFrom(event.clipboardData);
+      if (!file) return;
+      event.preventDefault();
+      take(file);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [open, authenticated, busy, ready, failure, take]);
 
   const close = useCallback(() => {
     generation.current += 1;
@@ -225,13 +252,15 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                 onDrop={(event) => { event.preventDefault(); setDragging(false); const file = imageFileFrom(event.dataTransfer); if (file && !busy) take(file); }}
                 className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--accent)]/60"} ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
               >
-                <ImagePlus size={28} className="text-[var(--accent)]" aria-hidden="true" />
-                {busy
-                  ? <p role="status" className="text-sm">사진에서 인물과 자세를 찾고 있어요. 20~30초 정도 걸려요.</p>
-                  : staged
-                    ? <p className="text-sm"><span className="font-medium">{staged.name || "붙여 넣은 사진"}</span><br /><span className="text-xs text-[var(--muted)]">아래 확인란에 체크하면 분석을 시작해요.</span></p>
-                    : <p className="text-sm">사진을 끌어다 놓거나 <span className="font-medium text-[var(--accent)]">눌러서 선택</span>하세요<br /><span className="text-xs text-[var(--muted)]">복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요</span></p>}
-                <p className="text-[11px] text-[var(--muted)]">JPG·PNG·WebP, 10MB 이하 · 1~2명 · 일러스트도 가능</p>
+                {staged && previewUrl ? <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, nothing is uploaded yet */}
+                  <img src={previewUrl} alt="올릴 사진 미리보기" className="max-h-56 max-w-full rounded-lg object-contain" />
+                  <p className="text-xs text-[var(--muted)]"><span className="font-medium text-[var(--foreground)]">{staged.name || "붙여 넣은 사진"}</span> · 다른 사진으로 바꾸려면 누르거나 끌어다 놓으세요</p>
+                </> : <>
+                  <ImagePlus size={28} className="text-[var(--accent)]" aria-hidden="true" />
+                  <p className="text-sm">사진을 끌어다 놓거나 <span className="font-medium text-[var(--accent)]">눌러서 선택</span>하세요<br /><span className="text-xs text-[var(--muted)]">복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요</span></p>
+                  <p className="text-[11px] text-[var(--muted)]">JPG·PNG·WebP, 10MB 이하 · 1~2명 · 일러스트도 가능</p>
+                </>}
               </div>
               <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="자세를 가져올 사진 선택"
                 onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) take(file); }} />
@@ -246,10 +275,15 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                   const next = event.target.checked;
                   setConsented(next);
                   if (userId) writeFlag(consentKey(userId), next);
-                  if (next && staged) void analyze(staged);
                 }} />
                 <span>위 처리 방식을 확인했고 이 사진을 사용할 권리가 있습니다.</span>
               </label>
+              {staged && (
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>다른 사진 고르기</Button>
+                  <Button type="button" size="sm" disabled={busy || !consented} title={consented ? undefined : "위 확인란에 먼저 체크해 주세요"} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
+                </div>
+              )}
             </> : (
               <div className="space-y-3 rounded-xl bg-[var(--surface-2)] p-4 text-sm">
                 <p>사진으로 자세를 가져오려면 로그인해 주세요.</p>
