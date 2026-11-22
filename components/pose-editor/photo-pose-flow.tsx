@@ -112,6 +112,10 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
+  // The finished analysis waits behind the wait screen until the user moves on,
+  // so the wait game is never cut off; a failure waits the same way.
+  const [ready, setReady] = useState<Review | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const generation = useRef(0);
   const autoOpened = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -159,11 +163,10 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       } catch {
         throw new FriendlyError(FRIENDLY.poseApplyFailed);
       }
-      setOpen(false);
-      setReview({ analysis, photoUrl: URL.createObjectURL(upload.blob), imageAspect: upload.aspect });
+      setReady({ analysis, photoUrl: URL.createObjectURL(upload.blob), imageAspect: upload.aspect });
     } catch (error) {
-      // Errors, including "no person found", keep the user on the upload popup.
-      if (request === generation.current) setMessage(friendlyMessage(error, FRIENDLY.poseBusy));
+      // Errors, including "no person found", lead back to the upload popup.
+      if (request === generation.current) setFailure(friendlyMessage(error, FRIENDLY.poseBusy));
     } finally {
       if (request === generation.current) setBusy(false);
     }
@@ -181,10 +184,10 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   useEffect(() => {
     if (!request || handled.current === request.id) return;
     handled.current = request.id;
-    if (busy) return;
+    if (busy || ready || failure) return;
     if (request.file && authenticated) take(request.file);
     else { setOpen(true); setReview(null); }
-  }, [request, authenticated, busy, take]);
+  }, [request, authenticated, busy, ready, failure, take]);
 
   const close = useCallback(() => {
     generation.current += 1;
@@ -265,11 +268,21 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
           </div>
         </div>
       )}
-      {busy && (
+      {(busy || ready || failure) && (
         <BusyOverlay
           title="사진에서 자세를 찾고 있어요"
           detail="인물과 관절을 살펴보고 있어요"
           expected="보통 20~30초"
+          finish={ready ? {
+            tone: "done",
+            title: `사진에서 ${ready.analysis.people.length}명을 찾았어요!`,
+            action: <Button type="button" onClick={() => { setOpen(false); setReview(ready); setReady(null); }}>인물 확인하러 가기</Button>,
+          } : failure ? {
+            tone: "failed",
+            title: "사진을 분석하지 못했어요",
+            message: failure,
+            action: <Button type="button" variant="secondary" onClick={() => { setMessage(failure); setFailure(null); }}>다른 사진 올리기</Button>,
+          } : null}
           actions={<Button type="button" variant="secondary" size="sm" onClick={() => { generation.current += 1; setBusy(false); setMessage("분석을 취소했어요. 다른 사진을 올려 주세요."); }}>분석 취소</Button>}
         />
       )}
