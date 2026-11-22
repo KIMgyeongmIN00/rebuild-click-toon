@@ -16,6 +16,9 @@ import { CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, Refres
 import { Button } from "@/components/ui/button";
 import { GenerationAction } from "@/components/pose-editor/generation-action";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useGeneration, type GenerationResult } from "@/components/generation-provider";
+import { charactersQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
@@ -76,7 +79,7 @@ import {
 } from "@/types/pose";
 import { CharacterWithUrls } from "@/types/character";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
-import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
+import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { applyDistortion } from "@/lib/distortion";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
@@ -146,21 +149,23 @@ function PoseGenerator() {
   const [limitJoints, setLimitJoints] = useState(true);
   const [rigHint, setRigHint] = useState<string | null>(null);
   const [extraPrompt, setExtraPrompt] = useState("");
-  const [busy, setBusy] = useState(false);
-  // How the last generation ended, shown on the wait screen until the user
-  // moves on, so the wait game is never cut off mid-run.
-  const [genFinish, setGenFinish] = useState<{ kind: "done" | "pending" | "failed"; message?: string } | null>(null);
-  const [genStatus, setGenStatus] = useState<"queued" | "processing" | null>(
-    null,
-  );
+  // The request itself (capture, upload, enqueue) is local; the job after it
+  // is followed by the global GenerationProvider, so leaving the page or
+  // reloading does not lose it.
+  const generation = useGeneration();
+  const queryClient = useQueryClient();
+  const [requesting, setRequesting] = useState(false);
+  /** A request that failed before a job existed, shown on the wait screen. */
+  const [requestFailure, setRequestFailure] = useState<string | null>(null);
+  const generating = generation.phase === "queued" || generation.phase === "processing";
+  const busy = requesting || generating;
+  const genStatus: "queued" | "processing" | null = requesting ? "queued" : generating ? (generation.phase as "queued" | "processing") : null;
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultGenerationId, setResultGenerationId] = useState<string | null>(null);
   const [retryRootId, setRetryRootId] = useState<string | null>(null);
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [quotaLeft, setQuotaLeft] = useState<number | null>(null);
-  const [quotaUnlimited, setQuotaUnlimited] = useState(false);
   const [resumeArmed, setResumeArmed] = useState(false);
   const [demo, setDemo] = useState(false);
   const captureRef = useRef<() => CaptureResult>(() => EMPTY_CAPTURE);
@@ -193,17 +198,10 @@ function PoseGenerator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function refreshQuota() {
-    try {
-      const r = await fetch("/api/quota");
-      if (!r.ok) return;
-      const q = await r.json();
-      setQuotaUnlimited(!!q.unlimited);
-      setQuotaLeft(q.pose ? q.pose.left + (q.paidLeft ?? 0) : null);
-    } catch {
-      /* ignore */
-    }
-  }
+  // Credits come from the shared cache; a finished generation refreshes it.
+  const quota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
+  const quotaUnlimited = !!quota?.unlimited;
+  const quotaLeft = quota?.pose ? quota.pose.left + (quota.paidLeft ?? 0) : null;
 
   // 장면 복원 — 마운트 시 1회. 장면은 이제 특정 캐릭터에 종속되지 않으므로
   // 캐릭터를 바꿔도 다시 읽지 않는다. 레거시 모델 장면은 복원하지 않는다.
@@ -287,10 +285,9 @@ function PoseGenerator() {
       }
 
       try {
-        const r = await fetch("/api/characters");
-        const json = await r.json();
-        if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad);
-        const items: CharacterWithUrls[] = json.items;
+        // Shared with the characters page; a migration above changed the list.
+        if (mapping.size) invalidateCharacters(queryClient);
+        const items: CharacterWithUrls[] = await queryClient.fetchQuery(charactersQuery);
         setCharacters(items);
 
         // pending 생성 재개: 가입 전 만든 장면/옵션 복원 → 자동 생성.
@@ -320,7 +317,6 @@ function PoseGenerator() {
         toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
         setCharacters([]);
       }
-      refreshQuota();
     })();
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -774,31 +770,13 @@ function PoseGenerator() {
     };
   }
 
-  // 생성은 비동기 — enqueue 후 row 상태를 폴링한다(done/failed까지). (SDD §4-D3)
-  // The queue may take up to two 15-minute attempts. The screen waits about
-  // five minutes, then reports "still running" instead of a failure; the
-  // result still lands in the gallery when the job finishes.
-  async function pollGeneration(generationId: string): Promise<"done" | "pending"> {
-    const maxAttempts = 150; // ~5분 (2s 간격)
-    for (let i = 0; i < maxAttempts; i++) {
-      await new Promise((res) => setTimeout(res, 2000));
-      const r = await fetch(`/api/generations/${generationId}`);
-      const json = await r.json();
-      if (!r.ok) throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
-      const status = json.generation?.status;
-      if (status === "processing") setGenStatus("processing");
-      if (status === "done") {
-        setResultUrl(json.result_url);
-        setResultGenerationId(generationId);
-        setRetryRootId(typeof json.retryRootId === "string" ? json.retryRootId : null);
-        setRetryRemaining(typeof json.retryRemaining === "number" ? json.retryRemaining : null);
-        return "done";
-      }
-      if (status === "failed") {
-        throw new FriendlyError(friendlyGenerationFailure(json.generation?.error_message));
-      }
-    }
-    return "pending";
+  // 생성은 비동기 — enqueue까지만 여기서 하고, 이후 상태는 GenerationProvider가
+  // 페이지 밖에서도 계속 따라간다. (SDD §4-D3)
+  function showResult(result: GenerationResult) {
+    setResultUrl(result.resultUrl);
+    setResultGenerationId(result.generationId);
+    setRetryRootId(result.retryRootId);
+    setRetryRemaining(result.retryRemaining);
   }
 
   async function generate() {
@@ -822,7 +800,8 @@ function PoseGenerator() {
       toast.error("모든 피규어에 캐릭터를 배정하세요");
       return;
     }
-    setBusy(true);
+    setRequesting(true);
+    setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
     setResultUrl(null);
     setResultGenerationId(null);
@@ -830,9 +809,6 @@ function PoseGenerator() {
     setRetryRemaining(null);
     retryRequestKeyRef.current = null;
     setGenError(null);
-    setGenFinish(null);
-    setGenStatus("queued");
-    let queued = false;
     try {
       const { dataUrl, layout } = await captureFinal();
       if (layout.some(({ x, y }) => x < 0 || x > 1 || y < 0 || y > 1) &&
@@ -869,26 +845,22 @@ function PoseGenerator() {
         }
         return;
       }
-      queued = true;
-      setGenFinish({ kind: await pollGeneration(json.generationId) });
-      refreshQuota();
+      generation.start(json.generationId);
     } catch (e) {
-      if (!queued) track("generation_request_failed", { kind: "pose", stage: "capture_or_network" });
+      track("generation_request_failed", { kind: "pose", stage: "capture_or_network" });
       const msg = friendlyMessage(e, FRIENDLY.busy);
       setGenError(msg);
-      setGenFinish({ kind: "failed", message: msg });
+      setRequestFailure(msg);
     } finally {
-      setBusy(false);
-      setGenStatus(null);
+      setRequesting(false);
     }
   }
 
   // Reuse the server-side snapshot, never the current editable scene.
   async function retryQuality() {
     if (busy || !resultGenerationId || !retryRootId || (!retryRemaining && !retryRequestKeyRef.current)) return;
-    setBusy(true);
-    setGenFinish(null);
-    setGenStatus("queued");
+    setRequesting(true);
+    setRequestFailure(null);
     try {
       const idempotencyKey = retryRequestKeyRef.current ?? crypto.randomUUID();
       retryRequestKeyRef.current = idempotencyKey;
@@ -904,10 +876,10 @@ function PoseGenerator() {
         throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
       retryRequestKeyRef.current = null;
-      setGenFinish({ kind: await pollGeneration(json.generationId) });
+      generation.start(json.generationId);
     } catch (e) {
-      setGenFinish({ kind: "failed", message: friendlyMessage(e, FRIENDLY.busy) });
-      // A queued attempt can fail or time out after consuming an attempt.
+      setRequestFailure(friendlyMessage(e, FRIENDLY.busy));
+      // A request can fail after consuming an attempt.
       try {
         const r = await fetch(`/api/generations/${retryRootId}`);
         const json = await r.json();
@@ -916,8 +888,7 @@ function PoseGenerator() {
         setRetryRemaining(null);
       }
     } finally {
-      setBusy(false);
-      setGenStatus(null);
+      setRequesting(false);
     }
   }
 
@@ -1165,30 +1136,31 @@ function PoseGenerator() {
           <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
         </div>
       </aside>
-      {(busy || genFinish) && (
+      {(requesting || requestFailure || (generation.active && !generation.active.hidden)) && (
         <BusyOverlay
           title="이미지를 만들고 있어요"
-          detail={genStatus === "processing" ? "AI가 그림을 그리고 있어요" : genStatus === "queued" ? "순서를 기다리고 있어요" : "장면을 준비하고 있어요"}
+          detail={generation.phase === "processing" ? "AI가 그림을 그리고 있어요" : generating ? "순서를 기다리고 있어요" : "장면을 준비하고 있어요"}
           expected="보통 1~2분"
-          actions={genStatus && <Link href="/gallery" className="rounded-xl px-3 py-2 text-xs text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline">기다리지 않고 내 작품에서 확인하기</Link>}
-          finish={busy || !genFinish ? null : genFinish.kind === "done" ? {
-            tone: "done",
-            title: "이미지가 완성됐어요!",
-            action: <Button type="button" onClick={() => setGenFinish(null)}>결과 보러 가기</Button>,
-          } : genFinish.kind === "pending" ? {
-            tone: "done",
-            title: "아직 만들고 있어요",
-            message: FRIENDLY.stillRunning,
-            action: <>
-              <Link href="/gallery"><Button type="button">내 작품 보기</Button></Link>
-              <Button type="button" variant="secondary" onClick={() => setGenFinish(null)}>장면으로 돌아가기</Button>
-            </>,
-          } : {
+          finish={requesting ? null : requestFailure ? {
             tone: "failed",
             title: "이미지를 만들지 못했어요",
-            message: genFinish.message,
-            action: <Button type="button" variant="secondary" onClick={() => setGenFinish(null)}>확인</Button>,
-          }}
+            message: requestFailure,
+            action: <Button type="button" variant="secondary" onClick={() => setRequestFailure(null)}>확인</Button>,
+          } : generation.phase === "done" && generation.result ? {
+            tone: "done",
+            title: "이미지가 완성됐어요!",
+            action: <Button type="button" onClick={() => { showResult(generation.result!); generation.dismiss(); }}>결과 보러 가기</Button>,
+          } : generation.phase === "failed" ? {
+            tone: "failed",
+            title: "이미지를 만들지 못했어요",
+            message: generation.failure ?? undefined,
+            action: <Button type="button" variant="secondary" onClick={generation.dismiss}>확인</Button>,
+          } : generation.stillRunning ? {
+            tone: "done",
+            title: "아직 만들고 있어요",
+            message: "평소보다 오래 걸리고 있어요. 장면으로 돌아가 있어도 완성되면 알려 드릴게요.",
+            action: <Button type="button" variant="secondary" onClick={generation.hide}>장면으로 돌아가기</Button>,
+          } : null}
         />
       )}
       {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()} onSave={saveScene} onClose={closeSaveDialog} />}
