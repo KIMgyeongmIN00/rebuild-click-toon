@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
+import { useQuery } from "@tanstack/react-query";
+import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
+import { charactersQuery, sessionQuery } from "@/lib/data/queries";
 import { Plus, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CharacterCard } from "@/components/characters/character-card";
 import { CharacterWithUrls } from "@/types/character";
-import { browserSupabase } from "@/lib/supabase/browser";
 import {
   listLocalCharacters,
   deleteLocalCharacter,
@@ -15,32 +16,21 @@ import {
 } from "@/lib/local/characters";
 
 export default function CharactersPage() {
-  const [items, setItems] = useState<CharacterWithUrls[] | null>(null);
+  // Signed-in characters come from the shared cache (also used by the workroom).
+  const session = useQuery(sessionQuery);
+  const authed = session.isPending ? null : !!session.data;
+  const server = useQuery({ ...charactersQuery, enabled: authed === true });
+  const items: CharacterWithUrls[] | null = authed === null ? null : !authed ? [] : server.isPending ? null : server.data ?? [];
   const [locals, setLocals] = useState<LocalCharacter[] | null>(null);
-  const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    (async () => {
-      const { data } = await browserSupabase().auth.getUser();
-      const isAuthed = !!data.user;
-      setAuthed(isAuthed);
-      if (!isAuthed) {
-        // 미로그인: 브라우저에 보관된 로컬 캐릭터
-        setLocals(await listLocalCharacters().catch(() => []));
-        setItems([]);
-        return;
-      }
-      try {
-        const r = await fetch("/api/characters");
-        const json = await r.json();
-        if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad);
-        setItems(json.items);
-      } catch (e) {
-        toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
-        setItems([]);
-      }
-    })();
-  }, []);
+    if (server.isError) toast.error(friendlyMessage(server.error, FRIENDLY.charactersLoad));
+  }, [server.isError, server.error]);
+
+  useEffect(() => {
+    // 미로그인: 브라우저에 보관된 로컬 캐릭터
+    if (authed === false) void listLocalCharacters().catch(() => []).then(setLocals);
+  }, [authed]);
 
   async function removeLocal(id: string) {
     await deleteLocalCharacter(id);
