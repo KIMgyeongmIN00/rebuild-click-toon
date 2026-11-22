@@ -1,18 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { hourlyUsageQuery, queryKeys } from "@/lib/data/queries";
 
-type Usage = { exempt: boolean; generation: { used: number; nextAt: string | null }; reference: { used: number; nextAt: string | null } };
-
+/** Hourly limits from the shared cache; every place showing them shares one fetch. */
 export function HourlyUsage({ kind }: { kind: "generation" | "reference" }) {
-  const [usage, setUsage] = useState<Usage | null>(null);
+  const client = useQueryClient();
+  const usage = useQuery(hourlyUsageQuery).data ?? null;
+  // Requests elsewhere announce a change; refresh then.
   useEffect(() => {
-    let active = true;
-    const refresh = () => { void fetch("/api/hourly-usage", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((data) => { if (active) setUsage(data); }).catch(() => { if (active) setUsage(null); }); };
-    refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.hourlyUsage });
     window.addEventListener("clicktoon:hourly-usage", refresh);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("clicktoon:hourly-usage", refresh); };
-  }, []);
+    return () => window.removeEventListener("clicktoon:hourly-usage", refresh);
+  }, [client]);
+  // Refresh the moment the next use comes back.
   useEffect(() => {
     const next = usage?.[kind].nextAt;
     if (!next || usage?.exempt) return;
