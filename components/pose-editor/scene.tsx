@@ -50,6 +50,12 @@ type Props = {
   onHint: (hint: string | null) => void;
   /** Badge text above each figure's head, by figure id. Not part of captures. */
   figureLabels?: Record<string, string>;
+  /**
+   * The figure picked as a whole (its badge or its slot in the sidebar). It
+   * shows a move handle under its feet while no joint is selected.
+   */
+  pickedFigureId?: string | null;
+  onPickFigure?: (figureId: string | null) => void;
 };
 
 export function PoseScene({
@@ -66,8 +72,19 @@ export function PoseScene({
   limitJoints,
   onHint,
   figureLabels,
+  pickedFigureId = null,
+  onPickFigure,
 }: Props) {
   const [dragging, setDragging] = useState(false);
+  const movingFigure = pickedFigureId && selection?.figureId === pickedFigureId && !selection.bone
+    ? pose.figures.find((figure) => figure.id === pickedFigureId && figure.ultimateRigPose) ?? null : null;
+  // The move hint belongs to the handle: drop it when the handle goes away.
+  const movingId = movingFigure?.id ?? null;
+  const shownHandle = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownHandle.current && !movingId) onHint(null);
+    shownHandle.current = movingId;
+  }, [movingId, onHint]);
   // 본 참조는 반드시 피규어별로 네임스페이스를 나눈다 — 본 이름만으로 키를
   // 잡으면 두 피규어의 "head"가 서로를 덮어쓴다.
   const boneRefs = useRef(new Map<string, THREE.Object3D>());
@@ -106,7 +123,7 @@ export function PoseScene({
       shadows={{ type: THREE.PCFShadowMap }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
       camera={{ position: pose.camera.position, fov: pose.camera.fov, near: 0.001 }}
-      onPointerMissed={() => onSelect(selection?.bone ? { ...selection, bone: null } : null)}
+      onPointerMissed={() => { onPickFigure?.(null); onSelect(selection?.bone ? { ...selection, bone: null } : null); }}
     >
       <CaptureBinder
         registerCapture={registerCapture}
@@ -194,13 +211,30 @@ export function PoseScene({
               }}
             />
             {figureLabels?.[figure.id] && (
-              // DOM overlay: never part of the WebGL capture.
-              <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[5, 0]} pointerEvents="none">
-                <span className="pointer-events-none whitespace-nowrap rounded-full bg-[#403748]/80 px-2 py-0.5 text-[10px] font-medium text-white">{figureLabels[figure.id]}</span>
+              // DOM overlay: never part of the WebGL capture. Clicking it
+              // selects the whole figure (not a joint) and brings up the
+              // move handle; it cannot be dragged or text-selected.
+              <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[5, 0]}>
+                <button type="button" draggable={false}
+                  onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                  onClick={(event) => { event.stopPropagation(); onPickFigure?.(figure.id); onSelect({ figureId: figure.id, bone: null }); onHint("발밑 링을 끌어서 위치를 옮겨요"); }}
+                  aria-pressed={movingFigure?.id === figure.id}
+                  title="눌러서 이 인물 선택"
+                  className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium text-white transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[#9348ff] ring-2 ring-white/80" : "bg-[#403748]/80 hover:bg-[#403748]"}`}>
+                  {figureLabels[figure.id]}
+                </button>
               </Html>
             )}
           </group>
         ))}
+        {movingFigure && (
+          <FigureMoveHandle
+            figure={movingFigure}
+            onMove={(position) => onTransformFigure(movingFigure.id, { position })}
+            onDragging={setDragging}
+            onHint={onHint}
+          />
+        )}
       </Suspense>
 
       <SceneGizmo
@@ -214,6 +248,68 @@ export function PoseScene({
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
     </Canvas>
+  );
+}
+
+/**
+ * Ring on the floor under a figure's feet. Dragging it moves the figure
+ * across the ground (x and z); its height is left alone. Hidden in captures.
+ */
+function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
+  figure: Figure;
+  onMove: (position: [number, number, number]) => void;
+  onDragging: (dragging: boolean) => void;
+  onHint: (hint: string | null) => void;
+}) {
+  const drag = useRef<{ pointerId: number; offset: THREE.Vector3 } | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [active, setActive] = useState(false);
+  const plane = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+  const radius = 0.42 * figure.scale;
+  const hit = (ray: THREE.Ray) => ray.intersectPlane(plane.current, new THREE.Vector3());
+
+  return (
+    <group position={[figure.position[0], 0.006, figure.position[2]]} userData={{ captureHide: true }}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={10}
+        onPointerOver={(event) => { event.stopPropagation(); setHovered(true); document.body.style.cursor = "grab"; }}
+        onPointerOut={() => { setHovered(false); if (!drag.current) document.body.style.cursor = ""; }}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          const point = hit(event.ray);
+          if (!point) return;
+          drag.current = { pointerId: event.pointerId, offset: new THREE.Vector3(figure.position[0], 0, figure.position[2]).sub(point) };
+          (event.target as Element).setPointerCapture(event.pointerId);
+          document.body.style.cursor = "grabbing";
+          setActive(true);
+          onDragging(true);
+          onHint("바닥 위에서 위치를 옮기는 중");
+        }}
+        onPointerMove={(event) => {
+          if (!drag.current || event.pointerId !== drag.current.pointerId) return;
+          event.stopPropagation();
+          const point = hit(event.ray);
+          if (!point) return;
+          const next = point.add(drag.current.offset);
+          onMove([Math.round(next.x * 1000) / 1000, figure.position[1], Math.round(next.z * 1000) / 1000]);
+        }}
+        onPointerUp={(event) => {
+          if (!drag.current || event.pointerId !== drag.current.pointerId) return;
+          event.stopPropagation();
+          (event.target as Element).releasePointerCapture(event.pointerId);
+          drag.current = null;
+          setActive(false);
+          document.body.style.cursor = hovered ? "grab" : "";
+          onDragging(false);
+          onHint(null);
+        }}>
+        <circleGeometry args={[radius, 40]} />
+        <meshBasicMaterial color="#9348ff" transparent opacity={hovered || active ? 0.28 : 0.14} depthTest={false} depthWrite={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={11} raycast={() => null}>
+        <ringGeometry args={[radius * 0.86, radius, 48]} />
+        <meshBasicMaterial color="#9348ff" transparent opacity={0.9} depthTest={false} depthWrite={false} />
+      </mesh>
+    </group>
   );
 }
 
