@@ -124,8 +124,9 @@ export function GenerationProvider({ children }: { children: ReactNode }) {
     const watching = pathname === "/workshop" && !active.hidden;
     if (watching) return;
     const open = () => { show(); router.push("/workshop"); };
-    if (phase === "done") toast.success("이미지가 완성됐어요!", { duration: 15000, action: { label: "결과 보기", onClick: open } });
-    else toast.error(failure ?? FRIENDLY.busy, { duration: 10000, action: { label: "확인", onClick: dismiss } });
+    // Stays until acted on, so a finished image is not missed.
+    if (phase === "done") toast.success("이미지가 완성됐어요!", { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: "결과 보기", onClick: open } });
+    else toast.error(failure ?? FRIENDLY.busy, { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: "확인", onClick: dismiss } });
   }, [active, phase, pathname, client, router, show, dismiss, failure]);
 
   const value = useMemo<GenerationState>(() => ({ active, phase, stillRunning, result, failure, start, hide, show, dismiss }),
