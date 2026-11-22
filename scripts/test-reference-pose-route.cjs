@@ -11,7 +11,7 @@ const degrees = (joints) => Object.fromEntries(Object.entries(joints).map(([id, 
 // The model answers per person; these wrap one person in the response shapes.
 const observe = (view, subjectLaterality, joints) => ({ view, people: [{ subjectLaterality, joints }] });
 const screen = { centerX: 0.5, heightRatio: 0.9 };
-const estimate = ({ camera, placement, angles = [], limbs = [] }) => ({ camera, people: [{ angles, limbs, placement, screen, facingDegrees: 0 }] });
+const estimate = ({ camera, placement, angles = [], limbs = [] }) => ({ camera, people: [{ angles, limbs, placement, screen, facingDegrees: 0, depth: 0 }] });
 
 test("route observes once, then estimates once, and omits non-visible joints", async () => {
   const calls = [];
@@ -133,16 +133,19 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     const head = (deg) => [{ id: "head", degrees: [deg, 0, 0], confidence: 0.9 }];
     responses.push({ view: "side", people: [{ subjectLaterality: "a", joints: [] }, { subjectLaterality: "b", joints: [] }] },
       { camera, people: [
-        { angles: head(20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.8, heightRatio: 0.7 }, facingDegrees: 190 },
-        { angles: head(-20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 1.4, heightRatio: 0.01 }, facingDegrees: 190 },
+        { angles: head(20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.8, heightRatio: 0.7 }, facingDegrees: 190, depth: 0.3 },
+        { angles: head(-20), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 1.4, heightRatio: 0.01 }, facingDegrees: 190, depth: 0.3 },
       ] });
     const pair = await (await mod.exports.POST(request())).json();
     assert.deepEqual(pair.people.map((person) => person.screen), [{ centerX: 0.8, heightRatio: 0.7 }, { centerX: 1, heightRatio: 0.05 }]);
     assert.deepEqual(pair.people.map((person) => person.facingDegrees), [0, -170]);
+    // Person 1 is the depth reference; others keep theirs, clamped.
+    assert.deepEqual(pair.people.map((person) => person.depth), [0, 0.3]);
+    assert.match(calls.at(-1).input[0].content[0].text, /depth: how far this person stands behind person 1/);
     responses.push({ view: "side", people: [{ subjectLaterality: "a", joints: [] }, { subjectLaterality: "b", joints: [] }] },
       { camera, people: [
-        { angles: [], limbs: [{ id: "knee_l", direction: [0, -1, 0], confidence: 1 }], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.2, heightRatio: 0.7 }, facingDegrees: 0 },
-        { angles: head(10), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.7, heightRatio: 0.7 }, facingDegrees: 30 },
+        { angles: [], limbs: [{ id: "knee_l", direction: [0, -1, 0], confidence: 1 }], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.2, heightRatio: 0.7 }, facingDegrees: 0, depth: 0.3 },
+        { angles: head(10), limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.7, heightRatio: 0.7 }, facingDegrees: 30, depth: 0.3 },
       ] });
     const single = await (await mod.exports.POST(request())).json();
     assert.equal(single.people.length, 1);

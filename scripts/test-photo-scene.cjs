@@ -9,7 +9,7 @@ const { buildPhotoFigures, parsePhotoAnalysis } = require("../lib/pose/photo-sce
 
 const pose = (joints) => ({ rigVersion: "ultimate-bony/v1", rotationSpace: "bone-local-xyz-radians", joints });
 const grounded = { support: "grounded", clearanceRatio: 0 };
-const person = (centerX, facingDegrees = 0, extra = {}) => ({ pose: pose({ head: [0.2, 0, 0] }), placement: grounded, screen: { centerX, heightRatio: 0.85 }, facingDegrees, ...extra });
+const person = (centerX, facingDegrees = 0, extra = {}) => ({ pose: pose({ head: [0.2, 0, 0] }), placement: grounded, screen: { centerX, heightRatio: 0.85 }, facingDegrees, depth: 0, ...extra });
 const camera = (azimuthDegrees) => ({ framing: "full_body", azimuthDegrees, elevationDegrees: 0, confidence: 0.8 });
 let ids = 0;
 const newId = () => `new-${ids++}`;
@@ -50,6 +50,19 @@ test("a person left out is skipped; one person stands at the center; airborne li
   // Facing 40 relative to person 1, camera 30 toward person 1's left: 10 left of the camera's view.
   assert.equal(Math.round(figures[0].rotationY * 180 / Math.PI), 10);
   assert.deepEqual(buildPhotoFigures({ camera: camera(0), people: [person(0.5)] }, [{ include: false, characterId: null }], [], 1, newId), []);
+});
+
+test("one person behind another stays behind instead of being pushed sideways", () => {
+  const front = person(0.5);
+  const behind = person(0.52, 0, { depth: 0.3 });
+  const figures = buildPhotoFigures({ camera: camera(0), people: [front, behind] }, [{ include: true, characterId: null }, { include: true, characterId: null }], [], 1, newId);
+  // 0.3 figure heights apart front to back (0.51 units), centered; sideways only the small real gap.
+  const [nearZ, farZ] = figures.map((figure) => figure.position[2]);
+  assert.ok(Math.abs(nearZ - 0.255) < 0.002 && Math.abs(farZ + 0.255) < 0.002, `${nearZ} ${farZ}`);
+  assert.ok(Math.abs(figures[1].position[0] - figures[0].position[0]) < 0.2);
+  // Side by side at the same distance still keeps the minimum gap.
+  const pair = buildPhotoFigures({ camera: camera(0), people: [person(0.5), person(0.52)] }, [{ include: true, characterId: null }, { include: true, characterId: null }], [], 1, newId);
+  assert.deepEqual(round(pair.map((figure) => figure.position[0])), [-0.4, 0.4]);
 });
 
 test("parsePhotoAnalysis accepts the route's answer and rejects malformed people", () => {

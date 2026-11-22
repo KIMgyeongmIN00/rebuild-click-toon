@@ -14,6 +14,8 @@ export type PhotoPerson = {
   screen: { centerX: number; heightRatio: number };
   /** Pelvis yaw relative to the person the camera azimuth is measured from. */
   facingDegrees: number;
+  /** Distance behind that person along the camera's line of sight, in figure heights. */
+  depth: number;
 };
 export type PhotoAnalysis = { camera: ReferenceCamera; people: PhotoPerson[] };
 
@@ -22,6 +24,8 @@ const personSchema = z.object({
   placement: referencePlacementSchema,
   screen: z.object({ centerX: z.number().finite().min(0).max(1), heightRatio: z.number().finite().positive() }).strict(),
   facingDegrees: z.number().finite().min(-180).max(180),
+  // Answers from before depth existed read as side by side.
+  depth: z.number().finite().min(-2).max(2).default(0),
 }).strict();
 
 /** Validates the API answer. Throws on anything unexpected. */
@@ -33,6 +37,9 @@ export function parsePhotoAnalysis(data: unknown): PhotoAnalysis {
 /** Closest and farthest two figures may stand apart, in scene units (a figure is 1.7 tall). */
 const MIN_GAP = FIGURE_SPACING;
 const MAX_GAP = 4;
+/** Front-to-back distance that already keeps two bodies from occupying the same space. */
+const MIN_DEPTH_GAP = 0.35;
+const FIGURE_HEIGHT = 1.7;
 
 export type PhotoSceneChoice = { include: boolean; characterId: string | null };
 
@@ -53,9 +60,15 @@ export function buildPhotoFigures(analysis: PhotoAnalysis, choices: PhotoSceneCh
   // Scene units per image width, measured on the people themselves.
   const unitsPerWidth = (1.7 / Math.max(meanHeight, 0.05)) * (Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 1);
   let offsets = people.map((person) => (person.screen.centerX - mean) * unitsPerWidth);
+  // Toward the camera is +z; depth is measured away from it.
+  const meanDepth = people.reduce((sum, person) => sum + person.depth, 0) / (people.length || 1);
+  const depths = people.map((person) => -(person.depth - meanDepth) * FIGURE_HEIGHT);
   if (offsets.length === 2) {
     const gap = offsets[1] - offsets[0];
-    const clamped = Math.min(MAX_GAP, Math.max(MIN_GAP, gap));
+    // One person behind the other may overlap sideways; only people at the
+    // same distance need the minimum side-by-side gap.
+    const apart = Math.abs(depths[1] - depths[0]) >= MIN_DEPTH_GAP;
+    const clamped = Math.min(MAX_GAP, apart ? Math.max(0, gap) : Math.max(MIN_GAP, gap));
     offsets = [-clamped / 2, clamped / 2];
   }
   // A camera standing toward the subject's own left (+azimuth) equals the
@@ -70,7 +83,7 @@ export function buildPhotoFigures(analysis: PhotoAnalysis, choices: PhotoSceneCh
     const base = { id: previous?.id ?? newId(), characterId: choice.characterId, bones: {}, rotationY: yaw(person.facingDegrees - analysis.camera.azimuthDegrees), scale };
     const rest = createUltimateRigPose();
     const pose: UltimateRigPose = { ...rest, joints: { ...rest.joints, ...person.pose.joints } };
-    const ground: Figure = { ...base, ultimateRigPose: pose, position: [offsets[index], 0, 0] };
+    const ground: Figure = { ...base, ultimateRigPose: pose, position: [offsets[index], 0, Math.round(depths[index] * 1000) / 1000] };
     return { ...ground, position: [ground.position[0], referenceFigureHeight(ground, person.placement), ground.position[2]] };
   });
 }
