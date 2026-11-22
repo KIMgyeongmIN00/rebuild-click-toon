@@ -4,10 +4,11 @@
  * art-direction line in the prompt. Generations saved before styles existed
  * have no style and keep their original prompt.
  */
-export const PAINT_STYLE_IDS = ["romance_fantasy", "modern_webtoon", "line_sketch", "mono_tone", "watercolor", "anime_cut"] as const;
+export const PAINT_STYLE_IDS = ["reference", "romance_fantasy", "modern_webtoon", "line_sketch", "mono_tone", "watercolor", "anime_cut"] as const;
 export type PaintStyle = (typeof PAINT_STYLE_IDS)[number];
 
 export const PAINT_STYLES: Record<PaintStyle, { label: string; hint: string; direction: string | null }> = {
+  reference: { label: "원본 그림체", hint: "캐릭터 이미지의 그림체 그대로", direction: "keep the character reference image's own art style exactly: the same line quality, coloring, shading and rendering. Do not restyle it into any other style" },
   romance_fantasy: { label: "로판 웹툰", hint: "섬세한 선, 화사한 빛", direction: "Korean romance-fantasy webtoon style: elegant, delicate linework, soft glowing cel shading, refined detail on costumes and hair" },
   modern_webtoon: { label: "현대 웹툰", hint: "깔끔한 선, 선명한 명암", direction: "modern Korean webtoon style: clean digital lineart, flat cel shading with crisp shadow shapes, contemporary look" },
   line_sketch: { label: "라인 스케치", hint: "채색 없는 선화", direction: null },

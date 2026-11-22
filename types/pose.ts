@@ -128,7 +128,7 @@ export const DEFAULT_POSE: PoseState = {
   camera: { position: [0, 1.4, 4], target: [0, 1, 0], fov: 50 },
   distortion: { type: "none", strength: 0.5 },
   renderMode: "color",
-  style: "modern_webtoon",
+  style: "reference",
   aspect: "3:4",
 };
 

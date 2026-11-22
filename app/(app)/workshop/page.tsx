@@ -1144,7 +1144,7 @@ function PoseGenerator() {
               {demo ? "🎬 시연 모드 — 무제한 생성" : quotaUnlimited ? "베타 생성 무제한" : authed === false ? "가입하면 베타 기간 무제한 생성" : quotaLeft !== null ? `남은 포즈 생성 ${quotaLeft}회` : ""}
             </span>
           </div>
-          <StylePicker value={pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : null)} disabled={busy}
+          <StylePicker value={pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : "reference")} disabled={busy}
             onChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))} />
           {authed && !demo && <HourlyUsage kind="generation" />}
           {authed && !demo && !quotaUnlimited && quotaLeft === 0 && (

@@ -29,6 +29,9 @@ test("a style adds an art-direction line; scenes without a style keep the old pr
   assert.equal(legacy.style, undefined);
   assert.doesNotMatch(prompt(legacy), /ART STYLE/);
   assert.match(prompt({ ...legacy, style: "watercolor" }), /ART STYLE: watercolor illustration/);
+  // The character's own style is asked for explicitly, and it is the default for new scenes.
+  assert.match(prompt({ ...legacy, style: "reference" }), /ART STYLE: keep the character reference image's own art style exactly/);
+  assert.equal(DEFAULT_POSE.style, "reference");
   const mono = prompt({ ...legacy, style: "mono_tone" });
   assert.match(mono, /black-and-white manga panel/);
   assert.doesNotMatch(mono, /fully colored/);
