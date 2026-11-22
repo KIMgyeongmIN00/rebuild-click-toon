@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { quotaQuery, sessionQuery } from "@/lib/data/queries";
 import { useRouter } from "next/navigation";
 import { Gift, LogOut, User, CreditCard, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,27 +15,16 @@ import {
 import { browserSupabase } from "@/lib/supabase/browser";
 import { useWallet } from "@/lib/credits/use-wallet";
 
-type Quota = {
-  unlimited: boolean;
-};
+type Quota = { unlimited?: boolean };
 
 // 내 계정 — 무료 쿼터 현황과 크레딧 잔액, 결제 진입점.
 export default function MyPage() {
   const router = useRouter();
-  const [email, setEmail] = useState<string | null>(null);
-  const [quota, setQuota] = useState<Quota | null>(null);
+  const email = useQuery(sessionQuery).data?.email ?? null;
+  const quota: Quota | null = useQuery(quotaQuery).data ?? null;
   const [signingOut, setSigningOut] = useState(false);
   const { balance: credits } = useWallet();
 
-  useEffect(() => {
-    browserSupabase()
-      .auth.getUser()
-      .then(({ data }) => setEmail(data.user?.email ?? null));
-    fetch("/api/quota")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setQuota)
-      .catch(() => {});
-  }, []);
 
   async function signOut() {
     setSigningOut(true);
