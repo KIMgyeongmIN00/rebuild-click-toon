@@ -43,7 +43,7 @@ export function ClickRunner() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
-  const game = useRef({ phase: "idle" as Phase, y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [] as Obstacle[], nextGap: 90, time: 0 });
+  const game = useRef({ phase: "idle" as Phase, y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [] as Obstacle[], nextGap: 90, sinceSpawn: 0, time: 0 });
 
   useEffect(() => { setBest(readBest()); }, []);
 
@@ -51,7 +51,7 @@ export function ClickRunner() {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     const g = game.current;
-    const reset = () => Object.assign(g, { y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [], nextGap: 90 });
+    const reset = () => Object.assign(g, { y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [], nextGap: 90, sinceSpawn: 0 });
     const jump = () => {
       if (g.phase !== "play") { reset(); g.phase = "play"; setPhase("play"); setScore(0); }
       if (g.y >= GROUND - CURSOR.length - 0.5) g.vy = JUMP;
@@ -103,10 +103,14 @@ export function ClickRunner() {
           if (g.y >= GROUND - CURSOR.length) g.vy = 0;
           for (const obstacle of g.obstacles) obstacle.x -= g.speed * dt;
           g.obstacles = g.obstacles.filter((obstacle) => obstacle.x > -12);
-          const lastX = g.obstacles.at(-1)?.x ?? 0;
-          if (W - lastX > g.nextGap) {
+          // Spawn by distance run since the last obstacle. Measuring from the
+          // screen edge stopped working once the gap outgrew the screen and
+          // no obstacle was left on it: nothing ever spawned again.
+          g.sinceSpawn += g.speed * dt;
+          if (g.sinceSpawn >= g.nextGap) {
             g.obstacles.push({ x: W + 2, sprite: SPRITES[Math.random() < 0.55 ? 0 : 1] });
-            g.nextGap = 70 + Math.random() * 80 + g.speed * 0.25;
+            g.sinceSpawn = 0;
+            g.nextGap = 60 + Math.random() * 70 + g.speed * 0.2;
           }
           // Collide on the cursor's body, not its empty corners.
           for (const { x, sprite } of g.obstacles) {
