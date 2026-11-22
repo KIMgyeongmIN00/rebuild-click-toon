@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, RefreshCw, Save, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationAction } from "@/components/pose-editor/generation-action";
+import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { AccordionSection } from "@/components/pose-editor/accordion";
 import { BonePanel } from "@/components/pose-editor/bone-panel";
@@ -359,7 +360,7 @@ function PoseGenerator() {
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redoEdit(); }
     };
     const onPaste = (event: ClipboardEvent) => {
-      if (typing(event.target) || editingLocked) return;
+      if (typing(event.target) || editingLocked || dialogOpen()) return;
       const file = imageFileFrom(event.clipboardData);
       if (!file) return;
       event.preventDefault();
@@ -1161,6 +1162,14 @@ function PoseGenerator() {
           <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
         </div>
       </aside>
+      {busy && (
+        <BusyOverlay
+          title="이미지를 만들고 있어요"
+          detail={genStatus === "processing" ? "AI가 그림을 그리고 있어요" : genStatus === "queued" ? "순서를 기다리고 있어요" : "장면을 준비하고 있어요"}
+          expected="보통 1~2분"
+          actions={genStatus && <Link href="/gallery" className="rounded-xl px-3 py-2 text-xs text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline">기다리지 않고 내 작품에서 확인하기</Link>}
+        />
+      )}
       {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()} onSave={saveScene} onClose={closeSaveDialog} />}
       <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} onApply={applyPhotoPose} />
     </main>
