@@ -87,9 +87,10 @@ export function Nav() {
           </Link>
         )}
         {authed && (quota || demo) && (
-          <span
-            title="베타 생성 이용 현황"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+          <Link
+            href="/me?tab=credits"
+            title="크레딧 관리 열기"
+            className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs transition hover:border-[var(--accent)]/60"
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">
@@ -107,7 +108,7 @@ export function Nav() {
                 </>
               )}
             </span>
-          </span>
+          </Link>
         )}
         {authed && (
           <Link
