@@ -20,6 +20,7 @@ export const queryKeys = {
   wallet: ["wallet"] as const,
   ledger: ["wallet", "ledger"] as const,
   payments: ["payments", "history"] as const,
+  usage: ["usage", "history"] as const,
 };
 
 async function json<T>(url: string, onError: (status: number) => Error): Promise<T> {
@@ -93,12 +94,23 @@ export const paymentsQuery = queryOptions({
   queryFn: async () => (await json<{ items: PaymentOrder[] }>("/api/payments/history", () => new FriendlyError(FRIENDLY.busy))).items,
 });
 
+export type UsageItem = import("@/app/api/usage/history/route").UsageItem;
+/** Pages of usage history (generations and photo analyses), newest first. */
+export const usageHistoryQuery = {
+  queryKey: queryKeys.usage,
+  queryFn: async ({ pageParam }: { pageParam: string | null }) => json<{ items: UsageItem[]; nextBefore: string | null }>(
+    `/api/usage/history${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ""}`, () => new FriendlyError(FRIENDLY.busy)),
+  initialPageParam: null as string | null,
+  getNextPageParam: (last: { nextBefore: string | null }) => last.nextBefore,
+};
+
 /** After a generation is requested or finishes: counts, credits and the gallery move. */
 export function invalidateAfterGeneration(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.quota });
   void client.invalidateQueries({ queryKey: queryKeys.hourlyUsage });
   void client.invalidateQueries({ queryKey: queryKeys.gallery });
   void client.invalidateQueries({ queryKey: queryKeys.wallet });
+  void client.invalidateQueries({ queryKey: queryKeys.usage });
 }
 
 /** After a character is created, changed or deleted. */
