@@ -2,7 +2,6 @@
 // Browser regression test. Start the rebuild app first: npm run dev
 // Optionally set TEST_BASE_URL and CHROME_PATH.
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const { chromium } = require("playwright");
 const { launchOptions } = require("./browser-launch.cjs");
 

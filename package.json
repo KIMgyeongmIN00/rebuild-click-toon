@@ -10,6 +10,7 @@
     "cf:deploy": "node scripts/cloudflare-env-guard.cjs check && opennextjs-cloudflare deploy",
     "start": "next start -p 1059",
     "lint": "eslint",
+    "test": "node --test --test-concurrency=1 scripts/test-*.cjs scripts/test-*.mjs",
     "test:analytics": "node --test scripts/test-analytics.cjs",
     "test:guest-editor": "node scripts/test-guest-editor.cjs"
   },
