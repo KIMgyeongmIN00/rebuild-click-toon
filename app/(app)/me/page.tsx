@@ -1,34 +1,89 @@
 "use client";
-import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { quotaQuery, sessionQuery } from "@/lib/data/queries";
-import { useHydrated } from "@/lib/ui/use-hydrated";
-import { useRouter } from "next/navigation";
-import { Gift, LogOut, User, CreditCard, Coins } from "lucide-react";
+import { BadgeCheck, Coins, Gauge, LogOut, Receipt, User, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { useWallet } from "@/lib/credits/use-wallet";
+import { sessionQuery } from "@/lib/data/queries";
+import { useHydrated } from "@/lib/ui/use-hydrated";
+import { CreditsPanel } from "@/components/account/credits-panel";
+import { PaymentsPanel } from "@/components/account/payments-panel";
+import { PlanPanel } from "@/components/account/plan-panel";
+import { UsagePanel } from "@/components/account/usage-panel";
 
-type Quota = { unlimited?: boolean };
+const TABS = [
+  { id: "credits", label: "크레딧", icon: Coins, title: "크레딧 관리", description: "잔액과 묶음별 갱신 · 만료, 크레딧이 쓰이고 들어온 내역이에요." },
+  { id: "payments", label: "결제 내역", icon: Receipt, title: "결제 내역", description: "결제한 주문과 영수증이에요." },
+  { id: "plan", label: "플랜", icon: BadgeCheck, title: "플랜 변경 · 해지", description: "현재 플랜과 월 구독 플랜이에요." },
+  { id: "usage", label: "이용 현황", icon: Gauge, title: "이용 현황", description: "베타 무료 이용과 시간당 횟수예요." },
+  { id: "account", label: "계정", icon: User, title: "계정", description: "로그인한 계정 정보예요." },
+] as const satisfies readonly { id: string; label: string; icon: LucideIcon; title: string; description: string }[];
+type TabId = (typeof TABS)[number]["id"];
+const isTab = (value: string | null): value is TabId => TABS.some((tab) => tab.id === value);
 
-// 내 계정 — 무료 쿼터 현황과 크레딧 잔액, 결제 진입점.
+// useSearchParams needs a Suspense boundary in Next 16.
 export default function MyPage() {
+  return (
+    <Suspense fallback={null}>
+      <MyPageTabs />
+    </Suspense>
+  );
+}
+
+/**
+ * 마이페이지: side tabs in the body. The tab lives in the URL (?tab=credits)
+ * so other screens, like the header credit badge, can open one directly.
+ */
+function MyPageTabs() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const requested = params.get("tab");
+  const tab: TabId = isTab(requested) ? requested : "credits";
+  const current = TABS.find((item) => item.id === tab)!;
+  const select = (next: TabId) => router.replace(`${pathname}?tab=${next}`, { scroll: false });
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
+      <div className="mb-8">
+        <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">MY ACCOUNT</p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">마이페이지</h1>
+      </div>
+      <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
+        <nav aria-label="마이페이지 메뉴" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:overflow-visible md:px-0">
+          <ul role="tablist" aria-orientation="vertical" className="flex gap-1 md:sticky md:top-20 md:flex-col">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <li key={id}>
+                <button type="button" role="tab" id={`me-tab-${id}`} aria-selected={tab === id} aria-controls="me-panel" onClick={() => select(id)}
+                  className={`flex w-full shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm transition ${tab === id ? "bg-[var(--surface-2)] font-semibold text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--foreground)]"}`}>
+                  <Icon size={16} aria-hidden="true" /> {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section id="me-panel" role="tabpanel" aria-labelledby={`me-tab-${tab}`} className="min-w-0 space-y-5">
+          <div>
+            <h2 className="text-lg font-semibold">{current.title}</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">{current.description}</p>
+          </div>
+          {tab === "credits" && <CreditsPanel onShowPlan={() => select("plan")} />}
+          {tab === "payments" && <PaymentsPanel />}
+          {tab === "plan" && <PlanPanel />}
+          {tab === "usage" && <UsagePanel />}
+          {tab === "account" && <AccountPanel />}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function AccountPanel() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const cachedEmail = useQuery(sessionQuery).data?.email ?? null;
-  const cachedQuota: Quota | null = useQuery(quotaQuery).data ?? null;
-  const email = hydrated ? cachedEmail : null;
-  const quota = hydrated ? cachedQuota : null;
+  const email = useQuery(sessionQuery).data?.email ?? null;
   const [signingOut, setSigningOut] = useState(false);
-  const { balance: credits } = useWallet();
-
 
   async function signOut() {
     setSigningOut(true);
@@ -37,85 +92,14 @@ export default function MyPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8 sm:py-12">
-      <div className="mb-8">
-        <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">MY ACCOUNT</p>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">마이페이지</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">계정과 이용 현황을 확인하세요.</p>
+    <div className="space-y-4">
+      <div className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+        <User size={16} className="text-[var(--accent)]" aria-hidden="true" />
+        <span className="truncate">{(hydrated && email) || "—"}</span>
       </div>
-
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle className="text-base">계정</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
-            <User size={16} className="text-[var(--accent)]" />
-            <span className="truncate">{email ?? "—"}</span>
-          </div>
-          <Button
-            variant="outline"
-            onClick={signOut}
-            disabled={signingOut}
-            className="w-full"
-          >
-            <LogOut size={15} /> 로그아웃
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="mb-4">
-        <CardHeader>
-          <CardTitle className="text-base">베타 이용 현황</CardTitle>
-          <p className="text-xs text-[var(--muted)]">
-            베타 기간에는 가입자에게 AI 생성을 무제한 제공해요.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-2.5">
-          {(
-            [
-              "포즈 생성",
-              "컨셉아트",
-            ] as const
-          ).map((label) => (
-            <div
-              key={label}
-              className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
-            >
-              <span className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                <Gift size={16} className="text-[var(--accent)]" /> {label}
-              </span>
-              <span className="text-sm font-semibold tabular-nums">
-                {quota?.unlimited ? "무제한" : "—"}
-              </span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">크레딧 충전</CardTitle>
-          <p className="text-xs text-[var(--muted)]">
-            결제는 로그인한 계정에 귀속되며, 결제 내역은 계정별로 기록됩니다.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-            <span className="flex items-center gap-2 text-sm text-[var(--muted)]">
-              <Coins size={16} className="text-[var(--accent)]" /> 보유 크레딧
-            </span>
-            <span className="text-sm font-semibold tabular-nums">
-              {credits.toLocaleString()}
-            </span>
-          </div>
-          <Link href="/charge" className="block">
-            <Button variant="outline" className="w-full">
-              <CreditCard size={15} /> 충전하러 가기
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
-    </main>
+      <Button variant="outline" onClick={signOut} disabled={signingOut} className="w-full sm:w-auto">
+        <LogOut size={15} /> 로그아웃
+      </Button>
+    </div>
   );
 }
