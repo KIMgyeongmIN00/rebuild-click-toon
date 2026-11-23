@@ -5,9 +5,10 @@ import { Plus } from "lucide-react";
 import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
 import { SceneFigures } from "../scene-figures";
+import { EXAMPLE_CHARACTERS, type ExampleCharacter } from "@/lib/characters/examples";
 
 /** 캐릭터 tab: the scene's figure slots, then a grid of the user's characters. */
-export function CharacterTab({ figures, characters, loading, selectedFigureId, onSelectFigure, onAddFigure, onRemoveFigure, onAssignCharacter }: {
+export function CharacterTab({ figures, characters, loading, selectedFigureId, onSelectFigure, onAddFigure, onRemoveFigure, onAssignCharacter, onUseExample, creatingExample }: {
   figures: Figure[];
   characters: CharacterWithUrls[];
   loading: boolean;
@@ -16,6 +17,10 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
   onAddFigure: () => void;
   onRemoveFigure: (figureId: string) => void;
   onAssignCharacter: (figureId: string, characterId: string) => void;
+  /** Turns a starter character into the user's own and assigns it (W7). */
+  onUseExample: (example: ExampleCharacter) => void;
+  /** Id of the example being created, if any. */
+  creatingExample: string | null;
 }) {
   const targetIndex = Math.max(0, figures.findIndex((figure) => figure.id === selectedFigureId));
   const target = figures[targetIndex];
@@ -31,7 +36,31 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
           <h2 className="text-sm font-semibold">내 캐릭터</h2>
           {target && <span className="text-[10px] text-[var(--muted)]">누르면 피규어 {targetIndex + 1}에 배정</span>}
         </div>
-        {loading ? <p className="text-xs text-[var(--muted)]">캐릭터를 불러오는 중이에요…</p> : (
+        {loading ? <p className="text-xs text-[var(--muted)]">캐릭터를 불러오는 중이에요…</p> : characters.length === 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs text-[var(--muted)]">아직 캐릭터가 없어요. 예시 캐릭터로 바로 시작하거나 새로 만들어 보세요.</p>
+            <ul className="grid grid-cols-3 gap-2">
+              {EXAMPLE_CHARACTERS.map((example) => (
+                <li key={example.id}>
+                  <button type="button" disabled={!!creatingExample} onClick={() => onUseExample(example)} title={`${example.name}로 시작하기`}
+                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] p-1.5 transition hover:border-[var(--accent)] disabled:opacity-60">
+                    <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- static example image */}
+                      <img src={example.image} alt="" className="h-full w-full object-cover object-[50%_8%]" />
+                    </span>
+                    <span className="text-[11px]">{creatingExample === example.id ? "만드는 중…" : example.name}</span>
+                    <span className="rounded-full bg-[var(--surface-2)] px-1.5 text-[9px] text-[var(--muted)]">예시</span>
+                  </button>
+                </li>
+              ))}
+              <li className="col-span-3">
+                <Link href="/characters/new" className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] py-3 text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+                  <Plus size={15} aria-hidden="true" /> 새 캐릭터 만들기
+                </Link>
+              </li>
+            </ul>
+          </div>
+        ) : (
           <ul className="grid grid-cols-3 gap-2">
             {characters.map((character) => {
               const assignedTo = figures.findIndex((figure) => figure.characterId === character.id);

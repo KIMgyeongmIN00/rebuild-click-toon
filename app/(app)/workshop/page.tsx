@@ -29,6 +29,7 @@ import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/com
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
+import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
 import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
@@ -658,6 +659,28 @@ function PoseGenerator() {
     setSelection((s) => s?.figureId === figureId && nextFigure ? { figureId: nextFigure.id, bone: null } : s);
   }, [pose.figures]);
 
+  // W7: a starter character becomes the user's own, then goes on the selected figure.
+  const [creatingExample, setCreatingExample] = useState<string | null>(null);
+  async function startWithExample(example: ExampleCharacter) {
+    const target = selectedFigureId ?? pose.figures[0]?.id;
+    if (!target || creatingExample) return;
+    setCreatingExample(example.id);
+    try {
+      const created = await createFromExample(example, authed === true);
+      if ("images" in created) setCharacters((current) => [...(current ?? []), localToCharacter(created)]);
+      else {
+        invalidateCharacters(queryClient);
+        setCharacters(await queryClient.fetchQuery(charactersQuery));
+      }
+      updateFigure(target, (figure) => ({ ...figure, characterId: created.id }));
+      toast.success(`${example.name}를 내 캐릭터에 추가하고 배정했어요.`);
+    } catch (error) {
+      toast.error(friendlyMessage(error, FRIENDLY.characterSave));
+    } finally {
+      setCreatingExample(null);
+    }
+  }
+
   const assignCharacter = useCallback(
     (figureId: string, characterId: string) => {
       track("character_selected", {});
@@ -996,7 +1019,8 @@ function PoseGenerator() {
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <section role="tabpanel" id="workshop-panel-character" aria-labelledby="workshop-tab-character" hidden={tab !== "character"}>
             <CharacterTab figures={pose.figures} characters={characters ?? []} loading={characters === null} selectedFigureId={selectedFigureId}
-              onSelectFigure={selectFigure} onAddFigure={addFigure} onRemoveFigure={removeFigure} onAssignCharacter={assignCharacter} />
+              onSelectFigure={selectFigure} onAddFigure={addFigure} onRemoveFigure={removeFigure} onAssignCharacter={assignCharacter}
+              onUseExample={(example) => void startWithExample(example)} creatingExample={creatingExample} />
           </section>
           <section role="tabpanel" id="workshop-panel-pose" aria-labelledby="workshop-tab-pose" hidden={tab !== "pose"}>
             <PoseTab
