@@ -232,7 +232,10 @@ function PoseGenerator() {
       setTab("pose");
     }
     if (searchParams.get("photo") === "1") setPhotoRequest({ id: crypto.randomUUID() });
-    if (composed || searchParams.has("photo")) router.replace("/workshop");
+    // Home's "이 장면 만들기": the description becomes the extra instruction.
+    const described = searchParams.get("prompt")?.trim().slice(0, 500);
+    if (described) setExtraPrompt(described);
+    if (composed || searchParams.has("photo") || described) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
