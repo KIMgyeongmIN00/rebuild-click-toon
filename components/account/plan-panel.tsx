@@ -2,13 +2,7 @@
 
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-/** Plans from the November request (S19, S27). Not purchasable yet. */
-const PLANS = [
-  { id: "basic", name: "Basic", price: 39000, credits: 1000 },
-  { id: "pro", name: "Pro", price: 79000, credits: 2400 },
-  { id: "studio", name: "Studio", price: 149000, credits: 5000 },
-];
+import { PLANS } from "@/lib/payments/monthly-plans";
 
 /** S27 플랜 변경 · 해지. Shows the plans; changes open with subscription payments. */
 export function PlanPanel() {

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard } from "lucide-react";
+import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard, Tag } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
@@ -11,6 +11,7 @@ import { useHydrated } from "@/lib/ui/use-hydrated";
 const TABS = [
   { href: "/", label: "홈", icon: Home, exact: true },
   { href: "/workshop", label: "포즈 작업실", icon: Wand2, exact: false },
+  { href: "/pricing", label: "요금제", icon: Tag, exact: false },
   { href: "/characters", label: "캐릭터 모음", icon: Sparkles, exact: false },
   { href: "/gallery", label: "내 작품", icon: Images, exact: false },
   { href: "/me", label: "마이페이지", icon: User, exact: false },
@@ -125,6 +126,9 @@ export function Nav() {
             <span className="whitespace-nowrap">충전</span>
           </Link>
         )}
+        <Link href="/workshop" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-90">
+          바로 만들어 보기
+        </Link>
       </div>
     </header>
   );
