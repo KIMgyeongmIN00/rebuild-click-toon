@@ -1,4 +1,4 @@
--- PROPOSAL, NOT APPLIED (2026-11-23). See docs/rebuild/db-design-2026-11-23.md.
+-- Saved poses and the public feed (2026-11-23). See docs/rebuild/db-design-2026-11-23.md.
 -- Saved poses in the account (W14-W17), collections (W16), composition uses
 -- for popular poses (H4) and the public feed with likes (H5).
 
@@ -106,7 +106,9 @@ language sql stable security definer set search_path = '' as $$
   left join lateral (select count(*) n from public.composition_uses u where u.composition_key = 'saved:' || s.id and u.created_at > now() - interval '1 day') u1 on true
   left join lateral (select count(*) n from public.composition_likes k where k.saved_pose_id = s.id) l on true
   where s.deleted_at is null and s.visibility <> 'private' and (p_before is null or s.created_at < p_before)
-  order by case when p_sort = 'latest' then null else 1 end, 13 desc, s.created_at desc
+  order by case when p_sort = 'latest' then 0
+    when p_sort = 'rising' then coalesce(u1.n, 0)
+    else coalesce(u7.n, 0) * 3 + coalesce(l.n, 0) end desc, s.created_at desc
   limit least(greatest(p_limit, 1), 60);
 $$;
 
