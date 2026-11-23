@@ -65,7 +65,6 @@ export type PhotoPoseRequest = { id: string; file?: File };
 
 /** Per-user preferences, kept in this browser only. */
 const skipKey = (userId: string) => `clicktoon:photo-intro-skip:${userId}`;
-const consentKey = (userId: string) => `clicktoon:photo-consent:${userId}`;
 function readFlag(key: string): boolean {
   try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
 }
@@ -106,7 +105,6 @@ type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number }
 export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, onApply }: PhotoPoseFlowProps) {
   const [open, setOpen] = useState(false);
   const [skipIntro, setSkipIntro] = useState(false);
-  const [consented, setConsented] = useState(false);
   const [staged, setStaged] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -124,15 +122,16 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   useEffect(() => () => { generation.current += 1; }, []);
   useEffect(() => () => { if (review) URL.revokeObjectURL(review.photoUrl); }, [review]);
 
-  // Entry: open once per visit for a signed-in user who has not turned it off.
+  // Entry: open once per visit unless turned off. Visitors who are not signed
+  // in see it too, with a sign-up button in place of the upload area.
+  const owner = authenticated ? userId : authenticated === false ? "guest" : null;
   useEffect(() => {
-    if (!authenticated || !userId || autoOpened.current) return;
+    if (!owner || autoOpened.current) return;
     autoOpened.current = true;
-    const skip = readFlag(skipKey(userId));
+    const skip = readFlag(skipKey(owner));
     setSkipIntro(skip);
-    setConsented(readFlag(consentKey(userId)));
     if (!skip) setOpen(true);
-  }, [authenticated, userId]);
+  }, [owner]);
 
   const analyze = useCallback(async (file: File) => {
     const request = ++generation.current;
@@ -236,68 +235,80 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     <>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,16,20,0.62)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-          <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="photo-upload-title" className="relative w-full max-w-lg space-y-4 rounded-2xl bg-[var(--background)] p-5 shadow-xl outline-none">
-            <button type="button" onClick={close} aria-label="닫기" className="absolute right-3 top-3 rounded-md p-1.5 text-[var(--muted)] hover:text-[var(--foreground)]"><X size={18} /></button>
-            <div className="space-y-1 pr-8">
-              <h2 id="photo-upload-title" className="text-base font-semibold">사진에서 자세 가져오기</h2>
-              <p className="text-xs leading-relaxed text-[var(--muted)]">따라 하고 싶은 사진을 올리면 인물의 자세와 카메라 구도를 3D 장면으로 옮겨 드려요.</p>
+          <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="photo-upload-title" className="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[var(--background)] shadow-xl outline-none">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+              <div className="space-y-2">
+                <ol className="flex items-center gap-2 text-xs" aria-label="진행 단계">
+                  <li aria-current="step" className="flex items-center gap-1.5 font-semibold text-[var(--accent)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] text-[var(--accent-fg)]">1</span>사진 올리기</li>
+                  <li aria-hidden="true" className="h-px w-6 bg-[var(--border)]" />
+                  <li className="flex items-center gap-1.5 text-[var(--muted)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-2)] text-[10px]">2</span>인물 · 캐릭터 확인</li>
+                </ol>
+                <h2 id="photo-upload-title" className="text-base font-semibold">사진에서 자세 가져오기</h2>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button type="button" variant="ghost" size="sm" onClick={close}>건너뛰고 직접 만들기</Button>
+                <button type="button" onClick={close} aria-label="닫기" className="rounded-md p-1.5 text-[var(--muted)] hover:text-[var(--foreground)]"><X size={18} /></button>
+              </div>
             </div>
-            {authenticated ? <>
-              <div
-                role="button" tabIndex={0} aria-disabled={busy}
-                onClick={() => { if (!busy) fileInput.current?.click(); }}
-                onKeyDown={(event) => { if (!busy && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileInput.current?.click(); } }}
-                onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(event) => { event.preventDefault(); setDragging(false); const file = imageFileFrom(event.dataTransfer); if (file && !busy) take(file); }}
-                className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--accent)]/60"} ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
-              >
-                {staged && previewUrl ? <>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, nothing is uploaded yet */}
-                  <img src={previewUrl} alt="올릴 사진 미리보기" className="max-h-56 max-w-full rounded-lg object-contain" />
-                  <p className="text-xs text-[var(--muted)]"><span className="font-medium text-[var(--foreground)]">{staged.name || "붙여 넣은 사진"}</span> · 다른 사진으로 바꾸려면 누르거나 끌어다 놓으세요</p>
-                </> : <>
-                  <ImagePlus size={28} className="text-[var(--accent)]" aria-hidden="true" />
-                  <p className="text-sm">사진을 끌어다 놓거나 <span className="font-medium text-[var(--accent)]">눌러서 선택</span>하세요<br /><span className="text-xs text-[var(--muted)]">복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요</span></p>
-                  <p className="text-[11px] text-[var(--muted)]">JPG·PNG·WebP, 10MB 이하 · 1~2명 · 일러스트도 가능</p>
-                </>}
+            <div className="grid min-h-0 gap-5 overflow-y-auto p-5 sm:grid-cols-[minmax(0,1fr)_230px]">
+              <div className="space-y-3">
+                {authenticated ? <>
+                  <div
+                    role="button" tabIndex={0} aria-disabled={busy}
+                    onClick={() => { if (!busy) fileInput.current?.click(); }}
+                    onKeyDown={(event) => { if (!busy && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileInput.current?.click(); } }}
+                    onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={(event) => { event.preventDefault(); setDragging(false); const file = imageFileFrom(event.dataTransfer); if (file && !busy) take(file); }}
+                    className={`flex min-h-[260px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--accent)]/60"} ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
+                  >
+                    {staged && previewUrl ? <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, nothing is uploaded yet */}
+                      <img src={previewUrl} alt="올릴 사진 미리보기" className="max-h-56 max-w-full rounded-lg object-contain" />
+                      <p className="text-xs text-[var(--muted)]"><span className="font-medium text-[var(--foreground)]">{staged.name || "붙여 넣은 사진"}</span> · 다른 사진으로 바꾸려면 누르거나 끌어다 놓으세요</p>
+                    </> : <>
+                      <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
+                      <p className="text-sm">사진을 끌어다 놓거나 <span className="font-medium text-[var(--accent)]">눌러서 선택</span>하세요</p>
+                      <p className="text-xs text-[var(--muted)]">복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요 · JPG·PNG·WebP, 10MB 이하</p>
+                    </>}
+                  </div>
+                  <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="자세를 가져올 사진 선택"
+                    onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) take(file); }} />
+                  {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
+                  {staged && (
+                    <div className="flex justify-end gap-2">
+                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>다른 사진 고르기</Button>
+                      <Button type="button" size="sm" disabled={busy} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-[var(--muted)]">
+                    올린 사진은 자세 추출에만 쓰이고 24시간 이내에 삭제돼요. <Link href="/policy/photo" target="_blank" className="underline underline-offset-2 hover:text-[var(--foreground)]">사진 처리 안내</Link>
+                  </p>
+                </> : (
+                  <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] px-4 py-8 text-center">
+                    <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
+                    <p className="text-sm">가입하면 사진 한 장으로 자세와 구도를 바로 가져올 수 있어요.</p>
+                    <Link href="/login?next=/workshop"><Button type="button">가입하고 사진으로 자세 가져오기</Button></Link>
+                  </div>
+                )}
               </div>
-              <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="자세를 가져올 사진 선택"
-                onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) take(file); }} />
-              {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
-              <HourlyUsage kind="reference" />
-              <p className="text-[11px] leading-relaxed text-[var(--muted)]">
-                올린 사진은 자세 추출에만 쓰이며 24시간 이내에 삭제됩니다. 분석을 위해 클릭툰 서버를 거쳐 OpenAI로 전송되고, 전송 전에 크기를 줄이고 위치 정보 같은 사진 정보(EXIF)를 지운 사본만 보냅니다.
-                전송된 사진에는 OpenAI의 데이터 처리 정책이 적용됩니다. 가려진 부위는 AI가 추론해 채우므로 실제와 다를 수 있습니다.
-              </p>
-              <label className="flex items-start gap-2 text-xs leading-relaxed">
-                <input type="checkbox" checked={consented} disabled={busy} onChange={(event) => {
-                  const next = event.target.checked;
-                  setConsented(next);
-                  if (userId) writeFlag(consentKey(userId), next);
-                }} />
-                <span>위 처리 방식을 확인했고 이 사진을 사용할 권리가 있습니다.</span>
+              <aside aria-label="잘 되는 사진" className="space-y-3 rounded-xl bg-[var(--surface)] p-4 text-xs">
+                <p className="text-sm font-semibold">잘 되는 사진</p>
+                <ul className="space-y-1.5 text-[var(--muted)]">
+                  <li>· 머리부터 발끝까지 보이는 전신</li>
+                  <li>· 한 명 또는 두 명</li>
+                  <li>· 팔다리가 몸에 가리지 않은 자세</li>
+                  <li>· 일러스트 · 만화 컷도 좋아요</li>
+                  <li>· 너무 작거나 흐린 사진은 피해 주세요</li>
+                </ul>
+                {authenticated && <div className="border-t border-[var(--border)] pt-3"><HourlyUsage kind="reference" /></div>}
+              </aside>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-3">
+              <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                <input type="checkbox" checked={skipIntro} onChange={(event) => { setSkipIntro(event.target.checked); if (owner) writeFlag(skipKey(owner), event.target.checked); }} />
+                다음부터 이 창 없이 바로 시작
               </label>
-              {staged && (
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>다른 사진 고르기</Button>
-                  <Button type="button" size="sm" disabled={busy || !consented} title={consented ? undefined : "위 확인란에 먼저 체크해 주세요"} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
-                </div>
-              )}
-            </> : (
-              <div className="space-y-3 rounded-xl bg-[var(--surface-2)] p-4 text-sm">
-                <p>사진으로 자세를 가져오려면 로그인해 주세요.</p>
-                <Link href="/login?next=/workshop" className="inline-block"><Button type="button" size="sm">로그인하기</Button></Link>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-              {authenticated && userId ? (
-                <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                  <input type="checkbox" checked={skipIntro} onChange={(event) => { setSkipIntro(event.target.checked); writeFlag(skipKey(userId), event.target.checked); }} />
-                  다음부터 이 창 없이 바로 시작
-                </label>
-              ) : <span />}
-              <Button type="button" variant="secondary" size="sm" onClick={close}>건너뛰고 직접 만들기</Button>
             </div>
           </div>
         </div>
