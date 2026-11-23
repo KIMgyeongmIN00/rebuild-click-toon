@@ -17,6 +17,9 @@ export const queryKeys = {
   gallery: ["generations", "list"] as const,
   hourlyUsage: ["hourly-usage"] as const,
   generation: (id: string) => ["generations", "item", id] as const,
+  wallet: ["wallet"] as const,
+  ledger: ["wallet", "ledger"] as const,
+  payments: ["payments", "history"] as const,
 };
 
 async function json<T>(url: string, onError: (status: number) => Error): Promise<T> {
@@ -69,11 +72,33 @@ export const hourlyUsageQuery = queryOptions({
   refetchInterval: 30_000,
 });
 
+export const walletQuery = queryOptions({
+  queryKey: queryKeys.wallet,
+  queryFn: async () => (await json<{ balance: number }>("/api/wallet", () => new FriendlyError(FRIENDLY.busy))).balance ?? 0,
+});
+
+export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust"; ref: string | null; created_at: string };
+/** Pages of the credit ledger; pass the previous page's nextBefore to go back further. */
+export const ledgerQuery = {
+  queryKey: queryKeys.ledger,
+  queryFn: async ({ pageParam }: { pageParam: string | null }) => json<{ items: LedgerEntry[]; nextBefore: string | null }>(
+    `/api/wallet/ledger${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ""}`, () => new FriendlyError(FRIENDLY.busy)),
+  initialPageParam: null as string | null,
+  getNextPageParam: (last: { nextBefore: string | null }) => last.nextBefore,
+};
+
+export type PaymentOrder = { order_id: string; pack_id: string; amount: number; credits: number; status: "pending" | "paid" | "failed" | "canceled"; method: string | null; approved_at: string | null; fail_message: string | null; created_at: string };
+export const paymentsQuery = queryOptions({
+  queryKey: queryKeys.payments,
+  queryFn: async () => (await json<{ items: PaymentOrder[] }>("/api/payments/history", () => new FriendlyError(FRIENDLY.busy))).items,
+});
+
 /** After a generation is requested or finishes: counts, credits and the gallery move. */
 export function invalidateAfterGeneration(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.quota });
   void client.invalidateQueries({ queryKey: queryKeys.hourlyUsage });
   void client.invalidateQueries({ queryKey: queryKeys.gallery });
+  void client.invalidateQueries({ queryKey: queryKeys.wallet });
 }
 
 /** After a character is created, changed or deleted. */
