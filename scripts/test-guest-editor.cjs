@@ -2,14 +2,11 @@
 // Isolated, unauthenticated browser smoke test. Start the rebuild app first.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { launchOptions } = require("./browser-launch.cjs");
 
 async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
-  const browser = await chromium.launch({
-    headless: true,
-    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
-    args: ["--enable-unsafe-swiftshader"],
-  });
+  const browser = await chromium.launch(launchOptions());
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();
@@ -29,7 +26,8 @@ async function main() {
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     await page.getByRole("button", { name: "이미지 생성" }).click();
     await page.getByRole("button", { name: "이미지 생성하기" }).click();
-    await page.waitForURL("**/login");
+    // Guests go to login with a way back to the workroom.
+    await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/workshop");
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     await page.goto(`${origin}/characters/new`, { waitUntil: "domcontentloaded" });

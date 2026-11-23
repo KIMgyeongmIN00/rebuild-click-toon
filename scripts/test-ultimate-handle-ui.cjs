@@ -4,12 +4,11 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
+const { launchOptions } = require("./browser-launch.cjs");
 
 async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
-  const systemChrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-  const executablePath = process.env.CHROME_PATH || (fs.existsSync(systemChrome) ? systemChrome : undefined);
-  const browser = await chromium.launch({ headless: true, timeout: 10000, ...(executablePath ? { executablePath } : {}), args: ["--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch(launchOptions({ timeout: 10000 }));
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();

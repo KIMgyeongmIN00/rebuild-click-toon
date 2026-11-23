@@ -1,14 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const { launchOptions } = require("./browser-launch.cjs");
 
 async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
-  const browser = await chromium.launch({
-    headless: true,
-    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
-    args: ["--enable-unsafe-swiftshader"],
-  });
+  const browser = await chromium.launch(launchOptions());
   try {
     const initial = await browser.newPage();
     await initial.goto(`${origin}/workshop`);
