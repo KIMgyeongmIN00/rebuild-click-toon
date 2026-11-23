@@ -40,7 +40,7 @@ import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import { addSavedScene, listSavedScenes, type SavedScene, type SavedSceneInput } from "@/lib/pose/saved-scenes";
-import { renderModeForStyle } from "@/lib/pose/paint-styles";
+import { PAINT_STYLES, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
   FigureControls,
@@ -161,6 +161,7 @@ function PoseGenerator() {
   const [requestFailure, setRequestFailure] = useState<string | null>(null);
   const generating = generation.phase === "queued" || generation.phase === "processing";
   const busy = requesting || generating;
+  const currentStyle: PaintStyle = pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : "reference");
   const genStatus: "queued" | "processing" | null = requesting ? "queued" : generating ? (generation.phase as "queued" | "processing") : null;
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultGenerationId, setResultGenerationId] = useState<string | null>(null);
@@ -1050,6 +1051,7 @@ function PoseGenerator() {
                 {pose.figures.length >= 2 && !pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel figureCount={pose.figures.length} onApply={applyDuoPreset} />}
               </div> : undefined}
             />
+            <Button variant="secondary" type="button" className="mt-4 w-full" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
           </section>
           <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"} className="space-y-5">
             {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
@@ -1124,13 +1126,14 @@ function PoseGenerator() {
         <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold"><Palette size={13} aria-hidden="true" /> 그림 스타일</span>
-            <span className="text-[10px] text-[var(--muted)]">
-              {demo ? "🎬 시연 모드 — 무제한 생성" : quotaUnlimited ? "베타 생성 무제한" : authed === false ? "가입하면 베타 기간 무제한 생성" : quotaLeft !== null ? `남은 포즈 생성 ${quotaLeft}회` : ""}
-            </span>
+            <span className="text-xs font-medium text-[var(--accent)]">{PAINT_STYLES[currentStyle].label}</span>
           </div>
-          <StylePicker value={pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : "reference")} disabled={busy}
+          <StylePicker value={currentStyle} disabled={busy}
             onChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))} />
           {authed && !demo && <HourlyUsage kind="generation" />}
+          {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
+            <p className="text-[10px] text-[var(--muted)]">{demo ? "🎬 시연 모드 — 무제한 생성" : authed === false ? "가입하면 베타 기간 무제한 생성" : `남은 포즈 생성 ${quotaLeft}회`}</p>
+          )}
           {authed && !demo && !quotaUnlimited && quotaLeft === 0 && (
             <Link href="/charge" className="block">
               <Button variant="secondary" className="w-full">
@@ -1138,10 +1141,9 @@ function PoseGenerator() {
               </Button>
             </Link>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="secondary" type="button" onClick={() => setSaveDialog("scene")} title="자세 저장 (Ctrl+S)"><Save /> 자세 저장</Button>
-            <Button variant="secondary" type="button" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
-          </div>
+          <Button variant="secondary" type="button" className="w-full" onClick={() => setSaveDialog("scene")}>
+            <Save /> 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
+          </Button>
           <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
         </div>
       </aside>
