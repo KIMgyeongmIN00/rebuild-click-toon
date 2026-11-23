@@ -288,7 +288,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                   <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] px-4 py-8 text-center">
                     <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
                     <p className="text-sm">가입하면 사진 한 장으로 자세와 구도를 바로 가져올 수 있어요.</p>
-                    <Link href="/login?next=/workshop"><Button type="button">가입하고 사진으로 자세 가져오기</Button></Link>
+                    <Link href="/signup?next=/workshop"><Button type="button">가입하고 사진으로 자세 가져오기</Button></Link>
                   </div>
                 )}
               </div>

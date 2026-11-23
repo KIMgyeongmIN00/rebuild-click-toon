@@ -145,6 +145,10 @@ function Login() {
           </Button>
         </form>
 
+        <p className="mt-5 text-center text-xs text-[var(--muted)]">
+          처음이세요? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">이메일로 가입하기</Link>
+        </p>
+
         {(error || oauthError) && (
           <p role="alert" className="mt-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-center text-xs text-[var(--danger)]">
             {error ?? "로그인에 실패했어요. 다시 시도해주세요."}
