@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { HelpCircle, Maximize2, Minimize2, SlidersHorizontal, X } from "lucide-react";
 import { useWorkspaceDisplay } from "@/components/workspace-layout";
+import { ToolbarButton } from "./toolbar-button";
 
 type RigCanvasHelpProps = {
   controlsVisible?: boolean;
@@ -28,15 +29,9 @@ export function RigCanvasHelp({
     <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 text-[#403a43] sm:inset-x-4 sm:top-4">
       <div className="pointer-events-auto flex flex-wrap gap-2">
         {leading}
-        {controlsVisible && <button type="button" aria-expanded={panel === "help"} onClick={() => setPanel(panel === "help" ? null : "help")} className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#756487]">
-          <HelpCircle size={15} aria-hidden="true" /> 조작 안내
-        </button>}
-        {controlsVisible && <button type="button" aria-expanded={panel === "settings"} onClick={() => setPanel(panel === "settings" ? null : "settings")} className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#756487]">
-          <SlidersHorizontal size={15} aria-hidden="true" /> 간편 설정
-        </button>}
-        {display && <button type="button" aria-pressed={display.expanded} onClick={display.toggle} className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#756487]">
-          {display.expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />} {display.expanded ? "화면 복원" : "화면 확장"}
-        </button>}
+        {controlsVisible && <ToolbarButton label="조작 안내" icon={<HelpCircle size={16} aria-hidden="true" />} aria-expanded={panel === "help"} onClick={() => setPanel(panel === "help" ? null : "help")} />}
+        {controlsVisible && <ToolbarButton label="간편 설정" icon={<SlidersHorizontal size={16} aria-hidden="true" />} aria-expanded={panel === "settings"} onClick={() => setPanel(panel === "settings" ? null : "settings")} />}
+        {display && <ToolbarButton label={display.expanded ? "화면 복원" : "화면 확장"} icon={display.expanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />} aria-pressed={display.expanded} onClick={display.toggle} />}
       </div>
       {controlsVisible && panel && <section aria-label={panel === "help" ? "캔버스 조작 안내" : "캔버스 간편 설정"} className="pointer-events-auto max-h-[min(55vh,380px)] w-[min(290px,100%)] overflow-y-auto rounded-2xl border border-white/80 bg-[#fffcfa]/95 p-4 shadow-[0_12px_35px_rgba(69,54,72,0.14)] backdrop-blur-sm">
         <div className="mb-3 flex items-center justify-between gap-3">

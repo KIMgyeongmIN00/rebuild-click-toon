@@ -16,6 +16,7 @@ import { CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, Refres
 import { Button } from "@/components/ui/button";
 import { GenerationAction } from "@/components/pose-editor/generation-action";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
+import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
 import { charactersQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
@@ -966,9 +967,10 @@ function PoseGenerator() {
               style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
             />}
             <RigCanvasHelp leading={!resultUrl && <>
-              <button type="button" onClick={history.undo} disabled={!history.canUndo} title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" className="flex items-center rounded-full border border-white/80 bg-white/90 p-2 shadow-sm backdrop-blur-sm hover:bg-white disabled:opacity-40"><Undo2 size={15} aria-hidden="true" /></button>
-              <button type="button" onClick={history.redo} disabled={!history.canRedo} title="다시 실행 (Ctrl+Y)" aria-label="다시 실행" className="flex items-center rounded-full border border-white/80 bg-white/90 p-2 shadow-sm backdrop-blur-sm hover:bg-white disabled:opacity-40"><Redo2 size={15} aria-hidden="true" /></button>
-              <button type="button" onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} title="사진에서 자세 가져오기 (Ctrl+V로 붙여 넣기)" className="flex items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-3 py-2 text-xs font-medium shadow-sm backdrop-blur-sm hover:bg-white"><ImagePlus size={15} aria-hidden="true" /> 사진</button>
+              <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
+              <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
+              <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/80" />
+              <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} />
             </>} controlsVisible={!resultUrl && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
             {rigHint && !resultUrl && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
             <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
