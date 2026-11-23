@@ -8,6 +8,8 @@ async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
   const browser = await chromium.launch(launchOptions());
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // Visitors get the photo popup on entry; this test is about the scene, so skip it.
+  await context.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-skip:guest", "1"));
   try {
     const page = await context.newPage();
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
@@ -15,7 +17,7 @@ async function main() {
     await count.waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
     assert.match(await count.textContent(), /1\//);
-    await page.getByRole("button", { name: "캐릭터 추가" }).click();
+    await page.getByRole("button", { name: "인물 추가" }).click();
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     // Storage is debounced; wait for the actual saved scene, not a fixed delay.
     await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {

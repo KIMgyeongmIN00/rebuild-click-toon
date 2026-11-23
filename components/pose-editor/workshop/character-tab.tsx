@@ -23,8 +23,8 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
     <div className="space-y-5">
       <section aria-label="장면 속 인물" className="space-y-2">
         <h2 className="text-sm font-semibold">장면 속 인물</h2>
-        <SceneFigures figures={figures} characters={characters} selectedFigureId={selectedFigureId} loading={loading}
-          onSelectFigure={onSelectFigure} onAddFigure={onAddFigure} onRemoveFigure={onRemoveFigure} onAssignCharacter={onAssignCharacter} />
+        <SceneFigures figures={figures} characters={characters} selectedFigureId={selectedFigureId}
+          onSelectFigure={onSelectFigure} onAddFigure={onAddFigure} onRemoveFigure={onRemoveFigure} />
       </section>
       <section aria-label="내 캐릭터" className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">

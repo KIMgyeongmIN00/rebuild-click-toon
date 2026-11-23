@@ -9,6 +9,8 @@ async function main() {
   const browser = await chromium.launch(launchOptions());
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    // Visitors get the photo popup on entry; skip it for the panel checks.
+    await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-skip:guest", "1"));
     await page.goto(`${process.env.TEST_BASE_URL || "http://localhost:1059"}/workshop`, { waitUntil: "domcontentloaded" });
     await page.getByText("장면 구성 · 1/2").waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
@@ -38,9 +40,9 @@ async function main() {
 
     // Character tab: a second figure fills the scene and disables adding more.
     await tab("캐릭터").click();
-    await page.getByRole("button", { name: "캐릭터 추가" }).click();
+    await page.getByRole("button", { name: "인물 추가" }).click();
     await page.getByText("장면 구성 · 2/2").waitFor();
-    assert.equal(await page.getByRole("button", { name: "캐릭터 추가" }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "인물 추가" }).count(), 0, "no add card at the figure limit");
 
     // A 2-person card applies to both figures.
     await tab("자세").click();
