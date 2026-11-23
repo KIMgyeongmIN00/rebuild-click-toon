@@ -26,6 +26,9 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
+/** The orbit camera's view: what "camera angle only" saves restore. */
+export type CameraState = { position: [number, number, number]; target: [number, number, number]; fov: number };
+
 export type FigureTransformPatch = {
   position?: [number, number, number];
   rotationY?: number;
@@ -57,7 +60,10 @@ type Props = {
    */
   pickedFigureId?: string | null;
   onPickFigure?: (figureId: string | null) => void;
+  /** Lets the page read the live camera (to save it) and restore one. */
+  registerCamera?: (access: CameraAccess) => void;
 };
+export type CameraAccess = { read: () => CameraState | null; restore: (state: CameraState) => void };
 
 export function PoseScene({
   pose,
@@ -75,6 +81,7 @@ export function PoseScene({
   figureLabels,
   pickedFigureId = null,
   onPickFigure,
+  registerCamera,
 }: Props) {
   const [dragging, setDragging] = useState(false);
   const movingFigure = pickedFigureId && selection?.figureId === pickedFigureId && !selection.bone
@@ -249,6 +256,7 @@ export function PoseScene({
       />
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
+      {registerCamera && <CameraBridge register={registerCamera} />}
     </Canvas>
   );
 }
@@ -313,6 +321,31 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
       </mesh>
     </group>
   );
+}
+
+function restoreCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: CameraState) {
+  camera.position.set(...state.position);
+  target.set(...state.target);
+  camera.fov = state.fov;
+  camera.updateProjectionMatrix();
+}
+
+/** Hands the page a reader and a restorer for the orbit camera. */
+function CameraBridge({ register }: { register: (access: CameraAccess) => void }) {
+  const { camera, controls } = useThree();
+  useEffect(() => {
+    const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
+    register({
+      read: () => orbit && camera instanceof THREE.PerspectiveCamera
+        ? { position: camera.position.toArray(), target: orbit.target.toArray(), fov: camera.fov } : null,
+      restore: (state) => {
+        if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
+        restoreCamera(camera, orbit.target, state);
+        orbit.update();
+      },
+    });
+  }, [camera, controls, register]);
+  return null;
 }
 
 // useGLTF가 서스펜드하므로 반드시 <Suspense> 안에서 호출돼야 한다. 템플릿은

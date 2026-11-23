@@ -53,7 +53,7 @@ import {
   placementToFigurePatch,
 } from "@/components/pose-editor/duo-presets";
 import { clampRotation } from "@/components/pose-editor/limits";
-import type { CaptureResult } from "@/components/pose-editor/scene";
+import type { CameraAccess, CaptureResult } from "@/components/pose-editor/scene";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
   listLocalCharacters,
@@ -139,6 +139,8 @@ function PoseGenerator() {
   const initialPoseQuery = searchParams.get("q") ?? "";
   const [tab, setTab] = useState<WorkshopTab>(searchParams.has("q") ? "pose" : "character");
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
+  const cameraAccess = useRef<CameraAccess | null>(null);
+  const registerCamera = useCallback((access: CameraAccess) => { cameraAccess.current = access; }, []);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [showPoints, setShowPoints] = useState(false);
@@ -598,6 +600,10 @@ function PoseGenerator() {
 
   // ★내 자세: apply a saved entry by the scope it was saved with.
   const applySavedScene = useCallback((entry: SavedScene) => {
+    if (entry.scope === "camera") {
+      cameraAccess.current?.restore(entry.camera);
+      return;
+    }
     notePoseEdit();
     if (entry.scope === "figure") {
       const target = pose.figures.find((figure) => figure.id === selectedFigureId);
@@ -616,7 +622,11 @@ function PoseGenerator() {
 
   function saveScene({ name, scope, tags, include }: SaveSceneRequest): string | null {
     let input: SavedSceneInput;
-    if (scope === "figure") {
+    if (scope === "camera") {
+      const camera = cameraAccess.current?.read();
+      if (!camera) return "카메라 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
+      input = { name, tags, scope, camera };
+    } else if (scope === "figure") {
       if (!selectedFigure?.ultimateRigPose) return "저장할 새 모델 인물을 선택해 주세요.";
       input = { name, tags, scope, pose: selectedFigure.ultimateRigPose, height: selectedFigure.position[1] };
     } else {
@@ -908,6 +918,7 @@ function PoseGenerator() {
               onHint={setRigHint}
               figureLabels={figureLabels}
               pickedFigureId={pickedFigureId}
+              registerCamera={registerCamera}
               onPickFigure={setPickedFigureId}
             />
             {!resultUrl && <div

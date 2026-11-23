@@ -59,8 +59,9 @@ test("a color-coded render names each mannequin by color and keeps the tint off 
 
 test("saved poses validate per scope and tags are cleaned", () => {
   const base = { id: "a", name: "기본", tags: [], createdAt: 1 };
-  // The view angle is set on the canvas, so camera-only saves no longer exist.
-  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "camera", camera: { position: [0, 1, 4], target: [0, 1, 0], fov: 38 } }).success, false);
+  // "Camera angle only" saves the canvas view and its field of view (W15).
+  assert.ok(savedSceneSchema.safeParse({ ...base, scope: "camera", camera: { position: [0, 1, 4], target: [0, 1, 0], fov: 38 } }).success);
+  assert.equal(savedSceneSchema.safeParse({ ...base, scope: "camera" }).success, false);
   assert.ok(savedSceneSchema.safeParse({ ...base, scope: "figure", pose: DEFAULT_POSE.figures[0].ultimateRigPose }).success);
   assert.ok(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: DEFAULT_POSE.figures }).success);
   assert.equal(savedSceneSchema.safeParse({ ...base, scope: "scene", figures: [] }).success, false);

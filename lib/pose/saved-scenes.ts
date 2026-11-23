@@ -4,12 +4,15 @@ import { ultimateRigPoseSchema } from "./ultimate-rig";
 
 /**
  * Poses saved from the workroom's save window (S03-c), kept in this browser.
- * A save covers the whole scene or the selected figure. The view angle is not
- * saved: users set it by orbiting the canvas.
+ * A save covers the whole scene, the selected figure, or only the camera
+ * angle (the canvas view and its field of view).
  * There is no server copy yet, so "public" cannot be offered.
  */
 const KEY = "clicktoon:saved-scenes:v1";
 const LIMIT = 100;
+
+const triple = z.tuple([z.number(), z.number(), z.number()]);
+export const savedCameraSchema = z.object({ position: triple, target: triple, fov: z.number().min(5).max(120) });
 
 const settingsSchema = poseStateSchema.pick({ aspect: true, light2d: true, renderMode: true, style: true, distortion: true });
 
@@ -21,12 +24,13 @@ export const savedSceneSchema = z.object({
 }).and(z.discriminatedUnion("scope", [
   z.object({ scope: z.literal("scene"), figures: z.array(figureSchema).min(1).max(2), settings: settingsSchema.optional() }),
   z.object({ scope: z.literal("figure"), pose: ultimateRigPoseSchema, height: z.number().default(0) }),
+  z.object({ scope: z.literal("camera"), camera: savedCameraSchema }),
 ]));
 export type SavedScene = z.infer<typeof savedSceneSchema>;
 // Distributes over the scope union so each scope keeps its own fields.
 export type SavedSceneInput = SavedScene extends infer T ? T extends unknown ? Omit<T, "id" | "createdAt"> : never : never;
 
-export const SCOPE_LABELS: Record<SavedScene["scope"], string> = { scene: "장면 전체", figure: "선택 인물" };
+export const SCOPE_LABELS: Record<SavedScene["scope"], string> = { scene: "장면 전체", figure: "선택 인물", camera: "카메라 각도" };
 
 export function listSavedScenes(): SavedScene[] {
   try {

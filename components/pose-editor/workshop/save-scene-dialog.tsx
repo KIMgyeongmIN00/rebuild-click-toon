@@ -69,7 +69,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, onSa
 
         <fieldset className="space-y-1.5">
           <legend className="mb-1 text-xs font-medium">저장 범위</legend>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-3 gap-1">
             {(Object.keys(SCOPE_LABELS) as SavedScene["scope"][]).map((item) => (
               <label key={item} className={`cursor-pointer rounded-lg px-2 py-2 text-center text-xs transition has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 ${scope === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
                 <input type="radio" name="scope" value={item} checked={scope === item} disabled={item === "figure" && !canSaveFigure} onChange={() => setScope(item)} className="sr-only" />
@@ -78,7 +78,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, onSa
             ))}
           </div>
           <p className="text-[11px] text-[var(--muted)]">
-            {scope === "scene" ? "모든 인물의 자세와 배치를 저장해요." : "선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요."}
+            {scope === "scene" ? "모든 인물의 자세와 배치를 저장해요." : scope === "figure" ? "선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요." : "지금 캔버스의 시점과 렌즈 값만 저장해요."}
           </p>
         </fieldset>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Search, Star, User, X } from "lucide-react";
+import { Camera, Search, Star, User, X } from "lucide-react";
 import { ULTIMATE_PRESET_GROUPS, ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } from "@/lib/pose/ultimate-rig-presets";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { deleteSavedScene, listSavedScenes, SCOPE_LABELS, type SavedScene } from "@/lib/pose/saved-scenes";
@@ -20,6 +20,7 @@ const DUOS = ULTIMATE_DUO_PRESETS.map((preset) => ({ preset, figures: [preset.le
 
 function savedFigures(entry: SavedScene): SilhouetteFigure[] | null {
   if (entry.scope === "figure") return [{ pose: entry.pose }];
+  if (entry.scope === "camera") return null;
   return entry.figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose, position: figure.position, rotationY: figure.rotationY }] : []);
 }
 
@@ -92,7 +93,7 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                     <span className="flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[#403748]">
                       {card.figures?.length
                         ? <PoseSilhouette figures={card.figures} className="h-full w-full transition-transform duration-150 group-hover:scale-110" />
-                        : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
+                        : card.hint === "카메라 각도" ? <Camera size={22} className="text-[var(--muted)]" aria-hidden="true" /> : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
                     </span>
                     <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className="mr-0.5 inline text-[var(--accent)]" aria-hidden="true" />}{card.label}</span>
                   </button>
