@@ -22,12 +22,9 @@ import { useGeneration, type GenerationResult } from "@/components/generation-pr
 import { charactersQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
-import { AccordionSection } from "@/components/pose-editor/accordion";
-import { BonePanel } from "@/components/pose-editor/bone-panel";
-import { UltimatePoseControls, UltimateRigControls } from "@/components/pose-editor/ultimate-rig-controls";
 import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
 import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
-import { createUltimateRigPose, ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
+import { createUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
@@ -55,7 +52,6 @@ import {
   DUO_PRESETS,
   placementToFigurePatch,
 } from "@/components/pose-editor/duo-presets";
-import { CONTROL_BONES } from "@/components/pose-editor/bones";
 import { clampRotation } from "@/components/pose-editor/limits";
 import type { CaptureResult } from "@/components/pose-editor/scene";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -145,7 +141,6 @@ function PoseGenerator() {
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
-  const [activeControl, setActiveControl] = useState<"figure" | "joint" | null>("figure");
   const [showPoints, setShowPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
@@ -379,7 +374,6 @@ function PoseGenerator() {
   }, [undoEdit, redoEdit, editingLocked]);
 
   const selectedFigureId = selection?.figureId ?? null;
-  const selectedBone = selection?.bone ?? null;
 
   const selectedFigure = useMemo(
     () => pose.figures.find((f) => f.id === selectedFigureId) ?? null,
@@ -408,19 +402,6 @@ function PoseGenerator() {
     [],
   );
 
-  // Slider path: apply per-axis human range-of-motion limits.
-  const setRotation = useCallback(
-    (name: string, rot: [number, number, number]) => {
-      if (!selectedFigureId) return;
-      const clamped = clampRotation(name, rot);
-      notePoseEdit();
-      updateFigure(selectedFigureId, (f) => ({
-        ...f,
-        bones: { ...f.bones, [name]: clamped },
-      }));
-    },
-    [selectedFigureId, updateFigure, notePoseEdit],
-  );
 
   // Gizmo path: store free 3D rotation as-is (clamping here causes the rotation
   // to snap onto the wrong axis at gimbal lock). 피규어 id는 씬이 알려 준다.
@@ -475,23 +456,6 @@ function PoseGenerator() {
     [selectedFigureId, updateFigure],
   );
 
-  const resetBone = useCallback(
-    (name: string) => {
-      if (!selectedFigureId) return;
-      updateFigure(selectedFigureId, (f) => {
-        const bones = { ...f.bones };
-        delete bones[name];
-        return { ...f, bones };
-      });
-    },
-    [selectedFigureId, updateFigure],
-  );
-
-  // 선택한 피규어의 포즈만 초기화. 장면 구성·배치·카메라·출력 설정은 유지.
-  const resetFigurePose = useCallback(() => {
-    if (!selectedFigureId) return;
-    updateFigure(selectedFigureId, (f) => ({ ...f, bones: {} }));
-  }, [selectedFigureId, updateFigure]);
 
   const resetPlacement = useCallback(() => {
     if (!selectedFigureId) return;
@@ -707,15 +671,6 @@ function PoseGenerator() {
     if (next !== "bone") setSelection((s) => (s ? { ...s, bone: null } : s));
   }, []);
 
-  const selectBoneFromPanel = useCallback(
-    (name: string | null) => {
-      if (!selectedFigureId) return;
-      setEditMode("bone");
-      setSelection({ figureId: selectedFigureId, bone: name });
-    },
-    [selectedFigureId],
-  );
-
   const registerCapture = useCallback((fn: () => CaptureResult) => {
     captureRef.current = fn;
   }, []);
@@ -752,13 +707,6 @@ function PoseGenerator() {
     [pose.figures, characterById],
   );
 
-  // Human-readable name of the currently selected joint, for the 세부 조정 badge.
-  const selectedBoneLabel = useMemo(() => {
-    if (!selectedBone) return null;
-    if (selectedFigure?.ultimateRigPose && selectedBone in ULTIMATE_JOINTS) return ULTIMATE_JOINTS[selectedBone as UltimateJointId].label;
-    const b = CONTROL_BONES.find((x) => x.name === selectedBone);
-    return b ? `${b.group} ${b.label}` : selectedBone;
-  }, [selectedBone, selectedFigure]);
 
   const aspect = pose.aspect;
   const dims = CANVAS_SIZES[aspect];
@@ -1064,47 +1012,35 @@ function PoseGenerator() {
                 }}
               />
             )}
-            <section aria-label="배치" className="space-y-2">
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
-                {([{ id: "figure", label: "인물 배치" }, { id: "joint", label: "관절 세부 조정" }] as const).map(({ id, label }) => (
-                  <button key={id} type="button" aria-pressed={activeControl === id} onClick={() => setActiveControl(id)} className={`rounded-lg px-2 py-2 text-xs font-semibold transition ${activeControl === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
-                    {label}
+            <section aria-label="인물 배치" className="space-y-3">
+              <h2 className="text-sm font-semibold">인물 배치</h2>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="배치할 피규어">
+                {pose.figures.map((figure, index) => (
+                  <button key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => selectFigure(figure.id)}
+                    className={`rounded-full px-3 py-1.5 text-xs transition ${figure.id === selectedFigureId ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+                    {figureLabels[figure.id] ?? `피규어 ${index + 1}`}
                   </button>
                 ))}
               </div>
-              <div hidden={activeControl !== "figure"} className="space-y-3 px-1 py-2">
-                {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
-                  figure={selectedFigure}
-                  onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
-                  onScaleChange={setFigureScale}
-                  onReset={resetPlacement}
-                /> : <FigureControls
-                  figure={selectedFigure}
-                  mode={editMode}
-                  onModeChange={changeEditMode}
-                  onScaleChange={setFigureScale}
-                  onHeightChange={setFigureHeight}
-                  onResetPlacement={resetPlacement}
-                />}
-                {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
-                {selectedFigure?.ultimateRigPose && Object.keys(selectedFigure.bones).length > 0 && <p className="text-xs leading-relaxed text-[var(--muted)]">이전 모델의 관절 데이터도 보존되어 있습니다. 현재 새 모델의 포즈와는 별개입니다.</p>}
-                {selectedFigure?.ultimateRigPose && <AccordionSection icon={<span aria-hidden="true">✦</span>} title="전체 포즈 조정"><UltimatePoseControls pose={selectedFigure.ultimateRigPose} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /></AccordionSection>}
-              </div>
-              <div hidden={activeControl !== "joint"} className="space-y-3 px-1 py-2">
-                <h2 className="text-sm font-semibold">관절 세부 조정{selectedBoneLabel ? ` · ${selectedBoneLabel}` : ""}</h2>
-                {!selectedFigure ? <p className="text-xs text-[var(--muted)]">캐릭터 탭이나 캔버스에서 인물을 선택해 주세요.</p> : selectedFigure.ultimateRigPose ? <UltimateRigControls pose={selectedFigure.ultimateRigPose} selected={selectedBone} limitJoints={limitJoints} onSelect={selectBoneFromPanel} onChange={(next) => { notePoseEdit(); updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: next })); }} /> : <BonePanel
-                  selected={selectedBone}
-                  rotations={selectedFigure?.bones ?? {}}
-                  onSelect={selectBoneFromPanel}
-                  onRotate={setRotation}
-                  onResetBone={resetBone}
-                  onResetAll={resetFigurePose}
-                />}
-              </div>
+              {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
+                figure={selectedFigure}
+                onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
+                onScaleChange={setFigureScale}
+                onReset={resetPlacement}
+              /> : <FigureControls
+                figure={selectedFigure}
+                mode={editMode}
+                onModeChange={changeEditMode}
+                onScaleChange={setFigureScale}
+                onHeightChange={setFigureHeight}
+                onResetPlacement={resetPlacement}
+              />}
+              {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
             </section>
-            <AccordionSection icon={<Camera size={16} />} title="렌즈 왜곡">
+            <section aria-label="렌즈 왜곡" className="space-y-2">
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 렌즈 왜곡</h2>
               <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
-            </AccordionSection>
+            </section>
             <section aria-label="비율" className="space-y-2">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
               <CanvasSizeSelector value={aspect} onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))} />

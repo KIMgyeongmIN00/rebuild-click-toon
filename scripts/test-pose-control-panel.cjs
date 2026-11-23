@@ -29,14 +29,13 @@ async function main() {
     await page.getByRole("button", { name: "되돌리기" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "되돌리기" }).isDisabled(), false);
 
-    // Adjust tab: placement and joints switch, lens distortion, aspect and light are there.
+    // Adjust tab: figure picker on top, placement sliders, then lens distortion,
+    // aspect and light, all open (no sub-tabs, no whole-pose section).
     await tab("세부조정").click();
-    const placement = page.getByRole("button", { name: "인물 배치", exact: true });
-    const joints = page.getByRole("button", { name: "관절 세부 조정", exact: true });
-    assert.equal(await placement.getAttribute("aria-pressed"), "true");
-    await joints.click();
-    assert.equal(await joints.getAttribute("aria-pressed"), "true");
-    for (const label of ["비율", "조명"]) assert.equal(await page.getByRole("region", { name: label }).count(), 1);
+    assert.equal(await page.getByRole("radio", { name: /피규어 1/ }).getAttribute("aria-checked"), "true");
+    for (const label of ["인물 배치", "렌즈 왜곡", "비율", "조명"]) assert.equal(await page.getByRole("region", { name: label }).count(), 1, label);
+    assert.equal(await page.getByRole("button", { name: "관절 세부 조정", exact: true }).count(), 0);
+    assert.equal(await page.getByRole("slider", { name: "좌우 위치" }).count(), 1);
 
     // Character tab: a second figure fills the scene and disables adding more.
     await tab("캐릭터").click();
