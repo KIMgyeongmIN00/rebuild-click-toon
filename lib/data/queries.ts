@@ -25,6 +25,7 @@ export const queryKeys = {
   savedPoses: ["saved-poses"] as const,
   popular: (window: string) => ["compositions", "popular", window] as const,
   feed: (sort: string) => ["feed", sort] as const,
+  compositionCounts: (keys: string) => ["compositions", "counts", keys] as const,
 };
 
 async function json<T>(url: string, onError: (status: number) => Error): Promise<T> {
@@ -142,4 +143,12 @@ export type FeedEntry = AccountSavedPose & { uses: number; likes: number; liked:
 export const feedQuery = (sort: "popular" | "rising" | "latest") => queryOptions({
   queryKey: queryKeys.feed(sort),
   queryFn: async () => (await json<{ items: FeedEntry[] }>(`/api/feed?sort=${sort}`, () => new Error("feed"))).items,
+});
+
+/** 7-day use counts for the given composition keys. */
+export const compositionCountsQuery = (keys: string[]) => queryOptions({
+  queryKey: queryKeys.compositionCounts([...keys].sort().join(",")),
+  queryFn: async () => (await json<{ counts: Record<string, number> }>(`/api/compositions/counts?keys=${encodeURIComponent([...keys].sort().join(","))}`, () => new Error("counts"))).counts,
+  enabled: keys.length > 0,
+  refetchInterval: 60_000,
 });
