@@ -36,6 +36,8 @@ function ChangeMark({ row }: { row: Row }) {
  */
 export function PopularPoses() {
   const [window, setWindow] = useState<Window>("realtime");
+  // The list picks what the big card shows; only its button opens the workroom.
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
   const hydrated = useHydrated();
   const ranked = useQuery(popularQuery(window)).data;
   const measured: Row[] = (hydrated ? ranked ?? [] : []).flatMap((entry) => {
@@ -48,7 +50,8 @@ export function PopularPoses() {
     return info ? [{ ...info, uses: null, change: null, delta: 0 }] : [];
   });
   const rows = [...measured, ...filler].slice(0, 10);
-  const top = rows[0];
+  const pickedIndex = Math.max(0, rows.findIndex((row) => row.key === pickedKey));
+  const top = rows[pickedIndex];
   const picture = top ? picturesFor(top.key)[0] : undefined;
 
   return (
@@ -60,7 +63,7 @@ export function PopularPoses() {
         </h2>
         <div role="tablist" aria-label="집계 기간" className="flex gap-0.5 rounded-full bg-[var(--surface-2)] p-0.5">
           {WINDOWS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => setWindow(item.id)}
+            <button key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => { setWindow(item.id); setPickedKey(null); }}
               className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] transition ${window === item.id ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
           ))}
         </div>
@@ -73,7 +76,7 @@ export function PopularPoses() {
                 // eslint-disable-next-line @next/next/no-img-element -- static example picture
                 ? <img src={exampleImage(picture)} alt={picture.title} className="absolute inset-0 h-full w-full object-cover" />
                 : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[#403748]" />}
-              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--background)]">{measured.length ? `${WINDOWS.find((item) => item.id === window)?.label} 1위` : "추천 1위"}</span>
+              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--background)]">{measured.length ? `${WINDOWS.find((item) => item.id === window)?.label} ${pickedIndex + 1}위` : `추천 ${pickedIndex + 1}위`}</span>
               {picture && (
                 <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[#1f1b24]/85 p-1 text-[#e9e4f0] shadow" title="3D 구도">
                   <PoseSilhouette figures={top.figures} className="h-full w-full" />
@@ -87,16 +90,17 @@ export function PopularPoses() {
             </div>
           </div>
         )}
-        <ol className="flex flex-col">
+        <ol className="flex flex-col" aria-label="인기 포즈 순위">
           {rows.map((row, index) => (
             <li key={row.key}>
-              <Link href={row.href} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition hover:bg-[var(--surface-2)] ${index === 0 ? "bg-[var(--accent)]/10" : ""}`}>
+              <button type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[var(--surface-2)] ${index === pickedIndex ? "bg-[var(--accent)]/10 font-medium" : ""}`}>
                 <span className={`w-4 text-center font-bold tabular-nums ${index < 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{index + 1}</span>
                 <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[#403748]" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 {row.uses !== null && <span className="text-[10px] tabular-nums text-[var(--muted)]">{row.uses}회</span>}
                 <ChangeMark row={row} />
-              </Link>
+              </button>
             </li>
           ))}
         </ol>
