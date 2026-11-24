@@ -1,5 +1,6 @@
 "use client";
 
+import type { SavedScene } from "@/lib/pose/saved-scenes";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
@@ -21,6 +22,9 @@ export const queryKeys = {
   ledger: ["wallet", "ledger"] as const,
   payments: ["payments", "history"] as const,
   usage: ["usage", "history"] as const,
+  savedPoses: ["saved-poses"] as const,
+  popular: (window: string) => ["compositions", "popular", window] as const,
+  feed: (sort: string) => ["feed", sort] as const,
 };
 
 async function json<T>(url: string, onError: (status: number) => Error): Promise<T> {
@@ -117,3 +121,25 @@ export function invalidateAfterGeneration(client: QueryClient) {
 export function invalidateCharacters(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.characters });
 }
+
+export type AccountSavedPose = SavedScene & { resultUrl?: string | null };
+export type PoseCollection = { id: string; name: string };
+/** My saved poses and collections (W14, W16). */
+export const savedPosesQuery = queryOptions({
+  queryKey: queryKeys.savedPoses,
+  queryFn: () => json<{ items: AccountSavedPose[]; collections: PoseCollection[] }>("/api/saved-poses", (status) =>
+    new FriendlyError(status === 401 ? FRIENDLY.login : "저장한 자세를 불러오지 못했어요.")),
+});
+
+export type PopularEntry = { key: string; uses: number; rank: number; previousRank: number | null };
+export const popularQuery = (window: "realtime" | "today" | "week") => queryOptions({
+  queryKey: queryKeys.popular(window),
+  queryFn: async () => (await json<{ items: PopularEntry[] }>(`/api/compositions/popular?window=${window}`, () => new Error("popular"))).items,
+  refetchInterval: 60_000,
+});
+
+export type FeedEntry = AccountSavedPose & { uses: number; likes: number; liked: boolean; mine: boolean };
+export const feedQuery = (sort: "popular" | "rising" | "latest") => queryOptions({
+  queryKey: queryKeys.feed(sort),
+  queryFn: async () => (await json<{ items: FeedEntry[] }>(`/api/feed?sort=${sort}`, () => new Error("feed"))).items,
+});
