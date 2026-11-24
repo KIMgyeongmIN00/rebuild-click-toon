@@ -109,6 +109,11 @@ export default function HomePage() {
 }
 
 // 로컬(IndexedDB) 캐릭터를 피커가 소비하는 shape로 어댑트.
+/** Counts one "이 구도로 만들기" for the home rankings (H4/H5); never blocks the workroom. */
+function recordCompositionUse(key: string) {
+  void fetch("/api/compositions/use", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }), keepalive: true }).catch(() => undefined);
+}
+
 function localToCharacter(c: LocalCharacter): CharacterWithUrls {
   const prim = c.images.front ?? c.images.side ?? c.images.back;
   const url = prim ? URL.createObjectURL(prim) : "";
@@ -229,17 +234,29 @@ function PoseGenerator() {
     setSelection({ figureId: next.figures[0].id, bone: null });
     // Links from the home page: a composition becomes an undoable change on
     // top of the restored scene; ?photo=1 opens the photo popup.
-    const composed = sceneWithComposition(next, { preset: searchParams.get("preset"), duo: searchParams.get("duo") }, () => nanoid(8));
+    const link = { preset: searchParams.get("preset"), duo: searchParams.get("duo") };
+    const composed = sceneWithComposition(next, link, () => nanoid(8));
     if (composed) {
       setPose(composed);
       setSelection({ figureId: composed.figures[0].id, bone: null });
       setTab("pose");
+      recordCompositionUse(link.preset ? `preset:${link.preset}` : `duo:${link.duo}`);
+    }
+    // A public saved pose from the home feed.
+    const savedId = searchParams.get("saved");
+    if (savedId && /^[0-9a-f-]{36}$/i.test(savedId)) {
+      void fetch(`/api/saved-poses/${savedId}/public`).then((response) => response.ok ? response.json() : null).then((body) => {
+        if (!body?.item) { toast.error("공개된 구도를 찾지 못했어요."); return; }
+        setLinkedSaved(body.item);
+        setTab("pose");
+        recordCompositionUse(`saved:${savedId}`);
+      }).catch(() => toast.error("공개된 구도를 불러오지 못했어요."));
     }
     if (searchParams.get("photo") === "1") setPhotoRequest({ id: crypto.randomUUID() });
     // Home's "이 장면 만들기": the description becomes the extra instruction.
     const described = searchParams.get("prompt")?.trim().slice(0, 500);
     if (described) setExtraPrompt(described);
-    if (composed || searchParams.has("photo") || described) router.replace("/workshop");
+    if (composed || savedId || searchParams.has("photo") || described) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -621,6 +638,14 @@ function PoseGenerator() {
     setPose((current) => ({ ...current, ...(entry.settings ?? {}), figures }));
     setSelection({ figureId: figures[0].id, bone: null });
   }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
+
+  // Applies a public saved pose opened from the home feed, once loaded.
+  const [linkedSaved, setLinkedSaved] = useState<SavedScene | null>(null);
+  useEffect(() => {
+    if (!linkedSaved) return;
+    const entry = linkedSaved;
+    queueMicrotask(() => { setLinkedSaved(null); applySavedScene(entry); });
+  }, [linkedSaved, applySavedScene]);
 
   const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
   const nextSaveName = () => `내 자세 ${savedPoses.items.length + 1}`;
