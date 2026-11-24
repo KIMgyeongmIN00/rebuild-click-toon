@@ -63,3 +63,10 @@ async function resultPicture(generationId: string): Promise<string | null> {
   const { data } = await serverSupabase().from("generations").select("result_path,status").eq("id", generationId).maybeSingle();
   return data?.status === "done" && data.result_path ? signedUrl(RESULT_BUCKET, data.result_path).catch(() => null) : null;
 }
+
+/** Public reads hide which of the owner's characters were on the figures. */
+export function withoutCharacters<T extends object>(entry: T): T {
+  const figures = (entry as { figures?: unknown }).figures;
+  if (!Array.isArray(figures)) return entry;
+  return { ...entry, figures: figures.map((figure) => ({ ...(figure as object), characterId: null })) };
+}

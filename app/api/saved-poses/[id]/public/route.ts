@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
-import { SAVED_POSE_COLUMNS, toEntry, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { SAVED_POSE_COLUMNS, toEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,5 +14,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (error || !data) return NextResponse.json({ error: "not found" }, { status: 404 });
   const { owner: _owner, ...row } = data as SavedPoseRow;
   void _owner;
-  return NextResponse.json({ item: await toEntry({ ...row, owner: "" }) });
+  return NextResponse.json({ item: withoutCharacters({ ...(await toEntry({ ...row, owner: "" })), collectionId: null }) });
 }

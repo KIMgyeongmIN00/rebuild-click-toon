@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { toEntry, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { toEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     for (const row of mine ?? []) liked.add(row.saved_pose_id);
   }
   const items = await Promise.all(rows.map(async (row) => {
-    const entry = await toEntry({ ...row, collection_id: null });
+    const entry = withoutCharacters(await toEntry({ ...row, collection_id: null }));
     return { ...entry, collectionId: null, uses: Number(row.uses_7d), likes: Number(row.likes), liked: liked.has(row.id), mine: user?.id === row.owner };
   }));
   // Only "latest" pages by time; the ranked sorts show one page.
