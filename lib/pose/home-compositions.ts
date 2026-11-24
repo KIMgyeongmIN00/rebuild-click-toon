@@ -4,9 +4,9 @@ import { ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } from "./ultimate-rig-pres
 import { ULTIMATE_DUO_PRESETS } from "../../components/pose-editor/ultimate-duo-presets";
 
 /**
- * What the home page offers before there is usage data or a public feed.
- * The order is an editorial pick, not a measured ranking; replace it with
- * real counts (7-day uses x 3 + likes) once a server table records them.
+ * Editorial picks: the home page fills the popular ranking (H4) and the
+ * feed (H5) with these while there is too little usage data or too few
+ * public saves.
  */
 export const RECOMMENDED_POSE_IDS = ["contrapposto", "sit", "squat", "run", "jump", "action", "punch", "wave", "think", "selfie"] as const;
 export const FEATURED_DUO_IDS = ["talk", "handshake", "high_five", "hug", "clash", "walk_together", "dance", "kneel_look_up", "back_to_back"] as const;
