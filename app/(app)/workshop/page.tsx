@@ -19,7 +19,7 @@ import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
-import { charactersQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
+import { charactersQuery, galleryQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
@@ -37,7 +37,8 @@ import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
 import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
-import { addSavedScene, listSavedScenes, type SavedScene, type SavedSceneInput } from "@/lib/pose/saved-scenes";
+import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
+import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses";
 import { PAINT_STYLES, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
@@ -202,6 +203,9 @@ function PoseGenerator() {
   // Credits come from the shared cache; a finished generation refreshes it.
   const hydrated = useHydrated();
   const cachedQuota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
+  const savedPoses = useSavedPoses(authed);
+  // My finished pictures, only while the save window may show them.
+  const myResults = useQuery({ ...galleryQuery, enabled: authed === true && saveDialog !== null }).data ?? [];
   const quota = hydrated ? cachedQuota : null;
   const quotaUnlimited = !!quota?.unlimited;
   const quotaLeft = quota?.pose ? quota.pose.left + (quota.paidLeft ?? 0) : null;
@@ -619,9 +623,10 @@ function PoseGenerator() {
   }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
 
   const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
-  const nextSaveName = () => `내 자세 ${listSavedScenes().length + 1}`;
+  const nextSaveName = () => `내 자세 ${savedPoses.items.length + 1}`;
+  const captureThumb = useCallback(async () => thumbnailFromCapture(captureRef.current?.().dataUrl ?? ""), []);
 
-  function saveScene({ name, scope, tags, include }: SaveSceneRequest): string | null {
+  async function saveScene({ name, scope, tags, include, ...extras }: SaveSceneRequest): Promise<string | null> {
     let input: SavedSceneInput;
     if (scope === "camera") {
       const camera = cameraAccess.current?.read();
@@ -637,13 +642,12 @@ function PoseGenerator() {
         settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, distortion: pose.distortion } : undefined,
       };
     }
-    try {
-      addSavedScene(input);
-    } catch {
-      return "이 브라우저에 저장하지 못했어요. 브라우저 저장 공간이나 시크릿 모드를 확인해 주세요.";
-    }
+    const failure = await savedPoses.save(input, extras);
+    if (failure) return failure;
     setSaveDialog(null);
-    toast.success("저장했어요. 자세 탭의 ★내 자세에서 다시 불러올 수 있어요.");
+    toast.success(extras.visibility && extras.visibility !== "private" && savedPoses.inAccount
+      ? "저장하고 홈 피드에 공개했어요. ★내 자세에서도 다시 불러올 수 있어요."
+      : "저장했어요. 자세 탭의 ★내 자세에서 다시 불러올 수 있어요.");
     return null;
   }
 
@@ -1029,6 +1033,8 @@ function PoseGenerator() {
               onApplySingle={applySinglePreset}
               onApplyDuo={applyDuoCard}
               onApplySaved={applySavedScene}
+              saved={savedPoses.items}
+              onRemoveSaved={(id) => void savedPoses.remove(id)}
               legacy={selectedFigure && !selectedFigure.ultimateRigPose ? <div className="space-y-3">
                 <PosePresets currentBones={selectedFigure.bones} onApplyPreset={applyPresetById} onApplyBones={applyBones} />
                 {pose.figures.length >= 2 && !pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel figureCount={pose.figures.length} onApply={applyDuoPreset} />}
@@ -1145,7 +1151,8 @@ function PoseGenerator() {
           } : null}
         />
       )}
-      {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()} onSave={saveScene} onClose={closeSaveDialog} />}
+      {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()}
+        inAccount={savedPoses.inAccount} collections={savedPoses.collections} results={myResults} captureThumb={captureThumb} onSave={saveScene} onClose={closeSaveDialog} />}
       <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} onApply={applyPhotoPose} />
     </main>
   );

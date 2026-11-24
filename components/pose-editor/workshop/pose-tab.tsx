@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Camera, Search, Star, User, X } from "lucide-react";
 import { ULTIMATE_PRESET_GROUPS, ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } from "@/lib/pose/ultimate-rig-presets";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
-import { deleteSavedScene, listSavedScenes, SCOPE_LABELS, type SavedScene } from "@/lib/pose/saved-scenes";
+import { SCOPE_LABELS, type SavedScene } from "@/lib/pose/saved-scenes";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { ULTIMATE_DUO_PRESETS } from "../ultimate-duo-presets";
 import { PoseSilhouette } from "./pose-silhouette";
@@ -12,7 +12,7 @@ import { PoseSilhouette } from "./pose-silhouette";
 const MINE = "★내 자세", ALL = "전체", DUO = "2인";
 const CHIPS = [ALL, MINE, ...ULTIMATE_PRESET_GROUPS, DUO];
 
-type Card = { key: string; label: string; group: string; hint?: string; figures: SilhouetteFigure[] | null; tags: string[]; apply: () => void; remove?: () => void };
+type Card = { key: string; label: string; group: string; hint?: string; figures: SilhouetteFigure[] | null; thumb?: string | null; tags: string[]; apply: () => void; remove?: () => void };
 
 // Built once: preset poses never change.
 const SINGLE = ULTIMATE_RIG_PRESETS.map((preset) => ({ preset, pose: ultimatePoseForPreset(preset) }));
@@ -29,33 +29,27 @@ function savedFigures(entry: SavedScene): SilhouetteFigure[] | null {
  * apply to the selected figure, 2-person poses to the first two figures, and
  * saved poses (★내 자세) by their saved scope.
  */
-export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onApplyDuo, onApplySaved, legacy }: {
+export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onApplyDuo, onApplySaved, saved, onRemoveSaved, legacy }: {
   /** False when the selected figure uses the legacy model. */
   canApplySingle: boolean;
   initialQuery?: string;
   onApplySingle: (pose: UltimateRigPose, presetId: string) => void;
   onApplyDuo: (id: string) => void;
   onApplySaved: (entry: SavedScene) => void;
+  /** ★내 자세: the account's saves when signed in, this browser's otherwise. */
+  saved: SavedScene[];
+  onRemoveSaved: (id: string) => void;
   /** Shown instead of the grid for a legacy-model figure. */
   legacy?: ReactNode;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [chip, setChip] = useState(ALL);
-  const [saved, setSaved] = useState<SavedScene[]>([]);
-
-  useEffect(() => {
-    const refresh = () => setSaved(listSavedScenes());
-    refresh();
-    window.addEventListener("clicktoon:saved-scenes", refresh);
-    window.addEventListener("storage", refresh);
-    return () => { window.removeEventListener("clicktoon:saved-scenes", refresh); window.removeEventListener("storage", refresh); };
-  }, []);
 
   const cards = useMemo<Card[]>(() => [
-    ...saved.map((entry) => ({ key: `saved-${entry.id}`, label: entry.name, group: MINE, hint: SCOPE_LABELS[entry.scope], figures: savedFigures(entry), tags: entry.tags, apply: () => onApplySaved(entry), remove: () => deleteSavedScene(entry.id) })),
+    ...saved.map((entry) => ({ key: `saved-${entry.id}`, label: entry.name, group: MINE, hint: SCOPE_LABELS[entry.scope], figures: savedFigures(entry), thumb: entry.thumbUrl, tags: entry.tags, apply: () => onApplySaved(entry), remove: () => onRemoveSaved(entry.id) })),
     ...SINGLE.map(({ preset, pose }) => ({ key: preset.id, label: preset.label, group: preset.group, figures: [{ pose }], tags: [], apply: () => onApplySingle(pose, preset.id) })),
     ...DUOS.map(({ preset, figures }) => ({ key: `duo-${preset.id}`, label: preset.label, group: DUO, hint: preset.hint, figures, tags: [preset.group], apply: () => onApplyDuo(preset.id) })),
-  ], [saved, onApplySingle, onApplyDuo, onApplySaved]);
+  ], [saved, onApplySingle, onApplyDuo, onApplySaved, onRemoveSaved]);
 
   const needle = query.trim().toLowerCase();
   const visible = cards.filter((card) => (chip === ALL || card.group === chip)
@@ -90,8 +84,11 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                   <button type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}
                     disabled={card.group !== DUO && card.group !== MINE && !canApplySingle}
                     className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
-                    <span className="flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[#403748]">
-                      {card.figures?.length
+                    <span className="relative flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[#403748]">
+                      {card.thumb
+                        // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
+                        ? <img src={card.thumb} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" />
+                        : card.figures?.length
                         ? <PoseSilhouette figures={card.figures} className="h-full w-full transition-transform duration-150 group-hover:scale-110" />
                         : card.hint === "카메라 각도" ? <Camera size={22} className="text-[var(--muted)]" aria-hidden="true" /> : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
                     </span>
