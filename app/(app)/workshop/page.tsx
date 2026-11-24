@@ -110,7 +110,12 @@ export default function HomePage() {
 
 // 로컬(IndexedDB) 캐릭터를 피커가 소비하는 shape로 어댑트.
 /** Counts one "이 구도로 만들기" for the home rankings (H4/H5); never blocks the workroom. */
+const recordedUses = new Set<string>();
 function recordCompositionUse(key: string) {
+  // The mount effect can run twice (Strict Mode); count one visit once.
+  if (recordedUses.has(key)) return;
+  recordedUses.add(key);
+  setTimeout(() => recordedUses.delete(key), 5_000);
   void fetch("/api/compositions/use", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }), keepalive: true }).catch(() => undefined);
 }
 
