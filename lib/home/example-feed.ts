@@ -36,6 +36,9 @@ export const EXAMPLE_PICTURES: ExamplePicture[] = [
   { id: "walk_together-kai-ria", key: "duo:walk_together", title: "은행나무 길 나란히 걷기", cast: ["카일", "리아"], style: "watercolor", tags: ["일상", "로맨스"], ratio: L },
   { id: "think-kai", key: "preset:think", title: "시험 전날 밤의 고민", cast: ["카일"], style: "line_sketch", tags: ["감정표현"], ratio: S },
   { id: "squat-haru", key: "preset:squat", title: "강가의 민들레", cast: ["하루"], style: "watercolor", tags: ["일상"], ratio: S },
+  { id: "sit-ria", key: "preset:sit", title: "도서관 창가 의자에서", cast: ["리아"], style: "modern_webtoon", tags: ["일상"], ratio: P },
+  { id: "action-haru", key: "preset:action", title: "밤거리 위로 날아차기", cast: ["하루"], style: "anime_cut", tags: ["액션"], ratio: S },
+  { id: "wave-kai", key: "preset:wave", title: "광장 건너편 친구에게 인사", cast: ["카일"], style: "watercolor", tags: ["일상", "감정표현"], ratio: P },
   { id: "talk-kai-ria-2", key: "duo:talk", title: "노을 진 발코니의 대화", cast: ["카일", "리아"], style: "romance_fantasy", tags: ["로맨스"], ratio: S },
 ];
 
