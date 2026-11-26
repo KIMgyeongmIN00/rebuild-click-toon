@@ -1,6 +1,7 @@
 /**
  * Monthly subscription plans from the November request (S19). Not
- * purchasable yet. Separate from SUBSCRIPTION_PLANS in ./plans, which backs
+ * purchasable yet. Mirrored in the DB `plans` table
+ * (supabase/bootstrap/0004_plans_and_daily_credits.sql); change both together. Separate from SUBSCRIPTION_PLANS in ./plans, which backs
  * the existing review checkout.
  */
 export const PLANS = [

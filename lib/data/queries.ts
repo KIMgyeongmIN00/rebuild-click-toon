@@ -5,6 +5,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
+import type { CreditStatus } from "@/lib/quota";
 
 /**
  * Shared page data. Each key is fetched once and reused across pages until
@@ -51,7 +52,7 @@ export const charactersQuery = queryOptions({
     new FriendlyError(status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad))).items,
 });
 
-export type Quota = { unlimited?: boolean; paidLeft?: number; pose: { left: number }; concept: { left: number } };
+export type Quota = CreditStatus;
 /** Signed-out visitors get null instead of an error. */
 export const quotaQuery = queryOptions({
   queryKey: queryKeys.quota,
@@ -83,7 +84,7 @@ export const walletQuery = queryOptions({
   queryFn: async () => (await json<{ balance: number }>("/api/wallet", () => new FriendlyError(FRIENDLY.busy))).balance ?? 0,
 });
 
-export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust"; ref: string | null; created_at: string };
+export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust" | "free_refill"; bucket?: "free" | "paid"; ref: string | null; created_at: string };
 /** Pages of the credit ledger; pass the previous page's nextBefore to go back further. */
 export const ledgerQuery = {
   queryKey: queryKeys.ledger,

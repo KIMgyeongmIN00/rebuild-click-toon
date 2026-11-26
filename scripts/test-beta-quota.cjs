@@ -24,6 +24,7 @@ let rpcError = null;
 let uploads = 0;
 let demo = false;
 let qstash = true;
+const creditStatus = { plan: { id: "free", name: "무료", kind: "free", dailyFreeCredits: 10, monthlyCredits: 0, periodEnd: null }, unlimited: false, cost: 1, free: 10, freeRefillAt: null, paid: 0 };
 const query = {
   select() { return this; },
   is() { return this; },
@@ -38,7 +39,11 @@ const query = {
 const db = {
   from: () => query,
   storage: { from: () => ({ upload: async () => { uploads++; return { error: null }; }, remove: async () => ({ error: null }) }) },
-  rpc: async (name, args) => { rpcCalls.push({ name, args }); return { data: "generation", error: rpcError }; },
+  rpc: async (name, args) => {
+    rpcCalls.push({ name, args });
+    if (name === "credit_status") return { data: creditStatus, error: null };
+    return { data: "generation", error: rpcError };
+  },
 };
 const queue = { enqueue: async () => {} };
 const load = Module._load;
@@ -107,18 +112,43 @@ test("unauthenticated requests are rejected before database access", async () =>
   assert.equal(rpcCalls.length, 0);
 });
 
-test("every authenticated account sees unlimited and both jobs skip metering", async () => {
+test("the beta is over: quota reports the DB plan and both jobs are metered for the signed-in owner", async () => {
   user = { id: "user", email: "ordinary@example.com" }; rpcCalls = []; owned = true;
-  assert.deepEqual((await quota.GET()).body, { unlimited: true });
+  const status = await quota.GET();
+  assert.deepEqual(status.body, creditStatus);
+  assert.deepEqual(rpcCalls, [{ name: "credit_status", args: { p_owner: "user" } }]);
+  rpcCalls = [];
   assert.equal((await pose.POST(poseRequest())).status, 202);
   assert.equal((await concept.POST(conceptRequest())).status, 202);
   assert.deepEqual(rpcCalls.map((call) => [call.name, call.args.p_kind, call.args.p_owner, call.args.p_unlimited]), [
-    ["enqueue_metered_generation", "pose", "user", true],
-    ["enqueue_metered_generation", "concept", "user", true],
+    ["enqueue_metered_generation", "pose", "user", false],
+    ["enqueue_metered_generation", "concept", "user", false],
   ]);
 });
 
-test("unlimited does not bypass character ownership", async () => {
+test("only demo mode asks the DB to skip charging", async () => {
+  user = { id: "user" }; rpcCalls = []; owned = true; demo = true;
+  try {
+    await pose.POST(poseRequest());
+    await concept.POST(conceptRequest());
+  } finally { demo = false; }
+  assert.deepEqual(rpcCalls.map((call) => call.args.p_unlimited), [true, true]);
+});
+
+test("running out of credits returns 402 QUOTA_EXCEEDED from both generation APIs", async () => {
+  user = { id: "user" }; rpcCalls = []; owned = true;
+  rpcError = { message: "INSUFFICIENT_CREDITS" };
+  try {
+    for (const response of [await pose.POST(poseRequest()), await concept.POST(conceptRequest())]) {
+      assert.equal(response.status, 402);
+      assert.equal(response.body.code, "QUOTA_EXCEEDED");
+    }
+  } finally {
+    rpcError = null;
+  }
+});
+
+test("metering does not bypass character ownership", async () => {
   user = { id: "user" }; rpcCalls = []; owned = false;
   assert.equal((await pose.POST(poseRequest())).status, 404);
   assert.equal(rpcCalls.length, 0);

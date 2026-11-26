@@ -388,7 +388,7 @@ function ConceptFlow() {
         requestRejected = true;
         track("generation_request_failed", { kind: "concept", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("사용 가능한 AI 생성 횟수가 없습니다");
+          toast.error("크레딧이 부족해요", { description: "무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워져요." });
           setPhase("input");
           return;
         }
@@ -511,7 +511,7 @@ function ConceptFlow() {
           러프 스케치·사진 한 장이면 충분해요. AI가 정면 전신 컨셉아트로
           정제합니다.{" "}
           <span className="font-medium text-[var(--foreground)]">
-            베타 기간 무제한 제공
+            생성 1회당 1크레딧
           </span>
         </p>
         <Button onClick={generate} className="w-full">

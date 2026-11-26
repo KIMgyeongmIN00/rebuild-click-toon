@@ -95,17 +95,16 @@ export function Nav() {
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">
-              {demo || quota?.unlimited ? (
-                <b className="text-[var(--foreground)]">베타 크레딧 무제한 · 신규 생성 시간당 3회</b>
+              {demo ? (
+                <b className="text-[var(--foreground)]">시연 모드 · 차감 없음</b>
+              ) : quota?.unlimited ? (
+                <b className="text-[var(--foreground)]">{quota.plan.name} · 무제한</b>
               ) : (
                 <>
-                  포즈{" "}
-                  <b className="text-[var(--foreground)]">{quota!.pose.left}</b> ·
-                  컨셉{" "}
-                  <b className="text-[var(--foreground)]">
-                    {quota!.concept.left}
-                  </b>
-                  {" · 공통 "}<b className="text-[var(--foreground)]">{quota!.paidLeft ?? 0}</b>
+                  무료{" "}
+                  <b className="text-[var(--foreground)]">{quota!.free}</b>
+                  {" · 보유 "}<b className="text-[var(--foreground)]">{quota!.paid}</b>
+                  {" 크레딧"}
                 </>
               )}
             </span>

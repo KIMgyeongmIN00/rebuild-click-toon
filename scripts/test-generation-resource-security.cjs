@@ -64,7 +64,6 @@ const mocks = {
   "@/lib/supabase/session": { getSessionUser: async () => user },
   "@/lib/providers": { adapters: { openai: {} } },
   "@/lib/providers/types": { GENERATION_PROVIDER: "openai", isActiveProvider: (value) => value === "openai" },
-  "@/lib/quota": { isBetaUnlimited: () => true },
   "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: require("zod").z.any(), parsePoseState: (pose) => pose },
   "@/lib/generation/figures": { characterIdsFromPose: () => ["character"], unassignedFigureIds: () => [] },
   "@/lib/utils": { dataUrlToBuffer: () => ({ buffer: Buffer.from("image"), mime: "image/png" }) },

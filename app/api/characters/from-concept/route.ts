@@ -4,7 +4,6 @@ import { nanoid } from "nanoid";
 import { REF_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
-import { isBetaUnlimited } from "@/lib/quota";
 import { adapters } from "@/lib/providers";
 import { GENERATION_PROVIDER, isActiveProvider, type Provider } from "@/lib/providers/types";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
@@ -126,7 +125,8 @@ export async function POST(req: NextRequest) {
       p_idempotency_key: nanoid(16),
       p_owner: user.id,
       p_kind: "concept",
-      p_unlimited: demo || isBetaUnlimited(user),
+      // Only demo mode skips charging; plans (free/paid/admin) are decided in the DB.
+      p_unlimited: demo,
     });
     // On an explicit transactional rejection, remove only this request's
     // newly created character and files. Unknown failures must be preserved.
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
     }
     if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       after(() => trackServer("quota_limit_reached", { kind: "concept" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
-      return NextResponse.json({ error: "사용 가능한 AI 생성 횟수가 없습니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+      return NextResponse.json({ error: "크레딧이 부족합니다. 무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워집니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;

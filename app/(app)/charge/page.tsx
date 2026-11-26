@@ -1,27 +1,27 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SUBSCRIPTION_PLANS } from "@/lib/payments/plans";
+import { PLANS } from "@/lib/payments/monthly-plans";
 
 export default function ChargePage() {
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-8">
       <h1 className="mb-2 text-xl font-semibold">구독 플랜</h1>
       <p className="mb-6 text-sm text-[var(--muted)]">
-        베타 기간에는 결제를 받지 않습니다. 가입 회원에게 무제한 생성을 제공할 예정입니다.
+        아직 결제를 받지 않습니다. 지금은 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 쓸 수 있습니다.
       </p>
       <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed">
-        <strong>베타 이용 안내</strong>
-        <p className="mt-1">아래 플랜은 베타 종료 후 제공할 예정인 월간 구독 상품입니다. 현재는 결제와 자동 갱신을 이용할 수 없습니다.</p>
+        <strong>이용 안내</strong>
+        <p className="mt-1">아래 플랜은 정기결제가 연결되면 제공할 월간 구독 상품입니다. 결제가 완료되어야만 플랜이 적용되며, 현재는 결제와 자동 갱신을 이용할 수 없습니다.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        {SUBSCRIPTION_PLANS.map((plan) => (
+        {PLANS.map((plan) => (
           <Card key={plan.id}>
             <CardHeader><CardTitle className="text-base">{plan.name}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-2xl font-semibold">₩{plan.amount.toLocaleString()} <span className="text-sm font-normal text-[var(--muted)]">/ 월</span></p>
-              <p className="text-sm text-[var(--muted)]">AI 기능 {plan.uses}회</p>
-              <Button disabled className="w-full">베타 기간 결제 불가</Button>
+              <p className="text-2xl font-semibold">₩{plan.price.toLocaleString()} <span className="text-sm font-normal text-[var(--muted)]">/ 월</span></p>
+              <p className="text-sm text-[var(--muted)]">매달 {plan.credits.toLocaleString("ko-KR")} 크레딧</p>
+              <Button disabled className="w-full">결제 준비 중</Button>
             </CardContent>
           </Card>
         ))}

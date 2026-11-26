@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   if (before && Number.isNaN(Date.parse(before))) return NextResponse.json({ error: "invalid cursor" }, { status: 400 });
   let query = serverSupabase()
     .from("credit_ledger")
-    .select("id,delta,reason,ref,created_at")
+    .select("id,delta,reason,bucket,ref,created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(PAGE + 1);

@@ -1,20 +1,24 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PLANS } from "@/lib/payments/monthly-plans";
+import { quotaQuery } from "@/lib/data/queries";
 
 /** S27 플랜 변경 · 해지. Shows the plans; changes open with subscription payments. */
 export function PlanPanel() {
+  const quota = useQuery(quotaQuery).data;
+  const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? "24시간마다 10크레딧" : `매달 ${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧`;
   return (
     <div className="space-y-6">
       <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs text-[var(--muted)]">현재 플랜</p>
-            <p className="mt-1 text-xl font-semibold">베타 (무료)</p>
+            <p className="mt-1 text-xl font-semibold">{quota?.plan.name ?? "…"}</p>
           </div>
-          <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-medium text-[var(--accent)]">베타 기간 생성 무제한</span>
+          {badge && <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-medium text-[var(--accent)]">{badge}</span>}
         </div>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div className="rounded-xl bg-[var(--background)] px-4 py-3"><dt className="text-xs text-[var(--muted)]">다음 결제</dt><dd className="mt-0.5">—</dd></div>

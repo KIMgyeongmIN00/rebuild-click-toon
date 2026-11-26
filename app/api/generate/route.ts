@@ -6,7 +6,6 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { adapters } from "@/lib/providers";
 import { isActiveProvider, type Provider } from "@/lib/providers/types";
-import { isBetaUnlimited } from "@/lib/quota";
 import { figureLayoutSchema, MAX_FIGURES, parsePoseState } from "@/types/pose";
 import {
   characterIdsFromPose,
@@ -25,7 +24,7 @@ const RENDER_BUCKET = "renders";
 
 const layoutSchema = z.array(figureLayoutSchema).optional();
 
-// 비동기 enqueue. 로그인과 캐릭터 소유권 확인 후 베타 정책을 적용한다.
+// 비동기 enqueue. 로그인과 캐릭터 소유권 확인 후 DB가 플랜별 크레딧을 차감한다.
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -131,7 +130,8 @@ export async function POST(req: NextRequest) {
       p_kind: "pose",
       p_character_ids: characterIds,
       p_figure_layout: layout,
-      p_unlimited: demo || isBetaUnlimited(user),
+      // Only demo mode skips charging; plans (free/paid/admin) are decided in the DB.
+      p_unlimited: demo,
     });
     // Only an explicit database rejection proves that this upload is unused.
     if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET|IDEMPOTENCY_KEY_CONFLICT|IDEMPOTENCY_TARGET_DELETED|INVALID_CHARACTER_OWNER/.test(enq.error.message)) {
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
     }
     if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       after(() => trackServer("quota_limit_reached", { kind: "pose" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
-      return NextResponse.json({ error: "사용 가능한 AI 생성 횟수가 없습니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+      return NextResponse.json({ error: "크레딧이 부족합니다. 무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워집니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;

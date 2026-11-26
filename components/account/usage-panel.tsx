@@ -8,6 +8,7 @@ import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { quotaQuery, usageHistoryQuery, type UsageItem } from "@/lib/data/queries";
 import { PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
 import { friendlyGenerationFailure } from "@/lib/ui/friendly-error";
+import { generationsLeft } from "@/lib/quota";
 import { formatCredits, formatDateTime } from "./format";
 
 const STATUS = {
@@ -41,7 +42,7 @@ function GenerationRow({ item }: { item: Extract<UsageItem, { type: "generation"
   );
 }
 
-/** 사용 내역: beta usage and hourly limits on top, then generations and photo analyses. */
+/** 사용 내역: plan usage and hourly limits on top, then generations and photo analyses. */
 export function UsagePanel() {
   const quota = useQuery(quotaQuery).data;
   const history = useInfiniteQuery(usageHistoryQuery);
@@ -51,9 +52,9 @@ export function UsagePanel() {
     <div className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-          <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> 베타 이용</p>
-          <p className="text-sm font-semibold">{quota?.unlimited ? "포즈 생성 · 컨셉아트 무제한" : "—"}</p>
-          <p className="text-xs text-[var(--muted)]">베타 기간에는 가입자에게 AI 생성을 무제한 제공해요.</p>
+          <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
+          <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : `남은 생성 ${generationsLeft(quota)}회`}</p>
+          <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 플랜은 마지막 충전 24시간 뒤 10크레딧으로 다시 채워져요." : "포즈 생성 · 컨셉아트 1회마다 크레딧이 차감돼요."}</p>
         </div>
         <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="text-xs font-medium">시간당 횟수 · 이미지 생성</p>

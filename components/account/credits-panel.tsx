@@ -4,21 +4,22 @@ import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Coins, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ledgerQuery, quotaQuery, walletQuery, type LedgerEntry } from "@/lib/data/queries";
+import { ledgerQuery, quotaQuery, type LedgerEntry } from "@/lib/data/queries";
 import { formatCredits, formatDateTime } from "./format";
 
-const REASONS: Record<LedgerEntry["reason"], string> = { topup: "충전", generation: "이미지 생성", refund: "생성 실패 환불", adjust: "조정" };
-/** Buckets of the planned subscription model (S26); spent earliest-expiry first. */
-const BUCKETS = [
-  { id: "subscription", label: "구독", note: "매달 갱신" },
-  { id: "extra", label: "추가", note: "구매일로부터 12개월" },
-  { id: "bonus", label: "체험 · 보상", note: "이벤트별 만료" },
-];
+const REASONS: Record<LedgerEntry["reason"], string> = { topup: "충전", generation: "이미지 생성", refund: "생성 실패 환불", adjust: "조정", free_refill: "무료 크레딧 충전" };
+const refillTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** S26 크레딧 관리: balance, per-bucket renewals and expiries, and the ledger. */
 export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
-  const balance = useQuery(walletQuery);
-  const quota = useQuery(quotaQuery).data;
+  const quotaState = useQuery(quotaQuery);
+  const quota = quotaState.data;
+  const buckets = quota ? [
+    { id: "free", label: "무료", balance: quota.free, note: quota.plan.dailyFreeCredits > 0
+      ? (quota.freeRefillAt ? `다음 충전 ${refillTime.format(new Date(quota.freeRefillAt))} · ${quota.plan.dailyFreeCredits}개까지` : `다음 생성 때 ${quota.plan.dailyFreeCredits}개로 충전`)
+      : "무료 플랜에서만 충전돼요" },
+    { id: "paid", label: "유료 (구독 · 추가)", balance: quota.paid, note: "결제로 지급" },
+  ] : [];
   const ledger = useInfiniteQuery(ledgerQuery);
   const entries = ledger.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -28,8 +29,8 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-1.5 text-xs text-[var(--muted)]"><Coins size={14} className="text-[var(--accent)]" aria-hidden="true" /> 보유 크레딧</p>
-            <p className="mt-1 text-3xl font-semibold tabular-nums">{balance.isPending ? "…" : (balance.data ?? 0).toLocaleString("ko-KR")}</p>
-            {quota?.unlimited && <p className="mt-1 text-xs text-[var(--accent)]">베타 기간에는 생성에 크레딧이 차감되지 않아요.</p>}
+            <p className="mt-1 text-3xl font-semibold tabular-nums">{quotaState.isPending ? "…" : quota?.unlimited ? "무제한" : ((quota?.free ?? 0) + (quota?.paid ?? 0)).toLocaleString("ko-KR")}</p>
+            {quota && <p className="mt-1 text-xs text-[var(--muted)]">{quota.plan.name} 플랜 · 생성 1회 {quota.cost}크레딧{quota.unlimited ? " · 차감 없음" : ""}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/charge"><Button type="button" size="sm"><Plus size={14} /> 추가 크레딧</Button></Link>
@@ -46,17 +47,17 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
               <tr><th className="px-4 py-2 font-medium">묶음</th><th className="px-4 py-2 font-medium">잔액</th><th className="px-4 py-2 font-medium">갱신 · 만료</th></tr>
             </thead>
             <tbody>
-              {BUCKETS.map((bucket) => (
+              {buckets.map((bucket) => (
                 <tr key={bucket.id} className="border-t border-[var(--border)]">
                   <td className="px-4 py-3">{bucket.label}</td>
-                  <td className="px-4 py-3 text-[var(--muted)]">—</td>
+                  <td className="px-4 py-3 tabular-nums">{bucket.balance.toLocaleString("ko-KR")}</td>
                   <td className="px-4 py-3 text-xs text-[var(--muted)]">{bucket.note}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-[var(--muted)]">월 구독이 열리면 묶음별 잔액과 갱신일 · 만료일이 여기 표시되고, 만료가 빠른 묶음부터 차감돼요.</p>
+        <p className="text-xs text-[var(--muted)]">무료 크레딧부터 먼저 쓰고, 실패한 생성은 쓴 묶음으로 돌려드려요. 무료 크레딧은 쌓이지 않고 10개까지 다시 채워져요.</p>
       </section>
 
       <section aria-labelledby="ledger-title" className="space-y-2">

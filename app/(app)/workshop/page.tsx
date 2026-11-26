@@ -20,6 +20,7 @@ import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
 import { charactersQuery, galleryQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
+import { generationsLeft } from "@/lib/quota";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
@@ -218,7 +219,7 @@ function PoseGenerator() {
   const myResults = useQuery({ ...galleryQuery, enabled: authed === true && saveDialog !== null }).data ?? [];
   const quota = hydrated ? cachedQuota : null;
   const quotaUnlimited = !!quota?.unlimited;
-  const quotaLeft = quota?.pose ? quota.pose.left + (quota.paidLeft ?? 0) : null;
+  const quotaLeft = quota && !quotaUnlimited ? generationsLeft(quota) : null;
 
   // 장면 복원 — 마운트 시 1회. 장면은 이제 특정 캐릭터에 종속되지 않으므로
   // 캐릭터를 바꿔도 다시 읽지 않는다. 레거시 모델 장면은 복원하지 않는다.
@@ -856,8 +857,8 @@ function PoseGenerator() {
       if (!r.ok) {
         track("generation_request_failed", { kind: "pose", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("사용 가능한 AI 생성 횟수가 없습니다", {
-            description: "크레딧을 충전하면 계속 생성할 수 있어요.",
+          toast.error("크레딧이 부족해요", {
+            description: "무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워져요.",
             duration: 10000,
             action: {
               label: "충전하기",
@@ -1139,7 +1140,7 @@ function PoseGenerator() {
             onChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))} />
           {authed && !demo && <HourlyUsage kind="generation" />}
           {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-            <p className="text-[10px] text-[var(--muted)]">{demo ? "🎬 시연 모드 — 무제한 생성" : authed === false ? "가입하면 베타 기간 무제한 생성" : `남은 포즈 생성 ${quotaLeft}회`}</p>
+            <p className="text-[10px] text-[var(--muted)]">{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 24시간마다 무료 10회 생성" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
           )}
           {authed && !demo && !quotaUnlimited && quotaLeft === 0 && (
             <Link href="/charge" className="block">
