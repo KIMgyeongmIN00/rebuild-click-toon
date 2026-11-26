@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { queryKeys, savedPosesQuery, type AccountSavedPose, type PoseCollection } from "@/lib/data/queries";
 import { addSavedScene, clearSavedScenes, deleteSavedScene, listSavedScenes, savedPayload, type SavedSceneInput, type Visibility } from "./saved-scenes";
 
-export type SaveExtras = { thumbDataUrl?: string | null; collectionId?: string | null; newCollection?: string | null; visibility?: Visibility; resultGenerationId?: string | null };
+export type SaveExtras = { thumbDataUrl?: string | null; collectionId?: string | null; newCollection?: string | null; visibility?: Visibility; resultGenerationId?: string | null; description?: string | null };
 
 /**
  * Saved poses for the workroom (W14). Signed in: the account, through the
@@ -57,7 +57,7 @@ export function useSavedPoses(authed: boolean | null) {
     }
     const response = await fetch("/api/saved-poses", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: input.name, scope: input.scope, tags: input.tags, data: savedPayload(input), collectionId, visibility: extras.visibility ?? "private", resultGenerationId: extras.resultGenerationId ?? null, thumbDataUrl: extras.thumbDataUrl ?? null }),
+      body: JSON.stringify({ name: input.name, scope: input.scope, tags: input.tags, data: savedPayload(input), collectionId, visibility: extras.visibility ?? "private", resultGenerationId: extras.resultGenerationId ?? null, description: extras.description ?? null, thumbDataUrl: extras.thumbDataUrl ?? null }),
     }).catch(() => null);
     const body = await response?.json().catch(() => ({}));
     if (!response?.ok) return body?.error ?? "자세를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";

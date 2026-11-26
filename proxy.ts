@@ -8,7 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // API는 각각 서버에서 인증을 검증한다. 갤러리/마이페이지는 페이지에서 게이트.
 // '/policy/**'는 환불 정책 등 법정 고지 문서라 반드시 비로그인 공개여야 한다 —
 // 푸터에서 누구나 닿아야 하고, PG 심사도 계정 없이 확인한다.
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/", "/workshop", "/characters", "/policy", "/pricing", "/studio/new-rig"];
+// '/feed/{id}'는 공개 결과물 · 자세의 공유 링크라 비로그인도 볼 수 있다(검색 노출은 noindex로 막는다).
+const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/", "/workshop", "/characters", "/policy", "/pricing", "/studio/new-rig", "/feed"];
 
 export default async function proxy(req: NextRequest) {
   // Experimental JSON tooling is local-development only, including preview builds.

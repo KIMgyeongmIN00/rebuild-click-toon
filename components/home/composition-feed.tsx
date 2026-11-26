@@ -1,101 +1,141 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, Repeat2 } from "lucide-react";
+import { Eye, Heart, Repeat2, Wand2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { EXAMPLE_PICTURES, exampleImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
-import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedEntry } from "@/lib/data/queries";
+import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { compositionInfo } from "./composition-info";
+import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
 
 const SORTS = [{ id: "popular", label: "인기" }, { id: "rising", label: "급상승" }, { id: "latest", label: "최신" }] as const;
 type Sort = (typeof SORTS)[number]["id"];
 const FILTERS = ["전체", ...SITUATIONS, "2인"] as const;
 type Filter = (typeof FILTERS)[number];
 
-type Item = {
-  id: string;
+type Card = {
+  key: string;
+  kind: "example" | "result" | "pose";
+  target: DetailTarget;
   title: string;
   image: string | null;
   ratio?: number;
   figures: SilhouetteFigure[];
   href: string;
   useKey: string;
-  composition: string;
-  tags: string[];
+  /** "캐릭터 · 그림 스타일 · 자세" under the title. */
   byline: string;
-  example: boolean;
-  shared?: FeedEntry;
+  tags: string[];
+  search: string[];
+  shared?: FeedItem;
   variants: { id: string; image: string; title: string }[];
 };
 
-function figuresOf(entry: FeedEntry): SilhouetteFigure[] {
-  if (entry.scope === "figure") return [{ pose: entry.pose }];
-  if (entry.scope === "scene") return entry.figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose, position: figure.position, rotationY: figure.rotationY }] : []);
-  return [];
-}
-
-const EXAMPLE_ITEMS: Item[] = EXAMPLE_PICTURES.flatMap((picture) => {
+const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
   const info = compositionInfo(picture.key);
   if (!info) return [];
   return [{
-    id: `example-${picture.id}`, title: picture.title, image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, href: info.href,
-    useKey: picture.key, composition: info.label, tags: picture.tags, byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label}`, example: true,
+    key: `example-${picture.id}`, kind: "example" as const, target: { kind: "example" as const, pictureId: picture.id },
+    title: picture.title, image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, href: info.href, useKey: picture.key,
+    byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label} · ${info.label}`, tags: picture.tags,
+    search: [picture.title, info.label, PAINT_STYLES[picture.style].label, ...picture.tags],
     variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleImage(other), title: other.title })),
   }];
 });
 
-function sharedItem(entry: FeedEntry): Item {
+function sharedCard(item: FeedItem): Card {
+  const author = item.mine ? "내 작품" : "클릭툰 작가";
+  if (item.kind === "result") {
+    const style = item.settings.style ? PAINT_STYLES[item.settings.style].label : null;
+    const title = resultTitle(item.settings, item.figures.length);
+    return {
+      key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, figures: silhouetteOf(item.figures),
+      href: `/workshop?from=${item.id}&mode=composition`, useKey: `result:${item.id}`,
+      byline: [author, style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), tags: item.tags,
+      search: [title, style ?? "", ...item.tags], shared: item, variants: [],
+    };
+  }
+  const figures: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
   return {
-    id: entry.id, title: entry.name, image: entry.resultUrl ?? entry.thumbUrl ?? null, figures: figuresOf(entry), href: `/workshop?saved=${entry.id}`,
-    useKey: `saved:${entry.id}`, composition: entry.visibility === "with_image" ? "결과 그림 공개" : "구도 공개", tags: entry.tags,
-    byline: entry.mine ? "내 작품" : "클릭툰 작가", example: false, shared: entry, variants: [],
+    key: `pose-${item.id}`, kind: "pose", target: { kind: "item", id: item.id }, title: item.name, image: item.thumbUrl ?? null, figures,
+    href: `/workshop?saved=${item.id}`, useKey: `saved:${item.id}`, byline: `${author} · 자세`, tags: item.tags,
+    search: [item.name, item.description ?? "", ...item.tags], shared: item, variants: [],
   };
 }
 
 const matches = (words: string[], texts: string[]) => !words.length || words.some((word) => texts.some((text) => text.toLowerCase().includes(word)));
 
 /**
- * 다른 사람들의 결과물 (H5): a masonry feed of pictures. Public saves come
- * first (인기 = 7-day uses x 3 + likes, 급상승 = 24-hour uses, 최신), then
- * operator examples ordered by real use, so the feed is never empty.
- * Situation chips and the home search box narrow it; hovering a picture
- * shows its 3D composition and "이 구도로 만들기".
+ * 다른 사람들의 결과물 (H5, 11-26 plan A): public results and public saved
+ * poses in one ranking (인기 = 7-day uses x 3 + likes, 급상승 = 24-hour uses,
+ * 최신), then operator examples. Poses are smaller and quieter than results.
+ * Hovering a card shows "이 구도로 만들기", likes and uses; the picture opens
+ * the detail window at /feed/{id}.
  */
 export function CompositionFeed({ query }: { query: string }) {
   const [sort, setSort] = useState<Sort>("popular");
   const [filter, setFilter] = useState<Filter>("전체");
+  const [open, setOpen] = useState<DetailTarget | null>(null);
   const hydrated = useHydrated();
   const client = useQueryClient();
   const signedIn = !!useQuery(sessionQuery).data;
   const shared = useQuery(feedQuery(sort)).data;
-  const sharedItems = (hydrated ? shared ?? [] : []).map(sharedItem);
-  const keys = [...new Set([...EXAMPLE_ITEMS, ...sharedItems].map((item) => item.useKey))];
+  const sharedCards = (hydrated ? shared ?? [] : []).map(sharedCard);
+  const keys = [...new Set([...EXAMPLE_CARDS, ...sharedCards].map((card) => card.useKey))];
   const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
+  const uses = (card: Card) => card.shared?.uses ?? counts[card.useKey] ?? 0;
 
-  const examples = sort === "latest" ? EXAMPLE_ITEMS
-    : [...EXAMPLE_ITEMS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
+  const examples = sort === "latest" ? EXAMPLE_CARDS
+    : [...EXAMPLE_CARDS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
   const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 1);
-  const visible = [...sharedItems, ...examples].filter((item) =>
-    (filter === "전체" || (filter === "2인" ? item.figures.length >= 2 : item.tags.includes(filter)))
-    && matches(words, [item.title, item.composition, ...item.tags]));
+  const visible = [...sharedCards, ...examples].filter((card) =>
+    (filter === "전체" || (filter === "2인" ? card.figures.length >= 2 : card.tags.includes(filter)))
+    && matches(words, card.search));
 
-  async function toggleLike(entry: FeedEntry) {
+  // The detail window has its own address (/feed/{id}) so refresh and shared links open it too.
+  const show = useCallback((target: DetailTarget, replace = false) => {
+    setOpen(target);
+    if (replace) window.history.replaceState({ feedDetail: true }, "", detailPath(target));
+    else window.history.pushState({ feedDetail: true }, "", detailPath(target));
+  }, []);
+  const close = useCallback(() => {
+    setOpen(null);
+    if (window.location.pathname.startsWith("/feed/")) {
+      if (window.history.state?.feedDetail) window.history.back();
+      else window.history.replaceState(null, "", "/");
+    }
+  }, []);
+  useEffect(() => {
+    const onPop = () => setOpen(window.location.pathname.startsWith("/feed/") ? targetFromSlug(window.location.pathname.slice("/feed/".length)) : null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+  const openIndex = open ? visible.findIndex((card) => detailPath(card.target) === detailPath(open)) : -1;
+
+  async function toggleLike(item: FeedItem) {
     if (!signedIn) { toast.info("로그인하면 좋아요를 남길 수 있어요."); return; }
     const key = queryKeys.feed(sort);
-    const flip = (liked: boolean) => client.setQueryData<FeedEntry[]>(key, (items) => items?.map((item) => item.id === entry.id ? { ...item, liked, likes: item.likes + (liked ? 1 : -1) } : item));
-    flip(!entry.liked);
-    const response = await fetch(`/api/saved-poses/${entry.id}/like`, { method: entry.liked ? "DELETE" : "POST" }).catch(() => null);
-    if (!response?.ok) { flip(entry.liked); toast.error("좋아요를 반영하지 못했어요."); }
+    const flip = (liked: boolean) => client.setQueryData<FeedItem[]>(key, (items) => items?.map((entry) => entry.id === item.id ? { ...entry, liked, likes: entry.likes + (liked ? 1 : -1) } : entry));
+    flip(!item.liked);
+    const url = item.kind === "result" ? `/api/generations/${item.id}/like` : `/api/saved-poses/${item.id}/like`;
+    const response = await fetch(url, { method: item.liked ? "DELETE" : "POST" }).catch(() => null);
+    if (!response?.ok) { flip(item.liked); toast.error("좋아요를 반영하지 못했어요."); }
   }
 
   return (
-    <section aria-labelledby="feed-title" className="space-y-4">
+    <section id="feed" aria-labelledby="feed-title" className="scroll-mt-20 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h2>
@@ -114,54 +154,82 @@ export function CompositionFeed({ query }: { query: string }) {
         </div>
       </div>
       {visible.length === 0 ? (
-        <p className="rounded-2xl bg-[var(--surface)] p-6 text-center text-sm text-[var(--muted)]">찾는 결과물이 없어요. 다른 상황을 골라 보거나 작업실에서 직접 만들어 보세요.</p>
+        <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8 text-center">
+          <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
+          <Link href="/workshop" className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
+            <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
+          </Link>
+        </div>
       ) : (
         <ul className="columns-2 gap-3 md:columns-3 lg:columns-4">
-          {visible.map((item) => (
-            <li key={item.id} className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-              <div className="group relative bg-[var(--surface-2)]" style={item.ratio ? { aspectRatio: String(item.ratio) } : undefined}>
-                {item.image
-                  // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
-                  ? <img src={item.image} alt={item.title} loading="lazy" className={item.ratio ? "absolute inset-0 h-full w-full object-cover" : "block w-full"} />
-                  : <div className="flex aspect-[4/3] items-center justify-center"><PoseSilhouette figures={item.figures} className="h-4/5 w-4/5 text-[#4c7df0]" /></div>}
-                {item.example && <span className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white">운영 예시</span>}
-                {item.figures.length > 0 && (
-                  <Link href={item.href} aria-label={`${item.title} 구도로 만들기`}
-                    className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#1f1b24]/70 text-[#e9e4f0] opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100">
-                    <span className="flex h-20 w-16 items-center justify-center rounded-lg border border-white/30 p-1" title="3D 구도"><PoseSilhouette figures={item.figures} className="h-full w-full" /></span>
-                    <span className="flex items-center gap-1 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]">이 구도로 만들기 <ArrowRight size={12} aria-hidden="true" /></span>
-                  </Link>
-                )}
-              </div>
-              <div className="space-y-1.5 p-3">
-                <p className="truncate text-sm font-semibold">{item.title}</p>
-                <p className="flex items-center gap-1.5 truncate text-[11px] text-[var(--muted)]">
-                  <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{item.byline} · {item.composition}
-                </p>
-                <div className="flex items-center gap-3 text-[11px]">
-                  {item.shared && (
-                    <button type="button" onClick={() => void toggleLike(item.shared!)} disabled={item.shared.mine} aria-pressed={item.shared.liked} aria-label={`좋아요 ${item.shared.likes}개`}
-                      className={`flex items-center gap-0.5 transition disabled:opacity-60 ${item.shared.liked ? "text-[#d9485f]" : "text-[var(--muted)] hover:text-[#d9485f]"}`}>
-                      <Heart size={12} fill={item.shared.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.shared.likes}
-                    </button>
-                  )}
-                  <Link href={item.href} className="flex items-center gap-0.5 text-[var(--accent)] hover:underline"><Repeat2 size={12} aria-hidden="true" /> 이 구도로 {counts[item.useKey] ?? 0}</Link>
-                </div>
-                {(item.variants.length > 0 || item.tags.length > 0) && (
-                  <div className="flex items-center gap-1.5">
-                    {item.variants.slice(0, 3).map((variant) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- static example picture
-                      <img key={variant.id} src={variant.image} alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
-                    ))}
-                    {item.variants.length > 0 && <span className="text-[10px] text-[var(--muted)]">같은 구도 +{item.variants.length}</span>}
-                    {item.tags.length > 0 && <span className="ml-auto truncate text-[10px] text-[var(--muted)]">{item.tags.map((tag) => `#${tag}`).join(" ")}</span>}
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
+          {visible.map((card) => <FeedCard key={card.key} card={card} uses={uses(card)} onOpen={() => show(card.target)} onLike={toggleLike} />)}
         </ul>
       )}
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onMouseDown={close}>
+          <FeedDetailView target={open} variant="modal" onClose={close}
+            onPrev={openIndex > 0 ? () => show(visible[openIndex - 1].target, true) : undefined}
+            onNext={openIndex >= 0 && openIndex < visible.length - 1 ? () => show(visible[openIndex + 1].target, true) : undefined} />
+        </div>
+      )}
     </section>
+  );
+}
+
+function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; onOpen: () => void; onLike: (item: FeedItem) => void }) {
+  const pose = card.kind === "pose";
+  const item = card.shared;
+  return (
+    <li className={`group mb-3 break-inside-avoid overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
+      <div className={`relative ${pose ? "aspect-[4/3] bg-[var(--surface-2)]/60" : "bg-[var(--surface-2)]"}`} style={!pose && card.ratio ? { aspectRatio: String(card.ratio) } : undefined}>
+        <button type="button" onClick={onOpen} aria-label={`${card.title} ${pose ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">
+          {card.image && !pose
+            // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
+            ? <img src={card.image} alt={card.title} loading="lazy" draggable={false} onContextMenu={(event) => event.preventDefault()} className={card.ratio ? "absolute inset-0 h-full w-full object-cover" : "block w-full"} />
+            : card.image
+              // eslint-disable-next-line @next/next/no-img-element -- signed pose thumbnail
+              ? <img src={card.image} alt={card.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-3" />
+              : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
+        </button>
+        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white">운영 예시</span>}
+        {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-0.5 text-[10px] text-[var(--muted)]">자세</span>}
+        {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/5 via-black/20 to-black/65 opacity-0 transition group-hover:opacity-100" />
+        <button type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
+          className="peer absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-white drop-shadow transition group-hover:block focus-visible:block">
+          <Eye size={30} aria-hidden="true" />
+        </button>
+        <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
+        <Link href={card.href} aria-label={`${card.title} 구도로 만들기`}
+          className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-fg)] shadow transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 sm:px-3 sm:py-1.5 sm:text-xs">
+          <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
+        </Link>
+        <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
+          {item && (
+            <button type="button" onClick={() => onLike(item)} disabled={item.mine} aria-pressed={item.liked} aria-label={`좋아요 ${item.likes}개`}
+              className={`flex items-center gap-1 disabled:opacity-70 ${item.liked ? "text-[#ff8fa0]" : "hover:text-[#ff8fa0]"}`}>
+              <Heart size={13} fill={item.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.likes}
+            </button>
+          )}
+          <span className="flex items-center gap-1"><Repeat2 size={13} aria-hidden="true" /> 이 구도로 {uses}</span>
+        </div>
+      </div>
+      <div className={pose ? "space-y-1 p-2.5" : "space-y-1.5 p-3"}>
+        <p className={`truncate font-semibold ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
+        <p className="flex items-center gap-1.5 truncate text-[11px] text-[var(--muted)]">
+          <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
+        </p>
+        {(card.variants.length > 0 || card.tags.length > 0) && (
+          <div className="flex items-center gap-1.5">
+            {card.variants.slice(0, 3).map((variant) => (
+              // eslint-disable-next-line @next/next/no-img-element -- static example picture
+              <img key={variant.id} src={variant.image} alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
+            ))}
+            {card.variants.length > 0 && <span className="text-[10px] text-[var(--muted)]">같은 구도 +{card.variants.length}</span>}
+            {card.tags.length > 0 && <span className="ml-auto truncate text-[10px] text-[var(--muted)]">{card.tags.map((tag) => `#${tag}`).join(" ")}</span>}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }

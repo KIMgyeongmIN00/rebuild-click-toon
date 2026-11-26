@@ -2,12 +2,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
-import { galleryQuery, type GalleryItem } from "@/lib/data/queries";
+import { galleryQuery, queryKeys, type GalleryItem } from "@/lib/data/queries";
+import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
-import { Images, Plus } from "lucide-react";
+import { Globe, Images, Lock, Plus } from "lucide-react";
+
+const VISIBILITY_HINTS: Record<Visibility, string> = {
+  private: "나만 볼 수 있어요.",
+  composition: "홈 피드에 그림과 생성 설정이 공개돼요. 추가 지시(프롬프트)는 숨겨요.",
+  with_image: "홈 피드에 그림, 생성 설정, 추가 지시(프롬프트)까지 모두 공개돼요.",
+};
 
 const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
 
@@ -18,7 +25,29 @@ export default function GalleryPage() {
   const hydrated = useHydrated();
   const items: GalleryItem[] | null = !hydrated || gallery.isPending ? null : gallery.data ?? [];
   const loadError = gallery.isError ? friendlyMessage(gallery.error, FRIENDLY.galleryLoad) : null;
-  const [zoom, setZoom] = useState<GalleryItem | null>(null);
+  const [zoomId, setZoomId] = useState<string | null>(null);
+  const zoom = items?.find((item) => item.id === zoomId) ?? null;
+  const client = useQueryClient();
+  const [saving, setSaving] = useState(false);
+
+  // /gallery?g=<id> (the workshop's "갤러리에서 보기") opens that result.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("g");
+    if (id) setZoomId(id);
+  }, []);
+
+  async function changeVisibility(item: GalleryItem, visibility: Visibility) {
+    if (saving || (item.visibility ?? "private") === visibility) return;
+    setSaving(true);
+    const response = await fetch(`/api/generations/${item.id}/visibility`, {
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ visibility }),
+    }).catch(() => null);
+    setSaving(false);
+    if (!response?.ok) { toast.error("공개 범위를 바꾸지 못했어요."); return; }
+    client.setQueryData<GalleryItem[]>(queryKeys.gallery, (list) => list?.map((entry) => entry.id === item.id ? { ...entry, visibility } : entry));
+    void client.invalidateQueries({ queryKey: ["feed"] });
+    toast.success(`${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
+  }
 
   useEffect(() => {
     if (loadError && loadError !== FRIENDLY.galleryLogin) toast.error(loadError);
@@ -65,10 +94,13 @@ export default function GalleryPage() {
             <button
               key={g.id}
               type="button"
-              onClick={() => setZoom(g)}
+              onClick={() => setZoomId(g.id)}
               className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--accent)]"
             >
-              <div className="aspect-square w-full bg-black">
+              <div className="relative aspect-square w-full bg-black">
+                {(g.visibility ?? "private") !== "private" && (
+                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={g.result_url}
@@ -90,7 +122,7 @@ export default function GalleryPage() {
       {zoom && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
-          onClick={() => setZoom(null)}
+          onClick={() => setZoomId(null)}
         >
           <div
             className="flex max-h-full max-w-3xl flex-col gap-3"
@@ -114,6 +146,22 @@ export default function GalleryPage() {
                 캐릭터 보기 →
               </Link>
             </div>
+            <section aria-label="공개 범위" className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>
+                {(zoom.visibility ?? "private") !== "private" && <Link href={`/feed/${zoom.id}`} className="text-xs text-[var(--accent)] hover:underline">공개 화면 보기 →</Link>}
+              </div>
+              <div role="radiogroup" aria-label="공개 범위" className="grid grid-cols-3 gap-1">
+                {VISIBILITIES.map((visibility) => (
+                  <button key={visibility} type="button" role="radio" aria-checked={(zoom.visibility ?? "private") === visibility} disabled={saving}
+                    onClick={() => void changeVisibility(zoom, visibility)}
+                    className={`rounded-lg px-2 py-2 text-xs transition disabled:opacity-60 ${(zoom.visibility ?? "private") === visibility ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
+                    {VISIBILITY_LABELS[visibility]}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--muted)]">{VISIBILITY_HINTS[zoom.visibility ?? "private"]}</p>
+            </section>
           </div>
         </div>
       )}

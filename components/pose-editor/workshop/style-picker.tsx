@@ -3,7 +3,7 @@
 import { PAINT_STYLE_IDS, PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
 
 /** Sample picture per style (W8). The character's own style shows a starter character as drawn. */
-const SAMPLES: Record<PaintStyle, string> = {
+export const STYLE_SAMPLES: Record<PaintStyle, string> = {
   reference: "/examples/ria.jpg",
   romance_fantasy: "/styles/romance_fantasy.jpg",
   modern_webtoon: "/styles/modern_webtoon.jpg",
@@ -22,7 +22,7 @@ export function StylePicker({ value, onChange, disabled }: { value: PaintStyle |
           className={`group flex flex-col items-center gap-0.5 rounded-lg p-0.5 transition disabled:opacity-50 ${value === id ? "bg-[var(--accent)]/15 ring-2 ring-[var(--accent)]" : "hover:bg-[var(--surface-2)]"}`}>
           <span className="aspect-[4/3] w-full overflow-hidden rounded-md bg-[var(--surface-2)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- static sample image */}
-            <img src={SAMPLES[id]} alt="" loading="lazy" className={`h-full w-full object-cover ${id === "reference" ? "object-[50%_12%]" : ""}`} />
+            <img src={STYLE_SAMPLES[id]} alt="" loading="lazy" className={`h-full w-full object-cover ${id === "reference" ? "object-[50%_12%]" : ""}`} />
           </span>
           <span className={`w-full truncate text-center text-[10px] ${value === id ? "font-semibold text-[var(--accent)]" : "text-[var(--muted)]"}`}>{PAINT_STYLES[id].label}</span>
         </button>

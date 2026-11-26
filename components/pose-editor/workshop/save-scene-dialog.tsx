@@ -18,6 +18,8 @@ export type SaveSceneRequest = {
   newCollection: string | null;
   visibility: Visibility;
   resultGenerationId: string | null;
+  /** 원작자 설명 (optional), shown in the feed's author window. */
+  description: string | null;
 };
 
 const VISIBILITY_HINTS: Record<Visibility, string> = {
@@ -60,6 +62,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
   const [newCollection, setNewCollection] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("private");
   const [resultId, setResultId] = useState<string | null>(null);
+  const [description, setDescription] = useState("");
   const nameInput = useRef<HTMLInputElement>(null);
 
   const shoot = useCallback(() => { void captureThumb().then(setThumb); }, [captureThumb]);
@@ -90,6 +93,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
       newCollection: collection === NEW_COLLECTION ? newCollection.trim().slice(0, 40) : null,
       visibility: inAccount ? visibility : "private",
       resultGenerationId: visibility === "with_image" ? resultId : null,
+      description: inAccount ? description.trim().slice(0, 300) || null : null,
     });
     setBusy(false);
     if (failure) setError(failure);
@@ -177,6 +181,12 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
               <input value={newCollection} maxLength={40} onChange={(event) => setNewCollection(event.target.value)} placeholder="새 모음 이름 (예: 1화 콘티)" aria-label="새 모음 이름"
                 className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]" />
             )}
+
+            <label className="block space-y-1 text-xs font-medium">
+              설명 <span className="font-normal text-[var(--muted)]">(선택 · 공개하면 홈 피드의 원작자 정보에 보여요)</span>
+              <textarea value={description} maxLength={300} rows={2} onChange={(event) => setDescription(event.target.value)} placeholder="예: 2화 첫 컷, 주인공이 문을 박차고 들어오는 장면"
+                className="block w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]" />
+            </label>
 
             <fieldset className="space-y-1.5 text-xs">
               <legend className="mb-1 font-medium">공개 범위</legend>

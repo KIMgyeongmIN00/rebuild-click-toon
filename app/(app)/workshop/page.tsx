@@ -40,7 +40,8 @@ import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
 import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses";
-import { renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
+import { PAINT_STYLE_IDS, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
+import type { FeedDetail } from "@/lib/feed/types";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
   FigureControls,
@@ -265,11 +266,46 @@ function PoseGenerator() {
         recordCompositionUse(`saved:${savedId}`);
       }).catch(() => toast.error("공개된 구도를 불러오지 못했어요."));
     }
+    // A public result from the feed: its composition, or (mode=full) its settings and extra instruction too.
+    // Characters stay unassigned so the user puts their own in.
+    const fromId = searchParams.get("from");
+    const fullSettings = searchParams.get("mode") === "full";
+    if (fromId && /^[0-9a-f-]{36}$/i.test(fromId)) {
+      void fetch(`/api/feed/${fromId}`).then((response) => response.ok ? response.json() : null).then((body: { item?: FeedDetail } | null) => {
+        const item = body?.item;
+        if (!item || item.kind !== "result" || !item.figures.length) { toast.error("공개된 그림을 찾지 못했어요."); return; }
+        setPose((current) => {
+          const next: PoseState = {
+            ...current,
+            figures: item.figures.slice(0, 2).map((figure) => ({ ...figure, characterId: null })),
+            camera: item.camera ?? current.camera,
+            aspect: item.settings.aspect ?? current.aspect,
+          };
+          if (!fullSettings) return next;
+          const style = item.settings.style ?? next.style;
+          return {
+            ...next, style, renderMode: style ? renderModeForStyle(style) : (item.settings.renderMode ?? next.renderMode),
+            light2d: item.settings.light ?? next.light2d, distortion: item.settings.distortion ?? next.distortion,
+          };
+        });
+        setSelection({ figureId: item.figures[0].id, bone: null });
+        if (fullSettings && item.extraPrompt) setExtraPrompt(item.extraPrompt);
+        setTab("character");
+        toast.success(fullSettings ? "구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요." : "구도를 불러왔어요. 캐릭터를 골라 주세요.");
+        recordCompositionUse(`result:${fromId}`);
+      }).catch(() => toast.error("공개된 그림을 불러오지 못했어요."));
+    }
+    // An operator example's "이 설정 그대로 만들기": the composition link plus its drawing style.
+    const linkedStyle = searchParams.get("style");
+    if (linkedStyle && (PAINT_STYLE_IDS as readonly string[]).includes(linkedStyle)) {
+      const style = linkedStyle as PaintStyle;
+      setPose((current) => ({ ...current, style, renderMode: renderModeForStyle(style) }));
+    }
     if (searchParams.get("photo") === "1") setPhotoRequest({ id: crypto.randomUUID() });
     // Home's "이 장면 만들기": the description becomes the extra instruction.
     const described = searchParams.get("prompt")?.trim().slice(0, 500);
     if (described) setExtraPrompt(described);
-    if (composed || savedId || searchParams.has("photo") || described) router.replace("/workshop");
+    if (composed || savedId || fromId || linkedStyle || searchParams.has("photo") || described) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

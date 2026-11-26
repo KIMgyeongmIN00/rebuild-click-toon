@@ -1,5 +1,6 @@
 "use client";
 
+import type { FeedDetail, FeedItem, ResultFeedItem } from "@/lib/feed/types";
 import type { SavedScene } from "@/lib/pose/saved-scenes";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
@@ -24,8 +25,9 @@ export const queryKeys = {
   payments: ["payments", "history"] as const,
   usage: ["usage", "history"] as const,
   savedPoses: ["saved-poses"] as const,
-  popular: (window: string) => ["compositions", "popular", window] as const,
+  popular: (window: string, kind = "pose") => ["compositions", "popular", window, kind] as const,
   feed: (sort: string) => ["feed", sort] as const,
+  feedDetail: (id: string) => ["feed", "item", id] as const,
   compositionCounts: (keys: string) => ["compositions", "counts", keys] as const,
 };
 
@@ -62,7 +64,7 @@ export const quotaQuery = queryOptions({
   },
 });
 
-export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string };
+export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null };
 export const galleryQuery = queryOptions({
   queryKey: queryKeys.gallery,
   queryFn: async () => (await json<{ items: GalleryItem[] }>("/api/generations", (status) =>
@@ -124,7 +126,7 @@ export function invalidateCharacters(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.characters });
 }
 
-export type AccountSavedPose = SavedScene & { resultUrl?: string | null };
+export type AccountSavedPose = SavedScene & { resultUrl?: string | null; description?: string | null };
 export type PoseCollection = { id: string; name: string };
 /** My saved poses and collections (W14, W16). */
 export const savedPosesQuery = queryOptions({
@@ -133,17 +135,32 @@ export const savedPosesQuery = queryOptions({
     new FriendlyError(status === 401 ? FRIENDLY.login : "저장한 자세를 불러오지 못했어요.")),
 });
 
-export type PopularEntry = { key: string; uses: number; rank: number; previousRank: number | null };
-export const popularQuery = (window: "realtime" | "today" | "week") => queryOptions({
-  queryKey: queryKeys.popular(window),
-  queryFn: async () => (await json<{ items: PopularEntry[] }>(`/api/compositions/popular?window=${window}`, () => new Error("popular"))).items,
+export type PopularEntry = {
+  key: string; uses: number; rank: number; previousRank: number | null;
+  /** Present for kind "result": the public result's picture, figures and settings. */
+  result?: Pick<ResultFeedItem, "id" | "image" | "figures" | "settings">;
+};
+export const popularQuery = (window: "realtime" | "today" | "week", kind: "pose" | "result" = "pose") => queryOptions({
+  queryKey: queryKeys.popular(window, kind),
+  queryFn: async () => (await json<{ items: PopularEntry[] }>(`/api/compositions/popular?window=${window}&kind=${kind}`, () => new Error("popular"))).items,
   refetchInterval: 60_000,
 });
 
-export type FeedEntry = AccountSavedPose & { uses: number; likes: number; liked: boolean; mine: boolean };
+export type { FeedItem, FeedDetail } from "@/lib/feed/types";
 export const feedQuery = (sort: "popular" | "rising" | "latest") => queryOptions({
   queryKey: queryKeys.feed(sort),
-  queryFn: async () => (await json<{ items: FeedEntry[] }>(`/api/feed?sort=${sort}`, () => new Error("feed"))).items,
+  queryFn: async () => (await json<{ items: FeedItem[] }>(`/api/feed?sort=${sort}`, () => new Error("feed"))).items,
+});
+/** One public result or pose for the detail window; a 404 means it is private now. */
+export const feedDetailQuery = (id: string) => queryOptions({
+  queryKey: queryKeys.feedDetail(id),
+  queryFn: async (): Promise<FeedDetail | null> => {
+    const response = await fetch(`/api/feed/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("feed detail");
+    return (await response.json()).item as FeedDetail;
+  },
+  enabled: /^[0-9a-f-]{36}$/i.test(id),
 });
 
 /** 7-day use counts for the given composition keys. */
