@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { CreditCard, Camera, Eye, EyeOff, Frame, ImagePlus, Lightbulb, Redo2, Save, Undo2 } from "lucide-react";
+import { ChevronsLeftRight, CreditCard, Camera, Eye, EyeOff, Frame, ImagePlus, Lightbulb, Redo2, Save, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
 import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
@@ -102,6 +102,12 @@ const WORKSHOP_TABS = [{ id: "character", label: "캐릭터" }, { id: "pose", la
 type WorkshopTab = (typeof WORKSHOP_TABS)[number]["id"];
 
 // useSearchParams needs a Suspense boundary in Next 16.
+/** Whether a Korean word ends in a final consonant (받침), for 을/를. */
+function hasFinalConsonant(word: string) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0;
+}
+
 export default function HomePage() {
   return (
     <Suspense fallback={null}>
@@ -182,6 +188,10 @@ function PoseGenerator() {
   const [resultShown, setResultShown] = useState(false);
   const [resultAspect, setResultAspect] = useState<string | null>(null);
   const shownPoseRef = useRef<unknown>(null);
+  // Compare handle: the pose shows left of it, the result right of it (0 = whole result).
+  const [comparePercent, setComparePercent] = useState(0);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const comparing = useRef(false);
   const requestedAspectRef = useRef<string | null>(null);
   const [retryRootId, setRetryRootId] = useState<string | null>(null);
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
@@ -422,6 +432,24 @@ function PoseGenerator() {
     shownPoseRef.current = pose;
     setResultShown((shown) => !shown);
   }
+  function moveCompare(clientX: number) {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    setComparePercent(Math.round(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100))));
+  }
+  // Downloads are named after the characters with a running number: 카일-1.png, 카일-2.png …
+  function resultFileName() {
+    const names = [...new Set(pose.figures.flatMap((figure) => {
+      const name = figure.characterId ? characterById.get(figure.characterId)?.name : null;
+      return name ? [name] : [];
+    }))];
+    const base = (names.join("_") || "클릭툰").replace(/[\\/:*?"<>|]+/g, "").slice(0, 40) || "클릭툰";
+    const key = `clicktoon:download-count:${base}`;
+    let next = 1;
+    try { next = (Number(window.localStorage.getItem(key)) || 0) + 1; window.localStorage.setItem(key, String(next)); } catch { /* storage blocked: start from 1 */ }
+    return `${base}-${next}.png`;
+  }
+
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
   // moving the mannequin or the camera: hide the result.
   function hideResultOnCanvasInput(event: React.SyntheticEvent) {
@@ -771,7 +799,7 @@ function PoseGenerator() {
         setCharacters(await queryClient.fetchQuery(charactersQuery));
       }
       updateFigure(target, (figure) => ({ ...figure, characterId: created.id }));
-      toast.success(`${example.name}를 내 캐릭터에 추가하고 배정했어요.`);
+      toast.success(`${example.name}${hasFinalConsonant(example.name) ? "을" : "를"} 내 캐릭터에 추가하고 배정했어요.`);
     } catch (error) {
       toast.error(friendlyMessage(error, FRIENDLY.characterSave));
     } finally {
@@ -858,6 +886,7 @@ function PoseGenerator() {
     const aspectAtRequest = requestedAspectRef.current ?? pose.aspect;
     setResultAspect(aspectAtRequest);
     shownPoseRef.current = pose;
+    setComparePercent(0);
     setResultShown(aspectAtRequest === pose.aspect);
     setResultGenerationId(result.generationId);
     setRetryRootId(result.retryRootId);
@@ -1026,20 +1055,40 @@ function PoseGenerator() {
               ikDragging={ikDragging}
               limitJoints={limitJoints}
               onHint={setRigHint}
-              figureLabels={figureLabels}
+              figureLabels={resultVisible ? undefined : figureLabels}
               pickedFigureId={pickedFigureId}
               registerCamera={registerCamera}
               onPickFigure={setPickedFigureId}
             />
             <div
+              ref={frameRef}
               aria-label={`출력 프레임 ${aspect}`}
               className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
               style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
             >
-              {resultVisible && resultUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- signed result URL
-                <img src={resultUrl} alt="생성 결과" className="h-full w-full object-contain" />
-              )}
+              {resultVisible && resultUrl && <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
+                <img src={resultUrl} alt="생성 결과" draggable={false} className="h-full w-full select-none object-contain"
+                  style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
+                {/* Compare handle: drag left/right to see the pose (left) against the result (right). */}
+                <div data-result-ui role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
+                  aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
+                  className="pointer-events-auto absolute inset-y-0 z-[2] -ml-4 flex w-8 cursor-ew-resize touch-none justify-center outline-none"
+                  style={{ left: `${comparePercent}%` }}
+                  onPointerDown={(event) => { comparing.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveCompare(event.clientX); }}
+                  onPointerMove={(event) => { if (comparing.current) moveCompare(event.clientX); }}
+                  onPointerUp={() => { comparing.current = false; }}
+                  onPointerCancel={() => { comparing.current = false; }}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
+                    else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
+                  }}>
+                  <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
+                  <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
+                    <ChevronsLeftRight size={16} />
+                  </span>
+                </div>
+              </>}
             </div>
             <RigCanvasHelp leading={<>
               <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
@@ -1062,7 +1111,7 @@ function PoseGenerator() {
                 retrying={busy}
                 canRetry={!!retryRootId && (!!retryRequestKeyRef.current || (retryRemaining !== null && retryRemaining > 0))}
                 onRetry={() => void retryQuality()}
-                onDownload={() => void downloadAsPng(resultUrl, `clicktoon-${resultGenerationId ?? "result"}.png`)}
+                onDownload={() => void downloadAsPng(resultUrl, resultFileName())}
                 galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
               />
             )}

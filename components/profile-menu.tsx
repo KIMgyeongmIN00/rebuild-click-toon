@@ -17,7 +17,7 @@ type ProfileMenuProps = {
 function planSummary(quota: Quota): { title: string; detail: string } {
   if (quota.unlimited) return { title: `${quota.plan.name} · 무제한`, detail: "생성 크레딧이 차감되지 않아요" };
   const refill = quota.freeRefillAt ? ` · 다음 충전 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
-  if (quota.plan.kind === "free") return { title: "무료 플랜 · 24시간마다 10크레딧", detail: `무료 ${quota.free} · 보유 ${quota.paid} 크레딧${refill}` };
+  if (quota.plan.kind === "free") return { title: "무료 플랜", detail: `24시간마다 10크레딧 · 무료 ${quota.free} · 보유 ${quota.paid}${refill}` };
   const end = quota.plan.periodEnd ? ` · ${new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR")}까지` : "";
   return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid} · 무료 ${quota.free} 크레딧${end}` };
 }
