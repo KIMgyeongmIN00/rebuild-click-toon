@@ -56,3 +56,6 @@ supabase/.temp/
 
 # local experiment outputs (synthetic datasets, AI response records)
 /artifacts/
+
+# 외부 개발 요청 문서(PDF 등) — 저장소에 올리지 않는다
+/docs/request-dev/
