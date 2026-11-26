@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
   const inserted = await sb.from("saved_poses").insert({
     owner: user.id, name: input.name, scope: input.scope, data, tags: input.tags,
     collection_id: input.collectionId ?? null, visibility: input.visibility,
+    description: input.description?.trim() || null,
     result_generation_id: input.visibility === "with_image" ? input.resultGenerationId : null,
   }).select(SAVED_POSE_COLUMNS).single();
   if (inserted.error) {

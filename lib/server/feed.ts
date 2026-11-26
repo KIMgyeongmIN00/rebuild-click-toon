@@ -1,0 +1,78 @@
+import { figureSchema, poseStateSchema } from "@/types/pose";
+import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
+import { toEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
+import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };
+
+/** Reads what it can from a generation's stored scene; missing or older values become null. */
+export function resultScene(pose: unknown): Pick<ResultFeedItem, "figures" | "camera" | "settings"> {
+  const raw = (pose && typeof pose === "object" ? pose : {}) as Record<string, unknown>;
+  const pick = <K extends keyof typeof poseStateSchema.shape>(key: K) => {
+    if (!(key in raw)) return null;
+    const parsed = poseStateSchema.shape[key].safeParse(raw[key]);
+    return parsed.success ? parsed.data : null;
+  };
+  const figures = Array.isArray(raw.figures)
+    ? raw.figures.flatMap((figure) => { const parsed = figureSchema.safeParse(figure); return parsed.success ? [{ ...parsed.data, characterId: null }] : []; })
+    : [];
+  const settings: ResultSettings = {
+    style: (pick("style") ?? null) as ResultSettings["style"],
+    aspect: pick("aspect") as ResultSettings["aspect"],
+    light: pick("light2d") as ResultSettings["light"],
+    distortion: pick("distortion") as ResultSettings["distortion"],
+    renderMode: pick("renderMode") as ResultSettings["renderMode"],
+  };
+  return { figures, camera: pick("camera") as ResultFeedItem["camera"], settings };
+}
+
+export type ResultRow = { id: string; owner: string; pose: unknown; result_path: string | null; visibility: string; created_at: string; published_at?: string | null };
+
+export async function toResultItem(row: ResultRow, counts: Counts): Promise<ResultFeedItem> {
+  return {
+    kind: "result", id: row.id,
+    image: row.result_path ? await signedUrl(RESULT_BUCKET, row.result_path).catch(() => null) : null,
+    createdAt: Date.parse(row.published_at ?? row.created_at),
+    visibility: row.visibility === "with_image" ? "with_image" : "composition",
+    ...resultScene(row.pose), tags: [], ...counts,
+  };
+}
+
+export async function toPoseItem(row: SavedPoseRow, counts: Counts): Promise<FeedItem> {
+  const entry = withoutCharacters(await toEntry({ ...row, collection_id: null }));
+  return { ...entry, collectionId: null, kind: "pose", ...counts };
+}
+
+const PUBLIC_RESULT_COLUMNS = "id,owner,pose,result_path,visibility,created_at,published_at,extra_prompt,status";
+
+/** One public item for /feed/{id}: a public result or a public saved pose. null when it is private or gone. */
+export async function feedDetail(id: string, viewer: string | null): Promise<FeedDetail | null> {
+  if (!UUID.test(id)) return null;
+  const sb = serverSupabase();
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const result = await sb.from("generations").select(PUBLIC_RESULT_COLUMNS).eq("id", id).neq("visibility", "private").eq("status", "done").maybeSingle();
+  if (result.data?.result_path) {
+    const row = result.data as ResultRow & { extra_prompt: string | null };
+    const [likes, liked, uses] = await Promise.all([
+      sb.from("generation_likes").select("user_id", { head: true, count: "exact" }).eq("generation_id", id),
+      viewer ? sb.from("generation_likes").select("user_id", { head: true, count: "exact" }).eq("generation_id", id).eq("user_id", viewer) : null,
+      sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", `result:${id}`).gt("created_at", since),
+    ]);
+    const item = await toResultItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner });
+    const promptHidden = row.visibility !== "with_image";
+    return { ...item, extraPrompt: promptHidden ? null : (row.extra_prompt?.trim() || null), promptHidden };
+  }
+  const pose = await sb.from("saved_poses").select("id,owner,name,scope,data,tags,collection_id,thumb_path,visibility,result_generation_id,created_at,description")
+    .eq("id", id).is("deleted_at", null).neq("visibility", "private").maybeSingle();
+  if (!pose.data) return null;
+  const row = pose.data as SavedPoseRow;
+  const [likes, liked, uses] = await Promise.all([
+    sb.from("composition_likes").select("user_id", { head: true, count: "exact" }).eq("saved_pose_id", id),
+    viewer ? sb.from("composition_likes").select("user_id", { head: true, count: "exact" }).eq("saved_pose_id", id).eq("user_id", viewer) : null,
+    sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", `saved:${id}`).gt("created_at", since),
+  ]);
+  const item = await toPoseItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner });
+  return { ...(item as Extract<FeedItem, { kind: "pose" }>), description: row.description?.trim() || null };
+}

@@ -4,7 +4,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const KEY = /^(preset|duo|saved):[A-Za-z0-9_-]{1,64}$/;
+const KEY = /^(preset|duo|saved|result):[A-Za-z0-9_-]{1,64}$/;
 
 /** 7-day "이 구도로 만들기" counts for up to 50 compositions, for the home cards (H5). */
 export async function GET(req: NextRequest) {

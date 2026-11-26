@@ -7,13 +7,18 @@ import { serverSupabase } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DEDUPE_MINUTES = 10;
-const keySchema = z.string().regex(/^(preset|duo|saved):[A-Za-z0-9_-]{1,64}$/);
+const keySchema = z.string().regex(/^(preset|duo|saved|result):[A-Za-z0-9_-]{1,64}$/);
+
+/** Start of today in Korea (UTC+9, no daylight saving). */
+function startOfKoreanDay(now = Date.now()) {
+  const offset = 9 * 3_600_000;
+  return new Date(Math.floor((now + offset) / 86_400_000) * 86_400_000 - offset);
+}
 
 /**
  * Records one "이 구도로 만들기" (H4/H5). Visitors count too, by a daily
  * hash of address and browser; the same person and composition count once
- * per 10 minutes. Always answers 204 so the workroom never waits on it.
+ * per day (Korean time). Always answers 204 so the workroom never waits on it.
  */
 export async function POST(req: NextRequest) {
   const parsed = z.object({ key: keySchema }).safeParse(await req.json().catch(() => null));
@@ -23,7 +28,7 @@ export async function POST(req: NextRequest) {
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   const visitor = user ? null : createHash("sha256").update(`${new Date().toISOString().slice(0, 10)}|${ip}|${req.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
   const sb = serverSupabase();
-  const since = new Date(Date.now() - DEDUPE_MINUTES * 60_000).toISOString();
+  const since = startOfKoreanDay().toISOString();
   const recent = sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", key).gt("created_at", since);
   const { count } = await (user ? recent.eq("user_id", user.id) : recent.eq("visitor_hash", visitor!));
   if (!count) {
