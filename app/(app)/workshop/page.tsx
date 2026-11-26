@@ -190,8 +190,10 @@ function PoseGenerator() {
   const shownPoseRef = useRef<unknown>(null);
   // Compare handle: the pose shows left of it, the result right of it (0 = whole result).
   const [comparePercent, setComparePercent] = useState(0);
-  const frameRef = useRef<HTMLDivElement>(null);
+  const compareRef = useRef<HTMLDivElement>(null);
   const comparing = useRef(false);
+  // width / height of the result picture; it can differ a little from the output frame.
+  const [resultRatio, setResultRatio] = useState<number | null>(null);
   const requestedAspectRef = useRef<string | null>(null);
   const [retryRootId, setRetryRootId] = useState<string | null>(null);
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
@@ -433,7 +435,7 @@ function PoseGenerator() {
     setResultShown((shown) => !shown);
   }
   function moveCompare(clientX: number) {
-    const rect = frameRef.current?.getBoundingClientRect();
+    const rect = compareRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return;
     setComparePercent(Math.round(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100))));
   }
@@ -887,6 +889,7 @@ function PoseGenerator() {
     setResultAspect(aspectAtRequest);
     shownPoseRef.current = pose;
     setComparePercent(0);
+    setResultRatio(null);
     setResultShown(aspectAtRequest === pose.aspect);
     setResultGenerationId(result.generationId);
     setRetryRootId(result.retryRootId);
@@ -1061,34 +1064,46 @@ function PoseGenerator() {
               onPickFigure={setPickedFigureId}
             />
             <div
-              ref={frameRef}
               aria-label={`출력 프레임 ${aspect}`}
               className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
               style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
             >
-              {resultVisible && resultUrl && <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
-                <img src={resultUrl} alt="생성 결과" draggable={false} className="h-full w-full select-none object-contain"
-                  style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
-                {/* Compare handle: drag left/right to see the pose (left) against the result (right). */}
-                <div data-result-ui role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
-                  aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
-                  className="pointer-events-auto absolute inset-y-0 z-[2] -ml-4 flex w-8 cursor-ew-resize touch-none justify-center outline-none"
-                  style={{ left: `${comparePercent}%` }}
-                  onPointerDown={(event) => { comparing.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveCompare(event.clientX); }}
-                  onPointerMove={(event) => { if (comparing.current) moveCompare(event.clientX); }}
-                  onPointerUp={() => { comparing.current = false; }}
-                  onPointerCancel={() => { comparing.current = false; }}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
-                    else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
-                  }}>
-                  <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
-                  <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
-                    <ChevronsLeftRight size={16} />
-                  </span>
-                </div>
-              </>}
+              {resultVisible && resultUrl && (() => {
+                // The compare area is the picture itself (fitted inside the frame), so the handle sits on the
+                // picture's edge. Pressing anywhere on it moves the split; it never reaches the 3D canvas.
+                const frameW = `min(100cqw, 100cqh * ${arNum})`, frameH = `min(100cqh, 100cqw / ${arNum})`;
+                const ratio = resultRatio ?? arNum;
+                return (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div ref={compareRef} data-result-ui className="pointer-events-auto relative cursor-ew-resize touch-none select-none"
+                      style={{ width: `min(${frameW}, ${frameH} * ${ratio})`, height: `min(${frameH}, ${frameW} / ${ratio})` }}
+                      onPointerDown={(event) => { comparing.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveCompare(event.clientX); }}
+                      onPointerMove={(event) => { if (comparing.current) moveCompare(event.clientX); }}
+                      onPointerUp={() => { comparing.current = false; }}
+                      onPointerCancel={() => { comparing.current = false; }}
+                      onWheel={(event) => event.stopPropagation()}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
+                      <img src={resultUrl} alt="생성 결과" draggable={false} className="h-full w-full object-cover"
+                        onLoad={(event) => { const image = event.currentTarget; if (image.naturalWidth && image.naturalHeight) setResultRatio(image.naturalWidth / image.naturalHeight); }}
+                        style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
+                      {/* Compare handle: the pose shows left of it, the result right of it. */}
+                      <div role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
+                        aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
+                        className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-white"
+                        style={{ left: `${comparePercent}%` }}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
+                          else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
+                        }}>
+                        <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
+                        <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
+                          <ChevronsLeftRight size={16} />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <RigCanvasHelp leading={<>
               <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
