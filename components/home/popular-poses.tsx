@@ -11,7 +11,6 @@ import { popularQuery, type PopularEntry } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { compositionInfo, type CompositionInfo } from "./composition-info";
 import { resultTitle } from "./feed-detail";
-import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 
 const WINDOWS = [{ id: "realtime", label: "실시간" }, { id: "today", label: "오늘" }, { id: "week", label: "주간" }] as const;
@@ -54,7 +53,7 @@ export function PopularPoses({ query = "" }: { query?: string }) {
     if (entry.result) {
       const { result } = entry;
       return [{
-        key: entry.key, label: resultTitle(result.settings, result.figures.length), group: result.settings.style ? PAINT_STYLES[result.settings.style].label : "결과",
+        key: entry.key, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
         href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures), image: result.image, uses: entry.uses, ...change(entry),
       }];
     }

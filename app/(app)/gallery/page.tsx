@@ -121,7 +121,7 @@ export default function GalleryPage() {
 
       {zoom && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-6"
           onClick={() => setZoomId(null)}
         >
           <div
@@ -132,7 +132,7 @@ export default function GalleryPage() {
             <img
               src={zoom.result_url}
               alt={zoom.character_name}
-              className="max-h-[80vh] rounded-lg object-contain"
+              className="max-h-[58vh] rounded-lg object-contain"
             />
             <div className="flex items-center justify-between text-sm text-[var(--muted)]">
               <span>
