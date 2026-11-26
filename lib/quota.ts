@@ -1,5 +1,5 @@
 // 플랜·크레딧 정책은 DB(supabase/bootstrap/0004_plans_and_daily_credits.sql)가 단일 진실 공급원이다.
-// 무료: 24시간마다 10크레딧으로 다시 채움 · 유료: 결제 완료 주문으로만 활성화 · 관리자: 개발자만 부여, 무제한.
+// 무료: 최대 10크레딧, 쓴 크레딧은 쓴 시점에서 24시간 뒤 1개씩 돌아옴(0005) · 유료: 결제 완료 주문으로만 활성화 · 관리자: 개발자만 부여, 무제한.
 
 export type PlanKind = "free" | "paid" | "admin";
 
@@ -12,7 +12,7 @@ export type CreditStatus = {
   cost: number;
   /** Free credits usable now (a due refill is already counted). */
   free: number;
-  /** When free credits refill next; null when a refill is due at the next generation or the plan has none. */
+  /** When the next spent free credit comes back; null when none is in use or the plan has none. */
   freeRefillAt: string | null;
   /** Paid credits (subscription and purchases). */
   paid: number;

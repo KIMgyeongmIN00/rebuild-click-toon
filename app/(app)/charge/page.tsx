@@ -8,7 +8,7 @@ export default function ChargePage() {
     <main className="mx-auto w-full max-w-5xl px-6 py-8">
       <h1 className="mb-2 text-xl font-semibold">구독 플랜</h1>
       <p className="mb-6 text-sm text-[var(--muted)]">
-        아직 결제를 받지 않습니다. 지금은 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 쓸 수 있습니다.
+        아직 결제를 받지 않습니다. 지금은 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워집니다.
       </p>
       <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed">
         <strong>이용 안내</strong>

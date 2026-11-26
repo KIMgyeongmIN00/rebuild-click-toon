@@ -99,7 +99,7 @@ function Signup() {
             <div className="mb-6">
               <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-[var(--accent)]">JOIN CLICKTOON</p>
               <h1 className="text-2xl font-semibold tracking-tight">이메일로 가입하기</h1>
-              <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 24시간마다 AI 생성 10회를 쓸 수 있어요.</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 AI 생성 10회를 쓸 수 있고, 쓴 만큼 24시간 뒤 다시 채워져요.</p>
             </div>
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-1.5">

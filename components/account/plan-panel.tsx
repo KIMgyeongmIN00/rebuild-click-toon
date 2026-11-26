@@ -9,7 +9,7 @@ import { quotaQuery } from "@/lib/data/queries";
 /** S27 플랜 변경 · 해지. Shows the plans; changes open with subscription payments. */
 export function PlanPanel() {
   const quota = useQuery(quotaQuery).data;
-  const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? "24시간마다 10크레딧" : `매달 ${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧`;
+  const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? "최대 10크레딧 · 24시간 뒤 1개씩 회복" : `매달 ${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧`;
   return (
     <div className="space-y-6">
       <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">

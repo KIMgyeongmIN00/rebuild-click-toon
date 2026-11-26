@@ -388,7 +388,7 @@ function ConceptFlow() {
         requestRejected = true;
         track("generation_request_failed", { kind: "concept", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("크레딧이 부족해요", { description: "무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워져요." });
+          toast.error("크레딧이 부족해요", { description: "무료 크레딧은 쓴 시점에서 24시간이 지나면 1개씩 다시 채워져요." });
           setPhase("input");
           return;
         }

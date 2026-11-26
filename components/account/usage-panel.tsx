@@ -54,7 +54,7 @@ export function UsagePanel() {
         <div className="space-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
           <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : `남은 생성 ${generationsLeft(quota)}회`}</p>
-          <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 플랜은 마지막 충전 24시간 뒤 10크레딧으로 다시 채워져요." : "포즈 생성 · 컨셉아트 1회마다 크레딧이 차감돼요."}</p>
+          <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 크레딧은 최대 10개이고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워져요." : "포즈 생성 · 컨셉아트 1회마다 크레딧이 차감돼요."}</p>
         </div>
         <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="text-xs font-medium">시간당 횟수 · 이미지 생성</p>

@@ -953,7 +953,7 @@ function PoseGenerator() {
         track("generation_request_failed", { kind: "pose", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
           toast.error("크레딧이 부족해요", {
-            description: "무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워져요.",
+            description: "무료 크레딧은 쓴 시점에서 24시간이 지나면 1개씩 다시 채워져요.",
             duration: 10000,
             action: {
               label: "충전하기",
@@ -1241,7 +1241,7 @@ function PoseGenerator() {
           usage={<>
             {authed && !demo && <HourlyUsage kind="generation" />}
             {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 24시간마다 무료 10회 생성" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
+              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 무료 10회 · 쓴 만큼 24시간 뒤 다시 채워져요" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (

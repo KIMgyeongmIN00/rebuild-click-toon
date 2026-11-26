@@ -1,4 +1,5 @@
--- Run after 0004. All fixtures and requests are rolled back; no provider call is made.
+-- Run after 0004 and before 0005. 0005 replaces the 24h refill rule; use 0005_free_credit_stack_verify.sql after it.
+-- All fixtures and requests are rolled back; no provider call is made.
 begin;
 insert into auth.users(id) values ('f1000000-0000-4000-8000-000000000041'), ('f1000000-0000-4000-8000-000000000042');
 insert into public.characters(id,owner,name,ref_path) values

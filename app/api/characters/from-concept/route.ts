@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
     }
     if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       after(() => trackServer("quota_limit_reached", { kind: "concept" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
-      return NextResponse.json({ error: "크레딧이 부족합니다. 무료 크레딧은 마지막 충전 24시간 뒤 10개로 다시 채워집니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+      return NextResponse.json({ error: "크레딧이 부족합니다. 무료 크레딧은 쓴 시점에서 24시간이 지나면 1개씩 다시 채워집니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;

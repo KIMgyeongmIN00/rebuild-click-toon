@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ledgerQuery, quotaQuery, type LedgerEntry } from "@/lib/data/queries";
 import { formatCredits, formatDateTime } from "./format";
 
-const REASONS: Record<LedgerEntry["reason"], string> = { topup: "충전", generation: "이미지 생성", refund: "생성 실패 환불", adjust: "조정", free_refill: "무료 크레딧 충전" };
+const REASONS: Record<LedgerEntry["reason"], string> = { topup: "충전", generation: "이미지 생성", refund: "생성 실패 환불", adjust: "조정", free_refill: "무료 크레딧 충전(이전 방식)" };
 const refillTime = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** S26 크레딧 관리: balance, per-bucket renewals and expiries, and the ledger. */
@@ -16,8 +16,8 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
   const quota = quotaState.data;
   const buckets = quota ? [
     { id: "free", label: "무료", balance: quota.free, note: quota.plan.dailyFreeCredits > 0
-      ? (quota.freeRefillAt ? `다음 충전 ${refillTime.format(new Date(quota.freeRefillAt))} · ${quota.plan.dailyFreeCredits}개까지` : `다음 생성 때 ${quota.plan.dailyFreeCredits}개로 충전`)
-      : "무료 플랜에서만 충전돼요" },
+      ? (quota.freeRefillAt ? `다음 1개 회복 ${refillTime.format(new Date(quota.freeRefillAt))} · 쓴 크레딧은 24시간 뒤 1개씩, ${quota.plan.dailyFreeCredits}개까지` : `가득 찼어요 · 최대 ${quota.plan.dailyFreeCredits}개`)
+      : "무료 플랜에서만 채워져요" },
     { id: "paid", label: "유료 (구독 · 추가)", balance: quota.paid, note: "결제로 지급" },
   ] : [];
   const ledger = useInfiniteQuery(ledgerQuery);

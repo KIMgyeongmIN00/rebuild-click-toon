@@ -16,8 +16,8 @@ type ProfileMenuProps = {
 
 function planSummary(quota: Quota): { title: string; detail: string } {
   if (quota.unlimited) return { title: `${quota.plan.name} · 무제한`, detail: "생성 크레딧이 차감되지 않아요" };
-  const refill = quota.freeRefillAt ? ` · 다음 충전 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
-  if (quota.plan.kind === "free") return { title: "무료 플랜", detail: `24시간마다 10크레딧 · 무료 ${quota.free} · 보유 ${quota.paid}${refill}` };
+  const refill = quota.freeRefillAt ? ` · 다음 1개 회복 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
+  if (quota.plan.kind === "free") return { title: "무료 플랜", detail: `무료 ${quota.free}/10 · 보유 ${quota.paid}${refill}` };
   const end = quota.plan.periodEnd ? ` · ${new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR")}까지` : "";
   return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid} · 무료 ${quota.free} 크레딧${end}` };
 }
@@ -100,7 +100,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
               <div className="space-y-3 p-4">
                 <div>
                   <p className="text-sm font-semibold">로그인하고 장면을 저장하세요</p>
-                  <p className="mt-0.5 text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 24시간마다 무료 10회 생성</p>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 10회 생성(24시간 뒤 1개씩 회복)</p>
                 </div>
                 <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
                 <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>

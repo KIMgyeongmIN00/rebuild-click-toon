@@ -4,9 +4,9 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/payments/monthly-plans";
 
-const TITLE = "요금제 - 무료 24시간마다 10회, 유료 플랜 안내";
+const TITLE = "요금제 - 무료 10회(24시간 뒤 1개씩 회복), 유료 플랜 안내";
 const DESCRIPTION =
-  "클릭툰은 가입하면 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 받습니다. Basic 월 39,000원·Pro 월 79,000원·Studio 월 149,000원 플랜은 결제 연결 후 열립니다.";
+  "클릭툰은 가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워집니다. Basic 월 39,000원·Pro 월 79,000원·Studio 월 149,000원 플랜은 결제 연결 후 열립니다.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -22,7 +22,7 @@ export default function PricingPage() {
       <div className="space-y-2 text-center">
         <p className="text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">PRICING</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">요금제</h1>
-        <p className="text-sm text-[var(--muted)]">가입하면 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 받아요. 유료 플랜은 결제가 연결되면 열려요.</p>
+        <p className="text-sm text-[var(--muted)]">가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있어요. 쓴 크레딧은 24시간 뒤 1개씩 다시 채워져요. 유료 플랜은 결제가 연결되면 열려요.</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-3">
         {PLANS.map((plan) => (
@@ -38,7 +38,7 @@ export default function PricingPage() {
         ))}
       </ul>
       <div className="rounded-2xl bg-[var(--surface)] p-5 text-center text-sm">
-        <p>무료 플랜은 결제 없이 24시간마다 10회 만들 수 있어요. 생성 1회에 1크레딧이 차감돼요.</p>
+        <p>무료 플랜은 결제 없이 최대 10회까지 쓸 수 있어요. 생성 1회에 1크레딧이 차감되고, 그 크레딧은 24시간 뒤 다시 채워져요.</p>
         <Link href="/workshop" className="mt-3 inline-block rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">바로 만들어 보기</Link>
       </div>
     </main>
