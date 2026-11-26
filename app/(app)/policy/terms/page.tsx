@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "이용약관 · 개인정보 안내 | 클릭툰",
+  title: { absolute: "이용약관 · 개인정보 안내 | 클릭툰" },
+  alternates: { canonical: "/policy/terms" },
   description: "클릭툰 베타 서비스 이용약관과 개인정보 수집 · 이용 안내(임시)입니다.",
 };
 

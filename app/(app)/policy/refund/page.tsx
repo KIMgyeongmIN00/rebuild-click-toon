@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "환불 정책 | 클릭툰",
+  title: { absolute: "환불 정책 | 클릭툰" },
+  alternates: { canonical: "/policy/refund" },
   description: "클릭툰 유료 크레딧의 청약철회 및 환불에 관한 안내입니다.",
 };
 

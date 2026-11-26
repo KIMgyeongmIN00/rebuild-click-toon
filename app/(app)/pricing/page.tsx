@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo/site";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/payments/monthly-plans";
 
-export const metadata = { title: "요금제 · 클릭툰" };
+const TITLE = "요금제 - 무료 24시간마다 10회, 유료 플랜 안내";
+const DESCRIPTION =
+  "클릭툰은 가입하면 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 받습니다. Basic 월 39,000원·Pro 월 79,000원·Studio 월 149,000원 플랜은 결제 연결 후 열립니다.";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: "/pricing" },
+  openGraph: pageOpenGraph("/pricing", TITLE, DESCRIPTION),
+};
 
 /** S19 요금제: public plan list. Subscriptions are not open yet. */
 export default function PricingPage() {
@@ -11,7 +22,7 @@ export default function PricingPage() {
       <div className="space-y-2 text-center">
         <p className="text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">PRICING</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">요금제</h1>
-        <p className="text-sm text-[var(--muted)]">매달 크레딧을 받아 포즈 이미지를 만들어요. 지금은 베타 기간이라 가입하면 무제한으로 쓸 수 있어요.</p>
+        <p className="text-sm text-[var(--muted)]">가입하면 무료 플랜으로 24시간마다 10크레딧(생성 10회)을 받아요. 유료 플랜은 결제가 연결되면 열려요.</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-3">
         {PLANS.map((plan) => (
@@ -27,7 +38,7 @@ export default function PricingPage() {
         ))}
       </ul>
       <div className="rounded-2xl bg-[var(--surface)] p-5 text-center text-sm">
-        <p>베타 기간에는 결제 없이 무제한으로 만들 수 있어요.</p>
+        <p>무료 플랜은 결제 없이 24시간마다 10회 만들 수 있어요. 생성 1회에 1크레딧이 차감돼요.</p>
         <Link href="/workshop" className="mt-3 inline-block rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">바로 만들어 보기</Link>
       </div>
     </main>

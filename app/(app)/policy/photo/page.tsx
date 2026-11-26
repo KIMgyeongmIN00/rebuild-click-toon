@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "사진 처리 안내 | 클릭툰",
+  title: { absolute: "사진 처리 안내 | 클릭툰" },
+  alternates: { canonical: "/policy/photo" },
   description: "사진에서 자세 가져오기에 올린 사진을 어떻게 처리하는지에 대한 안내입니다.",
 };
 
