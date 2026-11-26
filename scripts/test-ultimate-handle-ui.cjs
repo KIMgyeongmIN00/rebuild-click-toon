@@ -19,9 +19,16 @@ async function main() {
     await page.waitForTimeout(3000);
     const canvasBounds = await page.locator("canvas").boundingBox();
     assert.ok(canvasBounds, "캔버스 위치를 확인해야 합니다.");
-    // Fixture coordinates were recorded against a canvas at (232, 112).
-    // Follow layout shifts while keeping the relative model coordinates.
-    const move = (x, y, options) => page.mouse.move(canvasBounds.x + x - 232, canvasBounds.y + y - 112, options);
+    // Fixture coordinates were recorded against a 708x630 canvas at (232, 112),
+    // whose centre was (586, 427). The model is drawn around the canvas centre
+    // with a fixed vertical field of view, so map each point relative to the
+    // centre: the canvas may move or grow wider without moving the model's joints
+    // relative to that centre (it grew when the side navigation left the page).
+    const move = (x, y, options) => page.mouse.move(
+      canvasBounds.x + canvasBounds.width / 2 + (x - 586),
+      canvasBounds.y + canvasBounds.height / 2 + (y - 427),
+      options,
+    );
     const joint = page.locator("label").filter({ hasText: "관절" }).locator("select");
     const axes = ["X", "Y", "Z"].map((axis) => page.locator("label").filter({ hasText: new RegExp(`^${axis}:`) }).locator('input[type="range"]'));
     await move(586, 382);
