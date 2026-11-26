@@ -12,9 +12,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { CreditCard, Camera, Frame, ImagePlus, Lightbulb, Palette, Redo2, RefreshCw, Save, Undo2, X } from "lucide-react";
+import { CreditCard, Camera, Eye, EyeOff, Frame, ImagePlus, Lightbulb, Redo2, Save, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GenerationAction } from "@/components/pose-editor/generation-action";
+import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
+import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,11 +37,10 @@ import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
 import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
 import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
-import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
 import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses";
-import { PAINT_STYLES, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
+import { renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
   FigureControls,
@@ -177,6 +177,11 @@ function PoseGenerator() {
   const genStatus: "queued" | "processing" | null = requesting ? "queued" : generating ? (generation.phase as "queued" | "processing") : null;
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultGenerationId, setResultGenerationId] = useState<string | null>(null);
+  // Result view (11-26 plan B): the latest result laid over the output frame, toggled by the eye icon.
+  const [resultShown, setResultShown] = useState(false);
+  const [resultAspect, setResultAspect] = useState<string | null>(null);
+  const shownPoseRef = useRef<unknown>(null);
+  const requestedAspectRef = useRef<string | null>(null);
   const [retryRootId, setRetryRootId] = useState<string | null>(null);
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
@@ -369,12 +374,32 @@ function PoseGenerator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeArmed]);
 
+  // Any change to the scene (mannequin, camera-framed settings, aspect) turns the result view off;
+  // it does not come back by itself when the change ends.
+  useEffect(() => {
+    if (resultShown && shownPoseRef.current !== pose) setResultShown(false);
+  }, [pose, resultShown]);
+  const resultMatchesAspect = !!resultUrl && resultAspect === pose.aspect;
+  const resultVisible = resultShown && resultMatchesAspect;
+  function toggleResult() {
+    if (!resultMatchesAspect) return;
+    shownPoseRef.current = pose;
+    setResultShown((shown) => !shown);
+  }
+  // Pointer or wheel on the canvas (outside the result buttons) means the user is
+  // moving the mannequin or the camera: hide the result.
+  function hideResultOnCanvasInput(event: React.SyntheticEvent) {
+    if (!resultVisible) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, [data-result-ui]")) return;
+    setResultShown(false);
+  }
+
   // Undo can remove the selected figure; fall back to the first one.
   useEffect(() => {
     if (selection && !pose.figures.some((figure) => figure.id === selection.figureId)) setSelection({ figureId: pose.figures[0].id, bone: null });
   }, [pose.figures, selection]);
 
-  const editingLocked = !!resultUrl;
   const { undo: undoEdit, redo: redoEdit } = history;
   // Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+V pastes a photo.
   // Text fields keep their own undo and paste; an open dialog keeps the keys.
@@ -385,16 +410,16 @@ function PoseGenerator() {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "s") {
         // Never the browser's "save page"; open the pose save window instead.
         event.preventDefault();
-        if (!dialogOpen() && !editingLocked) setSaveDialog("scene");
+        if (!dialogOpen()) setSaveDialog("scene");
         return;
       }
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || typing(event.target) || dialogOpen() || editingLocked) return;
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || typing(event.target) || dialogOpen()) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undoEdit(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redoEdit(); }
     };
     const onPaste = (event: ClipboardEvent) => {
-      if (typing(event.target) || editingLocked || dialogOpen()) return;
+      if (typing(event.target) || dialogOpen()) return;
       const file = imageFileFrom(event.clipboardData);
       if (!file) return;
       event.preventDefault();
@@ -403,7 +428,7 @@ function PoseGenerator() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("paste", onPaste);
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("paste", onPaste); };
-  }, [undoEdit, redoEdit, editingLocked]);
+  }, [undoEdit, redoEdit]);
 
   const selectedFigureId = selection?.figureId ?? null;
 
@@ -755,12 +780,6 @@ function PoseGenerator() {
     [characters],
   );
 
-  // 결과 화면의 "갤러리에서 보기" 링크가 향할 대표 캐릭터.
-  const primaryCharacter = useMemo(() => {
-    const id = pose.figures.find((f) => f.characterId)?.characterId;
-    return id ? (characterById.get(id) ?? null) : null;
-  }, [pose.figures, characterById]);
-
   // Head badges: "피규어 1 · 카일" or "미배정".
   const figureLabels = useMemo(() => Object.fromEntries(pose.figures.map((figure, index) => [figure.id,
     `피규어 ${index + 1} · ${figure.characterId ? (characterById.get(figure.characterId)?.name ?? "미배정") : "미배정"}`])), [pose.figures, characterById]);
@@ -800,6 +819,10 @@ function PoseGenerator() {
   // 페이지 밖에서도 계속 따라간다. (SDD §4-D3)
   function showResult(result: GenerationResult) {
     setResultUrl(result.resultUrl);
+    const aspectAtRequest = requestedAspectRef.current ?? pose.aspect;
+    setResultAspect(aspectAtRequest);
+    shownPoseRef.current = pose;
+    setResultShown(aspectAtRequest === pose.aspect);
     setResultGenerationId(result.generationId);
     setRetryRootId(result.retryRootId);
     setRetryRemaining(result.retryRemaining);
@@ -830,6 +853,8 @@ function PoseGenerator() {
     setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
     setResultUrl(null);
+    setResultShown(false);
+    requestedAspectRef.current = pose.aspect;
     setResultGenerationId(null);
     setRetryRootId(null);
     setRetryRemaining(null);
@@ -936,33 +961,22 @@ function PoseGenerator() {
     <main
       className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]"
     >
-      {/* Center — 포즈 에디터 + (결과 시) 생성 이미지가 메인 */}
-      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)] lg:flex-row">
-        {/* 3D 포즈: 결과가 있으면 좁은 왼쪽 사이드(모바일은 상단), 없으면 중앙 전체 */}
+      {/* Center — 포즈 에디터. 결과는 출력 영역 위에 겹쳐 보이고 눈 아이콘으로 켜고 끈다. */}
+      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)]">
         <div
-          className={[
-            "relative flex items-center justify-center overflow-hidden p-4",
-            resultUrl
-              ? "flex-1 border-b border-[var(--border)] lg:w-64 lg:flex-none lg:shrink-0 lg:border-b-0 lg:border-r"
-              : "flex-1",
-          ].join(" ")}
+          className="relative flex flex-1 items-center justify-center overflow-hidden p-4"
           style={{ containerType: "size" }}
-          onDragOver={(event) => { if (!resultUrl && event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+          onPointerDownCapture={hideResultOnCanvasInput}
+          onWheelCapture={hideResultOnCanvasInput}
+          onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
           onDrop={(event) => {
-            if (resultUrl) return;
             const file = imageFileFrom(event.dataTransfer);
             if (!file) return;
             event.preventDefault();
             setPhotoRequest({ id: crypto.randomUUID(), file });
           }}
         >
-          <div
-            className={[
-              "relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black",
-              // 결과 뷰: 캔버스 고정 — 포즈/카메라 조작 불가(정적 스냅샷)
-              resultUrl ? "pointer-events-none" : "",
-            ].join(" ")}
-          >
+          <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
             <PoseScene
               pose={pose}
               selection={selection}
@@ -981,63 +995,43 @@ function PoseGenerator() {
               registerCamera={registerCamera}
               onPickFigure={setPickedFigureId}
             />
-            {!resultUrl && <div
+            <div
               aria-label={`출력 프레임 ${aspect}`}
-              className="pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"
+              className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
               style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
-            />}
-            <RigCanvasHelp leading={!resultUrl && <>
+            >
+              {resultVisible && resultUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- signed result URL
+                <img src={resultUrl} alt="생성 결과" className="h-full w-full object-contain" />
+              )}
+            </div>
+            <RigCanvasHelp leading={<>
               <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
               <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
               <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/80" />
               <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} />
-            </>} controlsVisible={!resultUrl && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
-            {rigHint && !resultUrl && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
+            </>} trailing={
+              <ToolbarButton data-result-ui label={!resultUrl ? "결과 없음" : !resultMatchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
+                icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+                aria-pressed={resultVisible} disabled={!resultMatchesAspect} onClick={toggleResult}
+                className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
+            } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
+            {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
             <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
-              {resultUrl
-                ? "포즈"
-                : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
+              {resultVisible ? "결과 보기" : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
             </div>
+            {resultVisible && resultUrl && (
+              <ResultToolbar
+                retryRemaining={retryRemaining}
+                retrying={busy}
+                canRetry={!!retryRootId && (!!retryRequestKeyRef.current || (retryRemaining !== null && retryRemaining > 0))}
+                onRetry={() => void retryQuality()}
+                onDownload={() => void downloadAsPng(resultUrl, `clicktoon-${resultGenerationId ?? "result"}.png`)}
+                galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
+              />
+            )}
           </div>
         </div>
-
-        {/* 생성 이미지 — 중앙 메인 */}
-        {resultUrl && (
-          <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4">
-            <button
-              type="button"
-              onClick={() => setResultUrl(null)}
-              disabled={busy}
-              title="편집으로 돌아가기"
-              className="absolute right-3 top-3 z-10 rounded-md bg-[var(--surface)]/90 p-1.5 text-[var(--muted)] backdrop-blur transition hover:text-[var(--foreground)]"
-            >
-              <X size={16} />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={resultUrl}
-              alt="생성 결과"
-              className="max-h-full max-w-full rounded-lg border border-[var(--border)] object-contain shadow-lg"
-            />
-            <div className="absolute bottom-3 flex flex-col items-center gap-2">
-              <Button type="button" variant="outline" disabled={busy || !retryRootId || (!retryRequestKeyRef.current && (retryRemaining === null || retryRemaining <= 0))} onClick={() => void retryQuality()}>
-                <RefreshCw className={busy ? "animate-spin" : ""} />
-                {busy ? "같은 조건으로 생성 중…" : retryRequestKeyRef.current ? "재시도 요청 상태 다시 확인" : retryRemaining === null ? "재시도 정보 확인 불가" : `같은 조건으로 재시도 (남은 ${retryRemaining}회)`}
-              </Button>
-              <p className="rounded-md bg-[var(--surface)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">작업당 최대 2회 · AI 생성 크레딧과 별개</p>
-            <Link
-              href={
-                primaryCharacter
-                  ? `/characters/${primaryCharacter.id}`
-                  : "/gallery"
-              }
-              className="rounded-md bg-[var(--surface)]/90 px-3 py-1.5 text-xs text-[var(--muted)] backdrop-blur transition hover:text-[var(--foreground)]"
-            >
-              갤러리에서 보기 →
-            </Link>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Sidebar */}
@@ -1060,6 +1054,9 @@ function PoseGenerator() {
               onUseExample={(example) => void startWithExample(example)} creatingExample={creatingExample} />
           </section>
           <section role="tabpanel" id="workshop-panel-pose" aria-labelledby="workshop-tab-pose" hidden={tab !== "pose"}>
+            <Button variant="secondary" type="button" className="mb-4 w-full" onClick={() => setSaveDialog("scene")}>
+              <Save /> 지금 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
+            </Button>
             <PoseTab
               canApplySingle={!!selectedFigure?.ultimateRigPose}
               initialQuery={initialPoseQuery}
@@ -1132,30 +1129,29 @@ function PoseGenerator() {
           </section>
         </div>
 
-        {/* Persistent action footer */}
-        <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--surface)] p-4">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold"><Palette size={13} aria-hidden="true" /> 그림 스타일</span>
-            <span className="text-xs font-medium text-[var(--accent)]">{PAINT_STYLES[currentStyle].label}</span>
-          </div>
-          <StylePicker value={currentStyle} disabled={busy}
-            onChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))} />
-          {authed && !demo && <HourlyUsage kind="generation" />}
-          {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-            <p className="text-[10px] text-[var(--muted)]">{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 24시간마다 무료 10회 생성" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
-          )}
-          {authed && !demo && !quotaUnlimited && quotaLeft === 0 && (
+        {/* Fixed bottom: generation settings drawer + "이미지 생성" (11-26 plan B). */}
+        <GenerationDrawer
+          style={currentStyle}
+          onStyleChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))}
+          extraPrompt={extraPrompt}
+          onExtraPromptChange={setExtraPrompt}
+          busy={busy}
+          genStatus={genStatus}
+          genError={genError}
+          usage={<>
+            {authed && !demo && <HourlyUsage kind="generation" />}
+            {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
+              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 24시간마다 무료 10회 생성" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
+            )}
+          </>}
+          extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (
             <Link href="/charge" className="block">
-              <Button variant="secondary" className="w-full">
-                <CreditCard /> 크레딧 충전하기
-              </Button>
+              <Button variant="secondary" className="w-full"><CreditCard /> 크레딧 충전하기</Button>
             </Link>
-          )}
-          <Button variant="secondary" type="button" className="w-full" onClick={() => setSaveDialog("scene")}>
-            <Save /> 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
-          </Button>
-          <GenerationAction extraPrompt={extraPrompt} onExtraPromptChange={setExtraPrompt} busy={busy} genStatus={genStatus} genError={genError} onGenerate={() => void generate()} onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }} />
-        </div>
+          ) : null}
+          onGenerate={() => void generate()}
+          onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }}
+        />
       </aside>
       {(requesting || requestFailure || (generation.active && !generation.active.hidden)) && (
         <BusyOverlay

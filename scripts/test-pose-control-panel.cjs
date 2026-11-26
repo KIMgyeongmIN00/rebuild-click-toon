@@ -10,7 +10,7 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     // Visitors get the photo popup on entry; skip it for the panel checks.
-    await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-skip:guest", "1"));
+    await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
     await page.goto(`${process.env.TEST_BASE_URL || "http://localhost:1059"}/workshop`, { waitUntil: "domcontentloaded" });
     await page.getByText("장면 구성 · 1/2").waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
