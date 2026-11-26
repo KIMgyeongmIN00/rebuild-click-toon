@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucide-react";
+import { browserSupabase } from "@/lib/supabase/browser";
+import type { Quota } from "@/lib/data/queries";
+
+type ProfileMenuProps = {
+  /** null while the session is still being checked. */
+  authed: boolean | null;
+  email: string | null;
+  quota: Quota | null;
+};
+
+function planSummary(quota: Quota): { title: string; detail: string } {
+  if (quota.unlimited) return { title: `${quota.plan.name} · 무제한`, detail: "생성 크레딧이 차감되지 않아요" };
+  const refill = quota.freeRefillAt ? ` · 다음 충전 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
+  if (quota.plan.kind === "free") return { title: "무료 플랜 · 24시간마다 10크레딧", detail: `무료 ${quota.free} · 보유 ${quota.paid} 크레딧${refill}` };
+  const end = quota.plan.periodEnd ? ` · ${new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR")}까지` : "";
+  return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid} · 무료 ${quota.free} 크레딧${end}` };
+}
+
+const ITEM = "flex items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-[var(--surface-2)]";
+
+/**
+ * Round profile button at the right of the header (11-26 plan C). Opens a menu
+ * with the plan card, 마이페이지, 내 작품 and 로그아웃 — or 로그인 · 회원가입 ·
+ * 요금제 for visitors. On small screens the menu rises from the bottom.
+ */
+export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const menuId = useId();
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  async function signOut() {
+    setSigningOut(true);
+    await browserSupabase().auth.signOut();
+    setOpen(false);
+    router.push("/login");
+    setSigningOut(false);
+  }
+
+  const name = email ? email.split("@")[0] : "";
+  const initial = name ? name[0]!.toUpperCase() : "";
+  const plan = quota ? planSummary(quota) : null;
+
+  return (
+    <div ref={root} className="relative shrink-0">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId}
+        aria-label={authed ? "프로필 메뉴" : "로그인 메뉴"}
+        className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold transition ${authed ? "border-[var(--accent)]/40 bg-[var(--accent)]/15 text-[var(--accent)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"} ${open ? "ring-2 ring-[var(--accent)]/40" : "hover:border-[var(--accent)]/60"}`}>
+        {authed && initial ? initial : <UserRound size={17} aria-hidden="true" />}
+      </button>
+      {open && (
+        <>
+          <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/30 sm:hidden" />
+          <div id={menuId} role="menu" aria-label={authed ? "프로필 메뉴" : "로그인 메뉴"}
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--background)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl">
+            {authed ? <>
+              <div className="flex items-center gap-3 px-4 pb-3 pt-4">
+                <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)]/15 font-semibold text-[var(--accent)]">{initial}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{name}</p>
+                  <p className="truncate text-xs text-[var(--muted)]">{email}</p>
+                </div>
+              </div>
+              {plan && (
+                <div className="mx-3 mb-2 rounded-xl bg-[var(--surface-2)] px-3 py-2.5">
+                  <p className="text-[11px] text-[var(--muted)]">현재 플랜</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold">{plan.title}</p>
+                    <Link role="menuitem" href="/pricing" className="flex shrink-0 items-center text-xs font-medium text-[var(--accent)] hover:underline">플랜 보기<ChevronRight size={13} aria-hidden="true" /></Link>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">{plan.detail}</p>
+                </div>
+              )}
+              <div className="border-t border-[var(--border)] py-1">
+                <Link role="menuitem" href="/me" className={ITEM}><User size={16} className="text-[var(--muted)]" aria-hidden="true" /><span><span className="block">마이페이지</span><span className="block text-[11px] text-[var(--muted)]">크레딧 · 이용 내역 · 플랜 · 계정</span></span></Link>
+                <Link role="menuitem" href="/gallery" className={ITEM}><Images size={16} className="text-[var(--muted)]" aria-hidden="true" />내 작품</Link>
+              </div>
+              <div className="border-t border-[var(--border)] py-1">
+                <button role="menuitem" type="button" onClick={() => void signOut()} disabled={signingOut} className={`${ITEM} w-full text-[var(--danger)] disabled:opacity-60`}><LogOut size={16} aria-hidden="true" />로그아웃</button>
+              </div>
+            </> : <>
+              <div className="space-y-3 p-4">
+                <div>
+                  <p className="text-sm font-semibold">로그인하고 장면을 저장하세요</p>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 24시간마다 무료 10회 생성</p>
+                </div>
+                <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
+                <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>
+              </div>
+              <div className="border-t border-[var(--border)] py-1">
+                <Link role="menuitem" href="/pricing" className={ITEM}><Tag size={16} className="text-[var(--muted)]" aria-hidden="true" />요금제 보기</Link>
+              </div>
+            </>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

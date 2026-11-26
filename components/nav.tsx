@@ -2,19 +2,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Sparkles, User, Images, Wand2, LogIn, Gift, Clapperboard, CreditCard, Tag } from "lucide-react";
+import { Home, Sparkles, Images, Wand2, Gift, Clapperboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
 import { useHydrated } from "@/lib/ui/use-hydrated";
+import { ProfileMenu } from "@/components/profile-menu";
 
+// 요금제 · 마이페이지는 오른쪽 위 프로필 메뉴로 옮겼다 (11-26 plan C).
 const TABS = [
   { href: "/", label: "홈", icon: Home, exact: true },
   { href: "/workshop", label: "포즈 작업실", icon: Wand2, exact: false },
-  { href: "/pricing", label: "요금제", icon: Tag, exact: false },
   { href: "/characters", label: "캐릭터 모음", icon: Sparkles, exact: false },
   { href: "/gallery", label: "내 작품", icon: Images, exact: false },
-  { href: "/me", label: "마이페이지", icon: User, exact: false },
 ];
 
 
@@ -34,7 +34,7 @@ export function Nav() {
 
 
   return (
-    <header className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2 sm:h-16 sm:flex-nowrap sm:gap-6 sm:overflow-x-auto sm:px-6 sm:py-0">
+    <header className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2 sm:h-16 sm:flex-nowrap sm:gap-6 sm:px-6 sm:py-0">
       <Link
         href="/"
         aria-label="클릭툰 홈"
@@ -56,10 +56,11 @@ export function Nav() {
               href={t.href}
               aria-current={active ? "page" : undefined}
               className={[
-                "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 transition",
+                "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 transition sm:h-16",
+                "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:transition",
                 active
-                  ? "bg-[var(--surface-2)] font-semibold text-[var(--accent)]"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--foreground)]",
+                  ? "font-semibold text-[var(--accent)] after:bg-[var(--accent)]"
+                  : "text-[var(--muted)] after:bg-transparent hover:text-[var(--foreground)]",
               ].join(" ")}
             >
               <Icon size={15} />
@@ -77,15 +78,6 @@ export function Nav() {
             <Clapperboard size={14} />
             <span className="whitespace-nowrap font-medium">시연 모드</span>
           </span>
-        )}
-        {authed === false && (
-          <Link
-            href="/login"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs transition hover:border-[var(--accent)]/60"
-          >
-            <LogIn size={14} className="text-[var(--accent)]" />
-            <span className="whitespace-nowrap">로그인</span>
-          </Link>
         )}
         {authed && (quota || demo) && (
           <Link
@@ -110,24 +102,10 @@ export function Nav() {
             </span>
           </Link>
         )}
-        {authed && (
-          <Link
-            href="/charge"
-            title="크레딧 충전"
-            className={[
-              "flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition",
-              pathname.startsWith("/charge")
-                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--foreground)]"
-                : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
-            ].join(" ")}
-          >
-            <CreditCard size={14} className="text-[var(--accent)]" />
-            <span className="whitespace-nowrap">충전</span>
-          </Link>
-        )}
         <Link href="/workshop" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-90">
           바로 만들어 보기
         </Link>
+        <ProfileMenu authed={authed} email={session.data?.email ?? null} quota={quota} />
       </div>
     </header>
   );
