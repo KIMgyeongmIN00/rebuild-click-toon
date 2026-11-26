@@ -1,0 +1,32 @@
+<!-- Supabase Auth > Emails > Confirm signup. Subject: [클릭툰] 이메일 인증을 완료해 주세요 -->
+<!doctype html>
+<html lang="ko">
+<body style="margin:0;padding:0;background:#fcfaf7;font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#403a43;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fcfaf7;padding:32px 16px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #ece7ef;border-radius:16px;">
+        <tr><td style="padding:32px 32px 8px;">
+          <img src="https://app.clicktoon.site/brand/clicktoon-logo-original.png" width="56" height="53" alt="클릭툰" style="display:block;border:0;">
+        </td></tr>
+        <tr><td style="padding:16px 32px 0;">
+          <h1 style="margin:0 0 12px;font-size:20px;line-height:1.4;">이메일 인증을 완료해 주세요</h1>
+          <p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#6e6570;">
+            클릭툰에 가입해 주셔서 감사합니다. 아래 버튼을 누르면 가입이 완료되고, 24시간마다 무료 10회 생성을 바로 쓸 수 있어요.
+          </p>
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#756487;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:10px;">이메일 인증하기</a>
+          <p style="margin:24px 0 0;font-size:12px;line-height:1.7;color:#6e6570;">
+            버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.<br>
+            <a href="{{ .ConfirmationURL }}" style="color:#756487;word-break:break-all;">{{ .ConfirmationURL }}</a>
+          </p>
+        </td></tr>
+        <tr><td style="padding:24px 32px 32px;">
+          <p style="margin:0;font-size:12px;line-height:1.7;color:#9a929c;border-top:1px solid #ece7ef;padding-top:16px;">
+            본인이 가입하지 않았다면 이 메일을 무시해 주세요. 인증하지 않으면 계정은 만들어지지 않습니다.<br>
+            클릭툰 · https://app.clicktoon.site
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

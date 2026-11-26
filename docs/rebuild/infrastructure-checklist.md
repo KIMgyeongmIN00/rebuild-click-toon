@@ -77,3 +77,11 @@ Workers 대시보드 또는 Wrangler에서 민감값을 Secrets로 등록한다.
 - [ ] 새 도메인 및 인증, 신규 계정 생성, 캐릭터 업로드, AI 작업·실패 복구, 개인 데이터 격리, 분석 이벤트, 로그·비용 제한을 검증한다.
 - [ ] 결제는 새 가맹점 계약·도메인 승인·환불 정책·취소 시 횟수 회수 전 실판매하지 않는다.
 - [ ] DNS 전환 없이 독립 서비스가 동시에 동작하는지 확인한다. 신규 배포 실패 시 새 Worker만 되돌리는 방법을 시험한다.
+
+## 인증 메일 SMTP (2026-11-27)
+
+- Supabase Auth 메일은 Resend SMTP(`smtp.resend.com:465`, 사용자 `resend`, 비밀번호는 발송 전용 키 `REBUILD_RESEND_API_KEY`)로 보낸다. 보내는 사람 `클릭툰 <noreply@clicktoon.site>`.
+- Resend 도메인 `clicktoon.site`(리전 `ap-northeast-1`) 인증 완료. Cloudflare DNS에 `resend._domainkey` TXT, `send` MX·TXT, `rsend` CNAME, `_dmarc` TXT(`p=none`)를 추가했다. 루트 MX·SPF(하이웍스 메일함)는 그대로다.
+- 가입 인증 메일 제목은 "[클릭툰] 이메일 인증을 완료해 주세요", 본문은 `supabase/templates/confirm-signup.html`. 템플릿을 바꾸면 Supabase 대시보드(Auth > Emails) 또는 Management API로 다시 넣는다.
+- 인증 메일 발송 한도는 시간당 30통(Resend 무료 플랜 하루 100통 안쪽). 가입이 늘면 Resend 요금제와 함께 올린다.
+- 설정용 키: `REBUILD_RESEND_ADMIN_API_KEY`(Full access, 도메인 관리용 — 작업 후 폐기 가능), `REBUILD_SUPABASE_ACCESS_TOKEN`(Supabase 개인 액세스 토큰).
