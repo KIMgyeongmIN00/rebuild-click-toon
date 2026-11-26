@@ -3,7 +3,7 @@ import type { PaintStyle } from "../pose/paint-styles";
 /**
  * Operator examples for the home page (H4/H5): pictures made from the
  * starter characters on the default compositions, shown while there are
- * few public pictures. Images live in public/feed. They are marked as
+ * few public pictures. Images live in public/ex-feed (/feed/{id} is the public detail link). They are marked as
  * examples and carry no made-up likes; use counts are real.
  */
 export type ExamplePicture = {
@@ -42,7 +42,7 @@ export const EXAMPLE_PICTURES: ExamplePicture[] = [
   { id: "talk-kai-ria-2", key: "duo:talk", title: "노을 진 발코니의 대화", cast: ["카일", "리아"], style: "romance_fantasy", tags: ["로맨스"], ratio: S },
 ];
 
-export const exampleImage = (picture: Pick<ExamplePicture, "id">) => `/feed/${picture.id}.jpg`;
+export const exampleImage = (picture: Pick<ExamplePicture, "id">) => `/ex-feed/${picture.id}.jpg`;
 
 /** Pictures drawn on a composition, first one first. */
 export function picturesFor(key: string): ExamplePicture[] {

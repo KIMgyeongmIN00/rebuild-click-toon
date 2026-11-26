@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { parsePhotoAnalysis, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
@@ -63,13 +63,17 @@ async function prepareUpload(file: File): Promise<{ blob: Blob; aspect: number }
 /** A request to open the photo popup, optionally with a dropped or pasted file. */
 export type PhotoPoseRequest = { id: string; file?: File };
 
-/** Per-user preferences, kept in this browser only. */
-const skipKey = (userId: string) => `clicktoon:photo-intro-skip:${userId}`;
-function readFlag(key: string): boolean {
-  try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
+/**
+ * Whether this browser has already seen (and closed) the entry popup, per user.
+ * The older "skip" flag from the removed checkbox counts as seen.
+ */
+const seenKey = (userId: string) => `clicktoon:photo-intro-seen:${userId}`;
+const legacySkipKey = (userId: string) => `clicktoon:photo-intro-skip:${userId}`;
+function introSeen(userId: string): boolean {
+  try { return window.localStorage.getItem(seenKey(userId)) === "1" || window.localStorage.getItem(legacySkipKey(userId)) === "1"; } catch { return false; }
 }
-function writeFlag(key: string, value: boolean) {
-  try { if (value) window.localStorage.setItem(key, "1"); else window.localStorage.removeItem(key); } catch { /* storage blocked: the choice lasts for this visit */ }
+function markIntroSeen(userId: string) {
+  try { window.localStorage.setItem(seenKey(userId), "1"); } catch { /* storage blocked: it opens again next visit */ }
 }
 
 /** First image file in a drop or paste, if any. */
@@ -90,6 +94,8 @@ type PhotoPoseFlowProps = {
   /** Characters on the scene's current figures, in order. */
   currentCharacterIds: (string | null)[];
   request: PhotoPoseRequest | null;
+  /** Arrived with a composition (e.g. the home feed's "이 구도로 만들기"): do not open on entry. */
+  suppressIntro?: boolean;
   onApply: (result: PhotoPoseApply) => boolean;
 };
 
@@ -97,14 +103,14 @@ type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number }
 
 /**
  * The photo flow: 1-1 upload popup, then the 1-2 person and character review.
- * The upload popup opens on entry unless the user turned that off, and again
- * from the canvas photo button or a dropped or pasted image. A photo with no
+ * The upload popup opens by itself only on the first workshop visit; once it
+ * has been closed it opens only from the canvas photo button or a dropped or
+ * pasted image. A photo with no
  * person keeps the user on the upload popup. No image bytes are persisted: the
  * review's photo is a local object URL revoked when it closes.
  */
-export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, onApply }: PhotoPoseFlowProps) {
+export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, suppressIntro = false, onApply }: PhotoPoseFlowProps) {
   const [open, setOpen] = useState(false);
-  const [skipIntro, setSkipIntro] = useState(false);
   const [staged, setStaged] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -122,16 +128,15 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   useEffect(() => () => { generation.current += 1; }, []);
   useEffect(() => () => { if (review) URL.revokeObjectURL(review.photoUrl); }, [review]);
 
-  // Entry: open once per visit unless turned off. Visitors who are not signed
-  // in see it too, with a sign-up button in place of the upload area.
+  // Entry: open by itself only until it has been closed once in this browser.
+  // Visitors who are not signed in see it too, with a sign-up button in place
+  // of the upload area.
   const owner = authenticated ? userId : authenticated === false ? "guest" : null;
   useEffect(() => {
     if (!owner || autoOpened.current) return;
     autoOpened.current = true;
-    const skip = readFlag(skipKey(owner));
-    setSkipIntro(skip);
-    if (!skip) setOpen(true);
-  }, [owner]);
+    if (!suppressIntro && !introSeen(owner)) setOpen(true);
+  }, [owner, suppressIntro]);
 
   const analyze = useCallback(async (file: File) => {
     const request = ++generation.current;
@@ -221,7 +226,8 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     setOpen(false);
     setStaged(null);
     setMessage("");
-  }, []);
+    if (owner) markIntroSeen(owner);
+  }, [owner]);
 
   useEffect(() => {
     if (!open) return;
@@ -245,10 +251,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                 </ol>
                 <h2 id="photo-upload-title" className="text-base font-semibold">사진에서 자세 가져오기</h2>
               </div>
-              <div className="flex items-center gap-1">
-                <Button type="button" variant="ghost" size="sm" onClick={close}>건너뛰고 직접 만들기</Button>
-                <button type="button" onClick={close} aria-label="닫기" className="rounded-md p-1.5 text-[var(--muted)] hover:text-[var(--foreground)]"><X size={18} /></button>
-              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={close}>건너뛰고 직접 만들기</Button>
             </div>
             <div className="grid min-h-0 gap-5 overflow-y-auto p-5 sm:grid-cols-[minmax(0,1fr)_230px]">
               <div className="space-y-3">
@@ -304,11 +307,8 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                 {authenticated && <div className="border-t border-[var(--border)] pt-3"><HourlyUsage kind="reference" /></div>}
               </aside>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-5 py-3">
-              <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <input type="checkbox" checked={skipIntro} onChange={(event) => { setSkipIntro(event.target.checked); if (owner) writeFlag(skipKey(owner), event.target.checked); }} />
-                다음부터 이 창 없이 바로 시작
-              </label>
+            <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] px-5 py-3">
+              <Button type="button" variant="secondary" size="sm" onClick={close}>닫기</Button>
             </div>
           </div>
         </div>

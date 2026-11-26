@@ -150,6 +150,8 @@ function PoseGenerator() {
   const [userId, setUserId] = useState<string | null>(null);
   const [photoRequest, setPhotoRequest] = useState<PhotoPoseRequest | null>(null);
   const initialPoseQuery = searchParams.get("q") ?? "";
+  // Opened from a composition link (home feed, saved pose, feed detail): skip the photo entry popup.
+  const [arrivedWithComposition] = useState(() => ["preset", "duo", "saved", "from"].some((key) => searchParams.has(key)));
   const [tab, setTab] = useState<WorkshopTab>(searchParams.has("q") ? "pose" : "character");
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
   const cameraAccess = useRef<CameraAccess | null>(null);
@@ -1184,7 +1186,7 @@ function PoseGenerator() {
       )}
       {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()}
         inAccount={savedPoses.inAccount} collections={savedPoses.collections} results={myResults} captureThumb={captureThumb} onSave={saveScene} onClose={closeSaveDialog} />}
-      <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} onApply={applyPhotoPose} />
+      <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} suppressIntro={arrivedWithComposition} onApply={applyPhotoPose} />
     </main>
   );
 }
