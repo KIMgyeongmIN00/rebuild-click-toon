@@ -2,6 +2,7 @@ import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/supabase/session";
+import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { serverSupabase } from "@/lib/supabase/server";
 import { createUltimateRigPose, parseUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { ANGLE_CONTROL_IDS, ANGLE_CONTROLS, LIMB_CONTROLS, LIMB_IDS, POSE_PART_IDS, rigDataMapPrompt, type LimbId } from "@/lib/pose/ultimate-rig-data-map";
@@ -58,6 +59,8 @@ export async function POST(request: Request) {
   if (!allowedOrigin(request.headers.get("origin"), request.url)) return new Response(null, { status: 403 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+  // Sending a photo to the AI provider needs the (optional) photo processing consent.
+  if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: "사진 처리 방식에 동의한 뒤 사진을 올릴 수 있어요.", code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "지금은 이미지 포즈 분석을 사용할 수 없습니다." }, { status: 503 });
   const length = Number(request.headers.get("content-length"));
   if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: "4MB 이하 이미지를 선택해 주세요." }, { status: 413 });

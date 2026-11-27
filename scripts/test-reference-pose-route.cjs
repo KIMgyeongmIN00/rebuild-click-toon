@@ -27,8 +27,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
   ];
   const stubs = {
     "openai": { __esModule: true, default: class { responses = { create: async (input) => { calls.push(input); return { output_text: JSON.stringify(responses.shift()) }; } }; } },
-    "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user" }) },
+    "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { photo: true } } }) },
     "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
+    "@/lib/legal/agreements": require("../lib/legal/agreements.ts"),
     "@/lib/pose/ultimate-rig": require("../lib/pose/ultimate-rig.ts"),
     "@/lib/pose/ultimate-rig-data-map": require("../lib/pose/ultimate-rig-data-map.ts"),
     "@/lib/pose/ultimate-rig-semantic-pose": require("../lib/pose/ultimate-rig-semantic-pose.ts"),

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 
 // Next 16: middleware → proxy. 요청마다 Supabase 세션을 갱신하고, 비로그인 유저를
 // 보호된 페이지에서 /login으로 보낸다. (API 라우트는 matcher에서 제외 — 워커 콜백 등은
@@ -48,6 +49,14 @@ export default async function proxy(req: NextRequest) {
   if (!user && !isPublic) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+  // Signed in without the required agreements (Google sign-in, or older accounts before the
+  // age check): ask for them before anything else. Policies stay readable.
+  if (user && !hasRequiredAgreements(user.user_metadata) && !path.startsWith("/auth") && !path.startsWith("/policy")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/auth/consent";
+    url.search = `?next=${encodeURIComponent(path + req.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
   if (user && (path === "/login" || path === "/signup")) {

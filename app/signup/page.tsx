@@ -7,6 +7,8 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
+import { AgreementFields } from "@/components/legal/agreement-fields";
 
 export default function SignupPage() {
   return (
@@ -17,13 +19,6 @@ export default function SignupPage() {
 }
 
 const MIN_PASSWORD = 8;
-/** Required agreements. Photo processing consent moved here from the photo popup (W3). */
-const AGREEMENTS = [
-  { id: "terms", label: "이용약관에 동의해요", href: "/policy/terms" },
-  { id: "privacy", label: "개인정보 수집 · 이용에 동의해요", href: "/policy/terms#privacy" },
-  { id: "photo", label: "사진에서 자세 가져오기의 사진 처리 방식에 동의해요", href: "/policy/photo" },
-] as const;
-type AgreementId = (typeof AGREEMENTS)[number]["id"];
 
 /**
  * TEMPORARY email sign-up (2026-11-23) until the planned sign-up flow
@@ -41,12 +36,12 @@ function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [agreed, setAgreed] = useState<Record<AgreementId, boolean>>({ terms: false, privacy: false, photo: false });
+  const [agreed, setAgreed] = useState<Record<AgreementId, boolean>>({ age14: false, terms: false, privacy: false, photo: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const allAgreed = AGREEMENTS.every((item) => agreed[item.id]);
+  const allAgreed = AGREEMENTS.every((item) => !item.required || agreed[item.id]);
   const passwordProblem = password && password.length < MIN_PASSWORD ? `비밀번호는 ${MIN_PASSWORD}자 이상으로 정해 주세요.`
     : confirm && confirm !== password ? "비밀번호가 서로 달라요." : null;
 
@@ -60,7 +55,7 @@ function Signup() {
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-        data: { agreements: { terms: true, privacy: true, photo: true }, agreed_at: new Date().toISOString(), signup_flow: "email-temporary" },
+        data: { agreements: { age14: true, terms: true, privacy: true, photo: agreed.photo }, agreed_at: new Date().toISOString(), signup_flow: "email-temporary" },
       },
     });
     setBusy(false);
@@ -115,22 +110,7 @@ function Signup() {
                 <Input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(event) => setConfirm(event.target.value)} className="h-12" />
               </div>
               {passwordProblem && <p className="text-xs text-[var(--danger)]">{passwordProblem}</p>}
-              <fieldset className="space-y-2 rounded-2xl border border-[var(--border)] p-4">
-                <legend className="px-1 text-xs font-medium">약관 동의</legend>
-                <label className="flex items-center gap-2 border-b border-[var(--border)] pb-2 text-sm font-medium">
-                  <input type="checkbox" checked={allAgreed} onChange={(event) => setAgreed({ terms: event.target.checked, privacy: event.target.checked, photo: event.target.checked })} />
-                  모두 동의해요
-                </label>
-                {AGREEMENTS.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
-                    <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={agreed[item.id]} onChange={(event) => setAgreed((current) => ({ ...current, [item.id]: event.target.checked }))} />
-                      <span><span className="text-[var(--accent)]">(필수)</span> {item.label}</span>
-                    </label>
-                    <Link href={item.href} target="_blank" className="shrink-0 text-[var(--muted)] underline underline-offset-2">보기</Link>
-                  </div>
-                ))}
-              </fieldset>
+              <AgreementFields value={agreed} onChange={setAgreed} />
               <Button type="submit" disabled={busy || !allAgreed || !!passwordProblem || !email || !password || !confirm} className="h-12 w-full">
                 <UserPlus size={15} /> {busy ? "가입하는 중…" : "가입하기"}
               </Button>
