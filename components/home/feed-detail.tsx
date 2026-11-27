@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Lock, Repeat2, Wand2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -191,6 +192,8 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
   const view: View | null = picture ? exampleView(picture) : detail.data ? itemView(detail.data) : null;
   const unavailable = target.kind === "item" ? detail.isSuccess && !detail.data : !view;
   const [copied, setCopied] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useDialogFocus(root, variant === "modal");
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -208,7 +211,7 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
     : "relative mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] md:grid-cols-[minmax(0,1fr)_340px]";
 
   return (
-    <div role={variant === "modal" ? "dialog" : undefined} aria-modal={variant === "modal" ? true : undefined} aria-label={view ? `${view.title} 상세` : "그림 상세"} className={shell}
+    <div ref={root} role={variant === "modal" ? "dialog" : undefined} aria-modal={variant === "modal" ? true : undefined} aria-label={view ? `${view.title} 상세` : "그림 상세"} className={shell}
       onMouseDown={(event) => event.stopPropagation()}>
       <div className="relative flex min-h-[280px] items-center justify-center bg-[#16131a] md:min-h-[520px]">
         <button type="button" onClick={onClose} aria-label={variant === "modal" ? "닫기" : "홈으로"} className="absolute left-3 top-3 z-10 rounded-full bg-black/40 p-2 text-white transition hover:bg-black/60"><ArrowLeft size={18} aria-hidden="true" /></button>

@@ -10,6 +10,7 @@ import { useHydrated } from "@/lib/ui/use-hydrated";
 import { CreditsPanel } from "@/components/account/credits-panel";
 import { PaymentsPanel } from "@/components/account/payments-panel";
 import { PlanPanel } from "@/components/account/plan-panel";
+import { DeleteAccount } from "@/components/account/delete-account";
 import { UsagePanel } from "@/components/account/usage-panel";
 
 const TABS = [
@@ -100,6 +101,7 @@ function AccountPanel() {
       <Button variant="outline" onClick={signOut} disabled={signingOut} className="w-full sm:w-auto">
         <LogOut size={15} /> 로그아웃
       </Button>
+      <div className="border-t border-[var(--border)] pt-4"><DeleteAccount /></div>
     </div>
   );
 }

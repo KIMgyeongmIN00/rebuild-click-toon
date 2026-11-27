@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
-import { PAY_STATE, payAppConfig, verifyFeedback } from "@/lib/payments/payapp";
+import { PAY_STATE, cancelPayment, payAppConfig, verifyFeedback } from "@/lib/payments/payapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,20 +40,27 @@ export async function POST(req: Request) {
       console.error("[payapp/feedback] complete failed", { orderId, mulNo, message: error.message });
       return final ? reply("SUCCESS") : reply("FAIL", 500);
     }
+    if (data === "needs_refund") {
+      // Two windows paid while a pass was active: refund this one in full right away.
+      const refund = await cancelPayment(config, mulNo, "이용 중인 플랜이 있어 결제를 자동 취소합니다.");
+      if (!refund.ok) console.error("[payapp/feedback] auto refund failed — refund manually", { orderId, mulNo, message: refund.message });
+      else console.warn("[payapp/feedback] second pass refunded", { orderId, mulNo });
+      return reply("SUCCESS");
+    }
     console.info("[payapp/feedback] paid", { orderId, mulNo, result: data });
     return reply("SUCCESS");
   }
-  if (PAY_STATE.canceled.has(state)) {
+  // Any cancel or refund — full or partial — ends the pass and takes back its credits.
+  if (PAY_STATE.canceled.has(state) || PAY_STATE.partialCancel.has(state)) {
     const { data, error } = await sb.rpc("cancel_payapp_order", { p_order_id: orderId, p_mul_no: mulNo, p_reason: form.get("cancelmemo") || `pay_state ${state}` });
     if (error) {
       console.error("[payapp/feedback] cancel failed", { orderId, mulNo, message: error.message });
       return /ORDER_NOT_FOUND|ORDER_ALREADY_PAID_OTHER/.test(error.message) ? reply("SUCCESS") : reply("FAIL", 500);
     }
-    // A paid order that was cancelled keeps its plan until an operator decides (refund policy).
-    if (data === "paid_canceled") console.warn("[payapp/feedback] paid order canceled — review plan and credits", { orderId, mulNo });
+    if (data === "paid_canceled") console.warn("[payapp/feedback] paid order canceled — plan and credits taken back", { orderId, mulNo, state });
     return reply("SUCCESS");
   }
-  // 1 requested, 10 waiting for a deposit, 70/71 partial cancel: nothing to grant; logged for operators.
+  // 1 requested, 10 waiting for a deposit: nothing to grant yet.
   console.info("[payapp/feedback] state", { orderId, mulNo, state });
   return reply("SUCCESS");
 }

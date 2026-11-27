@@ -18,3 +18,5 @@
 - [이용약관·개인정보 안내](https://app.clicktoon.site/policy/terms)
 - [환불 정책](https://app.clicktoon.site/policy/refund)
 - [사진 처리 안내](https://app.clicktoon.site/policy/photo)
+- [개인정보 처리방침](https://app.clicktoon.site/policy/privacy)
+- [쿠키 정책](https://app.clicktoon.site/policy/cookies)

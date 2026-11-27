@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { browserSupabase } from "@/lib/supabase/browser";
+
+/** 회원 탈퇴: explains what is deleted and kept, then asks for "탈퇴" typed in. */
+export function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [activePass, setActivePass] = useState(false);
+  const [acceptLoss, setAcceptLoss] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    const response = await fetch("/api/account/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ confirm, ...(activePass ? { acceptLoss } : {}) }) });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setBusy(false);
+      if (body.code === "ACTIVE_PASS") setActivePass(true);
+      setError(body.error ?? "탈퇴하지 못했어요.");
+      return;
+    }
+    await browserSupabase().auth.signOut().catch(() => undefined);
+    window.location.replace("/?deleted=1");
+  }
+
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-xs text-[var(--muted)] underline underline-offset-2 hover:text-[var(--danger)]">회원 탈퇴</button>;
+  return (
+    <section aria-labelledby="delete-title" className="space-y-3 rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger)]/5 p-4 text-sm">
+      <h3 id="delete-title" className="font-semibold">회원 탈퇴</h3>
+      <ul className="space-y-1 text-xs leading-relaxed text-[var(--muted)]">
+        <li>· 계정, 캐릭터, 저장한 자세, 만든 그림과 공개한 결과물이 모두 바로 삭제되고 되돌릴 수 없어요.</li>
+        <li>· 남은 무료 · 유료 크레딧과 이용 중인 이용권은 사라져요. 환불을 원하면 탈퇴 전에 <Link href="/policy/refund" className="underline">환불 정책</Link>에 따라 요청해 주세요.</li>
+        <li>· 결제 기록은 전자상거래법에 따라 5년간 계정과 분리해 보관한 뒤 파기해요.</li>
+      </ul>
+      {activePass && (
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" className="mt-0.5" checked={acceptLoss} onChange={(event) => setAcceptLoss(event.target.checked)} />
+          <span>이용 중인 이용권과 남은 크레딧이 사라지는 것을 확인했어요.</span>
+        </label>
+      )}
+      <label className="block text-xs">계속하려면 <b>탈퇴</b>라고 입력해 주세요.
+        <input value={confirm} onChange={(event) => setConfirm(event.target.value)} className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+      </label>
+      {error && <p role="alert" className="text-xs text-[var(--danger)]">{error}</p>}
+      <div className="flex gap-2">
+        <Button variant="secondary" disabled={busy} onClick={() => { setOpen(false); setConfirm(""); setError(null); }}>취소</Button>
+        <Button variant="danger" disabled={busy || confirm.trim() !== "탈퇴" || (activePass && !acceptLoss)} onClick={() => void remove()}>{busy ? "탈퇴하는 중…" : "탈퇴하기"}</Button>
+      </div>
+    </section>
+  );
+}

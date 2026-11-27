@@ -49,3 +49,44 @@ export const PAY_STATE = {
   canceled: new Set(["8", "9", "16", "31", "32", "64"]),
   partialCancel: new Set(["70", "71"]),
 } as const;
+
+/**
+ * Who may pay right now. PAYAPP_OPEN=all opens payments to everyone; otherwise only the
+ * accounts in PAYAPP_TESTERS (comma-separated e-mails) see the buttons and may order, so
+ * real payments can be tested in production before the terms and refund policy go live.
+ */
+export function paymentsOpenFor(config: PayAppConfig | null, email: string | null | undefined): boolean {
+  if (!config) return false;
+  if (process.env.PAYAPP_OPEN?.trim() === "all") return true;
+  const testers = (process.env.PAYAPP_TESTERS ?? "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  return !!email && testers.includes(email.trim().toLowerCase());
+}
+
+/** yyyymmddhhiiss in Korean time, which PayApp compares with its clock (±15 minutes). */
+function requestDate(now = new Date()) {
+  const korea = new Date(now.getTime() + 9 * 3_600_000);
+  return korea.toISOString().replace(/[-:T]/g, "").slice(0, 14);
+}
+
+/**
+ * Cancels (refunds) a payment through PayApp's REST API. A partial amount cancels part of it.
+ * PayApp then sends a cancel feedback call, which takes back the plan and credits.
+ */
+export async function cancelPayment(config: PayAppConfig, mulNo: string, memo: string, partialAmount?: number): Promise<{ ok: boolean; message: string }> {
+  const requestdate = requestDate();
+  const body = new URLSearchParams({
+    cmd: "paycancel", userid: config.userid, linkkey: config.linkkey, requestdate,
+    hash: createHash("sha256").update(`${config.userid}${requestdate}${config.requestkey}`).digest("hex"),
+    mul_no: mulNo, cancelmemo: memo.slice(0, 100),
+    partcancel: partialAmount ? "1" : "0", ...(partialAmount ? { cancelprice: String(partialAmount) } : {}),
+  });
+  try {
+    const response = await fetch("https://api.payapp.kr/oapi/v2", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=utf-8" }, body,
+    });
+    const result = new URLSearchParams(await response.text());
+    return { ok: result.get("state") === "1", message: result.get("errorMessage") ?? "" };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "network error" };
+  }
+}

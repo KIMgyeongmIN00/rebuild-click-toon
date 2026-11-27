@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus } from "lucide-react";
+import { browserSupabase } from "@/lib/supabase/browser";
+import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { Button } from "@/components/ui/button";
 import { parsePhotoAnalysis, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
@@ -116,6 +118,9 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
+  // Photo processing consent (optional at sign-up): null while unknown, asked here before the first upload.
+  const [photoConsent, setPhotoConsent] = useState<boolean | null>(null);
+  const [consentChecked, setConsentChecked] = useState(false);
   // The finished analysis waits behind the wait screen until the user moves on,
   // so the wait game is never cut off; a failure waits the same way.
   const [ready, setReady] = useState<Review | null>(null);
@@ -138,9 +143,24 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     if (!suppressIntro && !introSeen(owner)) setOpen(true);
   }, [owner, suppressIntro]);
 
+  useEffect(() => {
+    if (!open || !authenticated || photoConsent !== null) return;
+    void browserSupabase().auth.getUser().then(({ data }) => setPhotoConsent(hasPhotoConsent(data.user?.user_metadata)));
+  }, [open, authenticated, photoConsent]);
+
   const analyze = useCallback(async (file: File) => {
     const request = ++generation.current;
     setMessage("");
+    if (photoConsent === false) {
+      if (!consentChecked) { setMessage("사진 처리 방식에 동의해 주세요."); return; }
+      const supabase = browserSupabase();
+      const { data } = await supabase.auth.getUser();
+      const agreements = { ...(data.user?.user_metadata?.agreements ?? {}), photo: true };
+      const saved = await supabase.auth.updateUser({ data: { agreements, photo_agreed_at: new Date().toISOString() } });
+      if (saved.error) { setMessage("동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+      await supabase.auth.refreshSession();
+      setPhotoConsent(true);
+    }
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
       setMessage(FRIENDLY.poseFileType);
       return;
@@ -173,7 +193,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     } finally {
       if (request === generation.current) setBusy(false);
     }
-  }, []);
+  }, [photoConsent, consentChecked]);
 
   // Without consent a file waits; checking the box starts it.
   // A new photo is only staged: the user checks the preview, then starts the analysis.
@@ -278,10 +298,16 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                   <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="자세를 가져올 사진 선택"
                     onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) take(file); }} />
                   {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
+                  {photoConsent === false && (
+                    <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">
+                      <input type="checkbox" className="mt-0.5" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} />
+                      <span>(필수) 사진이 자세 분석을 위해 OpenAI(미국)로 전송되고 24시간 이내에 삭제되는 <Link href="/policy/photo" target="_blank" className="underline">사진 처리 방식</Link>에 동의해요.</span>
+                    </label>
+                  )}
                   {staged && (
                     <div className="flex justify-end gap-2">
                       <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>다른 사진 고르기</Button>
-                      <Button type="button" size="sm" disabled={busy} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
+                      <Button type="button" size="sm" disabled={busy || (photoConsent === false && !consentChecked)} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
                     </div>
                   )}
                   <p className="text-[11px] text-[var(--muted)]">

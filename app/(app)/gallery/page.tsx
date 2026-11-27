@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +30,14 @@ export default function GalleryPage() {
   const zoom = items?.find((item) => item.id === zoomId) ?? null;
   const client = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const zoomRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(zoomRef, !!zoom);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setZoomId(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
 
   // /gallery?g=<id> (the workshop's "갤러리에서 보기") opens that result.
   useEffect(() => {
@@ -125,6 +134,7 @@ export default function GalleryPage() {
           onClick={() => setZoomId(null)}
         >
           <div
+            ref={zoomRef} role="dialog" aria-modal="true" aria-label="작품 크게 보기"
             className="flex max-h-full max-w-3xl flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
