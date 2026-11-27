@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copies the four PayApp keys from .env.rebuild.input into the Cloudflare Worker as secrets.
+# Copies the four PayApp keys (and REBUILD_PAYAPP_TESTERS when set) from .env.rebuild.input
+# into the Cloudflare Worker as secrets.
 # Values are piped to wrangler and never printed. Usage: bash scripts/set-payapp-secrets.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,4 +16,9 @@ for key in USERID LINKKEY LINKVAL REQUESTKEY; do
   printf '%s' "$(get "REBUILD_PAYAPP_$key")" | npx wrangler secret put "PAYAPP_$key" >/dev/null
   echo "set PAYAPP_$key"
 done
-echo "Done. New requests use the keys right away; /charge opens its buttons."
+testers="$(get REBUILD_PAYAPP_TESTERS || true)"
+if [ -n "$testers" ]; then
+  printf '%s' "$testers" | npx wrangler secret put PAYAPP_TESTERS >/dev/null
+  echo "set PAYAPP_TESTERS"
+fi
+echo "Done. Payments open only to PAYAPP_TESTERS accounts until PAYAPP_OPEN=all is set."
