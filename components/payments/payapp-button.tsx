@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,9 +31,14 @@ function loadScript(src: string): Promise<PayAppSdk> {
 
 /**
  * Buys a one-month plan pass with PayApp. The server creates the order and the
- * parameters (price from its own catalog); this only opens PayApp's payment page
- * in the same tab, which returns to /charge/success when the buyer is done.
+ * parameters (price from its own catalog); this opens PayApp's payment page in a
+ * frame inside the dialog so the buyer never leaves the service. The order is
+ * completed only by PayApp's feedback call, so the dialog watches the order and
+ * moves to /charge/success once it settles. When PayApp's own return lands in the
+ * frame, /charge/success lifts itself to the top window.
  */
+const FRAME = "clicktoon-payapp";
+type Started = { orderId: string; script: string; params: Record<string, string> };
 type Plan = { id: string; name: string; price: number; credits: number };
 
 export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
@@ -40,15 +46,49 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [started, setStarted] = useState<Started | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   useDialogFocus(dialog, open);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, busy]);
+  });
+
+  // While the payment frame is open, watch the order; PayApp's feedback call settles it.
+  const orderId = started?.orderId;
+  useEffect(() => {
+    if (!orderId) return;
+    let stopped = false;
+    async function poll() {
+      const response = await fetch(`/api/payments/payapp/orders/${orderId}`, { cache: "no-store" }).catch(() => null);
+      if (stopped) return;
+      const status = response?.ok ? (await response.json()).order?.status : null;
+      if (status && status !== "pending") { router.push(`/charge/success?order=${orderId}`); return; }
+      setTimeout(() => void poll(), 2500);
+    }
+    const timer = setTimeout(() => void poll(), 2500);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [orderId, router]);
+
+  function close() {
+    if (busy) return;
+    if (started && !window.confirm("결제를 마치지 않았다면 결제창이 닫혀요. 닫을까요?")) return;
+    setStarted(null);
+    setOpen(false);
+  }
+
+  async function submit(order: Started, target: string) {
+    const sdk = await loadScript(order.script);
+    sdk.setDefault("userid", order.params.userid).setDefault("shopname", order.params.shopname);
+    for (const [key, value] of Object.entries(order.params)) {
+      if (key !== "userid" && key !== "shopname") sdk.setParam(key, value);
+    }
+    sdk.setTarget?.(target);
+    if (sdk.call) sdk.call(); else sdk.payrequest?.();
+  }
 
   async function pay() {
     if (!agreed) return;
@@ -57,13 +97,11 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
       const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, agreed: true }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { toast.error(body.error ?? "결제를 시작하지 못했어요."); setBusy(false); return; }
-      const sdk = await loadScript(body.script);
-      sdk.setDefault("userid", body.params.userid).setDefault("shopname", body.params.shopname);
-      for (const [key, value] of Object.entries(body.params as Record<string, string>)) {
-        if (key !== "userid" && key !== "shopname") sdk.setParam(key, value);
-      }
-      sdk.setTarget?.("_self");
-      if (sdk.call) sdk.call(); else sdk.payrequest?.();
+      const order: Started = { orderId: body.orderId, script: body.script, params: body.params };
+      await loadScript(order.script);
+      // The frame must exist before PayApp posts its form into it.
+      flushSync(() => { setStarted(order); setBusy(false); });
+      await submit(order, FRAME);
     } catch {
       toast.error("결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.");
       setBusy(false);
@@ -74,7 +112,19 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
   return <>
     <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/charge"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
     {open && (
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setOpen(false); }}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
+        {started ? (
+          <div ref={dialog} role="dialog" aria-modal="true" aria-label="페이앱 결제" className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-[min(760px,92dvh)] sm:max-w-[440px] sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-black/10 px-4 py-2.5 text-sm text-neutral-800">
+              <span className="font-semibold">결제 · {plan.name} {price}원</span>
+              <button type="button" className="rounded-md px-2 py-1 text-neutral-500 hover:bg-black/5" onClick={close}>닫기</button>
+            </div>
+            <iframe name={FRAME} title="페이앱 결제창" className="min-h-0 w-full flex-1 border-0" allow="payment" />
+            <p className="border-t border-black/10 px-4 py-2 text-center text-[11px] text-neutral-500">
+              결제창이 보이지 않나요? <button type="button" className="underline" onClick={() => void submit(started, "_self")}>전체 화면으로 열기</button>
+            </p>
+          </div>
+        ) : (
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--background)] p-6 shadow-xl sm:rounded-2xl">
           <h2 id="pay-confirm-title" className="text-lg font-semibold">결제 전 확인</h2>
           {/* 전자상거래법 제13조 거래조건, 제17조제6항 청약철회 제한 사전 고지 */}
@@ -103,10 +153,11 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
           </label>
           <p className="mt-2 text-[11px] text-[var(--muted)]">결제는 전자결제대행사 페이앱((주)유디아이디)의 결제창에서 진행돼요.</p>
           <div className="mt-5 flex gap-2">
-            <Button variant="secondary" className="flex-1" disabled={busy} onClick={() => setOpen(false)}>닫기</Button>
+            <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>닫기</Button>
             <Button className="flex-1" disabled={!agreed || busy} onClick={() => void pay()}>{busy ? "결제창 여는 중…" : `${price}원 결제하기`}</Button>
           </div>
         </div>
+        )}
       </div>
     )}
   </>;

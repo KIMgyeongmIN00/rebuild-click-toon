@@ -25,8 +25,12 @@ function Waiting() {
   const [order, setOrder] = useState<Order | null>(null);
   const [missing, setMissing] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  // PayApp returns here inside the checkout frame; lift the page out to the top window.
+  const [framed] = useState(() => typeof window !== "undefined" && window.self !== window.top);
+  useEffect(() => { if (framed) window.top!.location.replace(window.location.href); }, [framed]);
 
   useEffect(() => {
+    if (framed) return;
     if (!/^pa_[0-9a-f]{32}$/.test(orderId)) { setMissing(true); return; }
     let stopped = false;
     const started = Date.now();
@@ -45,11 +49,12 @@ function Waiting() {
     }
     void poll();
     return () => { stopped = true; };
-  }, [orderId, client]);
+  }, [orderId, client, framed]);
 
   const plan = order ? PLANS.find((item) => item.id === order.pack_id) : null;
   const status = missing ? "missing" : order?.status === "paid" ? "paid" : order && order.status !== "pending" ? "failed" : timedOut ? "late" : "waiting";
 
+  if (framed) return null;
   return (
     <main className="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-6 py-16 text-center">
       {status === "paid" ? <CircleCheck size={40} className="text-[var(--accent)]" /> : status === "waiting" ? <RefreshCw size={36} className="animate-spin text-[var(--muted)]" /> : <CircleAlert size={40} className="text-[var(--danger)]" />}

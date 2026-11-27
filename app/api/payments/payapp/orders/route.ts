@@ -56,10 +56,16 @@ export async function POST(req: Request) {
       goodname: `클릭툰 ${plan.name} 1개월`,
       price: String(plan.price),
       feedbackurl: `${config.appUrl}/api/payments/payapp/feedback`,
-      returnurl: `${config.appUrl}/charge/success?order=${orderId}`,
+      // PayApp POSTs to returnurl, so it goes through a route that turns it into a GET.
+      returnurl: `${config.appUrl}/api/payments/payapp/return?order=${orderId}`,
+      redirecturl: `${config.appUrl}/api/payments/payapp/return?order=${orderId}`,
       var1: orderId,
       smsuse: "n",
       checkretry: "y",
+      // Open the card/payment window directly instead of a "payment request" (link) page,
+      // and skip PayApp's receipt page so the buyer comes straight back.
+      redirectpay: "1",
+      skip_cstpage: "y",
     },
   }, { headers: { "Cache-Control": "no-store" } });
 }
