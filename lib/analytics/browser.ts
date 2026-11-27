@@ -4,13 +4,19 @@ import mixpanel from "mixpanel-browser";
 import { isDemoUi } from "@/lib/demo-client";
 import { analyticsEnabled, analyticsEnvironment, analyticsPage, isInternalUser, mixpanelHost } from "./config";
 import { validProperties, type EventFor, type EventProperties } from "./events";
+import { analyticsConsented } from "./consent";
 
 let initialized = false;
 let userId: string | null = null;
 
 export function initAnalytics() {
-  if (initialized) return true;
   if (typeof window === "undefined" || !analyticsEnabled()) return false;
+  // No analytics without consent (overseas visitors opt in; anyone can opt out).
+  if (!analyticsConsented()) {
+    if (initialized) { try { mixpanel.opt_out_tracking(); } catch { /* ignore */ } }
+    return false;
+  }
+  if (initialized) { try { if (mixpanel.has_opted_out_tracking()) mixpanel.opt_in_tracking(); } catch { /* ignore */ } return true; }
   try {
     mixpanel.init(process.env.NEXT_PUBLIC_MIXPANEL_TOKEN!, {
       api_host: mixpanelHost(),

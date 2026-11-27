@@ -5,11 +5,19 @@ import { usePathname } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { identifyAnalytics, initAnalytics, track } from "@/lib/analytics/browser";
 import { analyticsPage } from "@/lib/analytics/config";
+import { CONSENT_EVENT } from "@/lib/analytics/consent";
 
 export function AnalyticsProvider() {
   const pathname = usePathname();
   const lastPage = useRef<string | null>(null);
   const [identityReady, setIdentityReady] = useState(false);
+  // Re-run when the visitor answers the cookie banner or changes the setting.
+  const [consentVersion, setConsentVersion] = useState(0);
+  useEffect(() => {
+    const onConsent = () => setConsentVersion((value) => value + 1);
+    window.addEventListener(CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(CONSENT_EVENT, onConsent);
+  }, []);
 
   useEffect(() => {
     if (!initAnalytics()) return;
@@ -30,7 +38,7 @@ export function AnalyticsProvider() {
       if (event === "SIGNED_OUT") track("logout_completed", {});
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [consentVersion]);
 
   useEffect(() => {
     if (!identityReady || !pathname || !initAnalytics() || lastPage.current === pathname) return;

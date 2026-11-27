@@ -38,12 +38,20 @@ Module._load = function (name, ...args) {
     createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
   };
   if (name === "@/lib/supabase/server") return {
-    serverSupabase: () => ({ from: () => query, rpc: async () => ({ error: null }) }),
+    serverSupabase: () => ({ from: () => query, rpc: async () => ({ error: null }),
+      // The account's analytics choice (cookie banner); no choice yet means allowed.
+      auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: {} } } }) } } }),
   };
   return originalLoad.call(this, name, ...args);
 };
 
-global.window = { location: { pathname: "/characters/private-id", search: "?paymentKey=secret&poseDebug=1" } };
+// A visitor in Korea who has not answered the cookie banner: analytics allowed.
+const storage = new Map([["clicktoon:geo", "KR"]]);
+global.window = {
+  location: { pathname: "/characters/private-id", search: "?paymentKey=secret&poseDebug=1" },
+  localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+  dispatchEvent() {},
+};
 global.document = { cookie: "" };
 global.sessionStorage = { setItem() {} };
 const deliveries = [];
