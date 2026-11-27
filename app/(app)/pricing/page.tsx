@@ -3,6 +3,11 @@ import { pageOpenGraph } from "@/lib/seo/site";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/payments/monthly-plans";
+import { payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
+import { serverSupabase } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/supabase/session";
+import { Button } from "@/components/ui/button";
+import { PayAppButton } from "@/components/payments/payapp-button";
 
 const TITLE = "요금제 - 무료 10회(24시간 뒤 1개씩 회복), 유료 플랜 안내";
 const DESCRIPTION =
@@ -15,8 +20,22 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph("/pricing", TITLE, DESCRIPTION),
 };
 
-/** S19 요금제: public plan list. Subscriptions are not open yet. */
-export default function PricingPage() {
+export const dynamic = "force-dynamic";
+
+/**
+ * S19 요금제 and checkout in one page: one-month passes through PayApp, bought right
+ * from each plan card (/charge redirects here). Buttons open only when PayApp's keys
+ * are set and the viewer may pay (PAYAPP_OPEN / PAYAPP_TESTERS).
+ */
+export default async function PricingPage() {
+  const user = await getSessionUser();
+  const enabled = paymentsOpenFor(payAppConfig(), user?.email);
+  // One pass at a time: while one is active, show until when instead of the buttons.
+  const sb = serverSupabase();
+  const activeOrder = user && enabled ? (await sb.rpc("active_paid_order", { p_owner: user.id })).data as string | null : null;
+  const activePlan = activeOrder ? (await sb.from("user_plans").select("current_period_end,plans(name)").eq("user_id", user!.id).maybeSingle()).data : null;
+  const activeUntil = activePlan?.current_period_end ? new Date(activePlan.current_period_end) : null;
+  const activeName = (activePlan?.plans as { name?: string } | null)?.name ?? "";
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-14">
       <div className="space-y-2 text-center">
@@ -33,10 +52,17 @@ export default function PricingPage() {
             </div>
             <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 1개월 이용권 · 부가세 포함</span></p>
             <p className="flex items-center gap-1.5 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (이용 기간 동안 사용)</p>
-            <Link href="/charge" className="mt-auto rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-center text-sm font-medium transition hover:bg-[var(--accent)]/15">이용권 보기</Link>
+            <div className="mt-auto">
+              {!enabled ? <Button disabled className="w-full">결제 준비 중</Button>
+                : activeUntil ? <Button disabled className="w-full">{activeName} 이용 중 · {activeUntil.toLocaleDateString("ko-KR")}까지</Button>
+                : <PayAppButton plan={plan} signedIn={!!user} />}
+            </div>
           </li>
         ))}
       </ul>
+      <p className="text-center text-xs text-[var(--muted)]">
+        결제가 확인되면 바로 플랜이 적용되고 크레딧이 지급돼요. 자동으로 갱신되지 않고, 남은 유료 크레딧은 이용 기간이 끝나면 사라져요. 결제는 페이앱 결제창에서 진행되며 환불은 <Link href="/policy/refund" className="underline">환불 정책</Link>을 따릅니다.
+      </p>
       <div className="rounded-2xl bg-[var(--surface)] p-5 text-center text-sm">
         <p>무료 플랜은 결제 없이 최대 10회까지 쓸 수 있어요. 생성 1회에 1크레딧이 차감되고, 그 크레딧은 24시간 뒤 다시 채워져요.</p>
         <Link href="/workshop" className="mt-3 inline-block rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">바로 만들어 보기</Link>

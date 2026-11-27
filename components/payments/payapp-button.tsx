@@ -137,7 +137,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
 
   const price = plan.price.toLocaleString("ko-KR");
   return <>
-    <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/charge"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
+    <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/pricing"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
     {open && (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
         {started ? (

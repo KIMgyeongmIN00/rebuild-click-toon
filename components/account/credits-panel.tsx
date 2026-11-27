@@ -33,7 +33,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
             {quota && <p className="mt-1 text-xs text-[var(--muted)]">{quota.plan.name} 플랜 · 생성 1회 {quota.cost}크레딧{quota.unlimited ? " · 차감 없음" : ""}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/charge"><Button type="button" size="sm"><Plus size={14} /> 추가 크레딧</Button></Link>
+            <Link href="/pricing"><Button type="button" size="sm"><Plus size={14} /> 추가 크레딧</Button></Link>
             <Button type="button" size="sm" variant="secondary" onClick={onShowPlan}>플랜 보기</Button>
           </div>
         </div>

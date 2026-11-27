@@ -957,7 +957,7 @@ function PoseGenerator() {
             duration: 10000,
             action: {
               label: "충전하기",
-              onClick: () => router.push("/charge"),
+              onClick: () => router.push("/pricing"),
             },
           });
         } else {
@@ -1245,7 +1245,7 @@ function PoseGenerator() {
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (
-            <Link href="/charge" className="block">
+            <Link href="/pricing" className="block">
               <Button variant="secondary" className="w-full"><CreditCard /> 크레딧 충전하기</Button>
             </Link>
           ) : null}

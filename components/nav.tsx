@@ -102,9 +102,6 @@ export function Nav() {
             </span>
           </Link>
         )}
-        <Link href="/workshop" className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] transition hover:opacity-90">
-          바로 만들어 보기
-        </Link>
         <ProfileMenu authed={authed} email={session.data?.email ?? null} quota={quota} />
       </div>
     </header>

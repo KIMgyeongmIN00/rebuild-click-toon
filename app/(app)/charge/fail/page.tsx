@@ -26,7 +26,7 @@ function Fail() {
         {message ?? "결제가 완료되지 않았습니다."}
         {code ? ` (${code})` : ""}
       </p>
-      <Link href="/charge" className="mt-6">
+      <Link href="/pricing" className="mt-6">
         <Button variant="outline">충전 페이지로</Button>
       </Link>
     </main>
