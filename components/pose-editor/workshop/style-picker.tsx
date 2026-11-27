@@ -28,8 +28,8 @@ function Thumb({ src, className }: { src: string | null; className: string }) {
 export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle; onChange: (style: CurrentStyle) => void; disabled?: boolean }) {
   const tone = PAINT_STYLES[value].tone;
   return (
-    <div className="space-y-3">
-      <div className="space-y-1.5">
+    <div className="divide-y divide-[var(--foreground)]/15">
+      <div className="space-y-1.5 pb-3">
         <p className="text-xs font-semibold">01. 채색 유형</p>
         <div role="radiogroup" aria-label="채색 유형" className="grid grid-cols-3 gap-1.5">
           {TONE_IDS.map((id) => (
@@ -42,7 +42,7 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
           ))}
         </div>
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 pt-3">
         <p className="text-xs font-semibold">02. 표현 방식</p>
         <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2">
           {stylesOfTone(tone).map((id) => (

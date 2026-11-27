@@ -63,12 +63,12 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
       </div>
       {open && (
         <div id={drawerId} className="max-h-[min(56dvh,30rem)] space-y-3 overflow-y-auto px-4 pb-1 pt-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between border-b border-[var(--foreground)]/15 pb-2">
             <span className="text-sm font-semibold">이미지 생성 설정</span>
             <button type="button" disabled={busy} onClick={onReset} className="text-[11px] text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline disabled:opacity-50">초기화</button>
           </div>
           <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
-          <div className="space-y-1">
+          <div className="space-y-1 border-t border-[var(--foreground)]/15 pt-3">
             <div className="flex items-center justify-between">
               <span id={`${drawerId}-bg`} className="text-xs font-semibold">03. 자동 배경</span>
               <button type="button" role="switch" aria-checked={autoBackground} aria-labelledby={`${drawerId}-bg`} disabled={busy} onClick={() => onAutoBackgroundChange(!autoBackground)}
@@ -79,9 +79,22 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
                 </span>
               </button>
             </div>
-            <p className="text-[10px] text-[var(--muted)]">{autoBackground ? "구도와 상황에 어울리는 배경을 함께 그려요." : "흰색 단일 배경(#FFFFFF)으로 생성돼요."}</p>
+            <p className="text-[10px] text-[var(--muted)]">자동 배경을 끄면 흰색 단일 배경으로 이미지가 생성돼요.</p>
+            <div role="radiogroup" aria-label="배경 예시" className="grid grid-cols-2 gap-2 pt-1">
+              {([[true, "자동 배경 ON", "구도와 상황에 어울리는 배경", "/styles/bg/auto.jpg"], [false, "자동 배경 OFF", "흰색 단일 배경 (#FFFFFF)", "/styles/bg/white.jpg"]] as const).map(([on, label, hint, src]) => (
+                <button key={label} type="button" role="radio" aria-checked={autoBackground === on} disabled={busy} onClick={() => onAutoBackgroundChange(on)}
+                  className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${autoBackground === on ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static sample image */}
+                  <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover" />
+                  <span className="space-y-0.5 px-1.5 pb-1.5 pt-1">
+                    <span className={`block text-[11px] leading-tight ${autoBackground === on ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
+                    <span className="block text-[10px] leading-snug text-[var(--muted)]">{hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div>
+          <div className="border-t border-[var(--foreground)]/15 pt-3">
             <label htmlFor={promptId} className="mb-1.5 block text-xs font-semibold">
               04. 추가 프롬프트 <span className="font-normal text-[var(--muted)]">(선택)</span>
             </label>
