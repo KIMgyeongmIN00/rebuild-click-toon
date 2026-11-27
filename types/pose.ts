@@ -84,6 +84,9 @@ const sceneFields = {
   // Drawing style. Absent on scenes saved before styles existed, which keep
   // their original prompt.
   style: z.enum(PAINT_STYLE_IDS).optional(),
+  // 자동 배경 (image-style-request 03): "auto" draws a background that suits the
+  // composition, "white" a plain #FFFFFF one. Absent on older scenes = auto.
+  background: z.enum(["auto", "white"]).optional(),
   // True when the pose render tints each mannequin with its figure color
   // (lib/pose/figure-colors). Older renders have no colors and no flag.
   mannequinColors: z.boolean().optional(),
@@ -131,7 +134,8 @@ export const DEFAULT_POSE: PoseState = {
   camera: { position: [0, 1.4, 4], target: [0, 1, 0], fov: 50 },
   distortion: { type: "none", strength: 0.5 },
   renderMode: "color",
-  style: "reference",
+  style: "color_basic",
+  background: "auto",
   aspect: "3:4",
 };
 

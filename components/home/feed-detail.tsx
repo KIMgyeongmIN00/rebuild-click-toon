@@ -7,10 +7,10 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Lock, Repeat2, Wand2, X } f
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
-import { STYLE_SAMPLES } from "@/components/pose-editor/workshop/style-picker";
+import { styleSample } from "@/components/pose-editor/workshop/style-picker";
 import { LIGHT_PRESETS } from "@/components/pose-editor/workshop/light-presets";
 import { DISTORTIONS } from "@/lib/distortion";
-import { PAINT_STYLES } from "@/lib/pose/paint-styles";
+import { PAINT_STYLES, TONES } from "@/lib/pose/paint-styles";
 import { EXAMPLE_PICTURES, exampleImage, type ExamplePicture } from "@/lib/home/example-feed";
 import { feedDetailQuery } from "@/lib/data/queries";
 import type { FeedDetail, ResultSettings } from "@/lib/feed/types";
@@ -112,11 +112,14 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
       <dl className="divide-y divide-[var(--border)]">
         <Row label="그림 스타일">{settings?.style ? (
           <span className="inline-flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- static style sample */}
-            <img src={STYLE_SAMPLES[settings.style]} alt="" className="h-8 w-10 rounded object-cover" />
-            {PAINT_STYLES[settings.style].label}
+            {styleSample(settings.style) && <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- static style sample */}
+              <img src={styleSample(settings.style)!} alt="" className="h-8 w-10 rounded object-cover object-top" />
+            </>}
+            {PAINT_STYLES[settings.style].legacy ? PAINT_STYLES[settings.style].label : `${TONES[PAINT_STYLES[settings.style].tone].label} · ${PAINT_STYLES[settings.style].label}`}
           </span>
         ) : NONE}</Row>
+        {settings?.background && <Row label="배경">{settings.background === "white" ? "흰색 단일 배경" : "자동 배경"}</Row>}
         <Row label="화면 비율">{settings?.aspect ?? NONE}</Row>
         <Row label="조명">{settings?.light && light ? (
           <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5">

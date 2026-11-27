@@ -5,13 +5,18 @@ import { ChevronDown, ChevronUp, RefreshCw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
-import { PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
+import { PAINT_STYLES, TONES, type CurrentStyle } from "@/lib/pose/paint-styles";
 
 const OPEN_KEY = "clicktoon:generation-drawer-open";
 
 type GenerationDrawerProps = {
-  style: PaintStyle;
-  onStyleChange: (style: PaintStyle) => void;
+  style: CurrentStyle;
+  onStyleChange: (style: CurrentStyle) => void;
+  /** 자동 배경: true draws a fitting background, false a plain white one. */
+  autoBackground: boolean;
+  onAutoBackgroundChange: (on: boolean) => void;
+  /** 초기화: 컬러 > 기본, 자동 배경 ON, 추가 프롬프트 공란. */
+  onReset: () => void;
   extraPrompt: string;
   onExtraPromptChange: (prompt: string) => void;
   busy: boolean;
@@ -31,7 +36,7 @@ type GenerationDrawerProps = {
  * extra instruction), then the "이미지 생성" button, which starts right away.
  * The drawer's open state is remembered in this browser.
  */
-export function GenerationDrawer({ style, onStyleChange, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
+export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const promptId = useId();
@@ -45,7 +50,7 @@ export function GenerationDrawer({ style, onStyleChange, extraPrompt, onExtraPro
     try { window.localStorage.setItem(OPEN_KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
     return next;
   });
-  const summary = `${PAINT_STYLES[style].label} · ${extraPrompt.trim() ? "추가 지시 있음" : "추가 지시 없음"}`;
+  const summary = `${TONES[PAINT_STYLES[style].tone].label} · ${PAINT_STYLES[style].label} · 배경 ${autoBackground ? "자동" : "흰색"}${extraPrompt.trim() ? " · 추가 프롬프트" : ""}`;
 
   return (
     <div className="shrink-0 bg-[var(--surface)]">
@@ -57,20 +62,32 @@ export function GenerationDrawer({ style, onStyleChange, extraPrompt, onExtraPro
         </button>
       </div>
       {open && (
-        <div id={drawerId} className="max-h-[min(42dvh,22rem)] space-y-3 overflow-y-auto px-4 pb-1 pt-3">
-          <div className="space-y-1.5">
+        <div id={drawerId} className="max-h-[min(56dvh,30rem)] space-y-3 overflow-y-auto px-4 pb-1 pt-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold">이미지 생성 설정</span>
+            <button type="button" disabled={busy} onClick={onReset} className="text-[11px] text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline disabled:opacity-50">초기화</button>
+          </div>
+          <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold">그림 스타일</span>
-              <span className="text-xs font-medium text-[var(--accent)]">{PAINT_STYLES[style].label}</span>
+              <span id={`${drawerId}-bg`} className="text-xs font-semibold">03. 자동 배경</span>
+              <button type="button" role="switch" aria-checked={autoBackground} aria-labelledby={`${drawerId}-bg`} disabled={busy} onClick={() => onAutoBackgroundChange(!autoBackground)}
+                className="flex items-center gap-2 text-[11px] font-medium disabled:opacity-50">
+                <span className={autoBackground ? "text-[var(--accent)]" : "text-[var(--muted)]"}>{autoBackground ? "ON" : "OFF"}</span>
+                <span className={`relative h-5 w-9 rounded-full transition ${autoBackground ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`}>
+                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${autoBackground ? "left-[18px]" : "left-0.5"}`} />
+                </span>
+              </button>
             </div>
-            <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
+            <p className="text-[10px] text-[var(--muted)]">{autoBackground ? "구도와 상황에 어울리는 배경을 함께 그려요." : "흰색 단일 배경(#FFFFFF)으로 생성돼요."}</p>
           </div>
           <div>
             <label htmlFor={promptId} className="mb-1.5 block text-xs font-semibold">
-              추가 지시 <span className="font-normal text-[var(--muted)]">(선택)</span>
+              04. 추가 프롬프트 <span className="font-normal text-[var(--muted)]">(선택)</span>
             </label>
             <Textarea id={promptId} className="border-0 bg-[var(--background)] shadow-none" rows={3} value={extraPrompt}
-              onChange={(event) => onExtraPromptChange(event.target.value)} placeholder="예: 역동적인 카메라 앵글" />
+              onChange={(event) => onExtraPromptChange(event.target.value)} placeholder="추가로 반영하고 싶은 표정, 분위기, 소품 등을 자유롭게 입력해 주세요." />
+            <p className="mt-1 text-[10px] text-[var(--muted)]">입력하지 않아도 이미지 생성이 가능해요.</p>
           </div>
         </div>
       )}

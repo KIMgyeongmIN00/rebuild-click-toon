@@ -40,7 +40,7 @@ import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
 import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses";
-import { PAINT_STYLE_IDS, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
+import { PAINT_STYLE_IDS, DEFAULT_STYLE, currentStyleOf, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
 import type { FeedDetail } from "@/lib/feed/types";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import {
@@ -180,7 +180,7 @@ function PoseGenerator() {
   const [requestFailure, setRequestFailure] = useState<string | null>(null);
   const generating = generation.phase === "queued" || generation.phase === "processing";
   const busy = requesting || generating;
-  const currentStyle: PaintStyle = pose.style ?? (pose.renderMode === "sketch" ? "line_sketch" : "reference");
+  const currentStyle = currentStyleOf(pose.style, pose.renderMode);
   const genStatus: "queued" | "processing" | null = requesting ? "queued" : generating ? (generation.phase as "queued" | "processing") : null;
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultGenerationId, setResultGenerationId] = useState<string | null>(null);
@@ -294,9 +294,10 @@ function PoseGenerator() {
             aspect: item.settings.aspect ?? current.aspect,
           };
           if (!fullSettings) return next;
-          const style = item.settings.style ?? next.style;
+          const style = item.settings.style ? currentStyleOf(item.settings.style, item.settings.renderMode ?? undefined) : next.style;
           return {
             ...next, style, renderMode: style ? renderModeForStyle(style) : (item.settings.renderMode ?? next.renderMode),
+            background: item.settings.background ?? next.background,
             light2d: item.settings.light ?? next.light2d, distortion: item.settings.distortion ?? next.distortion,
           };
         });
@@ -310,7 +311,7 @@ function PoseGenerator() {
     // An operator example's "이 설정 그대로 만들기": the composition link plus its drawing style.
     const linkedStyle = searchParams.get("style");
     if (linkedStyle && (PAINT_STYLE_IDS as readonly string[]).includes(linkedStyle)) {
-      const style = linkedStyle as PaintStyle;
+      const style = currentStyleOf(linkedStyle as PaintStyle);
       setPose((current) => ({ ...current, style, renderMode: renderModeForStyle(style) }));
     }
     if (searchParams.get("photo") === "1") setPhotoRequest({ id: crypto.randomUUID() });
@@ -763,7 +764,7 @@ function PoseGenerator() {
       input = {
         name, tags, scope,
         figures: pose.figures.map((figure) => ({ ...figure, characterId: include.characters ? figure.characterId : null })),
-        settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, distortion: pose.distortion } : undefined,
+        settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, background: pose.background, distortion: pose.distortion } : undefined,
       };
     }
     const failure = await savedPoses.save(input, extras);
@@ -1223,7 +1224,7 @@ function PoseGenerator() {
                 light={pose.light2d}
                 onChange={(l) => setPose((p) => ({ ...p, light2d: l }))}
                 disabled={pose.renderMode === "sketch"}
-                disabledNote="라인 스케치에서는 조명이 결과물에 적용되지 않아요. 아래 그림 스타일에서 다른 스타일을 고르면 적용돼요."
+                disabledNote="선화에서는 조명이 결과물에 적용되지 않아요. 아래 이미지 생성 설정에서 흑백이나 컬러를 고르면 적용돼요."
               />
             </section>
           </section>
@@ -1233,6 +1234,9 @@ function PoseGenerator() {
         <GenerationDrawer
           style={currentStyle}
           onStyleChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))}
+          autoBackground={pose.background !== "white"}
+          onAutoBackgroundChange={(on) => setPose((p) => ({ ...p, background: on ? "auto" : "white" }))}
+          onReset={() => { setPose((p) => ({ ...p, style: DEFAULT_STYLE, renderMode: "color", background: "auto" })); setExtraPrompt(""); }}
           extraPrompt={extraPrompt}
           onExtraPromptChange={setExtraPrompt}
           busy={busy}

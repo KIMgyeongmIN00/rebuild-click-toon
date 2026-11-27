@@ -14,7 +14,7 @@ const LIMIT = 100;
 const triple = z.tuple([z.number(), z.number(), z.number()]);
 export const savedCameraSchema = z.object({ position: triple, target: triple, fov: z.number().min(5).max(120) });
 
-const settingsSchema = poseStateSchema.pick({ aspect: true, light2d: true, renderMode: true, style: true, distortion: true });
+const settingsSchema = poseStateSchema.pick({ aspect: true, light2d: true, renderMode: true, style: true, background: true, distortion: true });
 
 export const VISIBILITIES = ["private", "composition", "with_image"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];

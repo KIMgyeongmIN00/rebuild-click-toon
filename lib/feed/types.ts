@@ -9,6 +9,7 @@ export type ResultSettings = {
   light: PoseState["light2d"] | null;
   distortion: PoseState["distortion"] | null;
   renderMode: PoseState["renderMode"] | null;
+  background?: PoseState["background"] | null;
 };
 
 type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };

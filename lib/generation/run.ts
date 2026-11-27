@@ -10,6 +10,7 @@ import { characterIdsFromPose, buildPromptFigures } from "@/lib/generation/figur
 import { characterMetaSchema } from "@/types/character";
 import { loadGenerationCharactersOrdered } from "@/lib/generation/characters";
 import { z } from "zod";
+import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 
 const RENDER_BUCKET = "renders";
 
@@ -23,6 +24,22 @@ async function downloadRef(
     buffer: Buffer.from(await dl.data.arrayBuffer()),
     mime: dl.data.type || "image/png",
   };
+}
+
+// The chosen style's sample picture (public/styles/ref), served as a static asset of this
+// app. Without it the generation still runs on the written art direction alone.
+async function loadStyleImage(style: keyof typeof PAINT_STYLES | undefined): Promise<ReferenceImage | undefined> {
+  const path = style ? PAINT_STYLES[style].reference : null;
+  const origin = process.env.APP_URL;
+  if (!path || !origin) return undefined;
+  try {
+    const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { buffer: Buffer.from(await response.arrayBuffer()), mime: response.headers.get("content-type")?.split(";")[0] || "image/jpeg" };
+  } catch (error) {
+    console.error("[generation] style reference not loaded", style, error instanceof Error ? error.message : String(error));
+    return undefined;
+  }
 }
 
 // queued/processing generation row 하나를 실제로 생성 실행한다. 입력(등장인물·
@@ -83,9 +100,10 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       .array(figureLayoutSchema)
       .safeParse(gen.figure_layout);
 
-    const refs = await Promise.all(
-      characters.map((c) => downloadRef(sb, c.ref_path)),
-    );
+    const [refs, styleImage] = await Promise.all([
+      Promise.all(characters.map((c) => downloadRef(sb, c.ref_path))),
+      loadStyleImage(pose.style),
+    ]);
 
     // 입력 포즈 렌더
     const rDl = await sb.storage.from(RENDER_BUCKET).download(gen.render_path);
@@ -112,6 +130,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
         layout.success ? layout.data : null,
       ),
       poseRenderImage,
+      styleImage,
       pose,
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)

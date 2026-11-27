@@ -28,8 +28,12 @@ export const openaiAdapter: GenerateAdapter = {
       input.figures,
       input.pose,
       input.extraPrompt,
+      Boolean(input.styleImage),
     );
     const openai = getClient(input.apiKey);
+    const styleFile = input.styleImage
+      ? await toFile(input.styleImage.buffer, `style.${guessExt(input.styleImage.mime)}`, { type: input.styleImage.mime })
+      : null;
 
     const refFiles = await Promise.all(
       input.characters.map((c, i) =>
@@ -48,8 +52,8 @@ export const openaiAdapter: GenerateAdapter = {
       openai.images.edit({
         model: MODEL,
         // 배열 순서가 프롬프트의 [IMAGE n] 번호다. 캐릭터들이 먼저(1..N),
-        // 합성 포즈 렌더가 마지막(N+1).
-        image: [...refFiles, poseFile],
+        // 합성 포즈 렌더(N+1), 스타일 참고 이미지가 있으면 마지막(N+2).
+        image: styleFile ? [...refFiles, poseFile, styleFile] : [...refFiles, poseFile],
         prompt,
         size: pickOpenAISize(input.size),
         quality: "high",

@@ -25,15 +25,17 @@ const figures = [{ characterIndex: 0, descriptor: "in the center" }];
 const prompt = (pose) => buildPrompt(character, figures, pose);
 
 test("a style adds an art-direction line; scenes without a style keep the old prompt", () => {
-  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined });
+  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined, background: undefined });
   assert.equal(legacy.style, undefined);
+  assert.doesNotMatch(prompt(legacy), /BACKGROUND:/);
   assert.doesNotMatch(prompt(legacy), /ART STYLE/);
   assert.match(prompt({ ...legacy, style: "watercolor" }), /ART STYLE: watercolor illustration/);
   // The character's own style is asked for explicitly, and it is the default for new scenes.
   assert.match(prompt({ ...legacy, style: "reference" }), /ART STYLE: keep the character reference image's own art style exactly/);
-  assert.equal(DEFAULT_POSE.style, "reference");
+  assert.equal(DEFAULT_POSE.style, "color_basic");
+  assert.match(prompt({ ...legacy, style: "color_basic" }), /ART STYLE: keep the character reference image's own art style exactly/);
   const mono = prompt({ ...legacy, style: "mono_tone" });
-  assert.match(mono, /black-and-white manga panel/);
+  assert.match(mono, /shaded with grayscale screentone/);
   assert.doesNotMatch(mono, /fully colored/);
   // Line sketch is the sketch render mode, with no extra style line.
   const sketch = prompt({ ...legacy, style: "line_sketch", renderMode: "sketch" });
@@ -45,9 +47,43 @@ test("a style adds an art-direction line; scenes without a style keep the old pr
   assert.match(prompt(legacy), /pose comes ONLY from this image/);
 });
 
+test("image-style-request: tones, the style reference image and the background switch", () => {
+  const base = parsePoseState(DEFAULT_POSE);
+  // A sample-backed style is sent as the last image and only its rendering is borrowed.
+  const cel = buildPrompt(character, figures, { ...base, style: "color_cel" }, undefined, true);
+  assert.match(cel, /\[IMAGE 3\] is a STYLE REFERENCE/);
+  assert.match(cel, /do NOT copy that person's face, hair/);
+  assert.match(cel, /ART STYLE: anime cel shading/);
+  assert.match(cel, /only the drawing style changes/);
+  assert.doesNotMatch(buildPrompt(character, figures, { ...base, style: "color_cel" }), /STYLE REFERENCE/);
+  // The character's own coloring is not restyled.
+  assert.match(prompt(base), /Do not redesign, restyle, age, or alter the character/);
+  // Black and white: no color anywhere, light still applies.
+  const noir = buildPrompt(character, figures, { ...base, style: "mono_noir" }, undefined, true);
+  assert.match(noir, /No color at all/);
+  assert.match(noir, /Lighting:/);
+  // Line art: no light, and the background switch decides between a scene and plain white.
+  const lineAuto = prompt({ ...base, style: "line_bold", renderMode: "sketch" });
+  assert.match(lineAuto, /LINE ART only/);
+  assert.doesNotMatch(lineAuto, /Lighting:/);
+  assert.match(lineAuto, /BACKGROUND: draw a background scene .* in the same line-art style/);
+  assert.doesNotMatch(lineAuto, /on a plain white background/);
+  const lineWhite = prompt({ ...base, style: "line_bold", renderMode: "sketch", background: "white" });
+  assert.match(lineWhite, /#FFFFFF/);
+  assert.match(lineWhite, /on a plain white background/);
+  assert.match(prompt({ ...base, background: "white" }), /BACKGROUND: a plain, pure white \(#FFFFFF\) background only/);
+  // Every offered style resolves, and the first-generation ones map to a successor.
+  const { STYLE_IDS, PAINT_STYLES, currentStyleOf, renderModeForStyle } = require("../lib/pose/paint-styles.ts");
+  for (const id of STYLE_IDS) assert.equal(renderModeForStyle(id), PAINT_STYLES[id].tone === "line" ? "sketch" : "color");
+  assert.equal(currentStyleOf("modern_webtoon"), "color_webtoon");
+  assert.equal(currentStyleOf("line_sketch"), "line_basic");
+  assert.equal(currentStyleOf(undefined, "sketch"), "line_basic");
+  assert.equal(currentStyleOf("reference"), "color_basic");
+});
+
 test("a color-coded render names each mannequin by color and keeps the tint off the characters", () => {
   const two = [{ name: "세라", meta: {} }, { name: "빛나리", meta: {} }];
-  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined });
+  const legacy = parsePoseState({ ...DEFAULT_POSE, style: undefined, background: undefined });
   const colored = buildPrompt(two, [{ characterIndex: 0, descriptor: "in the CENTER, nearer to the camera", color: "BLUE" }, { characterIndex: 1, descriptor: "in the CENTER, farther from the camera", color: "TEAL (green-blue)" }], legacy);
   assert.match(colored, /the BLUE mannequin in the CENTER, nearer to the camera is "세라"/);
   assert.match(colored, /Never use these tint colors for the characters' clothes/);

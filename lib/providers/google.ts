@@ -30,6 +30,7 @@ export const googleAdapter: GenerateAdapter = {
       input.figures,
       input.pose,
       input.extraPrompt,
+      Boolean(input.styleImage),
     );
     const ai = getClient(input.apiKey);
     const response = await withRetry("Google Gemini", () =>
@@ -51,6 +52,7 @@ export const googleAdapter: GenerateAdapter = {
               mimeType: input.poseRenderImage.mime,
             },
           },
+          ...(input.styleImage ? [{ inlineData: { data: input.styleImage.buffer.toString("base64"), mimeType: input.styleImage.mime } }] : []),
         ],
         config: {
           // 시스템 차원에서 작업을 프레이밍 — 정체성 보존 + 마네킹 룩 억제.

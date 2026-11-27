@@ -1,6 +1,6 @@
 import { CharacterMeta } from "@/types/character";
 import { PoseState } from "@/types/pose";
-import { PAINT_STYLES } from "@/lib/pose/paint-styles";
+import { PAINT_STYLES, type Tone } from "@/lib/pose/paint-styles";
 
 export type PromptCharacter = { name: string; meta: CharacterMeta };
 
@@ -35,6 +35,7 @@ function characterBlock(
   index: number,
   sketch: boolean,
   multi: boolean,
+  restyled = false,
 ): string[] {
   const no = index + 1;
   const meta = c.meta;
@@ -43,8 +44,8 @@ function characterBlock(
   lines.push(`[IMAGE ${no}] is the CHARACTER REFERENCE for "${c.name}".`);
   lines.push(
     multi
-      ? `Preserve "${c.name}"'s identity EXACTLY as shown in [IMAGE ${no}] — same face and facial features, same hairstyle and hair color, same outfit and its design${sketch ? "" : ", same color palette"}. Do not redesign, restyle, age, or alter this character.`
-      : `Preserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design${sketch ? "" : ", same color palette"}. Do not redesign, restyle, age, or alter the character.`,
+      ? `Preserve "${c.name}"'s identity EXACTLY as shown in [IMAGE ${no}] — same face and facial features, same hairstyle and hair color, same outfit and its design${sketch ? "" : ", same color palette"}. ${restyled ? "Do not redesign, age, or alter this character; only the drawing style changes, as described under ART STYLE." : "Do not redesign, restyle, age, or alter this character."}`
+      : `Preserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design${sketch ? "" : ", same color palette"}. ${restyled ? "Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE." : "Do not redesign, restyle, age, or alter the character."}`,
   );
 
   // Reference sheets are often T-poses; the model copied that pose instead of
@@ -62,7 +63,8 @@ function characterBlock(
   if (meta.proportions?.build) lines.push(`${label}Build: ${meta.proportions.build}.`);
   if (meta.proportions?.buildNotes)
     lines.push(`${label}Build notes: ${meta.proportions.buildNotes}`);
-  if (meta.styleNotes) lines.push(`${label}Art style: ${meta.styleNotes}`);
+  // A chosen drawing style replaces the character's own art style notes.
+  if (meta.styleNotes && !restyled) lines.push(`${label}Art style: ${meta.styleNotes}`);
   if (meta.tags?.length) lines.push(`${label}Tags: ${meta.tags.join(", ")}.`);
 
   return lines;
@@ -80,16 +82,24 @@ export function buildPrompt(
   figures: PromptFigure[],
   pose: PoseState,
   extra?: string,
+  /** True when the adapter sends the style's sample picture as [IMAGE N+2]. */
+  styleImage = false,
 ): string {
-  const sketch = pose.renderMode === "sketch";
+  const style = pose.style ? PAINT_STYLES[pose.style] : null;
+  const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
+  const sketch = tone === "line";
+  const mono = tone === "mono";
+  // Every style except the character's own one restyles the drawing.
+  const restyled = Boolean(style?.direction && pose.style !== "color_basic" && pose.style !== "reference");
   const n = characters.length;
   const multi = n > 1;
   const poseNo = n + 1;
+  const styleNo = n + 2;
   const lines: string[] = [];
 
   // ── 캐릭터 정체성 ([IMAGE 1..N]) ──
   characters.forEach((c, i) => {
-    lines.push(...characterBlock(c, i, sketch, multi));
+    lines.push(...characterBlock(c, i, sketch || mono, multi, restyled));
   });
 
   // ── 포즈 ([IMAGE N+1]) + 마네킹↔캐릭터 매핑 + 마네킹 억제 ──
@@ -125,24 +135,40 @@ export function buildPrompt(
     );
   }
 
-  // 채색 모드일 때만 광원 지시.
+  // ── 스타일 참고 ([IMAGE N+2]) ──
+  if (styleImage) {
+    lines.push(
+      `[IMAGE ${styleNo}] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, ${sketch ? "its line-only treatment" : mono ? "its black-and-white tone treatment" : "its coloring and shading method"}, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance${sketch || mono ? "" : " and colors"} come only from their own character reference.`,
+    );
+  }
+
+  // 선화가 아닐 때만 광원 지시.
   if (!sketch) lines.push(describeLight(pose));
-  const style = pose.style ? PAINT_STYLES[pose.style] : null;
-  const mono = pose.style === "mono_tone";
-  if (style?.direction && !sketch) lines.push(`ART STYLE: ${style.direction}.`);
+  if (style?.direction) lines.push(`ART STYLE: ${style.direction}.`);
+
+  // 자동 배경 (absent on older scenes: keep their original behavior).
+  if (pose.background === "white") {
+    lines.push(`BACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.`);
+  } else if (pose.background === "auto") {
+    lines.push(`BACKGROUND: draw a background scene that suits the composition, the poses and the situation${sketch ? ", in the same line-art style" : mono ? ", in the same black-and-white style" : ", in the same art style"}. Keep the characters as the clear focus.`);
+  }
+  const plainWhite = pose.background === "white" || (pose.background === undefined && sketch);
 
   // ── 출력 ──
   if (sketch) {
+    const ground = plainWhite ? " on a plain white background" : "";
+    const scene = plainWhite ? ", no background scene" : "";
     lines.push(
       multi
-        ? `OUTPUT: black-and-white LINE ART only — clean inked contour lines of all ${n} characters together in one scene, each in its mapped pose, on a plain white background. No color fills, no shading, no gradients, no lighting, no background scene, no mannequin or skeleton overlay.`
-        : `OUTPUT: black-and-white LINE ART only — clean inked contour lines of the character in the new pose on a plain white background. No color fills, no shading, no gradients, no lighting, no background scene, no mannequin or skeleton overlay.`,
+        ? `OUTPUT: black-and-white LINE ART only — ink lines of all ${n} characters together in one scene, each in its mapped pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`
+        : `OUTPUT: black-and-white LINE ART only — ink lines of the character in the new pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`,
     );
   } else if (mono) {
+    const shading = pose.style === "mono_tone" ? "shaded with grayscale screentone" : "rendered in the black-and-white style above";
     lines.push(
       multi
-        ? `OUTPUT: a single high-quality black-and-white manga panel showing all ${n} characters together in one scene, each in its mapped pose, shaded with grayscale screentone. No color, no mannequins, no skeletons, no grid, no 3D-render artifacts.`
-        : `OUTPUT: a single high-quality black-and-white manga panel of the character in the new pose, shaded with grayscale screentone. No color, no mannequin, no skeleton, no grid, no 3D-render artifacts.`,
+        ? `OUTPUT: a single high-quality black-and-white illustration showing all ${n} characters together in one scene, each in its mapped pose, ${shading}. No color at all, no mannequins, no skeletons, no grid, no 3D-render artifacts.`
+        : `OUTPUT: a single high-quality black-and-white illustration of the character in the new pose, ${shading}. No color at all, no mannequin, no skeleton, no grid, no 3D-render artifacts.`,
     );
   } else {
     lines.push(

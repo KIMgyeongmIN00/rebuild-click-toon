@@ -22,6 +22,8 @@ export type GenerateInput = {
   /** 합성 렌더의 각 마네킹이 어느 캐릭터이고 화면 어디에 있는지. */
   figures: PromptFigure[];
   poseRenderImage: ReferenceImage;
+  /** The chosen style's sample picture, sent last as [IMAGE N+2]; absent for the character's own style. */
+  styleImage?: ReferenceImage;
   pose: PoseState;
   extraPrompt?: string;
   /** Per-request API key supplied by the user (My Page). Falls back to env. */

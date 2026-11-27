@@ -24,6 +24,7 @@ export function resultScene(pose: unknown): Pick<ResultFeedItem, "figures" | "ca
     light: pick("light2d") as ResultSettings["light"],
     distortion: pick("distortion") as ResultSettings["distortion"],
     renderMode: pick("renderMode") as ResultSettings["renderMode"],
+    background: pick("background") as ResultSettings["background"],
   };
   return { figures, camera: pick("camera") as ResultFeedItem["camera"], settings };
 }
