@@ -86,7 +86,7 @@ export const walletQuery = queryOptions({
   queryFn: async () => (await json<{ balance: number }>("/api/wallet", () => new FriendlyError(FRIENDLY.busy))).balance ?? 0,
 });
 
-export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust" | "free_refill"; bucket?: "free" | "paid"; ref: string | null; created_at: string };
+export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust" | "free_refill" | "expire" | "revoke"; bucket?: "free" | "paid"; ref: string | null; created_at: string };
 /** Pages of the credit ledger; pass the previous page's nextBefore to go back further. */
 export const ledgerQuery = {
   queryKey: queryKeys.ledger,

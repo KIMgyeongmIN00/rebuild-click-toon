@@ -1,4 +1,6 @@
 "use client";
+
+import { balanceLabel } from "@/lib/quota";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -82,7 +84,7 @@ export function Nav() {
         {authed && (quota || demo) && (
           <Link
             href="/me?tab=credits"
-            title="크레딧 관리 열기"
+            title="이용 현황 열기"
             className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs transition hover:border-[var(--accent)]/60"
           >
             <Gift size={14} className="text-[var(--accent)]" />
@@ -92,12 +94,7 @@ export function Nav() {
               ) : quota?.unlimited ? (
                 <b className="text-[var(--foreground)]">{quota.plan.name} · 무제한</b>
               ) : (
-                <>
-                  무료{" "}
-                  <b className="text-[var(--foreground)]">{quota!.free}</b>
-                  {" · 보유 "}<b className="text-[var(--foreground)]">{quota!.paid}</b>
-                  {" 크레딧"}
-                </>
+                <b className="text-[var(--foreground)]">{balanceLabel(quota!)}</b>
               )}
             </span>
           </Link>

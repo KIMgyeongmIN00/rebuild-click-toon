@@ -14,7 +14,7 @@ import { DeleteAccount } from "@/components/account/delete-account";
 import { UsagePanel } from "@/components/account/usage-panel";
 
 const TABS = [
-  { id: "credits", label: "크레딧", icon: Coins, title: "크레딧 관리", description: "잔액과 묶음별 갱신 · 만료, 크레딧이 쓰이고 들어온 내역이에요." },
+  { id: "credits", label: "크레딧", icon: Coins, title: "무료 생성 · 크레딧", description: "남은 무료 생성과 이용권 크레딧, 쓰이고 들어온 내역이에요." },
   { id: "payments", label: "결제 내역", icon: Receipt, title: "결제 내역", description: "결제한 주문과 영수증이에요." },
   { id: "plan", label: "플랜", icon: BadgeCheck, title: "플랜 변경 · 해지", description: "현재 플랜과 월 구독 플랜이에요." },
   { id: "usage", label: "사용 내역", icon: History, title: "사용 내역", description: "이미지 생성과 사진 분석 내역, 플랜 이용과 시간당 횟수예요." },

@@ -388,7 +388,7 @@ function ConceptFlow() {
         requestRejected = true;
         track("generation_request_failed", { kind: "concept", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("크레딧이 부족해요", { description: "무료 크레딧은 쓴 시점에서 24시간이 지나면 1개씩 다시 채워져요." });
+          toast.error("지금은 생성할 수 없어요", { description: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 컨셉아트 1회에 10크레딧을 써요." });
           setPhase("input");
           return;
         }
@@ -471,7 +471,7 @@ function ConceptFlow() {
             컨셉아트 생성 실패
           </div>
           <p className="mt-1 break-keep text-[11px] text-[var(--muted)]">
-            {error} (실패한 생성은 크레딧이 환불됩니다)
+            {error} (실패한 생성은 쓴 횟수 · 크레딧이 돌아와요)
           </p>
         </div>
         <div className="flex gap-2">
@@ -511,7 +511,7 @@ function ConceptFlow() {
           러프 스케치·사진 한 장이면 충분해요. AI가 정면 전신 컨셉아트로
           정제합니다.{" "}
           <span className="font-medium text-[var(--foreground)]">
-            생성 1회당 1크레딧
+            무료 생성 1회 · 이용권 10크레딧
           </span>
         </p>
         <Button onClick={generate} className="w-full">

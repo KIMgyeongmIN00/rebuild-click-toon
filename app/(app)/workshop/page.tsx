@@ -952,11 +952,11 @@ function PoseGenerator() {
       if (!r.ok) {
         track("generation_request_failed", { kind: "pose", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("크레딧이 부족해요", {
-            description: "무료 크레딧은 쓴 시점에서 24시간이 지나면 1개씩 다시 채워져요.",
+          toast.error("지금은 생성할 수 없어요", {
+            description: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 포즈 생성 1회에 20크레딧을 써요.",
             duration: 10000,
             action: {
-              label: "충전하기",
+              label: "요금제 보기",
               onClick: () => router.push("/pricing"),
             },
           });
@@ -1241,12 +1241,12 @@ function PoseGenerator() {
           usage={<>
             {authed && !demo && <HourlyUsage kind="generation" />}
             {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 무료 10회 · 쓴 만큼 24시간 뒤 다시 채워져요" : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 1}크레딧`}</p>
+              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 무료 10회 · 쓴 만큼 24시간 뒤 다시 채워져요" : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 24시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (
             <Link href="/pricing" className="block">
-              <Button variant="secondary" className="w-full"><CreditCard /> 크레딧 충전하기</Button>
+              <Button variant="secondary" className="w-full"><CreditCard /> 이용권 보기</Button>
             </Link>
           ) : null}
           onGenerate={() => void generate()}

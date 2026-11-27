@@ -1,5 +1,7 @@
 // 플랜·크레딧 정책은 DB(supabase/bootstrap/0004_plans_and_daily_credits.sql)가 단일 진실 공급원이다.
-// 무료: 최대 10크레딧, 쓴 크레딧은 쓴 시점에서 24시간 뒤 1개씩 돌아옴(0005) · 유료: 결제 완료 주문으로만 활성화 · 관리자: 개발자만 부여, 무제한.
+// 무료: 생성 횟수로 안내(최대 10회, 쓴 시점에서 24시간 뒤 1회씩 돌아옴, 0005) · 크레딧은 유료 이용권 전용 재화(0010):
+// 포즈 이미지 생성 20크레딧, AI 컨셉아트 생성 10크레딧 · 관리자: 개발자만 부여, 무제한.
+// DB 내부 이름(daily_free_credits, free 등)은 그대로 두고 사용자에게 보이는 이름만 "무료 생성"이다.
 
 export type PlanKind = "free" | "paid" | "admin";
 
@@ -8,9 +10,11 @@ export type CreditStatus = {
   plan: { id: string; name: string; kind: PlanKind; dailyFreeCredits: number; monthlyCredits: number; periodEnd: string | null };
   /** Admin plan: generations are not charged. */
   unlimited: boolean;
-  /** Credits one new generation costs. */
+  /** Paid credits one pose image costs. */
   cost: number;
-  /** Free credits usable now (a due refill is already counted). */
+  /** Paid credits one AI concept art costs. */
+  conceptCost: number;
+  /** Free generations usable now (a due refill is already counted). Shown as "무료 생성 N회". */
   free: number;
   /** When the next spent free credit comes back; null when none is in use or the plan has none. */
   freeRefillAt: string | null;
@@ -19,7 +23,17 @@ export type CreditStatus = {
 };
 
 /** How many new generations the balance allows right now; null means unlimited. */
-export function generationsLeft(status: CreditStatus): number | null {
+export function generationsLeft(status: CreditStatus, kind: "pose" | "concept" = "pose"): number | null {
   if (status.unlimited) return null;
-  return Math.floor((status.free + status.paid) / Math.max(1, status.cost));
+  const cost = kind === "concept" ? status.conceptCost ?? 10 : status.cost;
+  return status.free + Math.floor(status.paid / Math.max(1, cost));
 }
+
+/** One-line balance for badges: free generations on the free plan, credits on a pass. */
+export function balanceLabel(status: CreditStatus): string {
+  if (status.unlimited) return `${status.plan.name} · 무제한`;
+  if (status.plan.kind === "free" || status.paid === 0) return `무료 생성 ${status.free}회`;
+  return `보유 ${status.paid.toLocaleString("ko-KR")} 크레딧`;
+}
+
+export const PRICE_NOTE = "포즈 이미지 생성 1회 20크레딧 · AI 컨셉아트 생성 1회 10크레딧";

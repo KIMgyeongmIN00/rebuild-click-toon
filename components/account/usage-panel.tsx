@@ -53,8 +53,8 @@ export function UsagePanel() {
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
-          <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : `남은 생성 ${generationsLeft(quota)}회`}</p>
-          <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 크레딧은 최대 10개이고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워져요." : "포즈 생성 · 컨셉아트 1회마다 크레딧이 차감돼요."}</p>
+          <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : quota.plan.kind === "free" || quota.paid === 0 ? `무료 생성 ${quota.free}회 남음` : `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧 · 포즈 생성 ${generationsLeft(quota)}회분`}</p>
+          <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 생성은 최대 10회이고, 쓴 만큼 24시간 뒤 1회씩 다시 채워져요." : "포즈 이미지 생성 1회 20크레딧, AI 컨셉아트 생성 1회 10크레딧이 차감돼요."}</p>
         </div>
         <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="text-xs font-medium">시간당 횟수 · 이미지 생성</p>

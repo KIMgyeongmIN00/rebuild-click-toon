@@ -40,11 +40,11 @@ const structuredData = {
       description: SITE_DESCRIPTION,
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
-        { "@type": "Offer", name: "무료", price: 0, priceCurrency: "KRW", description: "가입 시 최대 10크레딧, 쓴 크레딧은 24시간 뒤 1개씩 회복" },
+        { "@type": "Offer", name: "무료", price: 0, priceCurrency: "KRW", description: "가입 시 무료 생성 10회, 쓴 1회는 24시간 뒤 회복" },
         ...PLANS.map((plan) => ({
           "@type": "Offer", name: plan.name, price: plan.price, priceCurrency: "KRW",
           availability: "https://schema.org/PreOrder",
-          description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧 · 부가세 포함`,
+          description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧(포즈 생성 1회 20크레딧) · 부가세 포함`,
         })),
       ],
     },

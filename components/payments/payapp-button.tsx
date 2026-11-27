@@ -160,7 +160,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
             {[
               ["상품", `클릭툰 ${plan.name} 1개월 이용권`],
               ["결제 금액", `${price}원 (부가세 포함, 1회 결제)`],
-              ["제공 내용", `AI 이미지 생성 크레딧 ${plan.credits.toLocaleString("ko-KR")}개 (생성 1회 1크레딧)`],
+              ["제공 내용", `크레딧 ${plan.credits.toLocaleString("ko-KR")}개 (포즈 이미지 생성 1회 20크레딧 · AI 컨셉아트 1회 10크레딧)`],
               ["이용 기간", "결제가 확인된 때부터 1개월. 자동으로 갱신되거나 다시 결제되지 않아요."],
               ["크레딧 소멸", "이용 기간이 끝나면 남은 유료 크레딧은 사라져요."],
               ["재구매", "이용 기간 중에는 다른 플랜을 살 수 없어요."],

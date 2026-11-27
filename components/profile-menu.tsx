@@ -15,11 +15,11 @@ type ProfileMenuProps = {
 };
 
 function planSummary(quota: Quota): { title: string; detail: string } {
-  if (quota.unlimited) return { title: `${quota.plan.name} · 무제한`, detail: "생성 크레딧이 차감되지 않아요" };
-  const refill = quota.freeRefillAt ? ` · 다음 1개 회복 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
-  if (quota.plan.kind === "free") return { title: "무료 플랜", detail: `무료 ${quota.free}/10 · 보유 ${quota.paid}${refill}` };
+  if (quota.unlimited) return { title: `${quota.plan.name} · 무제한`, detail: "생성해도 차감되지 않아요" };
+  const refill = quota.freeRefillAt ? ` · 다음 1회 회복 ${new Date(quota.freeRefillAt).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
+  if (quota.plan.kind === "free") return { title: "무료 플랜", detail: `무료 생성 ${quota.free}/${quota.plan.dailyFreeCredits}회${refill}` };
   const end = quota.plan.periodEnd ? ` · ${new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR")}까지` : "";
-  return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid} · 무료 ${quota.free} 크레딧${end}` };
+  return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧${end}` };
 }
 
 const ITEM = "flex items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-[var(--surface-2)]";
