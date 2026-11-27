@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,14 +31,22 @@ function loadScript(src: string): Promise<PayAppSdk> {
 /**
  * Buys a one-month plan pass with PayApp. The server creates the order and the
  * parameters (price from its own catalog); this opens PayApp's payment page in a
- * frame inside the dialog so the buyer never leaves the service. The order is
- * completed only by PayApp's feedback call, so the dialog watches the order and
- * moves to /charge/success once it settles. When PayApp's own return lands in the
- * frame, /charge/success lifts itself to the top window.
+ * popup window over the service (easy-pay methods such as Naver Pay do not work
+ * inside a frame). The order is completed only by PayApp's feedback call, so the
+ * dialog watches the order and moves to /charge/success once it settles. When
+ * PayApp's return lands in the popup, /charge/success hands over to this window
+ * and closes the popup. If the popup is blocked, checkout opens in this tab.
  */
-const FRAME = "clicktoon-payapp";
+const POPUP = "clicktoon-payapp";
 type Started = { orderId: string; script: string; params: Record<string, string> };
 type Plan = { id: string; name: string; price: number; credits: number };
+
+function openPopup(): Window | null {
+  const width = 480, height = 760;
+  const left = Math.max(0, window.screenX + (window.outerWidth - width) / 2);
+  const top = Math.max(0, window.screenY + (window.outerHeight - height) / 2);
+  return window.open("about:blank", POPUP, `popup=yes,width=${width},height=${height},left=${Math.round(left)},top=${Math.round(top)}`);
+}
 
 export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
   const router = useRouter();
@@ -47,36 +54,46 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [started, setStarted] = useState<Started | null>(null);
+  const [popupClosed, setPopupClosed] = useState(false);
+  const popup = useRef<Window | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   useDialogFocus(dialog, open);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy) close(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !busy && !started) close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // While the payment frame is open, watch the order; PayApp's feedback call settles it.
+  // While the payment window is open, watch the order; PayApp's feedback call settles it.
   const orderId = started?.orderId;
   useEffect(() => {
     if (!orderId) return;
     let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
     async function poll() {
+      setPopupClosed(Boolean(popup.current?.closed));
       const response = await fetch(`/api/payments/payapp/orders/${orderId}`, { cache: "no-store" }).catch(() => null);
       if (stopped) return;
       const status = response?.ok ? (await response.json()).order?.status : null;
-      if (status && status !== "pending") { router.push(`/charge/success?order=${orderId}`); return; }
-      setTimeout(() => void poll(), 2500);
+      if (status && status !== "pending") {
+        if (popup.current && !popup.current.closed) popup.current.close();
+        router.push(`/charge/success?order=${orderId}`);
+        return;
+      }
+      timer = setTimeout(() => void poll(), 2000);
     }
-    const timer = setTimeout(() => void poll(), 2500);
+    timer = setTimeout(() => void poll(), 2000);
     return () => { stopped = true; clearTimeout(timer); };
   }, [orderId, router]);
 
   function close() {
     if (busy) return;
-    if (started && !window.confirm("결제를 마치지 않았다면 결제창이 닫혀요. 닫을까요?")) return;
+    if (popup.current && !popup.current.closed) popup.current.close();
+    popup.current = null;
     setStarted(null);
+    setPopupClosed(false);
     setOpen(false);
   }
 
@@ -90,19 +107,29 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
     if (sdk.call) sdk.call(); else sdk.payrequest?.();
   }
 
+  function reopen(order: Started) {
+    popup.current = openPopup();
+    setPopupClosed(false);
+    void submit(order, popup.current ? POPUP : "_self");
+  }
+
   async function pay() {
     if (!agreed) return;
+    // The window must open inside the click, before any await, or it is blocked.
+    popup.current = openPopup();
     setBusy(true);
     try {
       const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, agreed: true }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) { toast.error(body.error ?? "결제를 시작하지 못했어요."); setBusy(false); return; }
+      if (!response.ok) { popup.current?.close(); toast.error(body.error ?? "결제를 시작하지 못했어요."); setBusy(false); return; }
       const order: Started = { orderId: body.orderId, script: body.script, params: body.params };
-      await loadScript(order.script);
-      // The frame must exist before PayApp posts its form into it.
-      flushSync(() => { setStarted(order); setBusy(false); });
-      await submit(order, FRAME);
+      if (!popup.current || popup.current.closed) { await submit(order, "_self"); return; }
+      setStarted(order);
+      setBusy(false);
+      await submit(order, POPUP);
+      popup.current.focus();
     } catch {
+      popup.current?.close();
       toast.error("결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.");
       setBusy(false);
     }
@@ -114,15 +141,16 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
     {open && (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
         {started ? (
-          <div ref={dialog} role="dialog" aria-modal="true" aria-label="페이앱 결제" className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-xl sm:h-[min(760px,92dvh)] sm:max-w-[440px] sm:rounded-2xl">
-            <div className="flex items-center justify-between border-b border-black/10 px-4 py-2.5 text-sm text-neutral-800">
-              <span className="font-semibold">결제 · {plan.name} {price}원</span>
-              <button type="button" className="rounded-md px-2 py-1 text-neutral-500 hover:bg-black/5" onClick={close}>닫기</button>
-            </div>
-            <iframe name={FRAME} title="페이앱 결제창" className="min-h-0 w-full flex-1 border-0" allow="payment" />
-            <p className="border-t border-black/10 px-4 py-2 text-center text-[11px] text-neutral-500">
-              결제창이 보이지 않나요? <button type="button" className="underline" onClick={() => void submit(started, "_self")}>전체 화면으로 열기</button>
+          <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-waiting-title" className="w-full max-w-sm rounded-t-2xl bg-[var(--background)] p-6 text-center shadow-xl sm:rounded-2xl">
+            <h2 id="pay-waiting-title" className="text-lg font-semibold">결제창에서 결제를 진행해 주세요</h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">{plan.name} 1개월 이용권 · {price}원</p>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
+              {popupClosed ? "결제창이 닫혔어요. 결제를 마쳤다면 확인되는 대로 이 화면이 넘어가요." : "결제가 끝나면 이 화면이 자동으로 넘어가요."}
             </p>
+            <div className="mt-5 flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={close}>닫기</Button>
+              <Button className="flex-1" onClick={() => { if (popup.current && !popup.current.closed) popup.current.focus(); else reopen(started); }}>{popupClosed ? "결제창 다시 열기" : "결제창 보기"}</Button>
+            </div>
           </div>
         ) : (
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--background)] p-6 shadow-xl sm:rounded-2xl">

@@ -25,9 +25,19 @@ function Waiting() {
   const [order, setOrder] = useState<Order | null>(null);
   const [missing, setMissing] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  // PayApp returns here inside the checkout frame; lift the page out to the top window.
-  const [framed] = useState(() => typeof window !== "undefined" && window.self !== window.top);
-  useEffect(() => { if (framed) window.top!.location.replace(window.location.href); }, [framed]);
+  // PayApp returns here inside its popup (or, from older builds, a frame): hand the page to
+  // the service window and close the popup.
+  const [framed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    if (window.self !== window.top) return true;
+    try { return Boolean(window.opener && window.opener.location.origin === window.location.origin); } catch { return false; }
+  });
+  useEffect(() => {
+    if (!framed) return;
+    if (window.self !== window.top) { window.top!.location.replace(window.location.href); return; }
+    window.opener!.location.replace(window.location.href);
+    window.close();
+  }, [framed]);
 
   useEffect(() => {
     if (framed) return;
