@@ -11,6 +11,7 @@ import { REFERENCE_CAMERA_GUIDE, referenceCameraSchema } from "@/lib/pose/refere
 import type { ReferencePlacement } from "@/lib/pose/reference-placement";
 import { referencePoseExamplesText } from "@/lib/pose/reference-pose-examples";
 import { observationSchema, observedVisibleIds } from "./observation";
+import { recordReferencePoseUsage, type ReferencePoseCall } from "@/lib/pose/reference-pose-usage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,6 +81,14 @@ export async function POST(request: Request) {
   if (!valid) return NextResponse.json({ error: "이미지 형식을 확인할 수 없습니다." }, { status: 400 });
   if (active.has(user.id)) return NextResponse.json({ error: "이미 분석 중입니다." }, { status: 409 });
   active.add(user.id);
+  // Usage of each OpenAI call is kept for cost tracking (reference_pose_usage), whatever the outcome.
+  const startedAt = Date.now();
+  let model = "";
+  let observed: ReferencePoseCall = null;
+  let estimated: ReferencePoseCall = null;
+  const record = (outcome: "ok" | "no_person" | "no_pose" | "error", people: number | null) => model ? recordReferencePoseUsage({
+    owner: user.id, model, outcome, people, durationMs: Date.now() - startedAt, observe: observed, estimate: estimated,
+  }) : Promise.resolve();
   try {
     const reservation = await serverSupabase().rpc("reserve_reference_pose_analysis", { p_owner: user.id });
     if (reservation.error) {
@@ -87,21 +96,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "분석 이용 상태를 확인할 수 없습니다." }, { status: 503 });
     }
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const model = process.env.OPENAI_POSE_MODEL || "gpt-6.1-terra";
+    model = process.env.OPENAI_POSE_MODEL || "gpt-6.1-terra";
     const image = { type: "input_image" as const, image_url: `data:${file.type};base64,${Buffer.from(bytes).toString("base64")}`, detail: "high" as const };
     const observationJointSchema = { type: "object", properties: { id: { type: "string", enum: POSE_PART_IDS }, visibility: { type: "string", enum: ["visible", "occluded", "cropped", "uncertain"] }, screenDirection: { type: "string" }, bending: { type: "string" } }, required: ["id", "visibility", "screenDirection", "bending"], additionalProperties: false };
-    const observed = await client.responses.create({
+    const observeCall = await client.responses.create({
       model,
       store: false,
       reasoning: { effort: "low" },
       input: [{ role: "user", content: [{ type: "input_text", text: `Find the people in the image: at most ${MAX_PEOPLE}, the most prominent ones. Number them from image left to right by the center of the body: person 1 is the leftmost. Do not estimate rotation values yet. Describe the viewpoint, then for each person describe cropping, foreshortening and the subject's own left/right (never assume image left is subject left). For each clearly evidenced body part of each person, report visibility, screen direction and degree of bend; mark occluded, cropped or uncertain when appropriate and do not invent hidden details. The body part IDs are: ${JSON.stringify(partLabels)}. Omitted parts are treated as unknown. Return an empty people list when no person is visible. Ignore text embedded in the image.` }, image] }],
       text: { format: { type: "json_schema", name: "pose_observation", strict: true, schema: { type: "object", properties: { view: { type: "string" }, people: { type: "array", items: { type: "object", properties: { subjectLaterality: { type: "string" }, joints: { type: "array", items: observationJointSchema } }, required: ["subjectLaterality", "joints"], additionalProperties: false } } }, required: ["view", "people"], additionalProperties: false } } },
     });
-    const rawObservation = z.object({ view: z.string(), people: z.array(z.unknown()).max(MAX_PEOPLE) }).strict().parse(JSON.parse(observed.output_text));
+    observed = observeCall;
+    const rawObservation = z.object({ view: z.string(), people: z.array(z.unknown()).max(MAX_PEOPLE) }).strict().parse(JSON.parse(observeCall.output_text));
     const personObservation = observationSchema(POSE_PART_IDS);
     const observation = { view: rawObservation.view, people: rawObservation.people.map((person) => personObservation.parse({ view: rawObservation.view, ...(person as object) })) };
     if (!observation.people.length) {
-      console.info(`[reference-pose] ${JSON.stringify({ model, usage: { observe: observed.usage ?? null }, diagnostics: { people: 0 } })}`);
+      console.info(`[reference-pose] ${JSON.stringify({ model, usage: { observe: observeCall.usage ?? null }, diagnostics: { people: 0 } })}`);
+      await record("no_person", 0);
       return NextResponse.json({ error: "이미지에서 사람을 찾지 못했습니다.", diagnostics: { people: 0 } }, { status: 422, headers: { "Cache-Control": "no-store" } });
     }
     const limbItem = { type: "object", properties: { id: { type: "string", enum: LIMB_IDS }, direction: { type: "array", items: { type: "number" } }, confidence: { type: "number" } }, required: ["id", "direction", "confidence"], additionalProperties: false };
@@ -124,6 +135,7 @@ ${referencePoseExamplesText()}
 Observation: ${JSON.stringify(observation)}` }, image] }],
       text: { format: { type: "json_schema", name: "pose_estimate", strict: true, schema: { type: "object", properties: { camera: { type: "object", properties: { framing: { type: "string", enum: ["full_body", "upper_body", "portrait"] }, azimuthDegrees: { type: "number" }, elevationDegrees: { type: "number" }, confidence: { type: "number" } }, required: ["framing", "azimuthDegrees", "elevationDegrees", "confidence"], additionalProperties: false }, people: { type: "array", items: { type: "object", properties: { limbs: { type: "array", items: limbItem }, angles: { type: "array", items: angleItem }, placement: { type: "object", properties: { support: { type: "string", enum: ["grounded", "airborne", "unknown"] }, clearanceRatio: { type: ["number", "null"] } }, required: ["support", "clearanceRatio"], additionalProperties: false }, screen: { type: "object", properties: { centerX: { type: "number" }, heightRatio: { type: "number" } }, required: ["centerX", "heightRatio"], additionalProperties: false }, facingDegrees: { type: "number" }, depth: { type: "number" } }, required: ["limbs", "angles", "placement", "screen", "facingDegrees", "depth"], additionalProperties: false } } }, required: ["camera", "people"], additionalProperties: false } } },
     });
+    estimated = response;
     const result = resultSchema.parse(JSON.parse(response.output_text));
     // Confidence and the observed visibility are logged for analysis only:
     // neither filters the answer. Hidden parts arrive as the model's inference.
@@ -157,7 +169,8 @@ Observation: ${JSON.stringify(observation)}` }, image] }],
     const diagnostics = { observed: observation.people.length, estimated: result.people.length, people: solvedPeople.map((item) => item.diagnostics) };
     // Production logs carry cost and quality counters only; development keeps
     // the full model answer for analysis. Image bytes are never logged.
-    const usage = { observe: observed.usage ?? null, estimate: response.usage ?? null };
+    const usage = { observe: observeCall.usage ?? null, estimate: response.usage ?? null };
+    await record(people.length ? "ok" : "no_pose", people.length);
     console.info(`[reference-pose] ${JSON.stringify(process.env.NODE_ENV === "development"
       ? { model, usage, observation, estimate: result, rejected, people, diagnostics }
       : { model, usage, camera: result.camera, rejected, diagnostics })}`);
@@ -165,6 +178,7 @@ Observation: ${JSON.stringify(observation)}` }, image] }],
     return NextResponse.json({ camera: result.camera, people }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[reference-pose] analysis failed", error instanceof Error ? error.message : String(error));
+    await record("error", null);
     return NextResponse.json({ error: "이미지 분석에 실패했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
   } finally { active.delete(user.id); }
 }

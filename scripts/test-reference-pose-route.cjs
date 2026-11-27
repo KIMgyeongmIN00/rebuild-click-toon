@@ -15,6 +15,7 @@ const estimate = ({ camera, placement, angles = [], limbs = [] }) => ({ camera, 
 
 test("route observes once, then estimates once, and omits non-visible joints", async () => {
   const calls = [];
+  const usageRows = [];
   let reservations = 0;
   const responses = [
     observe("front", "left is image right", [
@@ -29,6 +30,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "openai": { __esModule: true, default: class { responses = { create: async (input) => { calls.push(input); return { output_text: JSON.stringify(responses.shift()) }; } }; } },
     "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { photo: true } } }) },
     "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
+    "@/lib/pose/reference-pose-usage": { recordReferencePoseUsage: async (row) => { usageRows.push(row); } },
     "@/lib/legal/agreements": require("../lib/legal/agreements.ts"),
     "@/lib/pose/ultimate-rig": require("../lib/pose/ultimate-rig.ts"),
     "@/lib/pose/ultimate-rig-data-map": require("../lib/pose/ultimate-rig-data-map.ts"),
@@ -72,6 +74,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     assert.deepEqual(high.placement, { support: "airborne", clearanceRatio: 0.3 });
     assert.equal(reservations, 1);
     assert.equal(calls.length, 2);
+    assert.equal(usageRows.length, 1);
+    assert.equal(usageRows[0].outcome, "ok");
+    assert.equal(usageRows[0].model, "gpt-6.1-terra");
     for (const call of calls) {
       assert.equal(call.model, "gpt-6.1-terra");
       assert.equal(call.store, false);
