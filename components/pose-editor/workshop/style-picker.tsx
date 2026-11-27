@@ -16,7 +16,7 @@ const LEGACY_SAMPLES: Partial<Record<PaintStyle, string>> = {
 export const styleSample = (style: PaintStyle): string | null => PAINT_STYLES[style].thumb ?? LEGACY_SAMPLES[style] ?? null;
 
 function Thumb({ src, className }: { src: string | null; className: string }) {
-  if (!src) return <span className={`${className} flex items-center justify-center bg-[var(--surface-2)] text-[9px] text-[var(--muted)]`}>예시</span>;
+  if (!src) return <span className={`${className} flex items-center justify-center bg-[var(--surface-2)] text-[10px] text-[var(--muted)]`}>예시 준비 중</span>;
   // eslint-disable-next-line @next/next/no-img-element -- static sample image
   return <img src={src} alt="" loading="lazy" className={`${className} object-cover object-top`} />;
 }
@@ -36,7 +36,7 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
             <button key={id} type="button" role="radio" aria-checked={tone === id} disabled={disabled}
               onClick={() => { if (tone !== id) onChange(TONES[id].defaultStyle); }}
               className={`flex flex-col overflow-hidden rounded-lg border text-left transition disabled:opacity-50 ${tone === id ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-1 ring-[var(--accent)]" : "border-[var(--border)] hover:bg-[var(--surface-2)]"}`}>
-              <Thumb src={TONES[id].sample} className="aspect-[4/3] w-full bg-white" />
+              <Thumb src={TONES[id].sample} className="aspect-square w-full bg-white" />
               <span className={`px-2 py-1 text-[11px] ${tone === id ? "font-semibold text-[var(--accent)]" : ""}`}>{TONES[id].label}</span>
             </button>
           ))}
@@ -44,14 +44,14 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
       </div>
       <div className="space-y-1.5">
         <p className="text-xs font-semibold">02. 표현 방식</p>
-        <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-2 gap-1.5">
+        <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2">
           {stylesOfTone(tone).map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} title={PAINT_STYLES[id].hint} onClick={() => onChange(id)}
-              className={`flex items-center gap-2 rounded-lg border p-1 text-left transition disabled:opacity-50 ${value === id ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)] hover:bg-[var(--surface-2)]"}`}>
-              <Thumb src={PAINT_STYLES[id].thumb} className="h-9 w-9 shrink-0 rounded-md bg-white" />
-              <span className="min-w-0">
-                <span className={`block truncate text-[11px] ${value === id ? "font-semibold text-[var(--accent)]" : ""}`}>{PAINT_STYLES[id].label}</span>
-                <span className="block truncate text-[10px] text-[var(--muted)]">{PAINT_STYLES[id].hint}</span>
+            <button key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
+              className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${value === id ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
+              <Thumb src={PAINT_STYLES[id].thumb} className="aspect-[3/4] w-full bg-white" />
+              <span className="space-y-0.5 px-1.5 pb-1.5 pt-1">
+                <span className={`block text-[11px] leading-tight ${value === id ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{PAINT_STYLES[id].label}</span>
+                <span className="line-clamp-2 block text-[10px] leading-snug text-[var(--muted)]">{PAINT_STYLES[id].hint}</span>
               </span>
             </button>
           ))}
