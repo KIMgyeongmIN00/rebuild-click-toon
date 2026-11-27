@@ -49,7 +49,7 @@ export const PAINT_STYLES: Record<PaintStyle, StyleInfo> = {
   line_rough: { label: "러프 스케치", hint: "연필로 그린 밑그림", tone: "line", reference: null, thumb: null,
     direction: "rough pencil sketch: loose, lively graphite strokes with a few overlapping searching lines and light construction marks; unfinished feel; no fills, no shading" },
   line_bold: { label: "강조 선화", hint: "강약이 뚜렷한 필압", tone: "line", ...sample("line_bold"),
-    direction: "bold expressive ink line art with strong pen pressure: thick outer contours, thinner inner lines, tapered stroke ends and accented line weight at overlaps; no fills, no shading" },
+    direction: "bold expressive ink line art with strong pen pressure, as in the style reference: very heavy black outer silhouette contours about three times thicker than the inner detail lines, tapered stroke ends, extra weight where lines overlap or cast shadow, crisp high-contrast black on white; no fills, no shading, no gray. Any background is drawn with thinner, lighter lines so the characters stand out" },
   mono_screentone: { label: "만화 스크린톤", hint: "망점 톤의 흑백 만화", tone: "mono", ...sample("mono_screentone"),
     direction: "black-and-white manga page rendering: inked lines with halftone dot screentone for shading and mid-tones; no color" },
   mono_grayscale: { label: "그레이스케일", hint: "회색 단계로 표현", tone: "mono", ...sample("mono_grayscale"),

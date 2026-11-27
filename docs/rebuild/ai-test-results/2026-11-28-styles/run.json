@@ -1,0 +1,75 @@
+{
+  "generation": "f0aa856a-4372-4dc5-9d61-59fe2de2e81a",
+  "character": "카일",
+  "date": "2026-11-27T15:56:44.960Z",
+  "results": [
+    {
+      "file": "01-line_bold-auto.png",
+      "style": "line_bold",
+      "label": "강조 선화",
+      "background": "auto",
+      "styleImage": true,
+      "ms": 71726,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 471,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5488,
+        "totalTokens": 8961
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생.\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화.\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its line-only treatment, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance come only from their own character reference.\nART STYLE: bold expressive ink line art with strong pen pressure: thick outer contours, thinner inner lines, tapered stroke ends and accented line weight at overlaps; no fills, no shading.\nBACKGROUND: draw a background scene that suits the composition, the poses and the situation, in the same line-art style. Keep the characters as the clear focus.\nOUTPUT: black-and-white LINE ART only — ink lines of the character in the new pose. No color fills, no shading, no gradients, no lighting, no mannequin or skeleton overlay.\nCompose for a 3:4 frame."
+    },
+    {
+      "file": "02-mono_noir-auto.png",
+      "style": "mono_noir",
+      "label": "느와르",
+      "background": "auto",
+      "styleImage": true,
+      "ms": 77334,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 510,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5488,
+        "totalTokens": 9000
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생.\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화.\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its black-and-white tone treatment, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance come only from their own character reference.\nLighting: moderate key light coming from the right side of the frame, light color #c20000. Cast shadows accordingly.\nART STYLE: film-noir black-and-white: dramatic hard light from one side, deep black shadows covering large areas, strong cast shadows, high contrast and slight film grain; no color.\nBACKGROUND: draw a background scene that suits the composition, the poses and the situation, in the same black-and-white style. Keep the characters as the clear focus.\nOUTPUT: a single high-quality black-and-white illustration of the character in the new pose, rendered in the black-and-white style above. No color at all, no mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+    },
+    {
+      "file": "03-color_cel-white.png",
+      "style": "color_cel",
+      "label": "셀 채색",
+      "background": "white",
+      "styleImage": true,
+      "ms": 63855,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 488,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5488,
+        "totalTokens": 8978
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생.\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화.\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nLighting: moderate key light coming from the right side of the frame, light color #c20000. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+    },
+    {
+      "file": "04-color_watercolor-auto.png",
+      "style": "color_watercolor",
+      "label": "수채화",
+      "background": "auto",
+      "styleImage": true,
+      "ms": 116602,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 496,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5488,
+        "totalTokens": 8986
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생.\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화.\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nLighting: moderate key light coming from the right side of the frame, light color #c20000. Cast shadows accordingly.\nART STYLE: watercolor illustration: transparent washes, soft color bleeding and blooms, visible paper texture, light pencil or ink lines.\nBACKGROUND: draw a background scene that suits the composition, the poses and the situation, in the same art style. Keep the characters as the clear focus.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+    }
+  ]
+}
