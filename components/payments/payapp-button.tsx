@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -39,6 +40,8 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialog, open);
 
   useEffect(() => {
     if (!open) return;
@@ -72,7 +75,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
     <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/charge"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
     {open && (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setOpen(false); }}>
-        <div role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--background)] p-6 shadow-xl sm:rounded-2xl">
+        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--background)] p-6 shadow-xl sm:rounded-2xl">
           <h2 id="pay-confirm-title" className="text-lg font-semibold">결제 전 확인</h2>
           {/* 전자상거래법 제13조 거래조건, 제17조제6항 청약철회 제한 사전 고지 */}
           <dl className="mt-4 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
