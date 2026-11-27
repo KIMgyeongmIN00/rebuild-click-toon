@@ -20,6 +20,8 @@ export const PUBLIC_PAGES = [
   { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2 },
   { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2 },
   { path: "/policy/photo", changeFrequency: "yearly", priority: 0.2 },
+  { path: "/policy/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/policy/cookies", changeFrequency: "yearly", priority: 0.1 },
 ] as const;
 
 /**

@@ -6,7 +6,7 @@ import { PLANS } from "@/lib/payments/monthly-plans";
 
 const TITLE = "요금제 - 무료 10회(24시간 뒤 1개씩 회복), 유료 플랜 안내";
 const DESCRIPTION =
-  "클릭툰은 가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워집니다. Basic 월 39,000원·Pro 월 79,000원·Studio 월 149,000원 플랜은 결제 연결 후 열립니다.";
+  "클릭툰은 가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있고, 쓴 크레딧은 24시간 뒤 1개씩 다시 채워집니다. 유료 플랜은 Basic 39,000원·Pro 79,000원·Studio 149,000원(부가세 포함)의 1개월 이용권입니다.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -22,7 +22,7 @@ export default function PricingPage() {
       <div className="space-y-2 text-center">
         <p className="text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">PRICING</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">요금제</h1>
-        <p className="text-sm text-[var(--muted)]">가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있어요. 쓴 크레딧은 24시간 뒤 1개씩 다시 채워져요. 유료 플랜은 결제가 연결되면 열려요.</p>
+        <p className="text-sm text-[var(--muted)]">가입하면 무료 플랜으로 최대 10크레딧(생성 10회)을 쓸 수 있어요. 쓴 크레딧은 24시간 뒤 1개씩 다시 채워져요. 유료 플랜은 자동 갱신 없는 1개월 이용권이에요.</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-3">
         {PLANS.map((plan) => (
@@ -31,9 +31,9 @@ export default function PricingPage() {
               <p className="text-lg font-semibold">{plan.name}</p>
               <p className="text-xs text-[var(--muted)]">{plan.summary}</p>
             </div>
-            <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 월</span></p>
-            <p className="flex items-center gap-1.5 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> 매달 {plan.credits.toLocaleString("ko-KR")} 크레딧</p>
-            <span className="mt-auto rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-center text-sm text-[var(--muted)]">곧 열려요</span>
+            <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 1개월 이용권 · 부가세 포함</span></p>
+            <p className="flex items-center gap-1.5 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (이용 기간 동안 사용)</p>
+            <Link href="/charge" className="mt-auto rounded-xl bg-[var(--surface-2)] px-4 py-2.5 text-center text-sm font-medium transition hover:bg-[var(--accent)]/15">이용권 보기</Link>
           </li>
         ))}
       </ul>

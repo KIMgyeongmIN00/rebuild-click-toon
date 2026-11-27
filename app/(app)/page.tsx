@@ -44,7 +44,7 @@ const structuredData = {
         ...PLANS.map((plan) => ({
           "@type": "Offer", name: plan.name, price: plan.price, priceCurrency: "KRW",
           availability: "https://schema.org/PreOrder",
-          description: `매달 ${plan.credits.toLocaleString("ko-KR")} 크레딧`,
+          description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧 · 부가세 포함`,
         })),
       ],
     },
