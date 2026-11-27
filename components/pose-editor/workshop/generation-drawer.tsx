@@ -85,7 +85,7 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
                 <button key={label} type="button" role="radio" aria-checked={autoBackground === on} disabled={busy} onClick={() => onAutoBackgroundChange(on)}
                   className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${autoBackground === on ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- static sample image */}
-                  <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover" />
+                  <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover object-top" />
                   <span className="space-y-0.5 px-1.5 pb-1.5 pt-1">
                     <span className={`block text-[11px] leading-tight ${autoBackground === on ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
                     <span className="block text-[10px] leading-snug text-[var(--muted)]">{hint}</span>
