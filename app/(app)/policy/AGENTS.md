@@ -1,0 +1,22 @@
+# app/(app)/policy/ — 법정 고지 문서
+
+루트: [../../../AGENTS.md](../../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/policy-document.tsx`(섹션 배열 → 문서).
+
+## 규칙
+- **반드시 비로그인 공개**(푸터에서 누구나, PG 심사도 계정 없이 본다).
+- 문구 변경은 사용자 결정. 법적 판단이 필요한 문구는 초안만 제안한다.
+- 파일 상단 주석에 근거 법령과 맞춰야 할 코드(예: refund ↔ `payapp_refund_quote`)를 적는다.
+- 사업자 정보는 `lib/legal/business.ts`의 `BUSINESS`만 쓴다.
+
+| 문서 | 맞춰야 할 것 |
+| --- | --- |
+| `terms` | 무료 생성·크레딧 정의(제2조), 무료 생성(제6조) ↔ `lib/payments` |
+| `refund` | 계산식 ↔ DB `payapp_refund_quote`(0007) |
+| `privacy` | 실제 수집 항목, 위탁사(Supabase·Cloudflare·OpenAI·PayApp·Mixpanel 등) |
+| `cookies` | `lib/analytics`, `components/cookie-consent.tsx`의 실제 쿠키·저장소 |
+| `photo` | `app/api/reference-pose`의 실제 처리 |
+
+## 같이 바꿀 것
+- 서비스 규칙 변경 시: terms, refund, `public/llms.txt`, `components/home/home-faq.tsx`, 홈 JSON-LD.

@@ -1,0 +1,21 @@
+# lib/providers/ — 이미지 모델 어댑터 · 프롬프트
+
+루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `openai.ts` | gpt-image-2 `images.edit` |
+| `google.ts` | Google GenAI |
+| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, 조명(선화 제외), BACKGROUND(auto/white) |
+| `figure-layout.ts` | 캡처 좌표 → 위치 서술 |
+| `retry.ts` | 429·5xx 재시도 |
+| `types.ts`, `index.ts` | 어댑터 계약(`styleImage?` 포함), 어댑터 목록 |
+
+## 이미지 순서 = 프롬프트 번호
+**캐릭터들(1..N) → 포즈 렌더(N+1) → 스타일 예시(N+2, 있을 때만).** 바꾸면 `prompt.ts`, 두 어댑터, `types.ts`, 테스트를 같이 바꾼다.
+
+## 규칙
+- 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
+- 모델·품질 옵션을 바꾸면 원가(`lib/credits`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
+- 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
+- 테스트: `scripts/test-workshop-tabs.cjs`, `test-provider-audit.cjs`.
