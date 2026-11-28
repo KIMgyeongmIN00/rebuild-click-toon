@@ -18,5 +18,5 @@ Cloudflare `ASSETS` 바인딩으로 서빙. 서버 코드에서는 `new URL(path
 
 ## 규칙
 - 새 이미지·글꼴·3D 자산은 라이선스를 `docs/rebuild/asset-licenses.md`에 먼저 기록.
-- 용도에 맞게 줄여서(JPG). 파일명은 코드 ID와 같게.
+- 새 이미지는 고화질 WebP(표시 크기 2배 이상) — 기준은 [DESIGN.md 5장](../DESIGN.md#5-이미지-개편). 파일명은 코드 ID와 같게.
 - `file.svg`·`next.svg`·`vercel.svg`·`globe.svg`·`window.svg`·`human_with_joint.glb` 등 잔여물은 지우기 전 사용자 확인.
