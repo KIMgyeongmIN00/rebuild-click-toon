@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Edit3, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ResultThumb } from "@/components/result-thumb";
 import {
   CharacterFormFields,
   CharacterFormValue,
@@ -194,9 +195,10 @@ export default function CharacterDetailPage({
                 key={g.id}
                 className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={g.result_url}
+                <ResultThumb
+                  id={g.id}
+                  thumbUrl={g.thumb_url}
+                  resultUrl={g.result_url}
                   alt="generation"
                   className="block aspect-square w-full object-cover"
                 />

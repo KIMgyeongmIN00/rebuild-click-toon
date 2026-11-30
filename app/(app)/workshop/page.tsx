@@ -18,7 +18,7 @@ import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-d
 import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
 import { charactersQuery, galleryQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { generationsLeft } from "@/lib/quota";
@@ -236,7 +236,7 @@ function PoseGenerator() {
   const cachedQuota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
   const savedPoses = useSavedPoses(authed);
   // My finished pictures, only while the save window may show them.
-  const myResults = useQuery({ ...galleryQuery, enabled: authed === true && saveDialog !== null }).data ?? [];
+  const myResults = useInfiniteQuery({ ...galleryQuery, enabled: authed === true && saveDialog !== null }).data?.pages[0]?.items ?? [];
   const quota = hydrated ? cachedQuota : null;
   const quotaUnlimited = !!quota?.unlimited;
   const quotaLeft = quota && !quotaUnlimited ? generationsLeft(quota) : null;

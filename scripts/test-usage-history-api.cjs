@@ -33,7 +33,12 @@ const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }), signedUrl: async (_b, path) => `signed:${path}` };
+  if (name === "@/lib/server/result-images") return {
+    // g1 already has a list thumbnail; others only the original.
+    resultImages: async (rows) => new Map(rows.filter((row) => row.status === "done" && row.result_path)
+      .map((row) => [row.id, { url: `signed:${row.result_path}`, thumb: row.id === "g1" ? `thumb:${row.owner}/${row.id}` : null }])),
+  };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }), signedUrl: async (_b, path) => `signed:${path}`, signedUrls: async (_b, paths) => new Map(paths.filter(Boolean).map((path) => [path, `signed:${path}`])) };
   return load.call(this, name, ...args);
 };
 const { GET } = require("../app/api/usage/history/route.ts");
@@ -63,10 +68,12 @@ test("merges generations and photo analyses by time, with cast, retry, thumbnail
   const [g1, , g2] = body.items;
   assert.deepEqual(g1.characters, ["세라", "빛나리"]);
   assert.equal(g1.retry, true);
-  assert.equal(g1.thumbUrl, "signed:r/1.png");
+  assert.equal(g1.thumbUrl, "thumb:me/g1");
+  assert.equal(g1.resultUrl, "signed:r/1.png");
   assert.equal(g1.credits, -10);
   assert.equal(g2.credits, 0, "charge and refund cancel out");
   assert.equal(g2.thumbUrl, null);
+  assert.equal(g2.resultUrl, null, "no picture for an unfinished job");
   assert.equal(body.nextBefore, null);
 });
 

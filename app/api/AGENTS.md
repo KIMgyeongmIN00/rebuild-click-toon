@@ -14,7 +14,7 @@
 | 라우트 | 하는 일 |
 | --- | --- |
 | `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept` | 캐릭터 CRUD(`soft_delete_character`), 컨셉아트 채택·생성(생성 규칙은 `generate/AGENTS.md`) |
-| `generations/` (`[id]`, `retry`, `visibility`, `like`) | 생성 기록, 품질 재시도(`enqueue_quality_retry`), 공개 전환, 좋아요 |
+| `generations/` (`[id]`, `retry`, `visibility`, `like`, `thumb`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`), 인기 포즈(`popular_compositions_by_kind`), 모음 |

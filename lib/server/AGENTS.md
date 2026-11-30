@@ -6,6 +6,12 @@
 | --- | --- |
 | `feed.ts` | 생성 기록의 저장 장면에서 설정 읽기(없는 값은 null), `/feed/{id}`용 공개 항목(비공개·삭제면 null) |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명 |
+| `result-images.ts` | 생성 결과의 원본·목록 썸네일 서명 URL(목록당 스토리지 요청 2번), 썸네일 경로 `results/<owner>/<id>.thumb.webp`, 업로드 검증(WebP ≤120KB) |
+
+## 결과 썸네일
+- Worker는 이미지를 디코딩하지 않는다(CPU 한도). 썸네일은 목록에서 원본을 처음 본 브라우저가 만들어 올린다(`components/result-thumb.tsx`). 없으면 `thumb_url`이 null이고 원본을 보여 준다.
+- 썸네일은 본인 목록(내 작품·캐릭터 상세·사용 내역·자세 저장 창)에서만 쓴다. 브라우저가 만든 파일이므로 공개 피드에는 쓰지 않는다.
+- 작품 삭제(`DELETE /api/generations/[id]`)와 탈퇴(`results/<owner>/` 비우기)가 함께 지운다.
 
 ## 규칙
 - Server only. 공개 여부 확인 없이 다른 사람 데이터를 돌려주지 않는다.

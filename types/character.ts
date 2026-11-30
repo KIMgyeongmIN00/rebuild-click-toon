@@ -47,5 +47,7 @@ export type Generation = {
 };
 
 export type GenerationWithUrl = Generation & {
-  result_url: string;
+  result_url: string | null;
+  /** Small list picture; null until the browser has made one. */
+  thumb_url?: string | null;
 };

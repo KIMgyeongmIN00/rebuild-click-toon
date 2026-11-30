@@ -32,3 +32,25 @@ export async function signedUrl(
   if (error || !data) throw error ?? new Error("Failed to sign url");
   return data.signedUrl;
 }
+
+/**
+ * Signs many paths in one request. Lists must use this instead of one
+ * signedUrl per row: each signedUrl is a Worker subrequest, and a request
+ * may only make a limited number of them (50 on Workers Free).
+ * Paths that fail to sign map to null.
+ */
+export async function signedUrls(
+  bucket: string,
+  paths: (string | null | undefined)[],
+  expiresInSec = 60 * 60,
+): Promise<Map<string, string | null>> {
+  const unique = Array.from(new Set(paths.filter((path): path is string => !!path)));
+  const urls = new Map<string, string | null>();
+  if (!unique.length) return urls;
+  const { data, error } = await serverSupabase().storage
+    .from(bucket)
+    .createSignedUrls(unique, expiresInSec);
+  if (error || !data) throw error ?? new Error("Failed to sign urls");
+  for (const item of data) if (item.path) urls.set(item.path, item.error ? null : item.signedUrl);
+  return urls;
+}

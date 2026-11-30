@@ -62,6 +62,7 @@ const mocks = {
   nanoid: { nanoid: () => `unique-${++serial}` },
   "@/lib/supabase/server": { serverSupabase: () => db, RESULT_BUCKET: "results" },
   "@/lib/supabase/session": { getSessionUser: async () => user },
+  "@/lib/server/result-images": { resultThumbPath: (owner, id) => `${owner}/${id}.thumb.webp` },
   "@/lib/providers": { adapters: { openai: {} } },
   "@/lib/providers/types": { GENERATION_PROVIDER: "openai", isActiveProvider: (value) => value === "openai" },
   "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: require("zod").z.any(), parsePoseState: (pose) => pose },
@@ -186,7 +187,9 @@ test("terminal results remain deletable and concurrent deletes remove files only
     assert.deepEqual(responses.map((response) => response.status).sort(), [200, 404]);
     assert.ok(!rows.has("existing"));
   }
-  assert.equal(removals.length, 2);
+  // Each committed delete removes the result and its list thumbnail, once.
+  assert.equal(removals.length, 4);
+  assert.equal(removals.filter((file) => file.endsWith(".thumb.webp")).length, 2);
 });
 for (const failure of ["returned", "thrown"]) {
   test(`result cleanup ${failure} failure is logged after the committed deletion`, async () => {

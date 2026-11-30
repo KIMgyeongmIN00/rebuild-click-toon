@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Camera, Gift, Image as ImageIcon, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
+import { ResultThumb } from "@/components/result-thumb";
 import { quotaQuery, usageHistoryQuery, type UsageItem } from "@/lib/data/queries";
 import { PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
 import { friendlyGenerationFailure } from "@/lib/ui/friendly-error";
@@ -24,8 +25,7 @@ function GenerationRow({ item }: { item: Extract<UsageItem, { type: "generation"
   return (
     <li className="flex gap-3 px-4 py-3 text-sm">
       <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
-        {item.thumbUrl ? <img src={item.thumbUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon size={18} className="text-[var(--muted)]" aria-hidden="true" />}
+        {item.thumbUrl || item.resultUrl ? <ResultThumb id={item.id} thumbUrl={item.thumbUrl} resultUrl={item.resultUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon size={18} className="text-[var(--muted)]" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">

@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
-import { galleryQuery, queryKeys, type GalleryItem } from "@/lib/data/queries";
+import { galleryQuery, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
+import { ResultThumb } from "@/components/result-thumb";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
@@ -22,9 +23,21 @@ const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
 
 export default function GalleryPage() {
   // Cached across visits; a finished generation refreshes it.
-  const gallery = useQuery(galleryQuery);
+  const gallery = useInfiniteQuery(galleryQuery);
   const hydrated = useHydrated();
-  const items: GalleryItem[] | null = !hydrated || gallery.isPending ? null : gallery.data ?? [];
+  const items: GalleryItem[] | null = !hydrated || gallery.isPending ? null : gallery.data?.pages.flatMap((page) => page.items) ?? [];
+  // Load the next page when the end of the grid comes near.
+  const moreRef = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = gallery;
+  useEffect(() => {
+    const target = moreRef.current;
+    if (!target || !hasNextPage) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+    }, { rootMargin: "600px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
   const loadError = gallery.isError ? friendlyMessage(gallery.error, FRIENDLY.galleryLoad) : null;
   const [zoomId, setZoomId] = useState<string | null>(null);
   const zoom = items?.find((item) => item.id === zoomId) ?? null;
@@ -53,7 +66,10 @@ export default function GalleryPage() {
     }).catch(() => null);
     setSaving(false);
     if (!response?.ok) { toast.error("공개 범위를 바꾸지 못했어요."); return; }
-    client.setQueryData<GalleryItem[]>(queryKeys.gallery, (list) => list?.map((entry) => entry.id === item.id ? { ...entry, visibility } : entry));
+    client.setQueryData<InfiniteData<GalleryPage, string | null>>(queryKeys.gallery, (data) => data && {
+      ...data,
+      pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === item.id ? { ...entry, visibility } : entry) })),
+    });
     void client.invalidateQueries({ queryKey: ["feed"] });
     toast.success(`${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
   }
@@ -110,9 +126,10 @@ export default function GalleryPage() {
                 {(g.visibility ?? "private") !== "private" && (
                   <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
                 )}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={g.result_url}
+                <ResultThumb
+                  id={g.id}
+                  thumbUrl={g.thumb_url}
+                  resultUrl={g.result_url}
                   alt={g.character_name}
                   className="h-full w-full object-contain"
                 />
@@ -128,6 +145,19 @@ export default function GalleryPage() {
         </div>
       )}
 
+      {items && items.length > 0 && hasNextPage && (
+        <div ref={moreRef} className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={() => void fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-full border border-[var(--border)] px-5 py-2 text-sm text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-60"
+          >
+            {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
+          </button>
+        </div>
+      )}
+
       {zoom && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-6"
@@ -140,7 +170,7 @@ export default function GalleryPage() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={zoom.result_url}
+              src={zoom.result_url ?? zoom.thumb_url ?? undefined}
               alt={zoom.character_name}
               className="max-h-[58vh] rounded-lg object-contain"
             />

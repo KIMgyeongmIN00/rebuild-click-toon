@@ -1,53 +1,69 @@
-import { NextResponse } from "next/server";
-import {
-  RESULT_BUCKET,
-  serverSupabase,
-  signedUrl,
-} from "@/lib/supabase/server";
+import { NextRequest, NextResponse } from "next/server";
+import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
+import { resultImages } from "@/lib/server/result-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// 본인의 완료된 생성물 갤러리, 최신순 (서명 URL + 캐릭터명).
-export async function GET() {
+const GALLERY_PAGE = 24;
+const MAX_PAGE = 60;
+const COLUMNS = "id,owner,character_id,provider,model,created_at,result_path,visibility,extra_prompt";
+
+/**
+ * 본인의 완료된 생성물, 최신순 한 페이지. `?before=<created_at>`로 다음 페이지.
+ * 목록은 `thumb_url`(없으면 null — 브라우저가 만들어 올린다), 크게 보기는 `result_url`.
+ */
+export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user)
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    const before = req.nextUrl.searchParams.get("before");
+    if (before && Number.isNaN(Date.parse(before)))
+      return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+    const requested = Number(req.nextUrl.searchParams.get("limit") ?? GALLERY_PAGE);
+    const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_PAGE) : GALLERY_PAGE;
+
     const sb = serverSupabase();
-    const gens = await sb
+    let query = sb
       .from("generations")
-      .select("*")
+      .select(COLUMNS)
       .eq("owner", user.id)
       .eq("status", "done")
       .order("created_at", { ascending: false })
-      .limit(500);
+      .limit(limit + 1);
+    if (before) query = query.lt("created_at", before);
+    const gens = await query;
     if (gens.error) throw gens.error;
+    const rows = (gens.data ?? []).slice(0, limit);
 
-    const charIds = Array.from(
-      new Set((gens.data ?? []).map((g) => g.character_id)),
-    );
+    const charIds = Array.from(new Set(rows.map((g) => g.character_id)));
     const names = new Map<string, string>();
-    if (charIds.length) {
-      const chars = await sb
-        .from("characters")
-        .select("id,name,deleted_at")
-        .in("id", charIds)
-        .eq("owner", user.id);
-      if (chars.error) throw chars.error;
-      for (const c of chars.data ?? []) names.set(c.id, c.deleted_at ? "(삭제됨)" : c.name);
-    }
+    const [chars, images] = await Promise.all([
+      charIds.length
+        ? sb.from("characters").select("id,name,deleted_at").in("id", charIds).eq("owner", user.id)
+        : Promise.resolve({ data: [], error: null }),
+      resultImages(rows),
+    ]);
+    if (chars.error) throw chars.error;
+    for (const c of chars.data ?? []) names.set(c.id, c.deleted_at ? "(삭제됨)" : c.name);
 
-    const items = await Promise.all(
-      (gens.data ?? []).map(async (g) => ({
-        ...g,
-        result_url: await signedUrl(RESULT_BUCKET, g.result_path),
-        character_name: names.get(g.character_id) ?? "(삭제됨)",
-      })),
-    );
+    const items = rows.map((g) => ({
+      id: g.id,
+      character_id: g.character_id,
+      provider: g.provider,
+      model: g.model,
+      created_at: g.created_at,
+      visibility: g.visibility,
+      extra_prompt: g.extra_prompt,
+      result_url: images.get(g.id)?.url ?? null,
+      thumb_url: images.get(g.id)?.thumb ?? null,
+      character_name: names.get(g.character_id) ?? "(삭제됨)",
+    }));
+    const nextBefore = (gens.data ?? []).length > limit ? rows[rows.length - 1].created_at : null;
 
-    return NextResponse.json({ items });
+    return NextResponse.json({ items, nextBefore });
   } catch (e) {
     console.error("[generations list]", e);
     return NextResponse.json(

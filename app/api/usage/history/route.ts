@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
-import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
+import { serverSupabase } from "@/lib/supabase/server";
+import { resultImages, type ResultImage } from "@/lib/server/result-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,9 @@ export type UsageItem =
       characters: string[];
       style: string | null;
       aspect: string | null;
+      /** Small list picture; null until the browser has made one from resultUrl. */
       thumbUrl: string | null;
+      resultUrl: string | null;
       /** Net credits for this job from the ledger (charge plus refund); 0 in the beta. */
       credits: number;
     }
@@ -82,7 +85,10 @@ export async function GET(req: NextRequest) {
     const credits = new Map<string, number>();
     for (const row of ledger.data ?? []) credits.set(row.ref as string, (credits.get(row.ref as string) ?? 0) + (row.delta as number));
 
-    const items: UsageItem[] = await Promise.all(page.map(async (item): Promise<UsageItem> => {
+    const images = await resultImages(genRows.map((row) => ({
+      id: row.id as string, owner: user.id, status: row.status as string, result_path: row.result_path as string | null,
+    }))).catch(() => new Map<string, ResultImage>());
+    const items: UsageItem[] = page.map((item): UsageItem => {
       if ("photo" in item && item.photo) return { type: "photo", id: String(item.photo.id), createdAt: item.at };
       const row = (item as { gen: Record<string, unknown> }).gen;
       const id = row.id as string;
@@ -97,10 +103,11 @@ export async function GET(req: NextRequest) {
         characters: castOf.get(id) ?? [names.get(row.character_id as string) ?? "(삭제됨)"],
         style: (row.style as string | null) ?? null,
         aspect: (row.aspect as string | null) ?? null,
-        thumbUrl: row.status === "done" && row.result_path ? await signedUrl(RESULT_BUCKET, row.result_path as string).catch(() => null) : null,
+        thumbUrl: images.get(id)?.thumb ?? null,
+        resultUrl: images.get(id)?.url ?? null,
         credits: credits.get(id) ?? 0,
       };
-    }));
+    });
     return NextResponse.json(
       { items, nextBefore: merged.length > PAGE ? page[page.length - 1].at : null },
       { headers: { "Cache-Control": "no-store" } },

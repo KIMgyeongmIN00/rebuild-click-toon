@@ -14,7 +14,9 @@
 - [legal/AGENTS.md](./legal/AGENTS.md) — 약관 렌더러·동의
 
 ## 이 문서가 직접 담당하는 파일
-`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`.
+`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일").
+
+- 내 결과물을 목록에 보여 줄 때는 `<img src={result_url}>` 대신 `ResultThumb`를 쓴다. 원본은 크게 보기에서만.
 
 ## 규칙
 - 서버 데이터는 TanStack Query(`lib/data/queries.ts`). 잔액·플랜 표시는 편의일 뿐 최종 판단은 서버.

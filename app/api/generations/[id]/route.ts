@@ -5,6 +5,7 @@ import {
   signedUrl,
 } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
+import { resultThumbPath } from "@/lib/server/result-images";
 import { MAX_FIGURES } from "@/types/pose";
 
 export const runtime = "nodejs";
@@ -103,7 +104,7 @@ export async function DELETE(
       // The row deletion has committed. A storage failure cannot roll it back;
       // log it without implying that retrying this DELETE can restore the row.
       try {
-        const cleanup = await sb.storage.from(RESULT_BUCKET).remove([del.data.result_path]);
+        const cleanup = await sb.storage.from(RESULT_BUCKET).remove([del.data.result_path, resultThumbPath(user.id, id)]);
         if (cleanup.error) console.error("[generations/:id cleanup]", cleanup.error);
       } catch (error) {
         console.error("[generations/:id cleanup]", error);

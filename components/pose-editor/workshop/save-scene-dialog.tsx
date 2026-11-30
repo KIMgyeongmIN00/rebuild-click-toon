@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ULTIMATE_PRESET_GROUPS } from "@/lib/pose/ultimate-rig-presets";
 import { parseTags, SCOPE_LABELS, VISIBILITIES, VISIBILITY_LABELS, type SavedScene, type Visibility } from "@/lib/pose/saved-scenes";
 import type { GalleryItem, PoseCollection } from "@/lib/data/queries";
+import { ResultThumb } from "@/components/result-thumb";
 
 export type SaveSceneRequest = {
   name: string;
@@ -205,8 +206,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
                     <li key={item.id}>
                       <button type="button" aria-pressed={resultId === item.id} onClick={() => setResultId(item.id)}
                         className={`block aspect-square w-full overflow-hidden rounded-md ${resultId === item.id ? "ring-2 ring-[var(--accent)]" : "opacity-80 hover:opacity-100"}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
-                        <img src={item.result_url} alt={`${item.character_name} 그림`} className="h-full w-full object-cover" />
+                        <ResultThumb id={item.id} thumbUrl={item.thumb_url} resultUrl={item.result_url} alt={`${item.character_name} 그림`} className="h-full w-full object-cover" />
                       </button>
                     </li>
                   ))}

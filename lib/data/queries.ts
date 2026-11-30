@@ -2,7 +2,7 @@
 
 import type { FeedDetail, FeedItem, ResultFeedItem } from "@/lib/feed/types";
 import type { SavedScene } from "@/lib/pose/saved-scenes";
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
@@ -64,11 +64,17 @@ export const quotaQuery = queryOptions({
   },
 });
 
-export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null };
-export const galleryQuery = queryOptions({
+/** `thumb_url` is the small list picture (null until the browser has made one); `result_url` the original. */
+export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string | null; thumb_url: string | null; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null };
+export type GalleryPage = { items: GalleryItem[]; nextBefore: string | null };
+/** Pages of my finished results, newest first (24 a page). */
+export const galleryQuery = infiniteQueryOptions({
   queryKey: queryKeys.gallery,
-  queryFn: async () => (await json<{ items: GalleryItem[] }>("/api/generations", (status) =>
-    new FriendlyError(status === 401 ? FRIENDLY.galleryLogin : FRIENDLY.galleryLoad))).items,
+  queryFn: async ({ pageParam }: { pageParam: string | null }) => json<GalleryPage>(
+    `/api/generations${pageParam ? `?before=${encodeURIComponent(pageParam)}` : ""}`,
+    (status) => new FriendlyError(status === 401 ? FRIENDLY.galleryLogin : FRIENDLY.galleryLoad)),
+  initialPageParam: null as string | null,
+  getNextPageParam: (last) => last.nextBefore,
 });
 
 export type HourlyUsage = { exempt: boolean; generation: { used: number; nextAt: string | null }; reference: { used: number; nextAt: string | null } };

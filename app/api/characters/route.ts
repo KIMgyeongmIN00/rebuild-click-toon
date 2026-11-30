@@ -3,7 +3,7 @@ import { nanoid } from "nanoid";
 import {
   REF_BUCKET,
   serverSupabase,
-  signedUrl,
+  signedUrls,
 } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
@@ -27,15 +27,15 @@ export async function GET() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    const items = await Promise.all(
-      (data ?? []).map(async (row) => ({
-        ...row,
-        ref_url: await signedUrl(REF_BUCKET, row.ref_path),
-        thumb_url: row.thumb_path
-          ? await signedUrl(REF_BUCKET, row.thumb_path)
-          : null,
-      })),
+    const urls = await signedUrls(
+      REF_BUCKET,
+      (data ?? []).flatMap((row) => [row.ref_path, row.thumb_path]),
     );
+    const items = (data ?? []).map((row) => ({
+      ...row,
+      ref_url: urls.get(row.ref_path) ?? null,
+      thumb_url: row.thumb_path ? urls.get(row.thumb_path) ?? null : null,
+    }));
     return NextResponse.json({ items });
   } catch (e) {
     console.error("[characters]", e);

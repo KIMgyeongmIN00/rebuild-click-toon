@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   REF_BUCKET,
-  RESULT_BUCKET,
   serverSupabase,
   signedUrl,
 } from "@/lib/supabase/server";
+import { resultImages } from "@/lib/server/result-images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 
@@ -58,15 +58,12 @@ export async function GET(
         .eq("owner", user.id)
         .order("created_at", { ascending: false });
       if (genRes.error) throw genRes.error;
-      generations = await Promise.all(
-        (genRes.data ?? []).map(async (g) => ({
-          ...g,
-          result_url:
-            g.status === "done" && g.result_path
-              ? await signedUrl(RESULT_BUCKET, g.result_path)
-              : null,
-        })),
-      );
+      const images = await resultImages(genRes.data ?? []);
+      generations = (genRes.data ?? []).map((g) => ({
+        ...g,
+        result_url: images.get(g.id)?.url ?? null,
+        thumb_url: images.get(g.id)?.thumb ?? null,
+      }));
     }
 
     return NextResponse.json({ character, generations });
