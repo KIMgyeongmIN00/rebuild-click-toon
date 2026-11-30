@@ -44,9 +44,9 @@ type StyleInfo = {
 const sample = (id: string) => ({ reference: `/styles/ref/${id}.jpg`, thumb: `/styles/thumb/${id}.jpg` });
 
 export const PAINT_STYLES: Record<PaintStyle, StyleInfo> = {
-  line_basic: { label: "기본 선화", hint: "깔끔하고 일정한 선", tone: "line", reference: null, thumb: null,
+  line_basic: { label: "기본 선화", hint: "깔끔하고 일정한 선", tone: "line", ...sample("line_basic"),
     direction: "clean black ink line art with steady, even line weight; tidy closed contours; no fills, no hatching, no shading" },
-  line_rough: { label: "러프 스케치", hint: "연필로 그린 밑그림", tone: "line", reference: null, thumb: null,
+  line_rough: { label: "러프 스케치", hint: "연필로 그린 밑그림", tone: "line", ...sample("line_rough"),
     direction: "rough pencil sketch: loose, lively graphite strokes with a few overlapping searching lines and light construction marks; unfinished feel; no fills, no shading" },
   line_bold: { label: "강조 선화", hint: "강약이 뚜렷한 필압", tone: "line", ...sample("line_bold"),
     direction: "bold expressive ink line art with strong pen pressure, as in the style reference: very heavy black outer silhouette contours about three times thicker than the inner detail lines, tapered stroke ends, extra weight where lines overlap or cast shadow, crisp high-contrast black on white; no fills, no shading, no gray. Any background is drawn with thinner, lighter lines so the characters stand out" },
