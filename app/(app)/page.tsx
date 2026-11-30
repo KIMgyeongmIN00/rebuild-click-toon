@@ -43,7 +43,8 @@ const structuredData = {
         { "@type": "Offer", name: "무료", price: 0, priceCurrency: "KRW", description: "가입 시 무료 생성 10회, 쓴 1회는 24시간 뒤 회복" },
         ...PLANS.map((plan) => ({
           "@type": "Offer", name: plan.name, price: plan.price, priceCurrency: "KRW",
-          availability: "https://schema.org/PreOrder",
+          // Payments are open to everyone (PAYAPP_OPEN=all, 2026-11-28).
+          availability: "https://schema.org/InStock",
           description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧(포즈 생성 1회 20크레딧) · 부가세 포함`,
         })),
       ],

@@ -7,6 +7,24 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };
 
+/**
+ * Whether /feed/{slug} has something public to show: a home example (`ex-<id>`), or a
+ * public finished result or public saved pose. The page answers 404 otherwise.
+ * Two id-only lookups; the detail itself is still loaded by the browser.
+ */
+export async function feedSlugExists(slug: string, exampleIds: readonly string[]): Promise<boolean> {
+  if (slug.startsWith("ex-")) return exampleIds.includes(slug.slice(3));
+  if (!UUID.test(slug)) return false;
+  const sb = serverSupabase();
+  const [result, pose] = await Promise.all([
+    sb.from("generations").select("id").eq("id", slug).neq("visibility", "private").eq("status", "done").maybeSingle(),
+    sb.from("saved_poses").select("id").eq("id", slug).is("deleted_at", null).neq("visibility", "private").maybeSingle(),
+  ]);
+  // A lookup error is not proof that it is gone: let the page try.
+  if (result.error || pose.error) return true;
+  return !!(result.data || pose.data);
+}
+
 /** Reads what it can from a generation's stored scene; missing or older values become null. */
 export function resultScene(pose: unknown): Pick<ResultFeedItem, "figures" | "camera" | "settings"> {
   const raw = (pose && typeof pose === "object" ? pose : {}) as Record<string, unknown>;

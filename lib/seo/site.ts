@@ -13,15 +13,20 @@ export const SITE_KEYWORDS = [
 ];
 
 /** Public pages search engines should index. Private and account pages are noindex. */
+/**
+ * `lastModified` is the date the page's content last really changed (YYYY-MM-DD).
+ * Bump it when you change that page's copy, prices or policy text — not on every deploy,
+ * or search engines learn to ignore it.
+ */
 export const PUBLIC_PAGES = [
-  { path: "/", changeFrequency: "weekly", priority: 1 },
-  { path: "/workshop", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/pricing", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2 },
-  { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2 },
-  { path: "/policy/photo", changeFrequency: "yearly", priority: 0.2 },
-  { path: "/policy/privacy", changeFrequency: "yearly", priority: 0.3 },
-  { path: "/policy/cookies", changeFrequency: "yearly", priority: 0.1 },
+  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-11-30" },
+  { path: "/workshop", changeFrequency: "weekly", priority: 0.9, lastModified: "2026-11-30" },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-11-28" },
+  { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
+  { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
+  { path: "/policy/photo", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
+  { path: "/policy/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-11-28" },
+  { path: "/policy/cookies", changeFrequency: "yearly", priority: 0.1, lastModified: "2026-11-28" },
 ] as const;
 
 /**
