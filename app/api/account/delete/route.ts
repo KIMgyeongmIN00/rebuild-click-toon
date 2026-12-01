@@ -7,6 +7,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const OWNER_FOLDER_BUCKETS = [RESULT_BUCKET, "renders", "pose-thumbs"];
+const REMOVE_CHUNK = 1000;
+
+/** Removes known paths in a few calls (Worker subrequests stay bounded however many characters). */
+async function removePaths(bucket: string, paths: (string | null | undefined)[]) {
+  const unique = [...new Set(paths.filter((path): path is string => typeof path === "string" && path.length > 0))];
+  for (let start = 0; start < unique.length; start += REMOVE_CHUNK) {
+    const removed = await serverSupabase().storage.from(bucket).remove(unique.slice(start, start + REMOVE_CHUNK));
+    if (removed.error) throw new Error(`${bucket}: ${removed.error.message}`);
+  }
+}
 
 async function removeFolder(bucket: string, folder: string) {
   const storage = serverSupabase().storage.from(bucket);
@@ -17,6 +27,20 @@ async function removeFolder(bucket: string, folder: string) {
     if (!files.length) return;
     const removed = await storage.remove(files);
     if (removed.error) throw new Error(`${bucket}: ${removed.error.message}`);
+  }
+}
+
+type GenerationPaths = { result_path: string | null; render_path: string | null };
+
+/** Every stored file path of the member's generations; a read error stops the deletion. */
+async function generationPaths(owner: string): Promise<GenerationPaths[]> {
+  const rows: GenerationPaths[] = [];
+  for (let from = 0; ; from += REMOVE_CHUNK) {
+    const { data, error } = await serverSupabase().from("generations").select("result_path,render_path")
+      .eq("owner", owner).order("id").range(from, from + REMOVE_CHUNK - 1);
+    if (error) throw new Error(`generations: ${error.message}`);
+    rows.push(...((data ?? []) as GenerationPaths[]));
+    if ((data ?? []).length < REMOVE_CHUNK) return rows;
   }
 }
 
@@ -38,6 +62,11 @@ export async function POST(req: Request) {
   }
   try {
     for (const bucket of OWNER_FOLDER_BUCKETS) await removeFolder(bucket, user.id);
+    // Result originals and pose renders live under `<character_id>/`, not the owner's folder,
+    // so remove them by the paths the member's generations recorded.
+    const generations = await generationPaths(user.id);
+    await removePaths(RESULT_BUCKET, generations.map((row) => row.result_path));
+    await removePaths("renders", generations.map((row) => row.render_path));
     const [characters, assets] = await Promise.all([
       sb.from("characters").select("ref_path").eq("owner", user.id),
       sb.from("character_assets").select("path").eq("owner", user.id),

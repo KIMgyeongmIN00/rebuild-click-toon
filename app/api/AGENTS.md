@@ -32,6 +32,7 @@
 6. 실패는 안정적인 코드(`INSUFFICIENT_CREDITS`, `GENERATION_IN_PROGRESS` 등)로 응답. 새 코드는 `lib/ui/friendly-error.ts`에 문구 추가.
 7. 응답 후 해도 되는 일(분석 이벤트)은 `after()`.
 8. 캐시되면 안 되는 라우트는 `export const dynamic = "force-dynamic"`.
+9. 탈퇴(`account/delete`)는 약관 제4조대로 결과물까지 지운다. 결과 원본·포즈 렌더는 `<character_id>/` 아래에 있으므로 `generations.result_path`·`render_path`로 지우고, 회원 폴더(`results`·`renders`·`pose-thumbs`)와 캐릭터 참조 폴더도 비운다. 파일 삭제나 목록 조회가 실패하면 계정을 지우지 않는다. 파일을 새 경로 규칙으로 저장하게 되면 여기도 함께 바꾼다(`scripts/test-account-delete.cjs`).
 
 ## 같이 바꿀 것
 - 응답 형태: 호출하는 `lib/data/queries.ts`·컴포넌트, `scripts/test-*`.
