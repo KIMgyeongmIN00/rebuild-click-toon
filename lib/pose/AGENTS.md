@@ -7,7 +7,7 @@
 | 새 리그 | `ultimate-rig.ts`, `-limits`, `-ik`, `-commands`, `-presets`, `-semantic-pose`, `-data-map` | `ultimate-bony/v1` 전용, 각도는 rest pose 기준 도(°). 의학적 범위 아님(`docs/rebuild/ultimate-rig-*.md`) |
 | 옛 리그 | `natural-language-map.ts`, `calculation-guide.ts` | Bony `skinned-v3` |
 | 기하 | `two-bone-ik.ts`, `rig-contact-geometry.ts`, `capture-frame.ts`, `pose-silhouette.ts` | 위치 기반 근사 |
-| 사진→포즈 | `mediapipe-ultimate-pose.ts`, `landmark-candidate-adapter.ts`, `reference-pose-guide.ts`, `reference-pose-examples.ts`, `reference-camera.ts`, `reference-placement.ts`, `reference-preview.ts`, `photo-scene.ts`, `debug-adapter.ts` | 이미지만으로 한 추정은 근사치 |
+| 사진→포즈 | `mediapipe-ultimate-pose.ts`, `landmark-candidate-adapter.ts`, `reference-pose-guide.ts`, `reference-pose-examples.ts`, `reference-camera.ts`, `reference-placement.ts`, `reference-preview.ts`, `photo-scene.ts`, `photo-camera.ts`, `debug-adapter.ts` | 이미지만으로 한 추정은 근사치. 사진의 좌우 각도는 피규어 yaw(`photo-scene.ts`), 높이 각도·프레이밍은 적용 시 작업실 카메라(`photo-camera.ts`, 미리보기와 같은 계산) |
 | 사용량 | `reference-pose-usage.ts` | `recordReferencePoseUsage`, 절대 throw하지 않음 |
 | 그림 스타일 | `paint-styles.ts` | 아래 |
 | 저장 | `saved-poses.ts`, `use-saved-poses.ts`, `saved-scenes.ts`, `storage.ts` | 비로그인 localStorage, 로그인은 계정. 리그별 별도 키 |

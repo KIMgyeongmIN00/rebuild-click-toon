@@ -11,7 +11,7 @@ import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import { FIGURE_COLORS } from "@/lib/pose/figure-colors";
-import type { ReferenceCamera } from "@/lib/pose/reference-camera";
+import { photoCameraState } from "@/lib/pose/photo-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 
 /** Person 1 blue, person 2 teal (shared figure colors); a person left out is grey. */
@@ -175,43 +175,18 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
   );
 }
 
-/**
- * Places the preview camera as estimated from the photo, fitting every figure.
- * The frame is centered on the poses' real height, so a crouched figure sits
- * in the middle instead of below it. Azimuth is in scene yaw.
- */
-function framePhotoCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, estimate: ReferenceCamera, figures: Figure[], outputAspect: number) {
-  if (!figures.length) return;
-  const azimuth = THREE.MathUtils.degToRad(estimate.azimuthDegrees);
-  const elevation = THREE.MathUtils.degToRad(estimate.elevationDegrees);
-  const right = new THREE.Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
-  const along = figures.map((figure) => right.dot(new THREE.Vector3(figure.position[0], 0, figure.position[2])));
-  const spread = Math.max(...along) - Math.min(...along);
-  const tops = figures.map((figure) => figure.position[1] + poseTopHeight(figure.ultimateRigPose!) * figure.scale);
-  const bottom = Math.min(...figures.map((figure) => figure.position[1]));
-  const height = Math.max(0.3, Math.max(...tops) - bottom);
-  const standing = 1.7 * Math.max(...figures.map((figure) => figure.scale));
-  // Cropped framings look at the upper body of a standing height.
-  const center = estimate.framing === "portrait" ? bottom + standing * 0.86 : estimate.framing === "upper_body" ? bottom + standing * 0.7 : bottom + height / 2;
-  const frameHeight = estimate.framing === "portrait" ? standing * 0.32 : estimate.framing === "upper_body" ? standing * 0.65 : height * 1.2;
-  const width = (estimate.framing === "full_body" ? Math.max(height, standing * 0.6) : standing * 0.8) + spread;
-  const aspect = Math.min(camera.aspect, outputAspect);
-  const distance = Math.max(frameHeight, width / aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.15;
-  const sum = figures.reduce((acc, figure) => acc.add(new THREE.Vector3(figure.position[0], 0, figure.position[2])), new THREE.Vector3());
-  target.copy(sum.divideScalar(figures.length)).setY(center);
-  camera.position.copy(target).add(new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation)).multiplyScalar(distance));
-  camera.lookAt(target);
-}
-
 /** Frames the preview with the estimated photo camera once the canvas is ready. */
 function FrameEstimate({ analysis, figures, aspect }: { analysis: PhotoAnalysis; figures: Figure[]; aspect: number }) {
   const { camera, controls } = useThree();
   useEffect(() => {
     const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    // The figures already carry the photo's angle in their yaw (see
-    // buildPhotoFigures); the preview camera keeps the front and the height.
-    framePhotoCamera(camera, orbit.target, { ...analysis.camera, azimuthDegrees: 0 }, figures, aspect);
+    // Same camera the workroom gets on apply (lib/pose/photo-camera.ts).
+    const state = photoCameraState(analysis.camera, figures, Math.min(camera.aspect, aspect), camera.fov);
+    if (!state) return;
+    camera.position.set(...state.position);
+    orbit.target.set(...state.target);
+    camera.lookAt(orbit.target);
     orbit.update();
   }, [analysis, camera, controls, figures, aspect]);
   return <OrbitControls makeDefault target={[0, 0.9, 0]} />;

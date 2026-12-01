@@ -30,6 +30,7 @@ import { createUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
+import { photoCameraState } from "@/lib/pose/photo-camera";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -512,6 +513,11 @@ function PoseGenerator() {
     notePoseEdit();
     setPose((current) => ({ ...current, figures }));
     setSelection({ figureId: figures[0].id, bone: null });
+    // The photo's height angle and framing, kept through the review, take effect back in the workroom.
+    const view = cameraAccess.current?.read();
+    const size = CANVAS_SIZES[pose.aspect];
+    const camera = view && photoCameraState(analysis.camera, figures, size.w / size.h, view.fov);
+    if (camera) cameraAccess.current?.restore(camera);
     return true;
   }
 
