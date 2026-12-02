@@ -70,6 +70,10 @@ const mocks = {
   "@/lib/utils": { dataUrlToBuffer: () => ({ buffer: Buffer.from("image"), mime: "image/png" }) },
   "@/lib/jobs/qstash": { qstashConfigured: () => true, makeQstashQueue: () => queue },
   "@/lib/jobs/demo": { demoQueue: queue },
+  // Mirrors lib/jobs/dispatch.ts (tested in test-job-dispatch.cjs): a refused publish fails the job.
+  "@/lib/jobs/dispatch": { dispatchGeneration: async (q, generationId) => {
+    try { await q.enqueue({ generationId }); return true; } catch { rows.get(generationId).status = "failed"; return false; }
+  } },
   "@/lib/demo": { isDemoMode: async () => false },
 };
 function handler(file) {
@@ -147,9 +151,13 @@ test("ambiguous RPC or lookup failures preserve uploads rather than deleting com
   assert.equal(removals.length, 0);
 });
 for (const failure of ["returned", "thrown"]) {
-  test(`duplicate cleanup ${failure} failure is logged without blocking queued-job recovery`, async () => {
+  test(`duplicate cleanup ${failure} failure is logged without blocking the same-key resend`, async () => {
     queueError = new Error("dispatch unavailable");
-    assert.equal((await generate()).status, 500);
+    const refused = await generate();
+    assert.equal(refused.status, 503);
+    assert.equal(refused.body.code, "GENERATION_UNAVAILABLE");
+    // The job nobody will run is failed at once, so it does not block the member.
+    assert.equal(rows.values().next().value.status, "failed");
     const canonical = rows.values().next().value.render_path;
     queueError = null;
     const error = new Error("storage unavailable");

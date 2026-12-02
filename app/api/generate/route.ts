@@ -12,6 +12,7 @@ import {
   unassignedFigureIds,
 } from "@/lib/generation/figures";
 import { dataUrlToBuffer } from "@/lib/utils";
+import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
@@ -172,7 +173,9 @@ export async function POST(req: NextRequest) {
     const queue = demo
       ? demoQueue
       : makeQstashQueue(origin);
-    await queue.enqueue({ generationId });
+    if (!await dispatchGeneration(queue, generationId, demo)) {
+      return NextResponse.json({ error: "생성 작업을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+    }
 
     return NextResponse.json(
       { generationId, status: "queued" },

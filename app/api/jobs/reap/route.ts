@@ -11,6 +11,16 @@ export const dynamic = "force-dynamic";
 // QStash 스케줄(scripts/qstash-schedules.mjs)이 QStash 서명으로만 호출한다.
 // 큐 대기가 무제한으로 길어지면 이 시간만으로 실제 실행 여부를 보장할 수 없다.
 const STUCK_MINUTES = 150;
+// A job is claimed (queued -> processing) as soon as QStash delivers it, which
+// takes seconds, and a failed first delivery is retried within about a minute.
+// A job still queued after this was never delivered (e.g. the publish after the
+// DB commit failed), so nothing will ever run it.
+const NEVER_STARTED_MINUTES = 20;
+
+const REAPS = [
+  { statuses: ["queued"], minutes: NEVER_STARTED_MINUTES, message: "시간 초과 — 작업이 시작되지 않음 (backstop reaper)" },
+  { statuses: ["queued", "processing"], minutes: STUCK_MINUTES, message: "시간 초과 — 워커 응답 없음 (backstop reaper)" },
+] as const;
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,30 +34,28 @@ export async function POST(req: NextRequest) {
     });
     if (!verified) return NextResponse.json({ error: "invalid signature" }, { status: 401 });
 
-    const cutoff = new Date(
-      Date.now() - STUCK_MINUTES * 60 * 1000,
-    ).toISOString();
     const sb = serverSupabase();
-    const { data, error } = await sb
-      .from("generations")
-      .update({
-        status: "failed",
-        error_message: "시간 초과 — 워커 응답 없음 (backstop reaper)",
-        updated_at: new Date().toISOString(),
-      })
-      .in("status", ["queued", "processing"])
-      .lt("updated_at", cutoff)
-      .is("result_path", null) // 결과가 이미 있으면(=완료) reap 금지 (안전 가드)
-      .select("id,owner,kind,provider,created_at,updated_at");
-    if (error) throw error;
+    const data: { id: string; owner: string; kind: string; provider: string; created_at: string; updated_at: string }[] = [];
+    for (const reap of REAPS) {
+      const cutoff = new Date(Date.now() - reap.minutes * 60 * 1000).toISOString();
+      const { data: rows, error } = await sb
+        .from("generations")
+        .update({ status: "failed", error_message: reap.message, updated_at: new Date().toISOString() })
+        .in("status", [...reap.statuses])
+        .lt("updated_at", cutoff)
+        .is("result_path", null) // 결과가 이미 있으면(=완료) reap 금지 (안전 가드)
+        .select("id,owner,kind,provider,created_at,updated_at");
+      if (error) throw error;
+      data.push(...(rows ?? []));
+    }
     // reaped 건 예약 크레딧 환불 (멱등; 차감 없었으면 no-op).
-    const ids = (data ?? []).map((r) => r.id as string);
+    const ids = data.map((r) => r.id);
     for (const id of ids) {
       await sb.rpc("credit_refund", { p_generation: id });
     }
     after(async () => {
-      for (let index = 0; index < (data ?? []).length; index += 10) {
-        await Promise.all(data!.slice(index, index + 10).map((row) =>
+      for (let index = 0; index < data.length; index += 10) {
+        await Promise.all(data.slice(index, index + 10).map((row) =>
           trackGenerationOutcome(row, "failed", false, "timeout")));
       }
     });
