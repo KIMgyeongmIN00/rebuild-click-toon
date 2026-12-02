@@ -38,6 +38,7 @@ import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
 import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
 import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
+import { ResumeGenerationDialog } from "@/components/pose-editor/workshop/resume-generation-dialog";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
 import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses";
@@ -66,6 +67,7 @@ import {
 } from "@/lib/local/characters";
 import {
   remapFigureCharacters,
+  savePendingGeneration,
   takePendingGeneration,
 } from "@/lib/local/pending";
 import { syncLocalCharactersToServer } from "@/lib/local/sync";
@@ -200,10 +202,16 @@ function PoseGenerator() {
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
-  const [resumeArmed, setResumeArmed] = useState(false);
+  // After logging in with a scene saved from a visitor's "이미지 생성": ask before generating.
+  const [resumeOffer, setResumeOffer] = useState(false);
+  // A public saved pose opened from the home feed, applied once loaded (effect below).
+  const [linkedSaved, setLinkedSaved] = useState<SavedScene | null>(null);
   const [demo, setDemo] = useState(false);
   const captureRef = useRef<CaptureScene>(() => null);
   const retryRequestKeyRef = useRef<string | null>(null);
+  // Mirrors whether a retry key is held, for rendering (refs are not read during render).
+  const [retryKeyHeld, setRetryKeyHeld] = useState(false);
+  const holdRetryKey = (key: string | null) => { retryRequestKeyRef.current = key; setRetryKeyHeld(!!key); };
   const bootRef = useRef(false);
   const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editCount = useRef(0);
@@ -398,8 +406,8 @@ function PoseGenerator() {
           history.rebase(restored);
           setSelection({ figureId: restored.figures[0].id, bone: null });
           setExtraPrompt(pending.extraPrompt);
-          toast.info("가입 완료! 요청했던 이미지를 이어서 생성할게요.");
-          setResumeArmed(true);
+          // Never spend a generation on the member's behalf: ask first.
+          setResumeOffer(true);
         } else {
           seedFirstCharacter(items);
         }
@@ -412,17 +420,6 @@ function PoseGenerator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 가입 후 자동 재개: 복원된 포즈가 3D 씬에 반영될 시간을 준 뒤 생성 실행.
-  // 주의: 플래그는 타이머 발화 "후"에 내린다 — 먼저 내리면 cleanup이 타이머를 취소함.
-  useEffect(() => {
-    if (!resumeArmed || busy) return;
-    const t = setTimeout(() => {
-      setResumeArmed(false);
-      generate();
-    }, 1500);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resumeArmed]);
 
   // Any change to the scene (mannequin, camera-framed settings, aspect) turns the result view off;
   // it does not come back by itself when the change ends.
@@ -444,7 +441,7 @@ function PoseGenerator() {
   // Downloads are named after the characters with a running number: 카일-1.png, 카일-2.png …
   function resultFileName() {
     const names = [...new Set(pose.figures.flatMap((figure) => {
-      const name = figure.characterId ? characterById.get(figure.characterId)?.name : null;
+      const name = figure.characterId ? characters?.find((character) => character.id === figure.characterId)?.name : null;
       return name ? [name] : [];
     }))];
     const base = (names.join("_") || "클릭툰").replace(/[\\/:*?"<>|]+/g, "").slice(0, 40) || "클릭툰";
@@ -745,8 +742,7 @@ function PoseGenerator() {
     setSelection({ figureId: figures[0].id, bone: null });
   }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
 
-  // Applies a public saved pose opened from the home feed, once loaded.
-  const [linkedSaved, setLinkedSaved] = useState<SavedScene | null>(null);
+  // Applies a public saved pose opened from the home feed, once loaded (state declared above).
   useEffect(() => {
     if (!linkedSaved) return;
     const entry = linkedSaved;
@@ -831,7 +827,7 @@ function PoseGenerator() {
   const selectFigure = useCallback((figureId: string) => {
     setSelection({ figureId, bone: null });
     setPickedFigureId(figureId);
-  }, []);
+  }, [setPickedFigureId]);
 
   // 관절 모드를 벗어나면 관절 선택을 풀어 피규어 기즈모로 전환한다.
   const changeEditMode = useCallback((next: EditMode) => {
@@ -910,8 +906,9 @@ function PoseGenerator() {
       return;
     }
     if (!authed) {
-      // 로그인 이동 전 편집 중인 장면을 동기적으로 저장한다.
+      // 로그인 이동 전 편집 중인 장면을 동기적으로 저장한다. 돌아오면 이어서 생성할지 묻는다.
       savePose(pose);
+      savePendingGeneration({ provider: GENERATION_PROVIDER, extraPrompt, pose });
       toast.info("AI 생성은 로그인 후 이용할 수 있어요", {
         description: "로그인 후 이 브라우저에서 작업을 이어서 진행할 수 있어요.",
       });
@@ -933,7 +930,7 @@ function PoseGenerator() {
     setResultGenerationId(null);
     setRetryRootId(null);
     setRetryRemaining(null);
-    retryRequestKeyRef.current = null;
+    holdRetryKey(null);
     setGenError(null);
     try {
       const { dataUrl, layout } = await captureFinal();
@@ -990,7 +987,7 @@ function PoseGenerator() {
     setRequestFailure(null);
     try {
       const idempotencyKey = retryRequestKeyRef.current ?? crypto.randomUUID();
-      retryRequestKeyRef.current = idempotencyKey;
+      holdRetryKey(idempotencyKey);
       const r = await fetch(`/api/generations/${resultGenerationId}/retry`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -999,10 +996,10 @@ function PoseGenerator() {
       const json = await r.json();
       if (!r.ok) {
         // Only a definite client rejection establishes that no job was queued.
-        if (r.status >= 400 && r.status < 500) retryRequestKeyRef.current = null;
+        if (r.status >= 400 && r.status < 500) holdRetryKey(null);
         throw new FriendlyError(friendlyResponseError("generation", r.status, json.code));
       }
-      retryRequestKeyRef.current = null;
+      holdRetryKey(null);
       generation.start(json.generationId);
     } catch (e) {
       setRequestFailure(friendlyMessage(e, FRIENDLY.busy));
@@ -1131,7 +1128,7 @@ function PoseGenerator() {
               <ResultToolbar
                 retryRemaining={retryRemaining}
                 retrying={busy}
-                canRetry={!!retryRootId && (!!retryRequestKeyRef.current || (retryRemaining !== null && retryRemaining > 0))}
+                canRetry={!!retryRootId && (retryKeyHeld || (retryRemaining !== null && retryRemaining > 0))}
                 onRetry={() => void retryQuality()}
                 onDownload={() => void downloadAsPng(resultUrl, resultFileName())}
                 galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
@@ -1292,6 +1289,12 @@ function PoseGenerator() {
       )}
       {saveDialog && <SaveSceneDialog initialScope={saveDialog} canSaveFigure={!!selectedFigure?.ultimateRigPose} defaultName={nextSaveName()}
         inAccount={savedPoses.inAccount} collections={savedPoses.collections} results={myResults} captureThumb={captureThumb} onSave={saveScene} onClose={closeSaveDialog} />}
+      <ResumeGenerationDialog
+        open={resumeOffer}
+        usage={demo ? "시연 모드라 크레딧이 차감되지 않아요." : quotaUnlimited ? null : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 1회가 쓰여요 · 지금 ${quota.free}회 남음` : quota ? `1회 ${quota.cost}크레딧이 쓰여요 · 남은 생성 ${quotaLeft}회` : "생성하면 이용 횟수 1회가 쓰여요."}
+        onConfirm={() => { setResumeOffer(false); void generate(); }}
+        onClose={() => setResumeOffer(false)}
+      />
       <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} suppressIntro={arrivedWithComposition} onApply={applyPhotoPose} />
     </main>
   );

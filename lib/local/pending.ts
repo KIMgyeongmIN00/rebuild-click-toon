@@ -2,8 +2,8 @@
 import { MAX_FIGURES, PoseState } from "@/types/pose";
 import { Provider } from "@/lib/providers/types";
 
-// 미로그인 상태에서 "이미지 생성"을 누른 시점의 스냅샷. 가입/로그인 후 홈으로
-// 복귀하면 이 스냅샷으로 자동 생성을 이어간다. (포즈는 setPose로 복원 후 재캡처)
+// 미로그인 상태에서 "이미지 생성"을 누른 시점의 스냅샷. 가입/로그인 후 작업실로
+// 돌아오면 이 장면을 복원하고, 이어서 생성할지 알림으로 묻는다(자동 생성하지 않음).
 //
 // 등장인물은 pose.figures[].characterId에 들어 있다 — 별도 필드로 들고 있지 않다.
 

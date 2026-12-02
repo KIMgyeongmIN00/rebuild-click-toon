@@ -11,6 +11,7 @@
 | `light-presets.tsx` | 조명 프리셋 |
 | `result-toolbar.tsx` | 결과 다운로드·공개·재시도 |
 | `save-scene-dialog.tsx` | 장면·자세 저장 창(태그, 공개) |
+| `resume-generation-dialog.tsx` | 로그인 전 생성 요청을 로그인 후 이어서 생성할지 묻는 창(자동 생성 금지) |
 
 ## 규칙
 - 생성 설정 기획 원본: `docs/request-dev/image-style-request`. 섹션 번호·구분선·선택 카드 모양은 DESIGN.md.
