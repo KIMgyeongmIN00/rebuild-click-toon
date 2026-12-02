@@ -44,6 +44,12 @@ export const EXAMPLE_PICTURES: ExamplePicture[] = [
 
 export const exampleImage = (picture: Pick<ExamplePicture, "id">) => `/ex-feed/${picture.id}.jpg`;
 
+/** Responsive assets for feed cards; detail and hero keep their original images. */
+export const exampleCardImage = (picture: Pick<ExamplePicture, "id" | "ratio">) => ({
+  src: `/ex-feed/${picture.id}-400.webp`,
+  srcSet: `/ex-feed/${picture.id}-400.webp 400w, /ex-feed/${picture.id}.webp ${picture.ratio === P ? 480 : 720}w`,
+});
+
 /** Pictures drawn on a composition, first one first. */
 export function picturesFor(key: string): ExamplePicture[] {
   return EXAMPLE_PICTURES.filter((picture) => picture.key === key);

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
-import { EXAMPLE_PICTURES, exampleImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
+import { EXAMPLE_PICTURES, exampleCardImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
 import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { compositionInfo } from "./composition-info";
@@ -25,6 +25,7 @@ type Card = {
   target: DetailTarget;
   title: string;
   image: string | null;
+  imageSrcSet?: string;
   ratio?: number;
   figures: SilhouetteFigure[];
   href: string;
@@ -34,18 +35,22 @@ type Card = {
   tags: string[];
   search: string[];
   shared?: FeedItem;
-  variants: { id: string; image: string; title: string }[];
+  variants: { id: string; image: string; imageSrcSet: string; title: string }[];
 };
+
+// Mirrors the 2/3/4-column layout and the padded max-w-6xl parent.
+const EXAMPLE_CARD_SIZES = "(min-width: 72rem) 16.6875rem, (min-width: 64rem) calc(25vw - 21px), (min-width: 48rem) calc(33.333vw - 24px), (min-width: 40rem) calc(50vw - 30px), calc(50vw - 22px)";
 
 const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
   const info = compositionInfo(picture.key);
   if (!info) return [];
+  const image = exampleCardImage(picture);
   return [{
     key: `example-${picture.id}`, kind: "example" as const, target: { kind: "example" as const, pictureId: picture.id },
-    title: picture.title, image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, href: info.href, useKey: picture.key,
+    title: picture.title, image: image.src, imageSrcSet: image.srcSet, ratio: picture.ratio, figures: info.figures, href: info.href, useKey: picture.key,
     byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label} · ${info.label}`, tags: picture.tags,
     search: [picture.title, info.label, PAINT_STYLES[picture.style].label, ...picture.tags],
-    variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleImage(other), title: other.title })),
+    variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleCardImage(other).src, imageSrcSet: exampleCardImage(other).srcSet, title: other.title })),
   }];
 });
 
@@ -185,7 +190,7 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
         <button type="button" onClick={onOpen} aria-label={`${card.title} ${pose ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">
           {card.image && !pose
             // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
-            ? <img src={card.image} alt={card.title} loading="lazy" draggable={false} onContextMenu={(event) => event.preventDefault()} className={card.ratio ? "absolute inset-0 h-full w-full object-cover" : "block w-full"} />
+            ? <img src={card.image} srcSet={card.imageSrcSet} sizes={card.imageSrcSet ? EXAMPLE_CARD_SIZES : undefined} alt={card.title} loading="lazy" draggable={false} onContextMenu={(event) => event.preventDefault()} className={card.ratio ? "absolute inset-0 h-full w-full object-cover" : "block w-full"} />
             : card.image
               // eslint-disable-next-line @next/next/no-img-element -- signed pose thumbnail
               ? <img src={card.image} alt={card.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-3" />
@@ -223,7 +228,7 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
           <div className="flex items-center gap-1.5">
             {card.variants.slice(0, 3).map((variant) => (
               // eslint-disable-next-line @next/next/no-img-element -- static example picture
-              <img key={variant.id} src={variant.image} alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
+              <img key={variant.id} src={variant.image} srcSet={variant.imageSrcSet} sizes="28px" alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
             ))}
             {card.variants.length > 0 && <span className="text-[10px] text-[var(--muted)]">같은 구도 +{card.variants.length}</span>}
             {card.tags.length > 0 && <span className="ml-auto truncate text-[10px] text-[var(--muted)]">{card.tags.map((tag) => `#${tag}`).join(" ")}</span>}

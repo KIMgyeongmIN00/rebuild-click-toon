@@ -8,5 +8,6 @@
 | 클릭툰 로고 (`public/brand`) | 로고 · OG 이미지 | 자체 제작 | 확인 필요(제작자) |
 | `public/models/ultimate-bony.glb`, `public/human_with_joint.glb` | 3D 마네킹 | 미확인. CGTrader "Ultimate Rig Bony"(Royalty Free)와 이름이 비슷함. Royalty Free는 보통 모델 파일 재배포를 금지하는데 지금 웹에서 그대로 내려받을 수 있음 | **확인 필요** |
 | `public/ex-feed`, `public/styles`, `public/examples` 그림 | 운영 예시 · 스타일 견본 · 예시 캐릭터 | 미확인(자체 AI 생성으로 추정) | **확인 필요** |
+| `public/ex-feed/*.webp` · `*-400.webp` | 홈 예시 피드 카드 표시용 파생 이미지 | 위 `public/ex-feed/*.jpg`에서 크기 조정·WebP 변환. 원본 출처·권리 미확인이므로 동일하게 미확인 | **확인 필요** |
 
 OG 이미지를 다시 만들 때도 Pretendard 같은 OFL 글꼴을 쓴다. macOS 시스템 글꼴(Apple SD Gothic Neo 등)은 Apple 기기용 라이선스라 상업용 이미지에 쓰지 않는다.
