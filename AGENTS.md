@@ -49,7 +49,7 @@ Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Ta
 4. UI 변경은 `npm run dev`로 PC 폭과 390px 폭에서 확인.
 5. 커밋 메시지는 영어 명령형. 요청받으면 main 병합·푸시 후 브랜치 삭제.
 6. 배포는 요청받았을 때만 — 절차는 [scripts/AGENTS.md](./scripts/AGENTS.md).
-7. 결정·현황이 바뀌면 `docs/rebuild/todo-2026-11-23.md`와 관련 문서를 갱신.
+7. 결정·현황이 바뀌면 `docs/rebuild/todo.md`와 관련 문서를 갱신.
 
 ## 문서 유지
 
@@ -89,7 +89,6 @@ Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Ta
   - [generation/](./lib/generation/AGENTS.md) — 생성 실행·상태 전이·사용량
   - [providers/](./lib/providers/AGENTS.md) — 모델 어댑터·프롬프트·이미지 순서
   - [jobs/](./lib/jobs/AGENTS.md) — QStash 큐
-  - [credits/](./lib/credits/AGENTS.md) — 생성 원가
   - [payments/](./lib/payments/AGENTS.md) — 결제·요금제·크레딧 규칙
   - [pose/](./lib/pose/AGENTS.md) — 리그·사진→포즈·그림 스타일·저장 자세
   - [legal/](./lib/legal/AGENTS.md) — 사업자 정보·동의

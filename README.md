@@ -100,7 +100,7 @@ npm run cf:deploy  # .open-next를 그대로 올린다 — build를 건너뛰면
 ```
 app/          라우트 — (app)/ 서비스 화면, api/ 서버 API
 components/   화면 조각 — ui/, pose-editor/, payments/, account/ …
-lib/          도메인 로직 — generation/, providers/, jobs/, credits/, payments/, pose/ …
+lib/          도메인 로직 — generation/, providers/, jobs/, payments/, pose/ …
 types/        저장 데이터 스키마(zod)
 supabase/     마이그레이션(bootstrap/), Auth 메일 템플릿
 scripts/      테스트, 운영 스크립트, 포즈 데이터셋
@@ -114,4 +114,4 @@ docs/rebuild/ 설계·결정·현황 문서, TODO
 
 - [AGENTS.md](./AGENTS.md) — 공통 규칙과 파일 트리
 - [DESIGN.md](./DESIGN.md) — 디자인 방향과 UI 규칙
-- [docs/rebuild/](./docs/rebuild/AGENTS.md) — 설계·결정·현황, `todo-2026-11-23.md`
+- [docs/rebuild/](./docs/rebuild/AGENTS.md) — 설계·결정·현황, `todo.md`

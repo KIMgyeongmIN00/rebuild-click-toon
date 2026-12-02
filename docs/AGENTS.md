@@ -16,7 +16,7 @@
 ## 새 요청을 받았을 때
 1. `request-dev/` 원본을 읽는다.
 2. 기획서와 다르게 결정한 것은 `rebuild/request-<날짜>-decisions.md`로.
-3. 남은 일은 `rebuild/todo-2026-11-23.md`에 체크박스로.
+3. 남은 일은 `rebuild/todo.md`에 체크박스로.
 
 ## 규칙
 - 이메일·키·연결 정보를 문서에 쓰지 않는다. 날짜는 YYYY-MM-DD.

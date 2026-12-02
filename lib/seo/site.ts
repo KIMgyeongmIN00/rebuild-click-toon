@@ -1,6 +1,6 @@
 // 검색·공유 노출 기준값. 서비스(app)는 app.clicktoon.site에서 운영한다.
 // TODO(seo): 대표 주소 clicktoon.site에 랜딩 페이지를 올리면 BRAND_URL을 실제 사용하고
-// Organization 구조화 데이터의 url을 대표 주소로 옮긴다 (docs/rebuild/todo-2026-11-23.md).
+// Organization 구조화 데이터의 url을 대표 주소로 옮긴다 (docs/rebuild/todo.md).
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.clicktoon.site").replace(/\/+$/, "");
 export const BRAND_URL = "https://clicktoon.site";
 export const SITE_NAME = "클릭툰";
