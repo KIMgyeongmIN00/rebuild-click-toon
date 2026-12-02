@@ -65,7 +65,7 @@ type Props = {
   /** Lets the page read the live camera (to save it) and restore one. */
   registerCamera?: (access: CameraAccess) => void;
 };
-export type CameraAccess = { read: () => CameraState | null; restore: (state: CameraState) => void };
+export type CameraAccess = { read: () => CameraState | null; restore: (state: CameraState) => void; /** The canvas's width / height. */ viewAspect: () => number | null };
 
 export function PoseScene({
   pose,
@@ -349,6 +349,7 @@ function CameraBridge({ register }: { register: (access: CameraAccess) => void }
         restoreCamera(camera, orbit.target, state);
         orbit.update();
       },
+      viewAspect: () => camera instanceof THREE.PerspectiveCamera ? camera.aspect : null,
     });
   }, [camera, controls, register]);
   return null;

@@ -11,13 +11,15 @@ import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import { FIGURE_COLORS } from "@/lib/pose/figure-colors";
-import { photoCameraState } from "@/lib/pose/photo-camera";
+import { photoCameraState, type PhotoCameraState } from "@/lib/pose/photo-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 
 /** Person 1 blue, person 2 teal (shared figure colors); a person left out is grey. */
 export const PERSON_COLORS = FIGURE_COLORS.map((color) => color.hex);
 const EXCLUDED_COLOR = "#b9b4bf";
 const noop = () => {};
+/** Preview lens when the photo's lens was not estimated, in degrees. */
+const PREVIEW_FOV = 35;
 
 type Props = {
   analysis: PhotoAnalysis;
@@ -93,7 +95,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
               <img src={photoUrl} alt="올린 사진" className="max-h-full max-w-full object-contain" />
             </figure>
             <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#eeeaf0]" aria-label="AI가 추정한 자세 미리보기">
-              <Canvas camera={{ position: [0, 1.5, 6], fov: 35 }}>
+              <Canvas camera={{ position: [0, 1.5, 6], fov: PREVIEW_FOV }}>
                 <color attach="background" args={["#eeeaf0"]} />
                 <ambientLight intensity={1.2} />
                 <directionalLight position={[3, 5, 4]} intensity={2} />
@@ -181,13 +183,22 @@ function FrameEstimate({ analysis, figures, aspect }: { analysis: PhotoAnalysis;
   useEffect(() => {
     const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
     if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
-    // Same camera the workroom gets on apply (lib/pose/photo-camera.ts).
-    const state = photoCameraState(analysis.camera, figures, Math.min(camera.aspect, aspect), camera.fov);
+    // Same camera the workroom gets on apply (lib/pose/photo-camera.ts); the
+    // frame is the photo, shown whole in a box of the canvas's shape.
+    const state = photoCameraState(analysis.camera, figures.map((figure, index) => ({ figure, screen: analysis.people[index].screen })), {
+      fov: PREVIEW_FOV, frameAspect: aspect, viewAspect: camera.aspect, imageAspect: aspect,
+    });
     if (!state) return;
-    camera.position.set(...state.position);
-    orbit.target.set(...state.target);
-    camera.lookAt(orbit.target);
+    placeCamera(camera, orbit.target, state);
     orbit.update();
   }, [analysis, camera, controls, figures, aspect]);
   return <OrbitControls makeDefault target={[0, 0.9, 0]} />;
+}
+
+function placeCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: PhotoCameraState) {
+  camera.fov = state.fov;
+  camera.updateProjectionMatrix();
+  camera.position.set(...state.position);
+  target.set(...state.target);
+  camera.lookAt(target);
 }

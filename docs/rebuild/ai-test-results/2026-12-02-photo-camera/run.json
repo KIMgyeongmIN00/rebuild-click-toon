@@ -1,0 +1,253 @@
+[
+  {
+    "file": "01-full-tight.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": 0,
+      "elevationDegrees": 0,
+      "confidence": 0.9,
+      "lens": "normal"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.53,
+        "heightRatio": 0.98,
+        "headTop": [
+          0.493,
+          0.007
+        ],
+        "head": [
+          0.493,
+          0.073
+        ],
+        "pelvis": [
+          0.493,
+          0.48
+        ],
+        "feet": [
+          0.485,
+          0.918
+        ]
+      }
+    ]
+  },
+  {
+    "file": "02-closeup.jpg",
+    "camera": {
+      "framing": "portrait",
+      "azimuthDegrees": -10,
+      "elevationDegrees": 20,
+      "confidence": 0.7,
+      "lens": "normal"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.51,
+        "heightRatio": 3.9,
+        "headTop": [
+          0.49,
+          0.07
+        ],
+        "head": [
+          0.53,
+          0.43
+        ],
+        "pelvis": [
+          0.55,
+          2.15
+        ],
+        "feet": [
+          0.55,
+          3.85
+        ]
+      }
+    ]
+  },
+  {
+    "file": "03-back-view.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": 180,
+      "elevationDegrees": 0,
+      "confidence": 0.9,
+      "lens": "normal"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.34,
+        "heightRatio": 0.95,
+        "headTop": [
+          0.333,
+          0.025
+        ],
+        "head": [
+          0.333,
+          0.084
+        ],
+        "pelvis": [
+          0.345,
+          0.523
+        ],
+        "feet": [
+          0.329,
+          0.943
+        ]
+      }
+    ]
+  },
+  {
+    "file": "04-high-angle.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": 0,
+      "elevationDegrees": 45,
+      "confidence": 0.85,
+      "lens": "wide"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.51,
+        "heightRatio": 1.15,
+        "headTop": [
+          0.5,
+          0.035
+        ],
+        "head": [
+          0.51,
+          0.215
+        ],
+        "pelvis": [
+          0.5,
+          0.691
+        ],
+        "feet": [
+          0.47,
+          0.895
+        ]
+      }
+    ]
+  },
+  {
+    "file": "05-low-angle.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": 0,
+      "elevationDegrees": -35,
+      "confidence": 0.9,
+      "lens": "wide"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.5,
+        "heightRatio": 0.97,
+        "headTop": [
+          0.49,
+          0.025
+        ],
+        "head": [
+          0.49,
+          0.075
+        ],
+        "pelvis": [
+          0.49,
+          0.43
+        ],
+        "feet": [
+          0.49,
+          0.91
+        ]
+      }
+    ]
+  },
+  {
+    "file": "06-left-third.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": -75,
+      "elevationDegrees": 5,
+      "confidence": 0.78,
+      "lens": "normal"
+    },
+    "people_count": 1,
+    "screen": [
+      {
+        "centerX": 0.166,
+        "heightRatio": 0.72,
+        "headTop": [
+          0.166,
+          0.211
+        ],
+        "head": [
+          0.169,
+          0.253
+        ],
+        "pelvis": [
+          0.156,
+          0.553
+        ],
+        "feet": [
+          0.153,
+          0.849
+        ]
+      }
+    ]
+  },
+  {
+    "file": "07-two-people.jpg",
+    "camera": {
+      "framing": "full_body",
+      "azimuthDegrees": 0,
+      "elevationDegrees": 2,
+      "confidence": 0.85,
+      "lens": "normal"
+    },
+    "people_count": 2,
+    "screen": [
+      {
+        "centerX": 0.3,
+        "heightRatio": 0.94,
+        "headTop": [
+          0.302,
+          0.025
+        ],
+        "head": [
+          0.301,
+          0.092
+        ],
+        "pelvis": [
+          0.292,
+          0.515
+        ],
+        "feet": [
+          0.289,
+          0.91
+        ]
+      },
+      {
+        "centerX": 0.705,
+        "heightRatio": 0.9,
+        "headTop": [
+          0.716,
+          0.085
+        ],
+        "head": [
+          0.704,
+          0.145
+        ],
+        "pelvis": [
+          0.707,
+          0.49
+        ],
+        "feet": [
+          0.708,
+          0.922
+        ]
+      }
+    ]
+  }
+]

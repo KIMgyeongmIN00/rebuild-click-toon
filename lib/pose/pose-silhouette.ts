@@ -81,3 +81,41 @@ export function poseTopHeight(pose: UltimateRigPose): number {
   const ys = figure.lines.flatMap(([, y1, , y2]) => [y1, y2]).concat(figure.head.y - figure.head.r, figure.head.y + figure.head.r);
   return (Math.max(...ys) - Math.min(...ys)) / SCENE_UNIT;
 }
+
+/**
+ * Head center above the neck along the head's axis, for a 1-unit-tall
+ * figure. Measured on the ultimate-bony mannequin, whose head mesh spans
+ * about 0.81..1.0 of its height with the center near 0.905; the silhouette's
+ * NECK + HEAD (0.135) draws the icon's head higher than that.
+ */
+const HEAD_CENTER = 0.085;
+/** Top of the mannequin's head above the neck, same measure. */
+const HEAD_TOP = 0.18;
+
+export type PoseAnchorName = "headTop" | "head" | "pelvis" | "feet";
+
+/**
+ * Top of the head, head center, pelvis and feet (midway between the ankles)
+ * of a grounded pose, in scene units before figure scale, in the figure frame ([left, up, forward] = three.js x, y, z for an
+ * unturned figure) with the pose's lowest point on y = 0, as the rig places
+ * it. Same fixed proportions as poseSilhouette, so an approximation.
+ */
+export function poseAnchors(pose: UltimateRigPose): Record<PoseAnchorName, [number, number, number]> {
+  const [figure] = poseSilhouette([{ pose }], 0);
+  // Silhouette y points down, so its largest y is the lowest point.
+  const lowest = -Math.max(...figure.lines.flatMap(([, y1, , y2]) => [y1, y2]), figure.head.y + figure.head.r);
+  const joints = pose.joints;
+  const pelvis = new Vector3(0, PELVIS, 0).applyQuaternion(worldQuaternion(joints, "root"));
+  const neck = pelvis.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(worldQuaternion(joints, "chest")), SPINE);
+  const headAxis = new Vector3(0, 1, 0).applyQuaternion(worldQuaternion(joints, "head"));
+  const head = neck.clone().addScaledVector(headAxis, HEAD_CENTER);
+  const headTop = neck.clone().addScaledVector(headAxis, HEAD_TOP);
+  const limb = (id: keyof typeof LIMB_CONTROLS) => new Vector3(...LIMB_CONTROLS[id].rest).applyQuaternion(worldQuaternion(joints, id)).normalize();
+  const feet = new Vector3();
+  for (const side of ["l", "r"] as const) {
+    const hip = pelvis.clone().addScaledVector(new Vector3(side === "l" ? 1 : -1, 0, 0).applyQuaternion(worldQuaternion(joints, "root")), HIP);
+    feet.addScaledVector(hip.addScaledVector(limb(`hip_${side}`), THIGH).addScaledVector(limb(`knee_${side}`), SHIN), 0.5);
+  }
+  const scene = (v: Vector3): [number, number, number] => [v.x / SCENE_UNIT, (v.y - lowest) / SCENE_UNIT, v.z / SCENE_UNIT];
+  return { headTop: scene(headTop), head: scene(head), pelvis: scene(pelvis), feet: scene(feet) };
+}

@@ -7,7 +7,7 @@
 | 새 리그 | `ultimate-rig.ts`, `-limits`, `-ik`, `-commands`, `-presets`, `-semantic-pose`, `-data-map` | `ultimate-bony/v1` 전용, 각도는 rest pose 기준 도(°). 의학적 범위 아님(`docs/rebuild/ultimate-rig-*.md`) |
 | 옛 리그 | `natural-language-map.ts`, `calculation-guide.ts` | Bony `skinned-v3` |
 | 기하 | `two-bone-ik.ts`, `rig-contact-geometry.ts`, `capture-frame.ts`, `pose-silhouette.ts` | 위치 기반 근사 |
-| 사진→포즈 | `mediapipe-ultimate-pose.ts`, `landmark-candidate-adapter.ts`, `reference-pose-guide.ts`, `reference-pose-examples.ts`, `reference-camera.ts`, `reference-placement.ts`, `reference-preview.ts`, `photo-scene.ts`, `photo-camera.ts`, `debug-adapter.ts` | 이미지만으로 한 추정은 근사치. 사진의 좌우 각도는 피규어 yaw(`photo-scene.ts`), 높이 각도·프레이밍은 적용 시 작업실 카메라(`photo-camera.ts`, 미리보기와 같은 계산). 미리보기에서 드래그로 돌린 각도는 확인용이라 작업실로 가져가지 않는다(2026-12-02 결정) |
+| 사진→포즈 | `mediapipe-ultimate-pose.ts`, `landmark-candidate-adapter.ts`, `reference-pose-guide.ts`, `reference-pose-examples.ts`, `reference-camera.ts`, `reference-placement.ts`, `reference-preview.ts`, `photo-scene.ts`, `photo-camera.ts`, `debug-adapter.ts` | 이미지만으로 한 추정은 근사치. 사진의 좌우 각도는 피규어 yaw(`photo-scene.ts`), 높이 각도·렌즈·구도는 적용 시 작업실 카메라(`photo-camera.ts`, 미리보기와 같은 계산). 구도는 사진 속 머리 꼭대기·머리 중심·골반·발 위치(`screen.headTop`·`head`·`pelvis`·`feet`)에 피규어의 같은 점(`poseAnchors`, 실제 마네킹 메시로 잰 비율)이 오도록 거리·위치를 화면 거리 기준 최소제곱으로 푼다. 프레임 밖으로 추정한 점은 가중치를 낮추고, 마네킹 비율(머리가 사람보다 큼)과 맞지 않아 풀리지 않으면 프레임 안의 점만 쓴다. 출력 프레임은 사진 높이에 맞추고(넓은 사진은 인물이 잘리지 않게 좌우를 자름), 캔버스가 프레임보다 좁으면 그만큼 반영. 좌표가 없는 옛 응답은 framing 프리셋. 마네킹 리그 비율을 바꾸면 `poseAnchors`의 HEAD_CENTER·HEAD_TOP을 다시 잰다. 미리보기에서 드래그로 돌린 각도는 확인용이라 작업실로 가져가지 않는다(2026-12-02 결정) |
 | 사용량 | `reference-pose-usage.ts` | `recordReferencePoseUsage`, 절대 throw하지 않음 |
 | 그림 스타일 | `paint-styles.ts` | 아래 |
 | 저장 | `saved-poses.ts`, `use-saved-poses.ts`, `saved-scenes.ts`, `storage.ts` | 비로그인 localStorage, 로그인은 계정. 리그별 별도 키 |
@@ -25,5 +25,6 @@
 - 단위를 주석에 적는다(도/라디안, 월드 단위, 키 대비 비율).
 
 ## 같이 바꿀 것
+- 사진→포즈 등 AI 기능 변경: `docs/rebuild/ai-refinement.md`의 해당 항목 갱신.
 - 스타일: `components/pose-editor/workshop/style-picker.tsx`, `lib/providers/prompt.ts`, `scripts/test-workshop-tabs.cjs`.
 - 리그: `scripts/test-ultimate-*.cjs`. 사진→포즈: `scripts/test-reference-pose-*.cjs`.

@@ -510,10 +510,14 @@ function PoseGenerator() {
     notePoseEdit();
     setPose((current) => ({ ...current, figures }));
     setSelection({ figureId: figures[0].id, bone: null });
-    // The photo's height angle and framing, kept through the review, take effect back in the workroom.
+    // The photo's height angle, lens and composition, kept through the review, take effect back in the workroom.
     const view = cameraAccess.current?.read();
     const size = CANVAS_SIZES[pose.aspect];
-    const camera = view && photoCameraState(analysis.camera, figures, size.w / size.h, view.fov);
+    const frameAspect = size.w / size.h;
+    const people = analysis.people.filter((_, index) => choices[index]?.include);
+    const camera = view && photoCameraState(analysis.camera, figures.map((figure, index) => ({ figure, screen: people[index].screen })), {
+      fov: view.fov, frameAspect, viewAspect: cameraAccess.current?.viewAspect() ?? frameAspect, imageAspect,
+    });
     if (camera) cameraAccess.current?.restore(camera);
     return true;
   }

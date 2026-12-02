@@ -10,8 +10,15 @@ export type PhotoPerson = {
   /** Only the joints the solve wrote; merge onto a rest pose. */
   pose: UltimateRigPose;
   placement: ReferencePlacement;
-  /** Body center as a fraction of image width, and full standing height as a fraction of image height. */
-  screen: { centerX: number; heightRatio: number };
+  /**
+   * Body center as a fraction of image width, and full standing height as a
+   * fraction of image height. headTop, head, pelvis and feet are where the
+   * top of the head, the head center, the pelvis and the point midway between
+   * the ankles are in the image ([x, y], 0..1 from the top-left; outside 0..1
+   * when cropped out), used to place the workroom camera. Answers from before
+   * they existed lack them.
+   */
+  screen: { centerX: number; heightRatio: number; headTop?: [number, number]; head?: [number, number]; pelvis?: [number, number]; feet?: [number, number] };
   /** Pelvis yaw relative to the person the camera azimuth is measured from. */
   facingDegrees: number;
   /** Distance behind that person along the camera's line of sight, in figure heights. */
@@ -19,10 +26,12 @@ export type PhotoPerson = {
 };
 export type PhotoAnalysis = { camera: ReferenceCamera; people: PhotoPerson[] };
 
+/** An image point as [x, y] fractions; a cropped-out part may lie off the image. */
+const anchor = z.tuple([z.number().finite().min(-4).max(8), z.number().finite().min(-4).max(8)]);
 const personSchema = z.object({
   pose: z.unknown(),
   placement: referencePlacementSchema,
-  screen: z.object({ centerX: z.number().finite().min(0).max(1), heightRatio: z.number().finite().positive() }).strict(),
+  screen: z.object({ centerX: z.number().finite().min(0).max(1), heightRatio: z.number().finite().positive(), headTop: anchor.optional(), head: anchor.optional(), pelvis: anchor.optional(), feet: anchor.optional() }).strict(),
   facingDegrees: z.number().finite().min(-180).max(180),
   // Answers from before depth existed read as side by side.
   depth: z.number().finite().min(-2).max(2).default(0),

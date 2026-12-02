@@ -6,6 +6,8 @@ export const referenceCameraSchema = z.object({
   azimuthDegrees: z.number().finite().min(-180).max(180),
   elevationDegrees: z.number().finite().min(-80).max(80),
   confidence: z.number().finite().min(0).max(1),
+  // Perspective strength. Answers from before it existed keep the workroom's own lens.
+  lens: z.enum(["wide", "normal", "telephoto"]).optional(),
 }).strict();
 export type ReferenceCamera = z.infer<typeof referenceCameraSchema>;
 
@@ -32,4 +34,6 @@ export const REFERENCE_CAMERA_GUIDE = `CAMERA GUIDE. Report the camera separatel
   The viewer looks down onto the head and shoulders, floor visible all around the feet, the subject's front turned toward screen right: full_body, azimuth -40, elevation 45.
   The viewer is near the ground looking up, feet large in the frame, the subject's front turned toward screen left: full_body, azimuth 35, elevation -30.
   Cropped at the waist, face square to the viewer, seen from slightly above: upper_body, azimuth 0, elevation 10.
+- lens is the perspective strength. wide: a close camera with strong perspective, near parts (a hand reaching out, the feet in a low shot) look much bigger than far ones and straight lines bend toward the edges. telephoto: a far camera with flat perspective, near and far parts of the body keep nearly the same size. normal: anything in between, most photos and drawings.
+- Worked descriptions of placement in the frame: a head-to-toe figure filling the frame with almost no space above the head has its head near the top edge and its feet near the bottom edge; a close-up of the face and shoulders has the head large in the frame and the pelvis far below the bottom edge. Report these through each person's screen anchors, not through the camera.
 - camera.confidence is 0..1. Lower it when the background gives no ground or horizon cue, or when the figure is drawn in a stylized perspective.`;

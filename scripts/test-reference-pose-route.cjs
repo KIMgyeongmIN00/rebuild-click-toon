@@ -158,6 +158,19 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     assert.equal(single.people[0].facingDegrees, 30);
     assert.match(calls.at(-1).input[0].content[0].text, /exactly 2 people/);
 
+    // A back view: the facing lives in camera.azimuthDegrees, so a pelvis turn
+    // (which would cancel it) is dropped; pitch and lean stay. Screen anchors and
+    // the lens reach the client, clamped; a malformed anchor is left out.
+    const backCamera = { framing: "full_body", lens: "wide", azimuthDegrees: 180, elevationDegrees: 0, confidence: 0.7 };
+    responses.push(observation, { camera: backCamera, people: [{ angles: [{ id: "root", degrees: [10, 180, 5], confidence: 0.6 }], limbs: [], placement: { support: "grounded", clearanceRatio: 0 }, screen: { centerX: 0.5, heightRatio: 0.95, head: [0.5, -9], pelvis: [0.5], feet: [0.5, 2.4] }, facingDegrees: 0, depth: 0 }] });
+    const backView = await (await mod.exports.POST(request())).json();
+    assert.deepEqual(backView.camera, backCamera);
+    // Lean's rig axis runs opposite to its semantic sign (ANGLE_CONTROLS "lean", -1).
+    assert.deepEqual(degrees(backView.people[0].pose.joints), { root: [10, 0, -5] });
+    assert.deepEqual(backView.people[0].screen, { centerX: 0.5, heightRatio: 0.95, head: [0.5, -4], feet: [0.5, 2.4] });
+    assert.match(calls.at(-1).input[0].content[0].text, /screen\.headTop, screen\.head, screen\.pelvis and screen\.feet/);
+    assert.deepEqual(calls.at(-1).text.format.schema.properties.camera.required, ["framing", "lens", "azimuthDegrees", "elevationDegrees", "confidence"]);
+
     // No person in the photo stops after the first call.
     const before = calls.length;
     responses.push({ view: "landscape", people: [] });

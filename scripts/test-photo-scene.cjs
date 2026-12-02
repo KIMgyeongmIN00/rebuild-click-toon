@@ -72,3 +72,12 @@ test("parsePhotoAnalysis accepts the route's answer and rejects malformed people
   assert.throws(() => parsePhotoAnalysis({ camera: camera(0), people: [person(1.5)] }));
   assert.throws(() => parsePhotoAnalysis({ ...answer, pose: answer.people[0].pose }));
 });
+
+test("parsePhotoAnalysis keeps screen anchors and the lens, and still reads answers without them", () => {
+  const withAnchors = { camera: { ...camera(0), lens: "telephoto" }, people: [{ ...person(0.5), screen: { centerX: 0.5, heightRatio: 1.4, head: [0.48, 0.1], pelvis: [0.5, 1.3] } }] };
+  const parsed = parsePhotoAnalysis(withAnchors);
+  assert.equal(parsed.camera.lens, "telephoto");
+  assert.deepEqual(parsed.people[0].screen.pelvis, [0.5, 1.3]);
+  assert.equal(parsePhotoAnalysis({ camera: camera(0), people: [person(0.5)] }).people[0].screen.head, undefined);
+  assert.throws(() => parsePhotoAnalysis({ camera: camera(0), people: [{ ...person(0.5), screen: { centerX: 0.5, heightRatio: 1, head: [0.5, 9.5] } }] }));
+});

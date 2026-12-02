@@ -12,5 +12,10 @@
 - 로그인 필수. 분석 횟수는 `reserve_reference_pose_analysis` RPC로 예약.
 - **모든 결과**(ok·no_person·no_pose·error)를 `recordReferencePoseUsage`(`lib/pose/reference-pose-usage.ts`)로 기록(토큰·소요 시간). 기록 실패가 응답을 막지 않는다.
 - AI가 돌려준 관절·각도는 `lib/pose` 검증을 거친 뒤 반환.
+- 몸이 향한 방향은 `camera.azimuthDegrees`·`facingDegrees`로만 전한다. 골반(`root`) yaw는 버린다 — 남기면 방향이 두 번 들어가 뒷모습이 정면으로 바뀐다.
+- 구도용 `screen.headTop`·`head`·`pelvis`·`feet`(이미지 비율 좌표, 잘린 점은 프레임 밖 추정값)와 `camera.lens`를 받는다. 형식이 틀린 좌표는 빼고 자세는 그대로 돌려준다.
 - 사진 저장 범위는 `/policy/photo`와 일치.
 - 테스트: `scripts/test-reference-pose-*.cjs`(사용량 기록 모듈은 스텁).
+
+## 같이 바꿀 것
+- 사진→포즈 기능 변경: `docs/rebuild/ai-refinement.md`의 해당 항목 갱신.
