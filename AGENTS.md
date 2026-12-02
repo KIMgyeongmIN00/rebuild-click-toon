@@ -114,3 +114,4 @@ Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Ta
   - [models/](./public/models/AGENTS.md) — 3D 모델
 - [docs/](./docs/AGENTS.md) — 기획 요청(`request-dev/`, git 제외) 다루는 법
   - [rebuild/](./docs/rebuild/AGENTS.md) — 설계·결정·현황 문서와 상태표, TODO
+    - [incidents/](./docs/rebuild/incidents/AGENTS.md) — 장애 기록·런북

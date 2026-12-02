@@ -17,6 +17,7 @@
 | `cloudflare-env-guard.cjs` | 빌드 env 정리·배포 전 검사 | `cf:build`/`cf:deploy`가 실행 |
 | `set-payapp-secrets.sh` | PayApp 값을 Worker secret으로 | **사용자 확인 후**, 값 출력 금지 |
 | `qstash-schedules.mjs` | QStash 스케줄 등록 | 외부 변경, 사용자 확인 |
+| `diagnose-generation.mjs` | 멈춘·실패한 생성 진단(운영 DB + QStash 로그, 판정과 다음 할 일) | 읽기 전용. 메인 체크아웃에서 `.env.rebuild.input` 필요. 런북 `docs/rebuild/incidents/runbook-generation-stuck.md` |
 | `seed-demo.mjs` | 시연 이미지 업로드 | 운영 스토리지 쓰기, 사용자 확인 |
 | `evaluate-reference-pose.mjs` | 사진→포즈 평가 | 유료 API 가능 |
 | `compute-ground.ts`, `inspect-rig.ts`, `generate-favicon.mjs`, `browser-launch.cjs` | 개발 도구 | — |

@@ -2,10 +2,13 @@
 
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
+## 하위 문서
+- [incidents/AGENTS.md](./incidents/AGENTS.md) — 장애 기록(원인·분석·해결·대비책)과 런북
+
 ## 상태표
 | 상태 | 문서 |
 | --- | --- |
-| 현행 | `todo.md`(남은 일), `architecture-presentation-2026-11-30.md`, `performance-baseline-2026-11-30.md`, `performance-career-cards.md`, `payapp-setup.md`, `generation-limits.md`, `request-2026-11-26-decisions.md`, `db-design-2026-11-23.md`, `asset-licenses.md`, `cloudflare-deployment-status.md`, `ultimate-rig-*.md`, `pose-dataset-quality-policy.md`, `ai-test-results/` |
+| 현행 | `todo.md`(남은 일), `incidents/`(장애 기록·런북), `architecture-presentation-2026-11-30.md`, `performance-baseline-2026-11-30.md`, `performance-career-cards.md`, `payapp-setup.md`, `generation-limits.md`, `request-2026-11-26-decisions.md`, `db-design-2026-11-23.md`, `asset-licenses.md`, `cloudflare-deployment-status.md`, `ultimate-rig-*.md`, `pose-dataset-quality-policy.md`, `ai-test-results/` |
 | 일부 낡음 | `confirmed-product-decisions.md`(11-05, 이후 요청 문서 우선), `beta-database-erd.md`(0001 기준), `reference-image-pose-design.md`(11-08 초안) |
 | 과거 — 배경으로만 | `README.md`, `representative-planning-questionnaire.md`, `rebuild-execution-plan-2026-11-08.md`, `implementation-status.md`, `feature-and-data-cards.md`, `infrastructure-checklist.md`, `backend-routing.md`, `new-database-preflight.md`, `future-features.md`, `partner-setup-prompt.md` |
 | 루트 `DESIGN.md`로 대체 | `design-system-architecture.md`, `design-system-foundation.md`, `color-direction-report.md`, `design-tools-and-agent-skills.md` |
