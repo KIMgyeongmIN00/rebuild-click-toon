@@ -58,7 +58,7 @@ import {
   placementToFigurePatch,
 } from "@/components/pose-editor/duo-presets";
 import { clampRotation } from "@/components/pose-editor/limits";
-import type { CameraAccess, CaptureResult } from "@/components/pose-editor/scene";
+import type { CameraAccess, CaptureResult, CaptureScene } from "@/components/pose-editor/scene";
 import { browserSupabase } from "@/lib/supabase/browser";
 import {
   listLocalCharacters,
@@ -92,7 +92,7 @@ const PoseScene = dynamic(
   { ssr: false },
 );
 
-const EMPTY_CAPTURE: CaptureResult = { dataUrl: "", layout: [] };
+const CAPTURE_NOT_READY = "3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.";
 
 const PoseDebugPanel = dynamic(() =>
   import("@/components/pose-editor/pose-debug-panel").then((m) => m.PoseDebugPanel),
@@ -111,7 +111,7 @@ function hasFinalConsonant(word: string) {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<main className="min-h-dvh p-4" aria-busy="true"><p role="status" className="text-sm text-[var(--muted)]">작업실을 불러오는 중이에요.</p></main>}>
       <PoseGenerator />
     </Suspense>
   );
@@ -202,7 +202,7 @@ function PoseGenerator() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [resumeArmed, setResumeArmed] = useState(false);
   const [demo, setDemo] = useState(false);
-  const captureRef = useRef<() => CaptureResult>(() => EMPTY_CAPTURE);
+  const captureRef = useRef<CaptureScene>(() => null);
   const retryRequestKeyRef = useRef<string | null>(null);
   const bootRef = useRef(false);
   const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -755,7 +755,7 @@ function PoseGenerator() {
 
   const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
   const nextSaveName = () => `내 자세 ${savedPoses.items.length + 1}`;
-  const captureThumb = useCallback(async () => thumbnailFromCapture(captureRef.current?.().dataUrl ?? ""), []);
+  const captureThumb = useCallback(async () => thumbnailFromCapture(captureRef.current(pose.figures)?.dataUrl ?? ""), [pose.figures]);
 
   async function saveScene({ name, scope, tags, include, ...extras }: SaveSceneRequest): Promise<string | null> {
     let input: SavedSceneInput;
@@ -839,13 +839,13 @@ function PoseGenerator() {
     if (next !== "bone") setSelection((s) => (s ? { ...s, bone: null } : s));
   }, []);
 
-  const registerCapture = useCallback((fn: () => CaptureResult) => {
+  const registerCapture = useCallback((fn: CaptureScene) => {
     captureRef.current = fn;
   }, []);
 
   const rawCapture = useCallback(
-    () => captureRef.current?.().dataUrl ?? "",
-    [],
+    () => captureRef.current(pose.figures)?.dataUrl ?? "",
+    [pose.figures],
   );
 
   const characterById = useMemo(
@@ -876,8 +876,8 @@ function PoseGenerator() {
 
   // Capture raw canvas → apply lens distortion → final dataURL + 화면 배치.
   async function captureFinal(): Promise<CaptureResult> {
-    const raw = captureRef.current?.();
-    if (!raw?.dataUrl) throw new Error("캔버스 캡처 실패");
+    const raw = captureRef.current(pose.figures);
+    if (!raw?.dataUrl) throw new FriendlyError(CAPTURE_NOT_READY);
     return {
       dataUrl: await applyDistortion(
         raw.dataUrl,
@@ -1027,8 +1027,8 @@ function PoseGenerator() {
       a.download = "pose-preview.png";
       a.click();
       track("pose_capture_downloaded", { figure_count: pose.figures.length });
-    } catch {
-      toast.error(FRIENDLY.captureFailed);
+    } catch (error) {
+      toast.error(friendlyMessage(error, FRIENDLY.captureFailed));
     }
   }
 

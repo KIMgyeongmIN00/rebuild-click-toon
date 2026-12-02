@@ -40,7 +40,7 @@ export function FigureMannequin({
     bone: string,
     obj: THREE.Object3D | null,
   ) => void;
-  registerFigureRoot: (figureId: string, obj: THREE.Object3D | null) => void;
+  registerFigureRoot: (figureId: string, obj: THREE.Object3D | null, rig: "legacy" | "ultimate") => void;
 }) {
   const rig = useFigureRig(template, figure.id);
   const rootRef = useRef<THREE.Group>(null);
@@ -56,8 +56,8 @@ export function FigureMannequin({
 
   // 피규어 루트를 등록 — 이동/회전 기즈모가 여기에 붙는다.
   useEffect(() => {
-    registerFigureRoot(figure.id, rootRef.current);
-    return () => registerFigureRoot(figure.id, null);
+    registerFigureRoot(figure.id, rootRef.current, "legacy");
+    return () => registerFigureRoot(figure.id, null, "legacy");
   }, [figure.id, registerFigureRoot]);
 
   // Drive bone rotations as a delta on top of each joint's rest orientation.

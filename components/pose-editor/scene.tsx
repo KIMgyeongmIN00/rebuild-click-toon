@@ -11,6 +11,7 @@ import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import { figureColor } from "@/lib/pose/figure-colors";
+import { captureSceneReady } from "./capture-readiness";
 import {
   Figure,
   CANVAS_SIZES,
@@ -26,6 +27,7 @@ import {
 const BODY_CENTER_Y = 0.85;
 
 export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
+export type CaptureScene = (figures: Figure[]) => CaptureResult | null;
 /** The orbit camera's view: what "camera angle only" saves restore. */
 export type CameraState = { position: [number, number, number]; target: [number, number, number]; fov: number };
 
@@ -47,7 +49,7 @@ type Props = {
     rot: [number, number, number],
   ) => void;
   onTransformFigure: (figureId: string, patch: FigureTransformPatch) => void;
-  registerCapture: (fn: () => CaptureResult) => void;
+  registerCapture: (fn: CaptureScene) => void;
   showPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
@@ -97,6 +99,7 @@ export function PoseScene({
   // 잡으면 두 피규어의 "head"가 서로를 덮어쓴다.
   const boneRefs = useRef(new Map<string, THREE.Object3D>());
   const figureRefs = useRef(new Map<string, THREE.Object3D>());
+  const figureRigRefs = useRef(new Map<string, "legacy" | "ultimate">());
 
   const registerBone = useCallback(
     (figureId: string, bone: string, obj: THREE.Object3D | null) => {
@@ -108,15 +111,16 @@ export function PoseScene({
   );
 
   const registerFigureRoot = useCallback(
-    (figureId: string, obj: THREE.Object3D | null) => {
-      if (obj) figureRefs.current.set(figureId, obj);
-      else figureRefs.current.delete(figureId);
+    (figureId: string, obj: THREE.Object3D | null, rig: "legacy" | "ultimate") => {
+      if (obj) { figureRefs.current.set(figureId, obj); figureRigRefs.current.set(figureId, rig); }
+      else if (figureRigRefs.current.get(figureId) === rig) { figureRefs.current.delete(figureId); figureRigRefs.current.delete(figureId); }
     },
     [],
   );
 
   const lightPos = light2dToScenePosition(pose.light2d);
   const hasNewRig = pose.figures.some((figure) => figure.ultimateRigPose);
+  const legacyFigures = pose.figures.filter((figure) => !figure.ultimateRigPose);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,6 +140,8 @@ export function PoseScene({
       <CaptureBinder
         registerCapture={registerCapture}
         figureRefs={figureRefs}
+        figureRigRefs={figureRigRefs}
+        figures={pose.figures}
         aspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h}
       />
       <color attach="background" args={[hasNewRig ? "#eeeaf0" : "#0b0b0d"]} />
@@ -183,18 +189,18 @@ export function PoseScene({
       />
 
       <Suspense fallback={null}>
-        <MannequinFigures
-          figures={pose.figures.filter((figure) => !figure.ultimateRigPose)}
+        {legacyFigures.length > 0 && <MannequinFigures
+          figures={legacyFigures}
           selection={selection}
           boneEditing={boneEditing}
           onSelect={onSelect}
           registerBone={registerBone}
           registerFigureRoot={registerFigureRoot}
-        />
+        />}
         {pose.figures.filter((figure) => figure.ultimateRigPose).map((figure, index) => (
           <group
             key={figure.id}
-            ref={(obj) => registerFigureRoot(figure.id, obj)}
+            ref={(obj) => registerFigureRoot(figure.id, obj, "ultimate")}
             position={figure.position}
             rotation={[0, figure.rotationY, 0]}
             scale={figure.scale}
@@ -367,7 +373,7 @@ function MannequinFigures({
     bone: string,
     obj: THREE.Object3D | null,
   ) => void;
-  registerFigureRoot: (figureId: string, obj: THREE.Object3D | null) => void;
+  registerFigureRoot: (figureId: string, obj: THREE.Object3D | null, rig: "legacy" | "ultimate") => void;
 }) {
   const template: MannequinTemplate = useMannequinTemplate();
 
@@ -394,15 +400,20 @@ function MannequinFigures({
 function CaptureBinder({
   registerCapture,
   figureRefs,
+  figureRigRefs,
+  figures,
   aspect,
 }: {
-  registerCapture: (fn: () => CaptureResult) => void;
+  registerCapture: (fn: CaptureScene) => void;
   figureRefs: React.RefObject<Map<string, THREE.Object3D>>;
+  figureRigRefs: React.RefObject<Map<string, "legacy" | "ultimate">>;
+  figures: Figure[];
   aspect: number;
 }) {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
-    registerCapture(() => {
+    registerCapture((requested) => {
+      if (!captureSceneReady(requested, figures, scene, figureRefs.current, figureRigRefs.current)) return null;
       // Temporarily hide editor-only overlays (joint markers, gizmo) so they
       // never appear in the captured / generated image. Restore after.
       const hidden: THREE.Object3D[] = [];
@@ -458,7 +469,7 @@ function CaptureBinder({
 
       return { dataUrl, layout };
     });
-  }, [gl, scene, camera, registerCapture, figureRefs, aspect]);
+  }, [gl, scene, camera, registerCapture, figureRefs, figureRigRefs, figures, aspect]);
   return null;
 }
 

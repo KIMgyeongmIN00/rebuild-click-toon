@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { CONTROL_BONES } from "./bones";
 
 const MODEL_URL = "/models/bony.glb";
-useGLTF.preload(MODEL_URL);
 
 const TARGET_HEIGHT = 1.7;
 // Rotate the model about Y so it faces the camera (camera sits at +Z).
