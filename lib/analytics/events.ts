@@ -42,11 +42,6 @@ export const ANALYTICS_EVENTS = {
   generation_retry_requested: event("실패 안내의 다시 시도 클릭; 실제 재요청 성공 아님", "browser", ["app/(app)/workshop/page.tsx", "app/(app)/characters/new/page.tsx"], { kind }),
   quota_limit_reached: event("서버에서 실제 무료 한도 초과 판정", "server", ["app/api/generate/route.ts", "app/api/characters/from-concept/route.ts"], { kind }),
   pose_capture_downloaded: event("포즈 미리보기 PNG 다운로드 시작; AI 생성 이미지 다운로드와 구분", "browser", ["app/(app)/workshop/page.tsx"], { figure_count: count }),
-  // 베타에서는 주문 API가 차단되어 신규 checkout_started는 발생하지 않는다.
-  // 기존 승인 API는 진행 중이던 주문 처리를 위해 남아 있으므로 후속 이벤트는 유지한다.
-  checkout_started: event("서버 주문 발급 후 결제 SDK 호출 직전 (베타 중 신규 주문 차단)", "browser", ["lib/payments/inicis-review-client.ts", "lib/payments/toss.ts"], { order_id: id, amount: count, currency: z.literal("KRW") }),
-  payment_succeeded: event("서버 결제 승인 및 크레딧 적립 완료", "server", ["app/api/payments/confirm/route.ts"], { order_id: id, amount: count, credits: count, currency: z.literal("KRW") }),
-  payment_failed: event("서버 결제 승인 거절", "server", ["app/api/payments/confirm/route.ts"], { order_id: id }),
 } as const;
 
 export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;

@@ -73,9 +73,8 @@
 - 캐릭터: `character_creation_started`, `character_step_completed`, `character_created`, `character_selected`
 - 포즈 편집: `pose_preset_applied`, `pose_edited`, `figure_added`, `figure_removed`, `pose_capture_downloaded`
 - 생성·한도: `generation_requested`, `generation_queued`, `generation_succeeded`, `generation_failed`, `generation_request_failed`, `generation_retry_requested`, `quota_limit_reached`
-- 결제 관련 잔존 코드: `checkout_started`, `payment_succeeded`, `payment_failed`
 
-신규 베타에서는 주문 생성 API를 차단하므로 `checkout_started` 호출 코드는 남아 있어도 정상적인 신규 결제 흐름에서 발생하지 않는다. 기존 주문의 처리를 보존하기 위해 승인 API의 `payment_succeeded`, `payment_failed` 호출은 유지하며, 신규 결제 허용을 의미하지 않는다. 베타 결제 화면에는 결제 실행 코드가 없으므로 과거 `checkout_failed` 이벤트는 현재 계약에서 제거했다. 이후 결제 기능을 다시 구현할 때 실제 호출 위치와 실패·취소 기준을 정해 이벤트를 재설계한다. 이 이벤트들은 이니시스 콜백의 전체 성공·실패를 추적한다는 뜻이 아니다.
+옛 Toss·KG이니시스 결제 코드는 2026-12-02에 지웠고, 그 이벤트(`checkout_started`, `payment_succeeded`, `payment_failed`)도 계약에서 뺐다. 현행 PayApp 결제에는 아직 이벤트가 없다. 넣을 때 실제 호출 위치와 실패·취소 기준을 정해 새로 설계한다.
 
 ### F10 데모·관리자·정책
 

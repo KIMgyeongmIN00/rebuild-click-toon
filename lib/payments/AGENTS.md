@@ -21,14 +21,14 @@
 | 파일 | 상태 |
 | --- | --- |
 | `payapp.ts` | **현행.** `payAppConfig`(키 4개 필요), `verifyFeedback`, `PAY_STATE`, `paymentsOpenFor`(`PAYAPP_OPEN`, 현재 `all`), `cancelPayment` |
-| `monthly-plans.ts`, `plans.ts` | 요금제 정의 |
-| `toss.ts`, `packs.ts`, `inicis-review*.ts`, `beta-disabled.ts` | **레거시**. 확장하지 않는다 |
+| `monthly-plans.ts` | 요금제 화면 표시·주문 가능 목록 (DB `plans`와 같은 값) |
+| `beta-disabled.ts` | `paymentUnavailable()` — 결제를 열 수 없을 때 503 |
 
 설정 절차: `docs/rebuild/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.
 
 ## 같이 바꿀 것 (가격·크레딧·플랜 변경)
 1. `supabase/bootstrap` 새 마이그레이션 + verify.
-2. `monthly-plans.ts`/`plans.ts`, `lib/quota.ts`.
+2. `monthly-plans.ts`, `lib/quota.ts`.
 3. 화면: `/pricing`, `components/account`, `components/nav.tsx`, 작업실 문구.
 4. 법무: `app/(app)/policy/AGENTS.md`의 "같이 바꿀 것".
 5. `docs/rebuild/generation-limits.md`, `scripts/test-payapp.cjs`, `test-beta-quota.cjs`.

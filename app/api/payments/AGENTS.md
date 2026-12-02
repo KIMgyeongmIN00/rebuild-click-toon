@@ -11,9 +11,6 @@
 | `payapp/return` (GET·POST) | 팝업 복귀. 303으로 `/charge/success?order=`(형식 `pa_[0-9a-f]{32}`만) |
 | `history` | 내 결제 내역 |
 
-## 레거시 — 확장하지 않는다
-`confirm`(Toss 승인), `orders`(Toss 주문), `inicis/prepare`·`inicis/return`(KG이니시스 심사용 테스트 상점).
-
 ## 규칙
 - 가격·크레딧은 서버 정의(`lib/payments`)에서만 가져온다.
 - 이용 중 재결제는 DB가 자동 전액 취소한다. 라우트에서 따로 막지 않는다.

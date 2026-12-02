@@ -16,6 +16,6 @@
 
 ## 규칙
 - 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
-- 모델·품질 옵션을 바꾸면 원가(`lib/credits`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
+- 모델·품질 옵션을 바꾸면 추정 원가(`lib/generation/estimated-cost.ts`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
 - 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
 - 테스트: `scripts/test-workshop-tabs.cjs`, `test-provider-audit.cjs`.

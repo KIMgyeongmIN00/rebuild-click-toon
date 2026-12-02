@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const matrix = require("../docs/rebuild/ai-test-results/quality-matrix.json");

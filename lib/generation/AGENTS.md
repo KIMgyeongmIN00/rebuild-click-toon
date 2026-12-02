@@ -14,6 +14,7 @@
 요청 `app/api/generate` → `enqueue_metered_generation` → QStash(`lib/jobs`) → `app/api/jobs/run` → `runGeneration` → finalize. 멈춘 작업은 `app/api/jobs/reap`. 품질 재시도 `enqueue_quality_retry`(한도 `docs/rebuild/generation-limits.md`).
 
 ## 규칙
+- 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.
 - 옛 생성 기록(스타일 ID, background 없음)도 다시 읽혀야 한다.
 - 실제 모델 호출 테스트는 비용이 든다 — 실행 전 사용자 확인, 결과는 `docs/rebuild/ai-test-results/<날짜>-<주제>/`.

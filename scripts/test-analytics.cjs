@@ -238,9 +238,6 @@ test("every event is documented and has a real call site; every declared locatio
   }
 });
 
-test("disabled beta checkout has no fictitious failure event", () => {
-  assert.equal(Object.hasOwn(ANALYTICS_EVENTS, "checkout_failed"), false);
-  assert.ok(Object.hasOwn(ANALYTICS_EVENTS, "checkout_started"));
-  assert.ok(Object.hasOwn(ANALYTICS_EVENTS, "payment_succeeded"));
-  assert.ok(Object.hasOwn(ANALYTICS_EVENTS, "payment_failed"));
+test("the removed Toss and KG Inicis checkout events stay out of the contract", () => {
+  for (const name of ["checkout_started", "checkout_failed", "payment_succeeded", "payment_failed"]) assert.equal(Object.hasOwn(ANALYTICS_EVENTS, name), false);
 });

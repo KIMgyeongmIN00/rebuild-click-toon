@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Receipt } from "lucide-react";
 import { paymentsQuery, type PaymentOrder } from "@/lib/data/queries";
-import { CREDIT_PACK } from "@/lib/payments/packs";
+import { PLANS } from "@/lib/payments/monthly-plans";
 import { formatCredits, formatDateTime, formatWon } from "./format";
 
 const STATUS: Record<PaymentOrder["status"], { label: string; tone: string }> = {
@@ -12,7 +12,9 @@ const STATUS: Record<PaymentOrder["status"], { label: string; tone: string }> = 
   failed: { label: "실패", tone: "bg-[var(--danger)]/10 text-[var(--danger)]" },
   canceled: { label: "취소", tone: "bg-[var(--surface-2)] text-[var(--muted)]" },
 };
-const packName = (id: string) => id === CREDIT_PACK.id ? CREDIT_PACK.orderName : id;
+// Older orders keep their pack id (e.g. the "test-100" credit pack of the Toss test); show a name where known.
+const PACK_NAMES: Record<string, string> = { "test-100": "클릭툰 크레딧 100", ...Object.fromEntries(PLANS.map((plan) => [plan.id, `${plan.name} 1개월 이용권`])) };
+const packName = (id: string) => PACK_NAMES[id] ?? id;
 
 /** S26 결제 내역 · 영수증 탭. */
 export function PaymentsPanel() {

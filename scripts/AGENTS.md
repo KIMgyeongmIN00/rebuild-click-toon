@@ -9,7 +9,7 @@
 - `npm test` 전체, 하나만 `node --test scripts/test-<이름>.cjs`.
 - `typescript.transpileModule`로 `.ts`를 require하고 실제 모듈을 불러 단언. `@/lib/...` 외부 의존은 스텁.
 - 동작을 바꾸면 같은 커밋에서 테스트도. 실제 외부 API(OpenAI, PayApp, QStash) 호출 테스트는 만들지 않는다.
-- SQL 검증은 `supabase/bootstrap/*_verify.sql` 방식이 현행(`test-review-plan-uses.sql`은 옛 방식).
+- SQL 검증은 `supabase/bootstrap/*_verify.sql` 방식으로 한다.
 
 ## 운영 스크립트
 | 파일 | 하는 일 | 주의 |

@@ -10,7 +10,6 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 | [generation/](./generation/AGENTS.md) | 생성 실행·상태 전이·사용량 |
 | [providers/](./providers/AGENTS.md) | 이미지 모델 어댑터·프롬프트 |
 | [jobs/](./jobs/AGENTS.md) | QStash 큐·서명 검증·시연 |
-| [credits/](./credits/AGENTS.md) | 생성 원가 추정 |
 | [payments/](./payments/AGENTS.md) | 결제·요금제·크레딧 규칙 |
 | [pose/](./pose/AGENTS.md) | 리그·포즈 계산·사진→포즈·그림 스타일·저장 자세 |
 | [legal/](./legal/AGENTS.md) | 사업자 정보·동의 |
