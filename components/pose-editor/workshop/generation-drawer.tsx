@@ -86,7 +86,7 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
                   className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${autoBackground === on ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- static sample image */}
                   <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover object-top" />
-                  <span className="space-y-0.5 px-1.5 pb-1.5 pt-1">
+                  <span className=" px-2 pb-2 pt-1">
                     <span className={`block text-[11px] leading-tight ${autoBackground === on ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
                     <span className="block text-[10px] leading-snug text-[var(--muted)]">{hint}</span>
                   </span>
@@ -95,7 +95,7 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
             </div>
           </div>
           <div className="border-t border-[var(--foreground)]/15 pt-3">
-            <label htmlFor={promptId} className="mb-1.5 block text-xs font-semibold">
+            <label htmlFor={promptId} className="mb-1 block text-xs font-semibold">
               04. 추가 프롬프트 <span className="font-normal text-[var(--muted)]">(선택)</span>
             </label>
             <Textarea id={promptId} className="border-0 bg-[var(--background)] shadow-none" rows={3} value={extraPrompt}

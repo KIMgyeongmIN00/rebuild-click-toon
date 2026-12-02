@@ -18,7 +18,7 @@ export function CanvasSizeSelector({
       <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
         캔버스 크기 (출력 비율)
       </div>
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-5 gap-1">
         {entries.map(([aspect, dim]) => {
           const active = value === aspect;
           // mini aspect preview box

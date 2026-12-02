@@ -124,7 +124,7 @@ export default function GalleryPage() {
             >
               <div className="relative aspect-square w-full bg-black">
                 {(g.visibility ?? "private") !== "private" && (
-                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
+                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
                 )}
                 <ResultThumb
                   id={g.id}
@@ -188,7 +188,7 @@ export default function GalleryPage() {
             </div>
             <section aria-label="공개 범위" className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>
+                <p className="flex items-center gap-1 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>
                 {(zoom.visibility ?? "private") !== "private" && <Link href={`/feed/${zoom.id}`} className="text-xs text-[var(--accent)] hover:underline">공개 화면 보기 →</Link>}
               </div>
               <div role="radiogroup" aria-label="공개 범위" className="grid grid-cols-3 gap-1">

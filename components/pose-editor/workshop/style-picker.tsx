@@ -29,9 +29,9 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
   const tone = PAINT_STYLES[value].tone;
   return (
     <div className="divide-y divide-[var(--foreground)]/15">
-      <div className="space-y-1.5 pb-3">
+      <div className="space-y-1 pb-3">
         <p className="text-xs font-semibold">01. 채색 유형</p>
-        <div role="radiogroup" aria-label="채색 유형" className="grid grid-cols-3 gap-1.5">
+        <div role="radiogroup" aria-label="채색 유형" className="grid grid-cols-3 gap-1">
           {TONE_IDS.map((id) => (
             <button key={id} type="button" role="radio" aria-checked={tone === id} disabled={disabled}
               onClick={() => { if (tone !== id) onChange(TONES[id].defaultStyle); }}
@@ -42,14 +42,14 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
           ))}
         </div>
       </div>
-      <div className="space-y-1.5 pt-3">
+      <div className="space-y-1 pt-3">
         <p className="text-xs font-semibold">02. 표현 방식</p>
         <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2">
           {stylesOfTone(tone).map((id) => (
             <button key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
               className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${value === id ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
               <Thumb src={PAINT_STYLES[id].thumb} className="aspect-[3/4] w-full bg-white" />
-              <span className="space-y-0.5 px-1.5 pb-1.5 pt-1">
+              <span className=" px-2 pb-2 pt-1">
                 <span className={`block text-[11px] leading-tight ${value === id ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{PAINT_STYLES[id].label}</span>
                 <span className="line-clamp-2 block text-[10px] leading-snug text-[var(--muted)]">{PAINT_STYLES[id].hint}</span>
               </span>

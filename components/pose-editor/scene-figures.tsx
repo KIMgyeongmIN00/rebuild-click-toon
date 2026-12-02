@@ -51,7 +51,7 @@ export function SceneFigures({
               </button>
               {canRemove && (
                 <button type="button" onClick={() => onRemoveFigure(figure.id)} aria-label={`피규어 ${index + 1} 빼기`} title="장면에서 빼기"
-                  className="absolute right-1 top-1 rounded-full bg-white/90 p-0.5 text-[var(--muted)] shadow-sm transition hover:text-[var(--danger)]">
+                  className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[var(--muted)] shadow-sm transition hover:text-[var(--danger)]">
                   <X size={12} />
                 </button>
               )}

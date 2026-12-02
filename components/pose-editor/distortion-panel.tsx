@@ -65,7 +65,7 @@ export function DistortionPanel({
         <div className="text-[10px] text-[var(--muted)]">캡처 시 적용</div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-3 gap-1">
         {DISTORTIONS.map((d) => {
           const active = value.type === d.id;
           return (
@@ -78,7 +78,7 @@ export function DistortionPanel({
                 onChange({ ...value, type: d.id as DistortionType })
               }
               className={[
-                "rounded-md px-2 py-1.5 text-xs transition",
+                "rounded-md px-2 py-2 text-xs transition",
                 active
                   ? "bg-[var(--accent)]/15 text-[var(--accent)]"
                   : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]",

@@ -104,7 +104,7 @@ function Login() {
         </div>
 
         <form onSubmit={signInWithPassword} className="space-y-3">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <Label htmlFor="email" className="text-xs">
               이메일
             </Label>
@@ -119,7 +119,7 @@ function Login() {
               className="h-12"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <Label htmlFor="password" className="text-xs">
               비밀번호
             </Label>

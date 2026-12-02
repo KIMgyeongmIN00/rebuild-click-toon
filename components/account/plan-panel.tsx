@@ -24,8 +24,8 @@ export function PlanPanel() {
           {badge && <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-medium text-[var(--accent)]">{badge}</span>}
         </div>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div className="rounded-xl bg-[var(--background)] px-4 py-3"><dt className="text-xs text-[var(--muted)]">이용 기간</dt><dd className="mt-0.5">{until ? `${until}까지 (자동 갱신 없음)` : "—"}</dd></div>
-          <div className="rounded-xl bg-[var(--background)] px-4 py-3"><dt className="text-xs text-[var(--muted)]">{quota?.plan.kind === "paid" ? "남은 크레딧" : "남은 무료 생성"}</dt><dd className="mt-0.5 tabular-nums">{!quota ? "—" : quota.unlimited ? "무제한" : quota.plan.kind === "paid" ? `${quota.paid.toLocaleString("ko-KR")} 크레딧` : `${quota.free}회`}</dd></div>
+          <div className="rounded-xl bg-[var(--background)] px-4 py-3"><dt className="text-xs text-[var(--muted)]">이용 기간</dt><dd>{until ? `${until}까지 (자동 갱신 없음)` : "—"}</dd></div>
+          <div className="rounded-xl bg-[var(--background)] px-4 py-3"><dt className="text-xs text-[var(--muted)]">{quota?.plan.kind === "paid" ? "남은 크레딧" : "남은 무료 생성"}</dt><dd className=" tabular-nums">{!quota ? "—" : quota.unlimited ? "무제한" : quota.plan.kind === "paid" ? `${quota.paid.toLocaleString("ko-KR")} 크레딧` : `${quota.free}회`}</dd></div>
         </dl>
       </section>
 
@@ -38,7 +38,7 @@ export function PlanPanel() {
                 <p className="font-semibold">{plan.name}</p>
                 <p className="mt-1 text-lg font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-xs font-normal text-[var(--muted)]"> / 1개월 · 부가세 포함</span></p>
               </div>
-              <p className="flex items-center gap-1.5 text-sm"><Check size={14} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
+              <p className="flex items-center gap-1 text-sm"><Check size={14} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
               <Link href="/pricing" className="mt-auto"><Button type="button" size="sm" className="w-full">요금제에서 구매하기</Button></Link>
             </li>
           ))}

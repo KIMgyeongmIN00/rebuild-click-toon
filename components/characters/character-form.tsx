@@ -61,7 +61,7 @@ export function CharacterFormFields({
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="space-y-1.5 md:col-span-2">
+      <div className="space-y-1 md:col-span-2">
         <Label>이름</Label>
         <Input
           value={value.name}
@@ -70,7 +70,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5 md:col-span-2">
+      <div className="space-y-1 md:col-span-2">
         <Label>메인 컨셉</Label>
         <Input
           value={value.meta.mainConcept ?? ""}
@@ -79,7 +79,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5 md:col-span-2">
+      <div className="space-y-1 md:col-span-2">
         <Label>의상</Label>
         <Input
           value={value.meta.outfit ?? ""}
@@ -88,7 +88,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <Label>성별</Label>
         <select
           value={value.meta.gender ?? ""}
@@ -106,7 +106,7 @@ export function CharacterFormFields({
         </select>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <Label>비율 (n등신)</Label>
         <Input
           type="number"
@@ -123,7 +123,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <Label>체형</Label>
         <select
           value={value.meta.proportions?.build ?? ""}
@@ -144,7 +144,7 @@ export function CharacterFormFields({
         </select>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <Label>체형 메모</Label>
         <Input
           value={value.meta.proportions?.buildNotes ?? ""}
@@ -153,7 +153,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5 md:col-span-2">
+      <div className="space-y-1 md:col-span-2">
         <Label>스타일 노트</Label>
         <Textarea
           value={value.meta.styleNotes ?? ""}
@@ -163,7 +163,7 @@ export function CharacterFormFields({
         />
       </div>
 
-      <div className="space-y-1.5 md:col-span-2">
+      <div className="space-y-1 md:col-span-2">
         <Label>태그</Label>
         <div className="flex gap-2">
           <Input
@@ -178,13 +178,13 @@ export function CharacterFormFields({
             placeholder="엔터로 추가"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1 pt-1">
           {(value.meta.tags ?? []).map((t) => (
             <button
               type="button"
               key={t}
               onClick={() => removeTag(t)}
-              className="rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-xs text-[var(--foreground)] hover:bg-[var(--danger)]/30"
+              className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs text-[var(--foreground)] hover:bg-[var(--danger)]/30"
             >
               {t} ×
             </button>

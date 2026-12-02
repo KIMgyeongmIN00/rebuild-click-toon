@@ -265,9 +265,9 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
               <div className="space-y-2">
                 <ol className="flex items-center gap-2 text-xs" aria-label="진행 단계">
-                  <li aria-current="step" className="flex items-center gap-1.5 font-semibold text-[var(--accent)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] text-[var(--accent-fg)]">1</span>사진 올리기</li>
+                  <li aria-current="step" className="flex items-center gap-1 font-semibold text-[var(--accent)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] text-[var(--accent-fg)]">1</span>사진 올리기</li>
                   <li aria-hidden="true" className="h-px w-6 bg-[var(--border)]" />
-                  <li className="flex items-center gap-1.5 text-[var(--muted)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-2)] text-[10px]">2</span>인물 · 캐릭터 확인</li>
+                  <li className="flex items-center gap-1 text-[var(--muted)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-2)] text-[10px]">2</span>인물 · 캐릭터 확인</li>
                 </ol>
                 <h2 id="photo-upload-title" className="text-base font-semibold">사진에서 자세 가져오기</h2>
               </div>
@@ -300,7 +300,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                   {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
                   {photoConsent === false && (
                     <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">
-                      <input type="checkbox" className="mt-0.5" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} />
+                      <input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} />
                       <span>(필수) 사진이 자세 분석을 위해 OpenAI(미국)로 전송되고 24시간 이내에 삭제되는 <Link href="/policy/photo" target="_blank" className="underline">사진 처리 방식</Link>에 동의해요.</span>
                     </label>
                   )}
@@ -323,7 +323,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
               </div>
               <aside aria-label="잘 되는 사진" className="space-y-3 rounded-xl bg-[var(--surface)] p-4 text-xs">
                 <p className="text-sm font-semibold">잘 되는 사진</p>
-                <ul className="space-y-1.5 text-[var(--muted)]">
+                <ul className="space-y-1 text-[var(--muted)]">
                   <li>· 머리부터 발끝까지 보이는 전신</li>
                   <li>· 한 명 또는 두 명</li>
                   <li>· 팔다리가 몸에 가리지 않은 자세</li>

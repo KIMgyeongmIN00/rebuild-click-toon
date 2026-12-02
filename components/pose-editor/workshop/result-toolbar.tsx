@@ -11,7 +11,7 @@ function Tip({ label, children }: { label: string; children: ReactNode }) {
   return (
     <span className="group relative inline-flex">
       {children}
-      <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100">{label}</span>
+      <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100">{label}</span>
     </span>
   );
 }
@@ -29,7 +29,7 @@ type ResultToolbarProps = {
 /** Icons under the canvas while a result is shown: retry with the same settings, download as PNG, open in the gallery. */
 export function ResultToolbar({ retryRemaining, retrying, canRetry, onRetry, onDownload, galleryHref }: ResultToolbarProps) {
   return (
-    <div data-result-ui className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/30 p-1.5 backdrop-blur-sm">
+    <div data-result-ui className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/30 p-2 backdrop-blur-sm">
       <Tip label={retrying ? "같은 조건으로 생성 중" : "같은 조건으로 재시도"}>
         <button type="button" aria-label={`같은 조건으로 재시도${retryRemaining !== null ? ` (남은 ${retryRemaining}회)` : ""}`} disabled={!canRetry || retrying} onClick={onRetry} className={`${ICON_BUTTON} relative`}>
           <RefreshCw size={17} className={retrying ? "animate-spin" : ""} aria-hidden="true" />

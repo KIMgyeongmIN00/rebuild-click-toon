@@ -62,10 +62,10 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="자세 검색 (예: 앉기, 펀치)" aria-label="자세 검색" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--muted)]" />
         {query && <button type="button" onClick={() => setQuery("")} aria-label="검색어 지우기" className="text-[var(--muted)]"><X size={14} /></button>}
       </label>
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="자세 분류">
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="자세 분류">
         {CHIPS.map((item) => (
           <button key={item} type="button" role="tab" aria-selected={chip === item} onClick={() => setChip(item)}
-            className={`rounded-full px-2.5 py-1 text-xs transition ${chip === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+            className={`rounded-full px-3 py-1 text-xs transition ${chip === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
             {item}
           </button>
         ))}
@@ -83,7 +83,7 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                 <li key={card.key} className="group relative">
                   <button type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}
                     disabled={card.group !== DUO && card.group !== MINE && !canApplySingle}
-                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
+                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
                     <span className="relative flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[#403748]">
                       {card.thumb
                         // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
@@ -92,10 +92,10 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                         ? <PoseSilhouette figures={card.figures} className="h-full w-full transition-transform duration-150 group-hover:scale-110" />
                         : card.hint === "카메라 각도" ? <Camera size={22} className="text-[var(--muted)]" aria-hidden="true" /> : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
                     </span>
-                    <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className="mr-0.5 inline text-[var(--accent)]" aria-hidden="true" />}{card.label}</span>
+                    <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className=" inline text-[var(--accent)]" aria-hidden="true" />}{card.label}</span>
                   </button>
                   {card.remove && (
-                    <button type="button" onClick={card.remove} aria-label={`${card.label} 삭제`} className="absolute right-1 top-1 hidden rounded-full bg-white/90 p-0.5 text-[var(--muted)] shadow-sm hover:text-[var(--danger)] group-hover:block group-focus-within:block"><X size={12} /></button>
+                    <button type="button" onClick={card.remove} aria-label={`${card.label} 삭제`} className="absolute right-1 top-1 hidden rounded-full bg-white/90 p-1 text-[var(--muted)] shadow-sm hover:text-[var(--danger)] group-hover:block group-focus-within:block"><X size={12} /></button>
                   )}
                 </li>
               ))}

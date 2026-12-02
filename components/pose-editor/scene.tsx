@@ -235,7 +235,7 @@ export function PoseScene({
                   onClick={(event) => { event.stopPropagation(); onPickFigure?.(figure.id); onSelect({ figureId: figure.id, bone: null }); onHint("발밑 링을 끌어서 위치를 옮겨요"); }}
                   aria-pressed={movingFigure?.id === figure.id}
                   title="눌러서 이 인물 선택"
-                  className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium text-white transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[#9348ff] ring-2 ring-white/80" : "bg-[#403748]/80 hover:bg-[#403748]"}`}>
+                  className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-white transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[#9348ff] ring-2 ring-white/80" : "bg-[#403748]/80 hover:bg-[#403748]"}`}>
                   {figureLabels[figure.id]}
                 </button>
               </Html>

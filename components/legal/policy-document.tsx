@@ -27,9 +27,9 @@ export function PolicyDocument({ title, intro, sections }: { title: string; intr
             : (
               <div key={line} className="overflow-x-auto rounded-xl border border-[var(--border)]">
                 <table className="w-full min-w-[520px] text-left text-xs">
-                  <thead className="bg-[var(--surface-2)]"><tr>{item.table[0].map((cell) => <th key={cell} scope="col" className="p-2.5 font-semibold">{cell}</th>)}</tr></thead>
+                  <thead className="bg-[var(--surface-2)]"><tr>{item.table[0].map((cell) => <th key={cell} scope="col" className="p-3 font-semibold">{cell}</th>)}</tr></thead>
                   <tbody className="divide-y divide-[var(--border)]">
-                    {item.table.slice(1).map((row) => <tr key={row.join("|")}>{row.map((cell, column) => <td key={column} className="p-2.5 align-top">{cell}</td>)}</tr>)}
+                    {item.table.slice(1).map((row) => <tr key={row.join("|")}>{row.map((cell, column) => <td key={column} className="p-3 align-top">{cell}</td>)}</tr>)}
                   </tbody>
                 </table>
               </div>

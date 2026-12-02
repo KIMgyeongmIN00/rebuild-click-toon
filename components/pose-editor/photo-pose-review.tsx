@@ -108,14 +108,14 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                         onSelect={noop} onRotate={noop} onDragging={noop} onHint={noop}
                       />
                       <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[10, 0]}>
-                        <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium text-white" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
+                        <span className="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-white" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
                       </Html>
                     </group>
                   ))}
                 </Suspense>
                 <FrameEstimate analysis={analysis} figures={figures} aspect={imageAspect} />
               </Canvas>
-              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-white/80 px-2 py-0.5 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
+              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-white/80 px-2 py-1 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
             </div>
           </div>
 
@@ -131,11 +131,11 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                     {analysis.people.length > 1 && <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? "사진 왼쪽" : "사진 오른쪽"}</span>}
                   </label>
                   {characters.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
+                    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
                       {characters.map((character) => (
                         <button key={character.id} type="button" role="radio" aria-checked={choice.characterId === character.id} disabled={!choice.include}
                           onClick={() => choose(index, character.id)}
-                          className={`flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition disabled:opacity-40 ${choice.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                          className={`flex items-center gap-1 rounded-full border py-1 pl-1 pr-3 text-xs transition disabled:opacity-40 ${choice.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
                           {(character.thumb_url || character.ref_url)
                             // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
                             ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-7 w-7 rounded-full bg-white object-cover object-[50%_8%]" />
@@ -144,7 +144,7 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
                         </button>
                       ))}
                       <button type="button" role="radio" aria-checked={choice.characterId === null} disabled={!choice.include} onClick={() => choose(index, null)}
-                        className={`rounded-full border px-2.5 py-1 text-xs transition disabled:opacity-40 ${choice.characterId === null ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                        className={`rounded-full border px-3 py-1 text-xs transition disabled:opacity-40 ${choice.characterId === null ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
                         미적용
                       </button>
                     </div>

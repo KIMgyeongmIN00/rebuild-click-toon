@@ -26,14 +26,14 @@ export function AccordionSection({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={isOpen}
-        className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-3 text-left transition hover:bg-[var(--surface-2)]"
+        className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-[var(--surface-2)]"
       >
         <span className="shrink-0 text-[var(--accent)]">{icon}</span>
         <span className="text-sm font-medium text-[var(--foreground)]">
           {title}
         </span>
         {badge ? (
-          <span className="max-w-[40%] truncate rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10px] text-[var(--accent)]">
+          <span className="max-w-[40%] truncate rounded-full bg-[var(--accent)]/15 px-2 py-1 text-[10px] text-[var(--accent)]">
             {badge}
           </span>
         ) : null}
@@ -46,7 +46,7 @@ export function AccordionSection({
         />
       </button>
       {isOpen ? (
-        <div className="space-y-4 px-3.5 pb-4 pt-1">
+        <div className="space-y-4 px-4 pb-4 pt-1">
           {children}
         </div>
       ) : null}

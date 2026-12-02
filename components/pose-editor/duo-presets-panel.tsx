@@ -26,7 +26,7 @@ export function DuoPresetsPanel({
       </div>
 
       {figureCount < 2 && (
-        <div className="rounded-md bg-[var(--surface-2)] p-2.5 text-[11px] text-[var(--muted)]">
+        <div className="rounded-md bg-[var(--surface-2)] p-3 text-[11px] text-[var(--muted)]">
           누르면 상대역 피규어가 자동으로 추가됩니다. 추가된 피규어에 캐릭터를
           배정해주세요.
         </div>
@@ -44,7 +44,7 @@ export function DuoPresetsPanel({
                 type="button"
                 onClick={() => onApply(p.id)}
                 title={p.hint}
-                className="w-full rounded-md bg-[var(--surface-2)] px-2.5 py-1.5 text-left transition hover:bg-[var(--accent)]/15"
+                className="w-full rounded-md bg-[var(--surface-2)] px-3 py-2 text-left transition hover:bg-[var(--accent)]/15"
               >
                 <span className="block text-xs text-[var(--foreground)]">
                   {p.label}

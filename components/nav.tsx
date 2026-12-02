@@ -58,7 +58,7 @@ export function Nav() {
               href={t.href}
               aria-current={active ? "page" : undefined}
               className={[
-                "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 transition sm:h-16",
+                "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-3 transition sm:h-16",
                 "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:transition",
                 active
                   ? "font-semibold text-[var(--accent)] after:bg-[var(--accent)]"
@@ -75,7 +75,7 @@ export function Nav() {
         {demo && (
           <span
             title="시연 모드 — 실제 AI 호출 없이 지정 이미지로 생성을 흉내냅니다"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-600 dark:text-amber-400"
+            className="flex shrink-0 items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400"
           >
             <Clapperboard size={14} />
             <span className="whitespace-nowrap font-medium">시연 모드</span>
@@ -85,7 +85,7 @@ export function Nav() {
           <Link
             href="/me?tab=credits"
             title="이용 현황 열기"
-            className="flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs transition hover:border-[var(--accent)]/60"
+            className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs transition hover:border-[var(--accent)]/60"
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">

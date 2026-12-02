@@ -51,7 +51,7 @@ export function RenderModeSelector({
                   : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
               ].join(" ")}
             >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
+              <span className="flex items-center gap-1 text-sm font-medium">
                 <Icon size={14} />
                 {o.label}
               </span>

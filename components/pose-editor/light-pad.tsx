@@ -49,7 +49,7 @@ export function LightPad2D({
       </div>
 
       {disabled && disabledNote && (
-        <div className="rounded-md bg-[var(--surface-2)] px-2 py-1.5 text-[10px] text-[var(--muted)]">
+        <div className="rounded-md bg-[var(--surface-2)] px-2 py-2 text-[10px] text-[var(--muted)]">
           {disabledNote}
         </div>
       )}

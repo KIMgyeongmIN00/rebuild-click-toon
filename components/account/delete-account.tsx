@@ -40,7 +40,7 @@ export function DeleteAccount() {
       </ul>
       {activePass && (
         <label className="flex items-start gap-2 text-xs">
-          <input type="checkbox" className="mt-0.5" checked={acceptLoss} onChange={(event) => setAcceptLoss(event.target.checked)} />
+          <input type="checkbox" checked={acceptLoss} onChange={(event) => setAcceptLoss(event.target.checked)} />
           <span>이용 중인 이용권과 남은 크레딧이 사라지는 것을 확인했어요.</span>
         </label>
       )}

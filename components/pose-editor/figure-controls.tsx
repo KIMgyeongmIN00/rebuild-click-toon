@@ -44,7 +44,7 @@ export function FigureControls({
         <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
           조작 모드
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1">
           {MODES.map((m) => {
             const active = mode === m.id;
             const Icon = m.Icon;
@@ -54,7 +54,7 @@ export function FigureControls({
                 type="button"
                 onClick={() => onModeChange(m.id)}
                 className={[
-                  "flex flex-col items-center gap-0.5 rounded-md px-2 py-2 transition",
+                  "flex flex-col items-center rounded-md px-2 py-2 transition",
                   active
                     ? "bg-[var(--accent)]/15 text-[var(--accent)]"
                     : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",

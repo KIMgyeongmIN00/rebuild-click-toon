@@ -34,9 +34,9 @@ export function Footer() {
             </Link>
           ))}
         </nav>
-        <dl className="flex flex-col gap-1.5 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
+        <dl className="flex flex-col gap-1 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
           {DETAILS.map((item) => (
-            <div key={item.label} className="flex gap-1.5">
+            <div key={item.label} className="flex gap-1">
               <dt>{item.label}</dt>
               <dd className="text-[var(--foreground)]">{item.label === "이메일" ? <a href={`mailto:${item.value}`} className="hover:underline">{item.value}</a> : item.value}</dd>
             </div>

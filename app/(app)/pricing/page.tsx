@@ -51,7 +51,7 @@ export default async function PricingPage() {
               <p className="text-xs text-[var(--muted)]">{plan.summary}</p>
             </div>
             <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 1개월 이용권 · 부가세 포함</span></p>
-            <p className="flex items-center gap-1.5 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
+            <p className="flex items-center gap-1 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
             <div className="mt-auto">
               {!enabled ? <Button disabled className="w-full">결제 준비 중</Button>
                 : activeUntil ? <Button disabled className="w-full">{activeName} 이용 중 · {activeUntil.toLocaleDateString("ko-KR")}까지</Button>

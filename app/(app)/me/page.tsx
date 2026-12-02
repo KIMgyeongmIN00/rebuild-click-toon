@@ -57,7 +57,7 @@ function MyPageTabs() {
             {TABS.map(({ id, label, icon: Icon }) => (
               <li key={id}>
                 <button type="button" role="tab" id={`me-tab-${id}`} aria-selected={tab === id} aria-controls="me-panel" onClick={() => select(id)}
-                  className={`flex w-full shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm transition ${tab === id ? "bg-[var(--surface-2)] font-semibold text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--foreground)]"}`}>
+                  className={`flex w-full shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-3 text-left text-sm transition ${tab === id ? "bg-[var(--surface-2)] font-semibold text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--foreground)]"}`}>
                   <Icon size={16} aria-hidden="true" /> {label}
                 </button>
               </li>
@@ -94,7 +94,7 @@ function AccountPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+      <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
         <User size={16} className="text-[var(--accent)]" aria-hidden="true" />
         <span className="truncate">{(hydrated && email) || "—"}</span>
       </div>

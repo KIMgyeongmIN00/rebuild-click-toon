@@ -28,10 +28,10 @@ function GenerationRow({ item }: { item: Extract<UsageItem, { type: "generation"
         {item.thumbUrl || item.resultUrl ? <ResultThumb id={item.id} thumbUrl={item.thumbUrl} resultUrl={item.resultUrl} alt="" className="h-full w-full object-cover" /> : <ImageIcon size={18} className="text-[var(--muted)]" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           <span className="font-medium">{item.kind === "concept" ? "캐릭터 컨셉" : "포즈 이미지"}</span>
-          {item.retry && <span className="flex items-center gap-0.5 rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] text-[var(--muted)]"><RotateCcw size={10} aria-hidden="true" /> 같은 조건 재시도</span>}
-          <span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS[item.status].tone}`}>{STATUS[item.status].label}</span>
+          {item.retry && <span className="flex items-center rounded-full bg-[var(--surface-2)] px-2 py-1 text-[10px] text-[var(--muted)]"><RotateCcw size={10} aria-hidden="true" /> 같은 조건 재시도</span>}
+          <span className={`rounded-full px-2 py-1 text-[11px] ${STATUS[item.status].tone}`}>{STATUS[item.status].label}</span>
         </div>
         {details && <p className="truncate text-xs text-[var(--muted)]">{details}</p>}
         {item.status === "failed" && <p className="text-xs text-[var(--danger)]">{friendlyGenerationFailure(item.error)}</p>}
@@ -51,7 +51,7 @@ export function UsagePanel() {
   return (
     <div className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+        <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
           <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : quota.plan.kind === "free" || quota.paid === 0 ? `무료 생성 ${quota.free}회 남음` : `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧 · 포즈 생성 ${generationsLeft(quota)}회분`}</p>
           <p className="text-xs text-[var(--muted)]">{quota?.plan.kind === "free" ? "무료 생성은 최대 10회이고, 쓴 만큼 24시간 뒤 1회씩 다시 채워져요." : "포즈 이미지 생성 1회 20크레딧, AI 컨셉아트 생성 1회 10크레딧이 차감돼요."}</p>

@@ -97,15 +97,15 @@ function Signup() {
               <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 AI 생성 10회를 쓸 수 있고, 쓴 만큼 24시간 뒤 다시 채워져요.</p>
             </div>
             <form onSubmit={submit} className="space-y-4">
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <Label htmlFor="email" className="text-xs">이메일</Label>
                 <Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="h-12" />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <Label htmlFor="password" className="text-xs">비밀번호 ({MIN_PASSWORD}자 이상)</Label>
                 <Input id="password" type="password" autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="h-12" />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <Label htmlFor="confirm" className="text-xs">비밀번호 확인</Label>
                 <Input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(event) => setConfirm(event.target.value)} className="h-12" />
               </div>

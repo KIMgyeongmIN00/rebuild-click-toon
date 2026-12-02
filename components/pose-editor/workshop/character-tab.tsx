@@ -43,13 +43,13 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
               {EXAMPLE_CHARACTERS.map((example) => (
                 <li key={example.id}>
                   <button type="button" disabled={!!creatingExample} onClick={() => onUseExample(example)} title={`${example.name}로 시작하기`}
-                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] p-1.5 transition hover:border-[var(--accent)] disabled:opacity-60">
+                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] p-2 transition hover:border-[var(--accent)] disabled:opacity-60">
                     <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- static example image */}
                       <img src={example.image} alt="" className="h-full w-full object-cover object-[50%_8%]" />
                     </span>
                     <span className="text-[11px]">{creatingExample === example.id ? "만드는 중…" : example.name}</span>
-                    <span className="rounded-full bg-[var(--surface-2)] px-1.5 text-[9px] text-[var(--muted)]">예시</span>
+                    <span className="rounded-full bg-[var(--surface-2)] px-2 text-[9px] text-[var(--muted)]">예시</span>
                   </button>
                 </li>
               ))}
@@ -68,13 +68,13 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
                 <li key={character.id}>
                   <button type="button" disabled={!target} onClick={() => target && onAssignCharacter(target.id, character.id)}
                     aria-pressed={target?.characterId === character.id}
-                    className={`group relative flex w-full flex-col items-center gap-1 rounded-xl border p-1.5 transition ${target?.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                    className={`group relative flex w-full flex-col items-center gap-1 rounded-xl border p-2 transition ${target?.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
                     <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL */}
                       {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url} alt="" className="h-full w-full object-cover" />}
                     </span>
                     <span className="w-full truncate text-center text-[11px]">{character.name}</span>
-                    {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded-full bg-[var(--accent)] px-1.5 text-[9px] font-medium text-[var(--accent-fg)]">피규어 {assignedTo + 1}</span>}
+                    {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded-full bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">피규어 {assignedTo + 1}</span>}
                   </button>
                 </li>
               );

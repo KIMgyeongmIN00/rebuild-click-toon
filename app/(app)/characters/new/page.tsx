@@ -60,7 +60,7 @@ export default function NewCharacterPage() {
               : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
           ].join(" ")}
         >
-          <span className="flex items-center gap-1.5 text-sm font-medium">
+          <span className="flex items-center gap-1 text-sm font-medium">
             <Upload size={14} /> 레퍼런스 업로드
           </span>
           <span className="text-[11px] text-[var(--muted)]">
@@ -77,7 +77,7 @@ export default function NewCharacterPage() {
               : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
           ].join(" ")}
         >
-          <span className="flex items-center gap-1.5 text-sm font-medium">
+          <span className="flex items-center gap-1 text-sm font-medium">
             <Sparkles size={14} /> AI 컨셉아트 생성
           </span>
           <span className="text-[11px] text-[var(--muted)]">
@@ -238,7 +238,7 @@ function UploadFunnel() {
             </p>
             <div className="grid grid-cols-3 gap-4">
               {viewSlots.map((v) => (
-                <div key={v.label} className="space-y-1.5">
+                <div key={v.label} className="space-y-1">
                   <div className="text-xs font-medium">{v.label}</div>
                   <ImageDrop value={v.file} onChange={v.set} />
                 </div>
@@ -283,7 +283,7 @@ function UploadFunnel() {
                       onClick={() =>
                         setExtras((c) => c.filter((_, j) => j !== i))
                       }
-                      className="absolute right-1 top-1 rounded bg-black/60 px-1.5 text-xs text-white"
+                      className="absolute right-1 top-1 rounded bg-black/60 px-2 text-xs text-white"
                     >
                       ×
                     </button>
@@ -491,7 +491,7 @@ function ConceptFlow() {
     <div className="grid gap-6 md:grid-cols-[280px_1fr]">
       <ImageDrop value={file} onChange={setFile} />
       <div className="space-y-4">
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label>이름</Label>
           <Input
             value={name}
@@ -499,7 +499,7 @@ function ConceptFlow() {
             placeholder="캐릭터 이름"
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <Label>컨셉 설명</Label>
           <Input
             value={concept}

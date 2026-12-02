@@ -35,7 +35,7 @@ export function PaymentsPanel() {
                   {order.status === "failed" && order.fail_message && <p className="text-xs text-[var(--danger)]">{order.fail_message}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS[order.status].tone}`}>{STATUS[order.status].label}</span>
+                  <span className={`rounded-full px-2 py-1 text-xs ${STATUS[order.status].tone}`}>{STATUS[order.status].label}</span>
                   <button type="button" disabled title="영수증은 결제 시스템과 함께 열려요" className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-[var(--muted)] disabled:opacity-50"><Receipt size={13} aria-hidden="true" /> 영수증</button>
                 </div>
               </li>

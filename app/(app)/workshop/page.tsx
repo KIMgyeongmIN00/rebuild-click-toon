@@ -1112,7 +1112,7 @@ function PoseGenerator() {
             <RigCanvasHelp leading={<>
               <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
               <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
-              <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-white/80" />
+              <span aria-hidden="true" className=" h-6 w-px self-center bg-white/80" />
               <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} />
             </>} trailing={
               <ToolbarButton data-result-ui label={!resultUrl ? "결과 없음" : !resultMatchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
@@ -1121,7 +1121,7 @@ function PoseGenerator() {
                 className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
             } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
             {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
-            <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-0.5 text-[10px] backdrop-blur">
+            <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] backdrop-blur">
               {resultVisible ? "결과 보기" : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
             </div>
             {resultVisible && resultUrl && (
@@ -1159,7 +1159,7 @@ function PoseGenerator() {
           </section>
           <section role="tabpanel" id="workshop-panel-pose" aria-labelledby="workshop-tab-pose" hidden={tab !== "pose"}>
             <Button variant="secondary" type="button" className="mb-4 w-full" onClick={() => setSaveDialog("scene")}>
-              <Save /> 지금 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
+              <Save /> 지금 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-2 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
             </Button>
             <PoseTab
               canApplySingle={!!selectedFigure?.ultimateRigPose}
@@ -1189,10 +1189,10 @@ function PoseGenerator() {
             )}
             <section aria-label="인물 배치" className="space-y-3">
               <h2 className="text-sm font-semibold">인물 배치</h2>
-              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="배치할 피규어">
+              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="배치할 피규어">
                 {pose.figures.map((figure, index) => (
                   <button key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => selectFigure(figure.id)}
-                    className={`rounded-full px-3 py-1.5 text-xs transition ${figure.id === selectedFigureId ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+                    className={`rounded-full px-3 py-2 text-xs transition ${figure.id === selectedFigureId ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
                     {figureLabels[figure.id] ?? `피규어 ${index + 1}`}
                   </button>
                 ))}
@@ -1213,15 +1213,15 @@ function PoseGenerator() {
               {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
             </section>
             <section aria-label="렌즈 왜곡" className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 렌즈 왜곡</h2>
+              <h2 className="flex items-center gap-1 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 렌즈 왜곡</h2>
               <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
             </section>
             <section aria-label="비율" className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
+              <h2 className="flex items-center gap-1 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
               <CanvasSizeSelector value={aspect} onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))} />
             </section>
             <section aria-label="조명" className="space-y-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> 조명</h2>
+              <h2 className="flex items-center gap-1 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> 조명</h2>
               <LightPresets light={pose.light2d} disabled={pose.renderMode === "sketch"} onChange={(l) => setPose((p) => ({ ...p, light2d: l }))} />
               <LightPad2D
                 light={pose.light2d}

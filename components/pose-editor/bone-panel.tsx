@@ -141,7 +141,7 @@ function AxisSlider({
         <span className="text-[var(--muted)]">{label}</span>
         <span className="tabular-nums">
           <span className="text-[var(--muted)]">{minDeg}°</span>
-          <span className="mx-1.5 text-[var(--foreground)]">{deg.toFixed(0)}°</span>
+          <span className="mx-1 text-[var(--foreground)]">{deg.toFixed(0)}°</span>
           <span className="text-[var(--muted)]">{maxDeg}°</span>
         </span>
       </div>

@@ -30,7 +30,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
       <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="flex items-center gap-1.5 text-xs text-[var(--muted)]"><Coins size={14} className="text-[var(--accent)]" aria-hidden="true" /> 보유 크레딧</p>
+            <p className="flex items-center gap-1 text-xs text-[var(--muted)]"><Coins size={14} className="text-[var(--accent)]" aria-hidden="true" /> 보유 크레딧</p>
             <p className="mt-1 text-3xl font-semibold tabular-nums">{quotaState.isPending ? "…" : quota?.unlimited ? "무제한" : (quota?.paid ?? 0).toLocaleString("ko-KR")}</p>
             {quota && <p className="mt-1 text-xs text-[var(--muted)]">{quota.plan.name} 플랜 · {quota.unlimited ? "차감 없음" : `포즈 생성 ${quota.cost} · 컨셉아트 ${quota.conceptCost ?? 10}크레딧 · 무료 생성 ${quota.free}회 남음`}</p>}
           </div>

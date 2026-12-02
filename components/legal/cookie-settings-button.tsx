@@ -17,7 +17,7 @@ export function CookieSettingsButton() {
     <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--surface)] p-4 text-sm">
       <span>이용 통계(선택): <b>{on ? "사용 중" : "꺼짐"}</b></span>
       <button type="button" onClick={() => writeConsent(on ? "denied" : "granted")}
-        className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]/60">
+        className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs font-semibold hover:border-[var(--accent)]/60">
         {on ? "이용 통계 끄기" : "이용 통계 켜기"}
       </button>
     </div>

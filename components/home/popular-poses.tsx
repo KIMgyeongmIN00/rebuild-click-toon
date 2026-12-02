@@ -77,21 +77,21 @@ export function PopularPoses({ query = "" }: { query?: string }) {
   return (
     <section aria-labelledby="popular-title" className="flex flex-col gap-3 rounded-2xl border-2 border-[var(--foreground)]/80 bg-[var(--background)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="popular-title" className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold">
+        <h2 id="popular-title" className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold">
           <Flame size={15} className="text-[#d9485f]" aria-hidden="true" /> 실시간 인기 포즈
           <span className="hidden text-[10px] font-normal text-[var(--muted)] sm:inline">· 1분마다 갱신</span>
         </h2>
-        <div className="flex items-center gap-1.5">
-        <div role="tablist" aria-label="순위 종류" className="flex gap-0.5 rounded-full bg-[var(--surface-2)] p-0.5">
+        <div className="flex items-center gap-1">
+        <div role="tablist" aria-label="순위 종류" className="flex rounded-full bg-[var(--surface-2)] p-1">
           {KINDS.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={kind === item.id} onClick={() => { setKind(item.id); setPickedKey(null); }}
-              className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] transition ${kind === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+              className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition ${kind === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
           ))}
         </div>
-        <div role="tablist" aria-label="집계 기간" className="flex gap-0.5 rounded-full bg-[var(--surface-2)] p-0.5">
+        <div role="tablist" aria-label="집계 기간" className="flex rounded-full bg-[var(--surface-2)] p-1">
           {WINDOWS.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => { setWindow(item.id); setPickedKey(null); }}
-              className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] transition ${window === item.id ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+              className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition ${window === item.id ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
           ))}
         </div>
         </div>
@@ -104,14 +104,14 @@ export function PopularPoses({ query = "" }: { query?: string }) {
                 // eslint-disable-next-line @next/next/no-img-element -- static example picture or signed result
                 ? <img src={topImage} alt={picture?.title ?? top.label} className="absolute inset-0 h-full w-full object-cover" />
                 : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[#403748]" />}
-              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--background)]">{measured.length ? `${WINDOWS.find((item) => item.id === window)?.label} ${pickedIndex + 1}위` : `추천 ${pickedIndex + 1}위`}</span>
+              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{measured.length ? `${WINDOWS.find((item) => item.id === window)?.label} ${pickedIndex + 1}위` : `추천 ${pickedIndex + 1}위`}</span>
               {topImage && (
                 <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[#1f1b24]/85 p-1 text-[#e9e4f0] shadow" title="3D 구도">
                   <PoseSilhouette figures={top.figures} className="h-full w-full" />
                 </span>
               )}
             </div>
-            <div className="space-y-2 p-2.5">
+            <div className="space-y-2 p-3">
               <p className="truncate text-sm font-semibold">{picture?.title ?? top.label}</p>
               <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{top.uses !== null ? ` · ${top.uses}회 사용` : ""}</p>
               <Link href={top.href} className="flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:opacity-90">이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></Link>
@@ -122,7 +122,7 @@ export function PopularPoses({ query = "" }: { query?: string }) {
           {rows.map((row, index) => (
             <li key={row.key}>
               <button type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-[var(--surface-2)] ${index === pickedIndex ? "bg-[var(--accent)]/10 font-medium" : ""}`}>
+                className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition hover:bg-[var(--surface-2)] ${index === pickedIndex ? "bg-[var(--accent)]/10 font-medium" : ""}`}>
                 <span className={`w-4 text-center font-bold tabular-nums ${index < 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{index + 1}</span>
                 <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[#403748]" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>

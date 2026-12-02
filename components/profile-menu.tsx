@@ -22,7 +22,7 @@ function planSummary(quota: Quota): { title: string; detail: string } {
   return { title: `${quota.plan.name} 플랜`, detail: `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧${end}` };
 }
 
-const ITEM = "flex items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-[var(--surface-2)]";
+const ITEM = "flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-[var(--surface-2)]";
 
 /**
  * Round profile button at the right of the header (11-26 plan C). Opens a menu
@@ -80,13 +80,13 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
                 </div>
               </div>
               {plan && (
-                <div className="mx-3 mb-2 rounded-xl bg-[var(--surface-2)] px-3 py-2.5">
+                <div className="mx-3 mb-2 rounded-xl bg-[var(--surface-2)] px-3 py-3">
                   <p className="text-[11px] text-[var(--muted)]">현재 플랜</p>
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-semibold">{plan.title}</p>
                     <Link role="menuitem" href="/pricing" className="flex shrink-0 items-center text-xs font-medium text-[var(--accent)] hover:underline">플랜 보기<ChevronRight size={13} aria-hidden="true" /></Link>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[var(--muted)]">{plan.detail}</p>
+                  <p className=" text-[11px] text-[var(--muted)]">{plan.detail}</p>
                 </div>
               )}
               <div className="border-t border-[var(--border)] py-1">
@@ -100,10 +100,10 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
               <div className="space-y-3 p-4">
                 <div>
                   <p className="text-sm font-semibold">로그인하고 장면을 저장하세요</p>
-                  <p className="mt-0.5 text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 10회 생성(24시간 뒤 1개씩 회복)</p>
+                  <p className=" text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 10회 생성(24시간 뒤 1개씩 회복)</p>
                 </div>
-                <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
-                <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>
+                <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
+                <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>
               </div>
               <div className="border-t border-[var(--border)] py-1">
                 <Link role="menuitem" href="/pricing" className={ITEM}><Tag size={16} className="text-[var(--muted)]" aria-hidden="true" />요금제 보기</Link>

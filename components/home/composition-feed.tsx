@@ -154,14 +154,14 @@ export function CompositionFeed({ query }: { query: string }) {
         <div role="group" aria-label="상황" className="flex flex-wrap gap-1">
           {FILTERS.map((item) => (
             <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)}
-              className={`rounded-full px-2.5 py-1 text-[11px] transition ${filter === item ? "bg-[var(--accent)]/15 font-medium text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item}</button>
+              className={`rounded-full px-3 py-1 text-[11px] transition ${filter === item ? "bg-[var(--accent)]/15 font-medium text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item}</button>
           ))}
         </div>
       </div>
       {visible.length === 0 ? (
         <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8 text-center">
           <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
-          <Link href="/workshop" className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
+          <Link href="/workshop" className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
             <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
           </Link>
         </div>
@@ -196,8 +196,8 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
               ? <img src={card.image} alt={card.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-3" />
               : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
         </button>
-        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white">운영 예시</span>}
-        {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-0.5 text-[10px] text-[var(--muted)]">자세</span>}
+        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[10px] text-white">운영 예시</span>}
+        {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">자세</span>}
         {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/5 via-black/20 to-black/65 opacity-0 transition group-hover:opacity-100" />
         <button type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
@@ -206,7 +206,7 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
         </button>
         <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
         <Link href={card.href} aria-label={`${card.title} 구도로 만들기`}
-          className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-fg)] shadow transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 sm:px-3 sm:py-1.5 sm:text-xs">
+          className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-fg)] shadow transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 sm:px-3 sm:py-2 sm:text-xs">
           <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
         </Link>
         <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
@@ -219,13 +219,13 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
           <span className="flex items-center gap-1"><Repeat2 size={13} aria-hidden="true" /> 이 구도로 {uses}</span>
         </div>
       </div>
-      <div className={pose ? "space-y-1 p-2.5" : "space-y-1.5 p-3"}>
+      <div className={pose ? "space-y-1 p-3" : "space-y-1 p-3"}>
         <p className={`truncate font-semibold ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
-        <p className="flex items-center gap-1.5 truncate text-[11px] text-[var(--muted)]">
+        <p className="flex items-center gap-1 truncate text-[11px] text-[var(--muted)]">
           <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
         </p>
         {(card.variants.length > 0 || card.tags.length > 0) && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {card.variants.slice(0, 3).map((variant) => (
               // eslint-disable-next-line @next/next/no-img-element -- static example picture
               <img key={variant.id} src={variant.image} srcSet={variant.imageSrcSet} sizes="28px" alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
