@@ -5,5 +5,5 @@
 `generate.cjs`(샘플 생성), `test.cjs`(검사), `README.md`(사용법).
 
 ## 규칙
-- 자동 생성 샘플은 정답이 아니다(`docs/rebuild/pose-dataset-quality-policy.md`).
+- 자동 생성 샘플은 정답이 아니다(`docs/rebuild/features/pose-editor/pose-dataset-quality-policy.md`).
 - 산출물은 git 제외 폴더(`artifacts/`)에 둔다.

@@ -65,7 +65,7 @@ npm install
 | `OPENAI_API_KEY`, `OPENAI_IMAGE_MODEL`, `OPENAI_POSE_MODEL` | 이미지 생성 |
 | `GOOGLE_GEMINI_API_KEY`, `GOOGLE_IMAGE_MODEL` | Google 어댑터(선택) |
 | `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` (`QSTASH_URL`·`QSTASH_DEV` 선택) | 작업 큐 |
-| `PAYAPP_USERID`, `PAYAPP_LINKKEY`, `PAYAPP_LINKVAL`, `PAYAPP_REQUESTKEY`, `PAYAPP_SHOPNAME`, `PAYAPP_OPEN`, `PAYAPP_TESTERS` | 결제 — [docs/rebuild/payapp-setup.md](./docs/rebuild/payapp-setup.md) |
+| `PAYAPP_USERID`, `PAYAPP_LINKKEY`, `PAYAPP_LINKVAL`, `PAYAPP_REQUESTKEY`, `PAYAPP_SHOPNAME`, `PAYAPP_OPEN`, `PAYAPP_TESTERS` | 결제 — [docs/rebuild/features/payments/payapp-setup.md](docs/rebuild/features/payments/payapp-setup.md) |
 | `NEXT_PUBLIC_MIXPANEL_TOKEN`, `NEXT_PUBLIC_ANALYTICS_*` | 분석(선택) |
 | `ADMIN_DEMO_SECRET` | 관리자 시연 모드 |
 
@@ -114,4 +114,4 @@ docs/rebuild/ 설계·결정·현황 문서, TODO
 
 - [AGENTS.md](./AGENTS.md) — 공통 규칙과 파일 트리
 - [DESIGN.md](./DESIGN.md) — 디자인 방향과 UI 규칙
-- [docs/rebuild/](./docs/rebuild/AGENTS.md) — 설계·결정·현황, `todo.md`
+- [기능별 문서 색인](./docs/rebuild/README.md) — 설계·결정·현황, `todo.md`

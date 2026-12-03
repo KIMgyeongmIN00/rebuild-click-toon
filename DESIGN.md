@@ -58,7 +58,7 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 ### 글꼴 (개편)
 
 - **Pretendard** 하나를 쓴다(한글·라틴 공통). 코드·숫자 정렬이 필요한 곳만 mono.
-- 넣을 때: 라이선스(SIL OFL 1.1)를 `docs/rebuild/asset-licenses.md`에 먼저 기록하고, `next/font/local`로 Pretendard Variable(woff2, 필요한 굵기 범위)을 자체 호스팅해 `--font-sans`에 연결한다. 외부 CDN 런타임 로드는 쓰지 않는다.
+- 넣을 때: 라이선스(SIL OFL 1.1)를 `docs/rebuild/common/asset-licenses.md`에 먼저 기록하고, `next/font/local`로 Pretendard Variable(woff2, 필요한 굵기 범위)을 자체 호스팅해 `--font-sans`에 연결한다. 외부 CDN 런타임 로드는 쓰지 않는다.
 - 굵기는 400(본문)·500(라벨)·600(제목·선택 상태)·700(페이지 제목)만.
 
 ### 글자 간격 (개편)
@@ -119,7 +119,7 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 - **형식은 WebP.** 새로 넣는 예시·스타일·홈·피드 이미지는 WebP로 만든다(사진·일러스트 품질 80~90, 선화처럼 경계가 중요한 이미지는 무손실 또는 90 이상). PNG·JPG는 원본 보관용으로만.
 - **고화질.** 표시 크기의 2배(레티나) 이상 해상도로 준비한다. 예: 카드에 240px로 보이면 480px 이상. 업스케일한 저해상도 이미지, 압축 노이즈·밴딩이 보이는 이미지는 쓰지 않는다.
 - 비율은 카드 비율(`aspect-square`, `aspect-[3/4]`)과 같게 잘라 넣는다. `object-cover`로 중요한 부분(얼굴)이 잘리지 않는지 확인.
-- 파일명은 코드 ID와 같게, 위치는 `public/` 하위 용도 폴더(`public/AGENTS.md`). 라이선스는 `docs/rebuild/asset-licenses.md`에 먼저 기록.
+- 파일명은 코드 ID와 같게, 위치는 `public/` 하위 용도 폴더(`public/AGENTS.md`). 라이선스는 `docs/rebuild/common/asset-licenses.md`에 먼저 기록.
 - 화면 밖 이미지는 `loading="lazy"`, 첫 화면 대표 이미지만 우선 로드. 너비·높이(또는 비율)를 지정해 레이아웃이 밀리지 않게 한다.
 - 사용자 생성 결과물은 이 규칙의 대상이 아니다(모델 응답 형식 그대로 저장 — `lib/generation/AGENTS.md`).
 - `public/styles/ref/*`는 생성 때 모델에 보내는 입력이다. WebP로 바꾸려면 `lib/generation/run.ts`의 경로·MIME과 테스트를 같이 바꾸고, 결과 품질 비교(유료 호출, 사용자 확인)를 거친다. 화면용 `thumb/`부터 바꾼다.

@@ -10,4 +10,4 @@
 ## 규칙
 - 연결 문자열·비밀번호를 출력하지 않는다.
 - RPC 시그니처를 바꾸면 호출하는 라우트와 테스트를 같이 바꾼다(`grep -r 'rpc("<이름>"' app lib`).
-- 스키마 설명 문서 `docs/rebuild/beta-database-erd.md`는 0001 기준. 실제 기준은 SQL.
+- 스키마 설명 문서 `docs/rebuild/archive/beta-database-erd.md`는 0001 기준. 실제 기준은 SQL.

@@ -5,4 +5,4 @@
 `examples.ts` — 캐릭터가 없을 때 고를 수 있는 예시(`public/examples`), `createFromExample`.
 
 ## 규칙
-- 이미지 라이선스는 `docs/rebuild/asset-licenses.md`에 있어야 한다.
+- 이미지 라이선스는 `docs/rebuild/common/asset-licenses.md`에 있어야 한다.

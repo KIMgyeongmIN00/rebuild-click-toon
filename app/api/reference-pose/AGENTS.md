@@ -18,4 +18,4 @@
 - 테스트: `scripts/test-reference-pose-*.cjs`(사용량 기록 모듈은 스텁).
 
 ## 같이 바꿀 것
-- 사진→포즈 기능 변경: `docs/rebuild/ai-refinement.md`의 해당 항목 갱신.
+- 사진→포즈 기능 변경: [AI 품질 고도화](../../../docs/rebuild/ai-refinement.md)와 [사진 자세 카메라 개선 기록](../../../docs/rebuild/features/photo-pose/refinement-log.md)을 함께 갱신.

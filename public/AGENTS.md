@@ -17,7 +17,7 @@ Cloudflare `ASSETS` 바인딩으로 서빙. 서버 코드에서는 `new URL(path
 | `llms.txt` | AI 검색용 서비스 요약 — 가격·규칙이 바뀌면 고친다 |
 
 ## 규칙
-- 새 이미지·글꼴·3D 자산은 라이선스를 `docs/rebuild/asset-licenses.md`에 먼저 기록.
+- 새 이미지·글꼴·3D 자산은 라이선스를 `docs/rebuild/common/asset-licenses.md`에 먼저 기록.
 - 새 이미지는 고화질 WebP(표시 크기 2배 이상) — 기준은 [DESIGN.md 5장](../DESIGN.md#5-이미지-개편). 파일명은 코드 ID와 같게.
 - `file.svg`·`next.svg`·`vercel.svg`·`globe.svg`·`window.svg`·`human_with_joint.glb` 등 잔여물은 지우기 전 사용자 확인.
 - `ex-feed/*-400.webp`와 `ex-feed/*.webp`는 예시 피드 카드용 400px·원본 폭 파생본이다. 원본 JPG는 상세 화면에 유지하며, 원본이 작은 이미지는 확대하지 않는다. 예시 JPG를 바꾸면 파생본도 갱신한다.

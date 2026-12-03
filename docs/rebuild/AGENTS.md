@@ -1,22 +1,25 @@
-# docs/rebuild/ — 설계 · 결정 · 현황
+[루트 AGENTS.md](../../AGENTS.md)
 
-루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+# 리빌드 문서 관리
 
-## 하위 문서
-- [incidents/AGENTS.md](./incidents/AGENTS.md) — 장애 기록(원인·분석·해결·대비책)과 런북
-- [ai-test-results/2026-12-02-photo-camera/AGENTS.md](./ai-test-results/2026-12-02-photo-camera/AGENTS.md) — 사진 자세 카메라 검증 자료
-
-## 상태표
-| 상태 | 문서 |
-| --- | --- |
-| 현행 | `todo.md`(남은 일), `incidents/`(장애 기록·런북), `architecture-presentation-2026-11-30.md`, `performance-baseline-2026-11-30.md`, `performance-career-cards.md`, `payapp-setup.md`, `generation-limits.md`, `request-2026-11-26-decisions.md`, `db-design-2026-11-23.md`, `asset-licenses.md`, `cloudflare-deployment-status.md`, `ultimate-rig-*.md`, `pose-dataset-quality-policy.md`, `ai-test-results/`, `photo-pose-camera.md`(사진 자세 카메라 구도), `ai-refinement.md`(AI 품질 고도화 진행도) |
-| 일부 낡음 | `confirmed-product-decisions.md`(11-05, 이후 요청 문서 우선), `beta-database-erd.md`(0001 기준), `reference-image-pose-design.md`(11-08 초안, 카메라 구도는 `photo-pose-camera.md`) |
-| 과거 — 배경으로만 | `README.md`, `representative-planning-questionnaire.md`, `rebuild-execution-plan-2026-11-08.md`, `implementation-status.md`, `feature-and-data-cards.md`, `infrastructure-checklist.md`, `backend-routing.md`, `new-database-preflight.md`, `future-features.md`, `partner-setup-prompt.md` |
-| 루트 `DESIGN.md`로 대체 | `design-system-architecture.md`, `design-system-foundation.md`, `color-direction-report.md`, `design-tools-and-agent-skills.md` |
+[전체 색인](README.md) · [전체 TODO](todo.md)
 
 ## 규칙
-- 과거 문서는 지시로 따르지 않는다. 새 결정이 옛 문서를 덮으면 이 표를 고친다.
-- 생성 품질 확인 기록은 `ai-test-results/<날짜>-<주제>/`(입력·결과·run.json·README).
-- AI 품질의 남은 차이와 진행도는 todo가 아니라 `ai-refinement.md`에 항목별로 기록한다.
-- `ai-refinement.md`는 Git으로 관리하는 현행 기준 문서다. AI 기능 코드를 고치기 전에 해당 항목을 읽고, 고친 뒤 현재 수준·남은 차이·마지막 갱신일을 같은 변경(커밋)에서 갱신한다.
-- `todo.md`는 끝난 일을 `[x]`로 표시한다. 제목(문서·섹션)에는 날짜를 넣지 않는다. 새 섹션은 제목 아래에 `적은 날: YYYY-MM-DD`를 쓰고, 기존 섹션에 다른 날 항목을 더하면 항목 끝에 `(YYYY-MM-DD 추가)`를 붙인다.
+
+- 문서는 기능 중심으로 `features/<기능>/`에 모은다. 기능 `README.md`는 기능의 목적·현재 상태·관련 코드와 현행 설계·개선 이력·검증 자료의 입구다. 기능을 변경하기 전 해당 README와 관련 상세 문서를 읽는다.
+- 기능별 상세 기록과 검증 자료는 해당 기능 폴더 안에 둔다. 여러 기능에 걸친 아키텍처·공통 성능 등은 공통 영역에 보관하고 관련 기능 README에서 연결한다. 자료는 발표·경력 문서로 추출할 수 있게 측정 조건과 근거를 보존한다.
+- `README.md`는 맥락이 없는 사람과 AI를 위한 전체 문서 색인이다. 기능·공통 문서마다 간략한 설명, 현재 상태와 진입 링크를 둔다. `todo.md`는 전체 우선순위·한 줄 상태·상세 기록 링크를 모으며 상세 근거를 중복하지 않는다.
+- 과거 자료는 당시 결정의 배경으로 읽는다. 현행 여부가 달라지면 기능 README나 공통·과거 상태표와 전체 색인을 함께 갱신한다.
+- 기능 코드를 바꾸면 해당 기능 폴더의 현행 설계·개선 결과·남은 차이·검증 자료를 같은 변경(커밋)에서 갱신한다. AI 기능은 수정 전에 Git으로 관리하는 현행 기준 문서 [ai-refinement.md](ai-refinement.md)의 해당 항목을 읽고, 같은 커밋에서 현재 수준·남은 차이·마지막 갱신일을 리빌드 문서 루트의 해당 항목에 요약한다.
+- 문서를 옮길 때 진입점과 참조 경로도 바꾼다.
+- 전체 TODO에는 우선순위·한 줄 상태와 상세 링크를 두고, 상세 기록의 체크박스는 완료하면 `[x]`로 표시한다. 제목에는 날짜를 넣지 않는다. 새 섹션은 제목 아래에 `적은 날: YYYY-MM-DD`, 다른 날 추가한 항목에는 `(YYYY-MM-DD 추가)`를 적는다.
+- 과거 원본·검증 기록의 당시 수치와 판단은 보존한다. 새 이력·검증 자료 파일이나 폴더에는 `YYYY-MM-DD-주제`를 쓴다.
+- `feature-and-data-cards.md`와 `ai-test-results/quality-matrix.json`은 기존 테스트가 원래 경로로 읽는다. 마이그레이션·진단 스크립트가 가리키는 옛 문서 경로의 이동 안내도 유지한다.
+
+## 하위 문서
+
+- [ai-test-results](ai-test-results/AGENTS.md) — 반복 평가 사례와 테스트가 읽는 품질 매트릭스
+- [archive](archive/AGENTS.md) — 과거 기획·대체된 설계와 당시 결정
+- [common](common/AGENTS.md) — 공통 아키텍처·운영·성능 측정
+- [features](features/AGENTS.md) — 기능별 현재 상태·설계·개선 이력·검증
+- [incidents](incidents/AGENTS.md) — 기존 장애 기록 경로와 현행 런북 안내

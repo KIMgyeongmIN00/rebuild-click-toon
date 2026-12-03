@@ -14,4 +14,4 @@
 - 재시도 1회, 시도당 15분(`lib/jobs/qstash.ts`). 긴 작업을 추가하면 이 한도 안인지 확인.
 - 정상 작업은 전달 몇 초 안에 `processing`이 된다. 20분 넘게 `queued`면 QStash에 들어가지 못한 작업이다(2026-12-02 실제 사례: DB 커밋 후 발행 실패로 사용자가 "이미 생성 중"에 막힘).
 - 운영 로그: Workers Logs(`wrangler.jsonc` `observability`, 며칠 보관). QStash 전달 기록은 Upstash us-east-1 계정의 Logs.
-- 생성이 멈췄을 때: [런북](../../../docs/rebuild/incidents/runbook-generation-stuck.md), `node scripts/diagnose-generation.mjs`.
+- 생성이 멈췄을 때: [런북](../../../docs/rebuild/features/generation/incidents/runbook-generation-stuck.md), `node scripts/diagnose-generation.mjs`.

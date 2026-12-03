@@ -24,12 +24,12 @@
 | `monthly-plans.ts` | 요금제 화면 표시·주문 가능 목록 (DB `plans`와 같은 값) |
 | `beta-disabled.ts` | `paymentUnavailable()` — 결제를 열 수 없을 때 503 |
 
-설정 절차: `docs/rebuild/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.
+설정 절차: `docs/rebuild/features/payments/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.
 
 ## 같이 바꿀 것 (가격·크레딧·플랜 변경)
 1. `supabase/bootstrap` 새 마이그레이션 + verify.
 2. `monthly-plans.ts`, `lib/quota.ts`.
 3. 화면: `/pricing`, `components/account`, `components/nav.tsx`, 작업실 문구.
 4. 법무: `app/(app)/policy/AGENTS.md`의 "같이 바꿀 것".
-5. `docs/rebuild/generation-limits.md`, `scripts/test-payapp.cjs`, `test-beta-quota.cjs`.
+5. `docs/rebuild/features/generation/generation-limits.md`, `scripts/test-payapp.cjs`, `test-beta-quota.cjs`.
 6. 실결제·환불 실행은 사용자가 한다.
