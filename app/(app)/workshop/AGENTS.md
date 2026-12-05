@@ -6,7 +6,7 @@
 
 ## 규칙
 - 상태: 장면(`types/pose.ts`의 `PoseState`), 실행 취소(`lib/ui/use-undo-history.ts`), 생성 진행(`useGeneration()`), 잔액(`quotaQuery`).
-- URL 파라미터: `character`, `q`, `preset`, `duo`, `saved`, `from`(+`mode=full`), `style`, `photo=1`, `prompt`, `demo`. 새 파라미터는 여기 목록에 추가한다. `style`의 옛 ID는 `currentStyleOf`로 바꾼다.
+- URL 파라미터: `character`, `q`, `preset`, `duo`, `saved`, `from`(+`mode=full`), `style`, `photo=1`, `prompt`, `demo`, `resume`(내 작품의 "작업실에서 이어하기", 본인 생성 기록의 장면 — `lib/pose/resume-scene.ts`, 편집한 장면이 있으면 `useConfirm`으로 묻고 실행 취소 가능한 변경으로 적용). 새 파라미터는 여기 목록에 추가한다. `style`의 옛 ID는 `currentStyleOf`로 바꾼다.
 - 생성 요청 바디(style, background, figures, 카메라, 추가 프롬프트)는 `types/pose.ts` 스키마를 따른다. 저장 설정에도 같은 값을 넣는다(`lib/pose/saved-scenes.ts`).
 - 비로그인도 편집 가능, 업로드·생성은 로그인 후. 로그인 유도 시 장면을 `lib/local/pending.ts`로 보존하고, 돌아오면 복원한 뒤 알림의 "이어서 생성"을 눌러야 생성한다(크레딧을 쓰므로 자동 생성 금지).
 - 버튼 활성화는 `generationsLeft()` 표시용 계산. 실제 가능 여부는 서버 응답.

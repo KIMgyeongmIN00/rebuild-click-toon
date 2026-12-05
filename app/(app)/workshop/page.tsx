@@ -33,6 +33,7 @@ import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { photoCameraState } from "@/lib/pose/photo-camera";
 import { generationPose } from "@/lib/pose/capture-snapshot";
 import { cameraRestoreQueue, feedResultCamera, savedSceneCamera } from "@/lib/pose/camera-restore";
+import { isSceneEdited, resumeErrorMessage, resumedPose, type ResumeSnapshot } from "@/lib/pose/resume-scene";
 import { figuresOutOfFrame } from "@/lib/pose/frame-check";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useUnloadGuard } from "@/lib/ui/use-unload-guard";
@@ -166,7 +167,7 @@ function PoseGenerator() {
   const [photoRequest, setPhotoRequest] = useState<PhotoPoseRequest | null>(null);
   const initialPoseQuery = searchParams.get("q") ?? "";
   // Opened from a composition link (home feed, saved pose, feed detail): skip the photo entry popup.
-  const [arrivedWithComposition] = useState(() => ["preset", "duo", "saved", "from"].some((key) => searchParams.has(key)));
+  const [arrivedWithComposition] = useState(() => ["preset", "duo", "saved", "from", "resume"].some((key) => searchParams.has(key)));
   const [tab, setTab] = useState<WorkshopTab>(searchParams.has("q") ? "pose" : "character");
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
   const cameraAccess = useRef<CameraAccess | null>(null);
@@ -228,6 +229,12 @@ function PoseGenerator() {
   const [retryKeyHeld, setRetryKeyHeld] = useState(false);
   const holdRetryKey = (key: string | null) => { retryRequestKeyRef.current = key; setRetryKeyHeld(!!key); };
   const bootRef = useRef(false);
+  // 작업실에서 이어하기(?resume=): the latest scene and instruction, read when the work arrives.
+  const sceneRef = useRef({ pose, extraPrompt });
+  useEffect(() => { sceneRef.current = { pose, extraPrompt }; }, [pose, extraPrompt]);
+  const resumeStartedRef = useRef<string | null>(null);
+  // Set once a work's scene is applied: its unassigned figures (deleted characters) stay empty.
+  const resumedRef = useRef(false);
   const editTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editCount = useRef(0);
 
@@ -264,6 +271,38 @@ function PoseGenerator() {
   const quota = hydrated ? cachedQuota : null;
   const quotaUnlimited = !!quota?.unlimited;
   const quotaLeft = quota && !quotaUnlimited ? generationsLeft(quota) : null;
+
+  /**
+   * Opens one of my generations (QA-12). Read-only: the route never creates,
+   * retries or charges. Replacing an edited scene asks first; the new scene is
+   * a normal edit, so undo brings the previous one back. The camera goes to
+   * the live view (QA-03), which undo does not move.
+   */
+  async function openResume(id: string) {
+    const response = await fetch(`/api/generations/${id}/scene`, { cache: "no-store" }).catch(() => null);
+    const body: { scene?: ResumeSnapshot; code?: string } | null = response ? await response.json().catch(() => null) : null;
+    const snapshot = response?.ok ? body?.scene : null;
+    if (!snapshot) { toast.error(resumeErrorMessage(response?.status ?? 0, body?.code)); return; }
+    const current = sceneRef.current;
+    if (isSceneEdited(current.pose, current.extraPrompt) && !(await confirm({
+      title: "지금 장면을 이 작품의 장면으로 바꿀까요?",
+      description: "바꾼 뒤에도 실행 취소로 지금 자세를 되돌릴 수 있어요.",
+      confirmLabel: "장면 바꾸기",
+      cancelLabel: "지금 장면 유지",
+    }))) return;
+    resumedRef.current = true;
+    setPose((latest) => resumedPose(latest, snapshot));
+    cameraQueue.restore(snapshot.camera);
+    setExtraPrompt(snapshot.extraPrompt);
+    setSelection({ figureId: snapshot.pose.figures[0].id, bone: null });
+    if (snapshot.unassigned) {
+      setTab("character");
+      toast.warning("삭제된 캐릭터가 있어서 그 자리는 비워 두었어요. 캐릭터를 다시 골라 주세요.");
+    } else {
+      setTab("pose");
+      toast.success("작품의 장면을 불러왔어요.");
+    }
+  }
 
   // 장면 복원 — 마운트 시 1회. 장면은 이제 특정 캐릭터에 종속되지 않으므로
   // 캐릭터를 바꿔도 다시 읽지 않는다. 레거시 모델 장면은 복원하지 않는다.
@@ -344,7 +383,13 @@ function PoseGenerator() {
     // Home's "이 장면 만들기": the description becomes the extra instruction.
     const described = searchParams.get("prompt")?.trim().slice(0, 500);
     if (described) setExtraPrompt(described);
-    if (composed || savedId || fromId || linkedStyle || searchParams.has("photo") || described) router.replace("/workshop");
+    // 내 작품 → "작업실에서 이어하기": the owner's own work, its whole scene and settings.
+    const resumeId = searchParams.get("resume");
+    if (resumeId && /^[0-9a-f-]{36}$/i.test(resumeId) && resumeStartedRef.current !== resumeId) {
+      resumeStartedRef.current = resumeId;
+      void openResume(resumeId);
+    }
+    if (resumeId || composed || savedId || fromId || linkedStyle || searchParams.has("photo") || described) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -357,7 +402,7 @@ function PoseGenerator() {
   // (기존의 "첫 캐릭터 자동 선택"과 같은 편의).
   const seedFirstCharacter = useCallback((items: CharacterWithUrls[]) => {
     const first = items[0]?.id;
-    if (!first) return;
+    if (!first || resumedRef.current) return;
     setPose((p) =>
       p.figures.some((f) => f.characterId)
         ? p
@@ -474,7 +519,6 @@ function PoseGenerator() {
     if (!resultVisible) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, [data-result-ui]")) return;
-    setResultShown(false);
   }
 
   // Undo can remove the selected figure; fall back to the first one.
@@ -990,7 +1034,6 @@ function PoseGenerator() {
     setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
     setResultUrl(null);
-    setResultShown(false);
     requestedAspectRef.current = pose.aspect;
     setResultGenerationId(null);
     setRetryRootId(null);
