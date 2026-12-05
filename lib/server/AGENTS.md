@@ -5,7 +5,8 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `feed.ts` | 생성 기록의 저장 장면에서 설정 읽기(없는 값은 null), `/feed/{id}`용 공개 항목(비공개·삭제면 null) |
-| `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명 |
+| `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명. 본인 화면은 `toEntry`(서명 URL), 공개 응답은 `toPublicEntry`(공개 이미지 라우트, 스토리지 요청 없음) |
+| `public-images.ts` | `/api/public-images/{saved\|result}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |
 | `creators.ts` | 작가 프로필 조회(`ensure_creator_profiles`, 0012), 피드 항목 작가 붙이기, 아바타 공개 URL. 실패하면 작가 없이(링크 없는 "클릭툰 작가") |
 | `avatar-image.ts` | 프로필 사진 검사: WebP/JPEG 바이트만, 32~1024px, 100KB, 애니메이션 거부, EXIF·XMP·ICC·주석 제거(Worker는 디코딩하지 않는다) |
 | `result-images.ts` | 생성 결과의 원본·목록 썸네일 서명 URL(목록당 스토리지 요청 2번), 썸네일 경로 `results/<owner>/<id>.thumb.webp`, 업로드 검증(WebP ≤120KB) |
@@ -17,3 +18,4 @@
 
 ## 규칙
 - Server only. 공개 여부 확인 없이 다른 사람 데이터를 돌려주지 않는다.
+- **공개 응답(피드·인기 차트·피드 상세·작가 프로필·공개 자세)에는 서명 URL을 넣지 않는다.** 경로에 소유자 인증 ID(`pose-thumbs/<user_id>/…`)나 캐릭터 ID(`results/<character_id>/…`)가 들어 있다. `publicImageUrl()`(`lib/feed/public-images.ts`)을 쓴다(`scripts/test-public-image-privacy.cjs`).

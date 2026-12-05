@@ -114,8 +114,9 @@ export function toCreatorWork(item: FeedItem): CreatorWork {
     };
   }
   const silhouette: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
-  // The pose thumbnail is left out: its signed URL holds the storage path `<user id>/…`.
-  // The card draws the silhouette instead (or the public result picture, if shown with one).
+  // The pose thumbnail is left out (decided in QA-10, when it was a signed URL holding
+  // `<user id>/…`; it is now /api/public-images and could be shown). The card draws the
+  // silhouette instead (or the public result picture, if shown with one).
   return {
     kind: "pose", id: item.id, title: item.name, image: item.resultUrl ?? null,
     createdAt: item.createdAt, likes: item.likes, silhouette,

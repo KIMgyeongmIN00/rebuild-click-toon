@@ -34,6 +34,22 @@ export async function signedUrl(
 }
 
 /**
+ * Fetches a private Storage object with the service role, unbuffered: the body is a
+ * stream the caller can hand straight to its own Response (one Worker subrequest, little
+ * CPU even for a large picture). `ifNoneMatch` is passed on so Storage can answer 304.
+ * For server routes that proxy a public picture without revealing its path.
+ */
+export async function storageObject(bucket: string, path: string, ifNoneMatch?: string | null): Promise<Response> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error("Supabase server credentials missing");
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  const headers: Record<string, string> = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  if (ifNoneMatch) headers["If-None-Match"] = ifNoneMatch;
+  return fetch(`${url}/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${encoded}`, { headers, cache: "no-store" });
+}
+
+/**
  * Signs many paths in one request. Lists must use this instead of one
  * signedUrl per row: each signedUrl is a Worker subrequest, and a request
  * may only make a limited number of them (50 on Workers Free).

@@ -1,0 +1,246 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// Public payloads carry no owner or character ids, and /api/public-images serves only public
+// pictures (docs/rebuild/features/feed/2026-12-06-feed-image-privacy.md).
+// node --test scripts/test-public-image-privacy.cjs
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const test = require("node:test");
+const ts = require("typescript");
+require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, filename);
+
+// Fixtures. Storage paths hold the owner's auth id and a character id, as in production.
+const OWNER = "5b0f7a52-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
+const CHARACTER = "c4a1e0f2-9b8d-4c7e-8f6a-1b2c3d4e5f60";
+const PUBLIC = "3f9a0c1d2e";
+const POSE = "22222222-2222-4222-8222-222222222222";
+const POSE_WITH_IMAGE = "33333333-3333-4333-8333-333333333333";
+const PRIVATE_POSE = "44444444-4444-4444-8444-444444444444";
+const DELETED_POSE = "55555555-5555-4555-8555-555555555555";
+const RESULT = "11111111-1111-4111-8111-111111111111";
+const SHOWN_RESULT = "66666666-6666-4666-8666-666666666666"; // private, but shown by POSE_WITH_IMAGE
+const PRIVATE_RESULT = "77777777-7777-4777-8777-777777777777";
+const UNFINISHED = "88888888-8888-4888-8888-888888888888";
+const SECRETS = [OWNER, CHARACTER];
+
+let tables;
+let rpcs;
+let fetched;
+let user = null;
+let signCalls = 0;
+const { createUltimateRigPose } = require("../lib/pose/ultimate-rig.ts");
+const figure = { id: "f1", characterId: CHARACTER, bones: {}, ultimateRigPose: createUltimateRigPose(), position: [0, 0, 0], rotationY: 0, scale: 1 };
+const pose = (id, extra = {}) => ({
+  id, owner: OWNER, name: "공개 자세", scope: "scene", data: { figures: [figure] }, tags: [], collection_id: null,
+  thumb_path: `${OWNER}/${id}.webp`, visibility: "composition", result_generation_id: null, created_at: "2026-12-05T01:00:00+00:00",
+  description: null, deleted_at: null, ...extra,
+});
+const generation = (id, extra = {}) => ({
+  id, owner: OWNER, character_id: CHARACTER, pose: { figures: [figure], style: "color_webtoon" }, status: "done",
+  result_path: `${CHARACTER}/${id}.png`, visibility: "composition", created_at: "2026-12-05T02:00:00+00:00", published_at: null, extra_prompt: "x", ...extra,
+});
+
+function reset() {
+  user = null;
+  fetched = [];
+  tables = {
+    saved_poses: [
+      pose(POSE),
+      pose(POSE_WITH_IMAGE, { visibility: "with_image", result_generation_id: SHOWN_RESULT }),
+      pose(PRIVATE_POSE, { visibility: "private" }),
+      pose(DELETED_POSE, { deleted_at: "2026-12-05T03:00:00+00:00" }),
+    ],
+    generations: [
+      generation(RESULT),
+      generation(SHOWN_RESULT, { visibility: "private" }),
+      generation(PRIVATE_RESULT, { visibility: "private" }),
+      generation(UNFINISHED, { status: "running", result_path: null }),
+    ],
+    creator_profiles: [{ user_id: OWNER, public_id: PUBLIC, nickname: null, avatar_path: null }],
+    composition_likes: [], generation_likes: [], composition_uses: [],
+  };
+  const feedRow = (row, kind) => kind === "pose"
+    ? { kind, ...row, result_path: null, uses_7d: 2, likes: 1 }
+    : { kind, id: row.id, owner: row.owner, name: null, scope: "scene", data: row.pose, tags: [], description: null, thumb_path: null,
+      visibility: row.visibility, result_generation_id: row.id, result_path: row.result_path, created_at: row.created_at, uses_7d: 0, likes: 3 };
+  rpcs = {
+    feed_items: () => ({ data: [feedRow(tables.generations[0], "result"), feedRow(tables.saved_poses[0], "pose"), feedRow(tables.saved_poses[1], "pose")], error: null }),
+    creator_works: () => ({ data: [feedRow(tables.generations[0], "result"), feedRow(tables.saved_poses[0], "pose"), feedRow(tables.saved_poses[1], "pose")], error: null }),
+    ensure_creator_profiles: ({ p_users }) => ({ data: tables.creator_profiles.filter((row) => p_users.includes(row.user_id)), error: null }),
+    popular_by_likes: ({ p_kind }) => ({ data: p_kind === "pose"
+      ? [{ composition_key: `saved:${POSE}`, likes: 4, rank: 1, previous_rank: null }, { composition_key: `saved:${POSE_WITH_IMAGE}`, likes: 2, rank: 2, previous_rank: 1 }]
+      : [{ composition_key: `result:${RESULT}`, likes: 3, rank: 1, previous_rank: null }], error: null }),
+  };
+}
+
+function from(table) {
+  const filters = [];
+  let head = false;
+  let limit = Infinity;
+  const rows = () => (tables[table] ?? []).filter((row) => filters.every((keep) => keep(row))).slice(0, limit);
+  const chain = {
+    select: (_cols, options) => { head = !!options?.head; return chain; },
+    eq: (col, value) => { filters.push((row) => row[col] === value); return chain; },
+    neq: (col, value) => { filters.push((row) => row[col] !== value); return chain; },
+    is: (col, value) => { filters.push((row) => (row[col] ?? null) === value); return chain; },
+    in: (col, values) => { filters.push((row) => values.includes(row[col])); return chain; },
+    not: (col, op, value) => { filters.push((row) => !(op === "is" && value === null ? row[col] == null : false)); return chain; },
+    gt: () => chain, order: () => chain,
+    limit: (n) => { limit = n; return chain; },
+    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
+    then: (resolve) => resolve(head ? { data: null, count: rows().length, error: null } : { data: rows(), error: null }),
+  };
+  return chain;
+}
+const client = {
+  from,
+  rpc: async (name, args) => (rpcs[name] ? rpcs[name](args) : { data: null, error: { code: "PGRST202", message: `no ${name}` } }),
+  storage: { from: (bucket) => ({ getPublicUrl: (p) => ({ data: { publicUrl: `https://storage.example/${bucket}/${p}` } }) }) },
+};
+// Signing is how paths leaked: any signed URL here carries its path, so a public payload that
+// still signs fails the id checks below.
+const sign = (bucket, p) => `https://storage.example/sign/${bucket}/${p}?token=t`;
+const load = Module._load;
+Module._load = function (name, ...args) {
+  if (name === "next/server") {
+    const json = (body, init) => ({ body, status: init?.status ?? 200, headers: init?.headers ?? {} });
+    return { NextResponse: { json }, NextRequest: class {} };
+  }
+  if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
+  if (name === "@/lib/supabase/server") {
+    return {
+      RESULT_BUCKET: "results", REF_BUCKET: "refs", serverSupabase: () => client,
+      signedUrl: async (bucket, p) => { signCalls += 1; return sign(bucket, p); },
+      signedUrls: async (bucket, paths) => { signCalls += 1; return new Map(paths.filter(Boolean).map((p) => [p, sign(bucket, p)])); },
+      storageObject: async (bucket, p, ifNoneMatch) => {
+        fetched.push({ bucket, path: p, ifNoneMatch });
+        if (ifNoneMatch === '"v1"') return new Response(null, { status: 304, headers: { etag: '"v1"' } });
+        return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: {
+          "content-type": p.endsWith(".png") ? "image/png" : p.endsWith(".svg") ? "image/svg+xml" : "image/webp", "content-length": "3", etag: '"v1"',
+          "x-storage-path": `${bucket}/${p}`, "content-disposition": `inline; filename="${p}"`,
+        } });
+      },
+    };
+  }
+  if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
+  return load.call(this, name, ...args);
+};
+
+const { GET: feedRoute } = require("../app/api/feed/route.ts");
+const { GET: feedDetailRoute } = require("../app/api/feed/[id]/route.ts");
+const { GET: popularRoute } = require("../app/api/compositions/popular/route.ts");
+const { GET: creatorRoute } = require("../app/api/creators/[id]/route.ts");
+const { GET: publicPoseRoute } = require("../app/api/saved-poses/[id]/public/route.ts");
+const { GET: imageRoute } = require("../app/api/public-images/[kind]/[id]/route.ts");
+const { cursorTime } = require("../lib/server/feed.ts");
+
+const url = (p) => ({ nextUrl: new URL(`https://app.example${p}`), headers: new Headers() });
+const params = (value) => ({ params: Promise.resolve(value) });
+
+/** Every public answer, serialized as the browser would receive it. */
+async function publicPayloads() {
+  return {
+    feed: (await feedRoute(url("/api/feed?sort=latest"))).body,
+    popularPose: (await popularRoute(url("/api/compositions/popular?kind=pose&window=week"))).body,
+    popularResult: (await popularRoute(url("/api/compositions/popular?kind=result&window=week"))).body,
+    detailResult: (await feedDetailRoute(url(`/api/feed/${RESULT}`), params({ id: RESULT }))).body,
+    detailPose: (await feedDetailRoute(url(`/api/feed/${POSE}`), params({ id: POSE }))).body,
+    detailWithImage: (await feedDetailRoute(url(`/api/feed/${POSE_WITH_IMAGE}`), params({ id: POSE_WITH_IMAGE }))).body,
+    creator: (await creatorRoute(url(`/api/creators/${PUBLIC}`), params({ id: PUBLIC }))).body,
+    publicPose: (await publicPoseRoute(url(`/api/saved-poses/${POSE}/public`), params({ id: POSE }))).body,
+  };
+}
+
+const UUIDS = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+test("feed, popular, feed detail and creator profile carry no owner or character id", async () => {
+  reset();
+  const payloads = await publicPayloads();
+  for (const [name, body] of Object.entries(payloads)) {
+    const text = JSON.stringify(body);
+    assert.ok(text.length > 20, `${name} answered`);
+    for (const secret of SECRETS) assert.ok(!text.includes(secret), `${name} leaks ${secret === OWNER ? "the owner id" : "a character id"}`);
+    // Every id left is a public item id (pose or result), never anything else.
+    const items = new Set([POSE, POSE_WITH_IMAGE, RESULT, SHOWN_RESULT]);
+    for (const id of text.match(UUIDS) ?? []) assert.ok(items.has(id), `${name}: unexpected id ${id}`);
+    assert.doesNotMatch(text, /storage\.example\/sign|token=|pose-thumbs|results\//, `${name} holds a storage path`);
+  }
+  // Pictures point at the public image route instead.
+  const feedPose = payloads.feed.items.find((item) => item.id === POSE);
+  assert.equal(feedPose.thumbUrl, `/api/public-images/saved/${POSE}`);
+  assert.equal(payloads.feed.items.find((item) => item.id === RESULT).image, `/api/public-images/result/${RESULT}`);
+  assert.equal(payloads.feed.items.find((item) => item.id === POSE_WITH_IMAGE).resultUrl, `/api/public-images/result/${SHOWN_RESULT}`);
+  assert.equal(payloads.popularPose.items[0].saved.image, `/api/public-images/saved/${POSE}`);
+  assert.equal(payloads.popularResult.items[0].result.image, `/api/public-images/result/${RESULT}`);
+  assert.equal(payloads.detailResult.item.image, `/api/public-images/result/${RESULT}`);
+  assert.equal(payloads.publicPose.item.thumbUrl, `/api/public-images/saved/${POSE}`);
+  assert.deepEqual(payloads.creator.items.map((item) => item.image), [`/api/public-images/result/${RESULT}`, null, `/api/public-images/result/${SHOWN_RESULT}`]);
+});
+
+test("public payloads make no storage request (no per-row signing)", async () => {
+  reset();
+  signCalls = 0;
+  await publicPayloads();
+  assert.equal(signCalls, 0, "a 24-row page costs no signing subrequest");
+  for (const file of ["lib/server/feed.ts", "app/api/compositions/popular/route.ts", "app/api/saved-poses/[id]/public/route.ts"]) {
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /signedUrls?\(/, `${file} signs`);
+  }
+});
+
+test("/api/public-images streams public pictures with short cache and only safe headers", async () => {
+  reset();
+  const get = (kind, id, headers = {}) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`, { headers }), params({ kind, id }));
+  const thumb = await get("saved", POSE);
+  assert.equal(thumb.status, 200);
+  assert.deepEqual(fetched.at(-1), { bucket: "pose-thumbs", path: `${OWNER}/${POSE}.webp`, ifNoneMatch: null });
+  assert.equal(thumb.headers.get("content-type"), "image/webp");
+  assert.equal(thumb.headers.get("cache-control"), "public, max-age=300");
+  assert.equal(thumb.headers.get("etag"), '"v1"');
+  assert.equal(thumb.headers.get("location"), null, "never a redirect to a signed URL");
+  const headerText = JSON.stringify([...thumb.headers]);
+  for (const secret of SECRETS) assert.ok(!headerText.includes(secret), "headers name the storage path");
+  assert.deepEqual([...new Uint8Array(await thumb.arrayBuffer())], [1, 2, 3]);
+
+  const picture = await get("result", RESULT);
+  assert.equal(picture.status, 200);
+  assert.equal(picture.headers.get("content-type"), "image/png");
+  assert.equal(fetched.at(-1).path, `${CHARACTER}/${RESULT}.png`);
+  // A private result shown with a public pose ("결과 그림과 함께 공개") is served too.
+  assert.equal((await get("result", SHOWN_RESULT)).status, 200);
+  // Revalidation: Storage's 304 is passed on.
+  const again = await get("saved", POSE, { "if-none-match": '"v1"' });
+  assert.equal(again.status, 304);
+  assert.equal(again.headers.get("etag"), '"v1"');
+});
+
+test("/api/public-images: private, deleted, unfinished, unknown or malformed → 404 without touching Storage", async () => {
+  reset();
+  const get = (kind, id) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`), params({ kind, id }));
+  for (const [kind, id] of [
+    ["saved", PRIVATE_POSE], ["saved", DELETED_POSE], ["saved", "99999999-9999-4999-8999-999999999999"],
+    ["result", PRIVATE_RESULT], ["result", UNFINISHED], ["result", POSE], ["saved", RESULT],
+    ["saved", "../x"], ["result", `${OWNER}/x`], ["avatar", POSE], ["refs", RESULT],
+  ]) {
+    const res = await get(kind, id);
+    assert.equal(res.status, 404, `${kind}/${id}`);
+    assert.equal(res.headers["Cache-Control"], "no-store");
+  }
+  assert.equal(fetched.length, 0, "Storage is not asked for anything that is not public");
+  // Un-publishing takes effect on the next request (the browser keeps it at most max-age).
+  tables.saved_poses[0].visibility = "private";
+  assert.equal((await get("saved", POSE)).status, 404);
+  // A pose shown with its result, then deleted: the picture is no longer served.
+  tables.saved_poses[1].deleted_at = "2026-12-06T00:00:00+00:00";
+  assert.equal((await get("result", SHOWN_RESULT)).status, 404);
+  // Storage answering with something that is not a plain picture (SVG can run script) is not passed on.
+  tables.saved_poses[0].visibility = "composition";
+  tables.saved_poses[0].thumb_path = `${OWNER}/${POSE}.svg`;
+  assert.equal((await get("saved", POSE)).status, 404);
+});
+
+test("feed and profile cursors accept only the ISO times they hand out", () => {
+  assert.equal(cursorTime("2026-12-04T01:00:00.123456+00:00"), "2026-12-04T01:00:00.123456+00:00");
+  assert.equal(cursorTime("2026-12-04T01:00:00Z"), "2026-12-04T01:00:00Z");
+  for (const bad of ["2026", "nope", "2026-12-04", "Thu, 04 Dec 2026 01:00:00 GMT", "2026-13-40T99:00:00Z", "", null]) assert.equal(cursorTime(bad), null, String(bad));
+});

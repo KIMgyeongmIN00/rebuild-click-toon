@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { serverSupabase, signedUrls } from "@/lib/supabase/server";
+import { serverSupabase } from "@/lib/supabase/server";
 import { toResultItem, UUID, type ResultRow } from "@/lib/server/feed";
-import { THUMB_BUCKET } from "@/lib/server/saved-poses";
 import { rerank, savedPoseFigures, type RankedEntry } from "@/lib/feed/popular";
+import { publicImageUrl } from "@/lib/feed/public-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,13 +78,12 @@ export async function GET(req: NextRequest) {
         .in("id", ids).is("deleted_at", null).neq("visibility", "private")
       : { data: [] };
     const byId = new Map((rows ?? []).map((row) => [row.id as string, row as SavedRow]));
-    // One signing request for all thumbnails (each request is a Worker subrequest).
-    const thumbs = await signedUrls(THUMB_BUCKET, (rows ?? []).map((row) => row.thumb_path as string | null)).catch(() => new Map<string, string | null>());
     const resolved = items.map((item) => {
       if (!item.key.startsWith("saved:")) return item;
       const row = byId.get(item.key.slice("saved:".length));
       if (!row) return null;
-      const image = row.thumb_path ? thumbs.get(row.thumb_path) ?? null : null;
+      // The public image route, not a signed URL: the thumbnail path holds the owner's auth id.
+      const image = row.thumb_path ? publicImageUrl("saved", row.id) : null;
       return { ...item, saved: { id: row.id, name: row.name, image, figures: savedPoseFigures(row.scope, row.data) } };
     });
     items = rerank(resolved.filter((item) => item !== null));
