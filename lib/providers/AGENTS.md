@@ -4,7 +4,7 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `openai.ts` | gpt-image-2 `images.edit` |
+| `openai.ts` | gpt-image-2 `images.edit`. 포즈 생성 크기는 작업실 프레임 픽셀 그대로(`pickPoseOpenAISize`, 비율 일치), 컨셉아트는 표준 3종 |
 | `google.ts` | Google GenAI |
 | `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표를 따른다 |
 | `figure-layout.ts` | 캡처 좌표 → 위치 서술(`describeFigurePlacement`), 신체 지점 → 잘림·샷(`describeFigureFraming`) |

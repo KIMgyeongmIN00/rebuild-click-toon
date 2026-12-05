@@ -7,8 +7,9 @@ import { FigureMannequin } from "./figure-mannequin";
 import { MannequinTemplate, useMannequinTemplate } from "./use-mannequin";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
-import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
+import { ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { captureFrame, frameCoordinates } from "@/lib/pose/capture-frame";
+import { lowerPoint, midpoint, type ScreenPoint } from "@/lib/pose/capture-snapshot";
 import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import { figureColor } from "@/lib/pose/figure-colors";
 import { captureSceneReady } from "./capture-readiness";
@@ -26,7 +27,8 @@ import {
 // 판정이 안정적이고, 카메라를 내려다보게 두어도 프레임 밖으로 잘 안 나간다.
 const BODY_CENTER_Y = 0.85;
 
-export type CaptureResult = { dataUrl: string; layout: FigureLayout[] };
+/** camera: the orbit view the pixels were rendered from, read in the same tick. */
+export type CaptureResult = { dataUrl: string; layout: FigureLayout[]; camera: CameraState | null };
 export type CaptureScene = (figures: Figure[]) => CaptureResult | null;
 /** The orbit camera's view: what "camera angle only" saves restore. */
 export type CameraState = { position: [number, number, number]; target: [number, number, number]; fov: number };
@@ -329,6 +331,14 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
   );
 }
 
+type Orbit = { target: THREE.Vector3; update: () => void };
+
+function readCamera(camera: THREE.Camera, controls: unknown): CameraState | null {
+  const orbit = controls as Orbit | null;
+  return orbit && camera instanceof THREE.PerspectiveCamera
+    ? { position: camera.position.toArray(), target: orbit.target.toArray(), fov: camera.fov } : null;
+}
+
 function restoreCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: CameraState) {
   camera.position.set(...state.position);
   target.set(...state.target);
@@ -340,10 +350,9 @@ function restoreCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, s
 function CameraBridge({ register }: { register: (access: CameraAccess) => void }) {
   const { camera, controls } = useThree();
   useEffect(() => {
-    const orbit = controls as unknown as { target: THREE.Vector3; update: () => void } | null;
+    const orbit = controls as unknown as Orbit | null;
     register({
-      read: () => orbit && camera instanceof THREE.PerspectiveCamera
-        ? { position: camera.position.toArray(), target: orbit.target.toArray(), fov: camera.fov } : null,
+      read: () => readCamera(camera, controls),
       restore: (state) => {
         if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
         restoreCamera(camera, orbit.target, state);
@@ -411,7 +420,7 @@ function CaptureBinder({
   figures: Figure[];
   aspect: number;
 }) {
-  const { gl, scene, camera } = useThree();
+  const { gl, scene, camera, controls } = useThree();
   useEffect(() => {
     registerCapture((requested) => {
       if (!captureSceneReady(requested, figures, scene, figureRefs.current, figureRigRefs.current)) return null;
@@ -432,6 +441,8 @@ function CaptureBinder({
         }
       });
       let dataUrl: string;
+      // Read with the render below, before any await, so it is the view the PNG shows.
+      const view = readCamera(camera, controls);
       const width = gl.domElement.width;
       const height = gl.domElement.height;
       try {
@@ -453,6 +464,14 @@ function CaptureBinder({
       // 어긋난다 — 좌/중/우 수준의 서술에는 영향이 없다.
       const layout: FigureLayout[] = [];
       const v = new THREE.Vector3();
+      // A joint's position in the output frame, or null when it is behind the camera.
+      const screenPoint = (node: THREE.Object3D | undefined): ScreenPoint | null => {
+        if (!node) return null;
+        const p = node.getWorldPosition(new THREE.Vector3()).project(camera);
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || p.z > 1) return null;
+        const c = frameCoordinates((p.x + 1) / 2, (1 - p.y) / 2, width, height, aspect);
+        return [c.x, c.y];
+      };
       figureRefs.current?.forEach((obj, figureId) => {
         obj.getWorldPosition(v);
         v.y += BODY_CENTER_Y * obj.scale.y;
@@ -465,13 +484,35 @@ function CaptureBinder({
           x: coordinates.x,
           y: coordinates.y,
           depth,
+          // Legacy (skinned-v3) bones have other names: those figures omit landmarks.
+          ...(figureRigRefs.current?.get(figureId) === "ultimate" ? { landmarks: ultimateLandmarks(obj, screenPoint) } : {}),
         });
       });
 
-      return { dataUrl, layout };
+      return { dataUrl, layout, camera: view };
     });
-  }, [gl, scene, camera, registerCapture, figureRefs, figureRigRefs, figures, aspect]);
+  }, [gl, scene, camera, controls, registerCapture, figureRefs, figureRigRefs, figures, aspect]);
   return null;
+}
+
+/**
+ * Screen points of an ultimate-rig figure's joints. head is the Head joint (where
+ * the head meets the neck), chest the Chest joint, hips the Hips (root) joint,
+ * knees the midpoint of both knee joints and feet the ankle lower on screen.
+ */
+function ultimateLandmarks(
+  root: THREE.Object3D,
+  point: (node: THREE.Object3D | undefined) => ScreenPoint | null,
+): FigureLayout["landmarks"] {
+  const at = (id: UltimateJointId) => point(root.getObjectByName(ULTIMATE_JOINTS[id].node));
+  const found: [keyof NonNullable<FigureLayout["landmarks"]>, ScreenPoint | null][] = [
+    ["head", at("head")],
+    ["chest", at("chest")],
+    ["hips", at("root")],
+    ["knees", midpoint(at("knee_l"), at("knee_r"))],
+    ["feet", lowerPoint(at("ankle_l"), at("ankle_r"))],
+  ];
+  return Object.fromEntries(found.filter(([, value]) => value)) as FigureLayout["landmarks"];
 }
 
 // 기즈모는 항상 한 개만 마운트한다 — TransformControls 여러 개가 동시에 붙으면

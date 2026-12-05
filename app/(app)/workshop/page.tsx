@@ -31,6 +31,7 @@ import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/com
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { photoCameraState } from "@/lib/pose/photo-camera";
+import { generationPose } from "@/lib/pose/capture-snapshot";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -885,6 +886,8 @@ function PoseGenerator() {
         pose.distortion.strength,
       ),
       layout: raw.layout,
+      // Read in the capture's tick, before the distortion await.
+      camera: raw.camera,
     };
   }
 
@@ -937,7 +940,7 @@ function PoseGenerator() {
     holdRetryKey(null);
     setGenError(null);
     try {
-      const { dataUrl, layout } = await captureFinal();
+      const { dataUrl, layout, camera } = await captureFinal();
       if (layout.some(({ x, y }) => x < 0 || x > 1 || y < 0 || y > 1) &&
           !window.confirm("인물의 중심이 출력 프레임 밖에 있습니다. 해당 인물이 이미지에 나오지 않거나 일부만 나올 수 있습니다. 계속 생성할까요?")) {
         return;
@@ -948,8 +951,8 @@ function PoseGenerator() {
         body: JSON.stringify({
           provider: GENERATION_PROVIDER,
           poseRenderDataUrl: dataUrl,
-          // The capture tints mannequins by figure when there are several.
-          pose: { ...pose, mannequinColors: pose.figures.length > 1 },
+          // The camera the PNG was rendered from, not the stale pose.camera.
+          pose: generationPose(pose, camera),
           // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
           layout,
           extraPrompt,
