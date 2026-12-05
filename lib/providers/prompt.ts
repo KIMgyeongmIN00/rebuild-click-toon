@@ -1,10 +1,11 @@
 import { CharacterMeta } from "@/types/character";
-import { PoseState } from "@/types/pose";
-import { PAINT_STYLES, type Tone } from "@/lib/pose/paint-styles";
+import { FigureLayout, PoseState } from "@/types/pose";
+import { PAINT_STYLES, type PaintStyle, type Tone } from "@/lib/pose/paint-styles";
+import { describeFigureFraming } from "@/lib/providers/figure-layout";
 
 export type PromptCharacter = { name: string; meta: CharacterMeta };
 
-/** 마네킹 1체 = 캐릭터 1명 + 화면상의 위치 서술. */
+/** 마네킹 1체 = 캐릭터 1명 + 화면상의 위치 서술. 같은 캐릭터가 여러 체를 맡을 수 있다. */
 export type PromptFigure = {
   /** characters 배열의 인덱스. 그대로 [IMAGE n]의 n-1이 된다. */
   characterIndex: number;
@@ -12,9 +13,44 @@ export type PromptFigure = {
   descriptor: string;
   /** The mannequin's tint in the render, when the render is color-coded. */
   color?: string;
+  /** 캡처 시점 신체 지점의 화면 좌표. 없으면(옛 요청) 구도 지시를 넣지 않는다. */
+  landmarks?: FigureLayout["landmarks"];
 };
 
-function describeLight(pose: PoseState): string {
+/**
+ * 스타일이 허용하는 명암 정도. 공통 문장(조명·OUTPUT)이 스타일 지시와 부딪히지 않도록
+ * 여기서 한 번 정하고 두 곳이 같이 따른다. Record라서 스타일을 추가하면 컴파일러가
+ * 이 표도 채우라고 알려 준다.
+ *  - full: 빛과 그림자를 칠한다 · minimal: 아주 적게 · none: 칠하지 않는다
+ *  - own: 캐릭터 레퍼런스의 원래 채색을 따른다
+ */
+type Shading = "full" | "minimal" | "none" | "own";
+const STYLE_SHADING: Record<PaintStyle, Shading> = {
+  line_basic: "none", line_rough: "none", line_bold: "none", line_sketch: "none",
+  mono_screentone: "full", mono_grayscale: "full", mono_noir: "full", mono_hatching: "full", mono_tone: "full",
+  color_basic: "own", reference: "own",
+  color_simple: "minimal",
+  color_flat: "none",
+  color_cel: "full", color_webtoon: "full", color_soft: "full", color_painting: "full",
+  color_watercolor: "full", color_pencil: "full", color_pixel: "full",
+  romance_fantasy: "full", modern_webtoon: "full", watercolor: "full", anime_cut: "full",
+};
+
+const LIGHT_SHADOWS: Record<Shading, string> = {
+  full: "Cast shadows accordingly.",
+  minimal: "Keep shadows minimal and sparse, as the art style asks.",
+  none: "Show it only through the overall color mood: no shading, no cast shadows, no gradients.",
+  own: "Shade for this light the same way the character reference is shaded.",
+};
+
+const OUTPUT_COLORING: Record<Shading, string> = {
+  full: "with proper interior coloring and light/shadow shading",
+  minimal: "with clean interior coloring and only minimal, sparse shading",
+  none: "with flat, uniform interior colors — no shading, no gradients, no cast shadows",
+  own: "with interior coloring and shading done the way the character reference is drawn",
+};
+
+function describeLight(pose: PoseState, shading: Shading, mono: boolean): string {
   const { x, y, intensity, color } = pose.light2d;
   const horiz = x < -0.33 ? "left" : x > 0.33 ? "right" : "center";
   const vert = y > 0.33 ? "top" : y < -0.33 ? "bottom" : "middle";
@@ -25,7 +61,48 @@ function describeLight(pose: PoseState): string {
   else dir = `${vert}-${horiz}`;
   const strength =
     intensity < 0.8 ? "dim" : intensity > 2.6 ? "strong" : "moderate";
-  return `Lighting: ${strength} key light coming from the ${dir} of the frame, light color ${color}. Cast shadows accordingly.`;
+  // 흑백 그림에 빛 색을 주면 "No color at all"과 부딪힌다.
+  const tint = mono ? "" : `, light color ${color}`;
+  return `Lighting: ${strength} key light coming from the ${dir} of the frame${tint}. ${LIGHT_SHADOWS[shading]}`;
+}
+
+const listParts = (parts: string[]) =>
+  parts.length <= 2 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+
+// 캡처의 잘림(반신·전신)을 지키게 하는 구도 블록. landmarks가 있는 피규어가 없으면 빈 배열.
+function framingLines(
+  figures: PromptFigure[],
+  characters: PromptCharacter[],
+  multi: boolean,
+  poseNo: number,
+): string[] {
+  const framed = figures.flatMap((f) => {
+    const framing = describeFigureFraming(f.landmarks);
+    const c = characters[f.characterIndex];
+    return framing && c ? [{ f, c, framing }] : [];
+  });
+  if (!framed.length) return [];
+
+  const lines = [`FRAMING — keep the camera distance and crop of [IMAGE ${poseNo}] exactly:`];
+  for (const { f, c, framing } of framed) {
+    const who = multi ? `the ${f.color ? `${f.color} ` : ""}mannequin ${f.descriptor} ("${c.name}")` : "the character";
+    const parts: string[] = [];
+    parts.push(framing.inside.length ? `inside the frame: ${listParts(framing.inside)}` : "no tracked body point is inside the frame");
+    if (framing.outside.length) parts.push(`outside the frame: ${listParts(framing.outside)}`);
+    if (framing.edges.length) parts.push(`the body runs past the ${listParts(framing.edges)} edge${framing.edges.length > 1 ? "s" : ""}`);
+    if (framing.heightPercent) parts.push(`the visible part spans about ${framing.heightPercent}% of the frame height`);
+    lines.push(`- ${who}: ${framing.shot ? `${framing.shot} — ` : ""}${parts.join("; ")}.`);
+  }
+  if (framed.some(({ framing }) => framing.outside.length)) {
+    lines.push(
+      `Keep every crop as captured: do NOT zoom out, do NOT extend a cropped figure to full body, and do NOT draw body parts that are outside the frame — the frame edge cuts them off.`,
+    );
+  }
+  if (framed.some(({ framing }) => framing.shot === "FULL BODY")) {
+    lines.push(`Keep every full-body figure whole: do not cut off its head or feet, and do not zoom in.`);
+  }
+  lines.push(`Keep each figure at the same place and size in the frame; do not re-center or re-compose the shot.`);
+  return lines;
 }
 
 // 캐릭터 1명분 정체성 블록. 여러 명일 때는 어느 이미지의 누구인지 헷갈리지
@@ -91,8 +168,13 @@ export function buildPrompt(
   const mono = tone === "mono";
   // Every style except the character's own one restyles the drawing.
   const restyled = Boolean(style?.direction && pose.style !== "color_basic" && pose.style !== "reference");
+  const shading: Shading = pose.style ? STYLE_SHADING[pose.style] : sketch ? "none" : "full";
+  // 레퍼런스 번호는 고유 캐릭터 수, 장면·출력 지시는 피규어 수를 쓴다. 한 캐릭터가
+  // 두 체를 맡으면 레퍼런스는 한 장이지만 그려야 할 인물은 둘이다.
   const n = characters.length;
-  const multi = n > 1;
+  const mapped = figures.filter((f) => characters[f.characterIndex]);
+  const figureCount = Math.max(mapped.length, n);
+  const multi = figureCount > 1;
   const poseNo = n + 1;
   const styleNo = n + 2;
   const lines: string[] = [];
@@ -105,7 +187,7 @@ export function buildPrompt(
   // ── 포즈 ([IMAGE N+1]) + 마네킹↔캐릭터 매핑 + 마네킹 억제 ──
   if (multi) {
     lines.push(
-      `[IMAGE ${poseNo}] is a POSE REFERENCE — plain light-gray 3D mannequins showing ${n} figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.`,
+      `[IMAGE ${poseNo}] is a POSE REFERENCE — plain light-gray 3D mannequins showing ${figureCount} figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.`,
     );
     lines.push(`Figure-to-character mapping in [IMAGE ${poseNo}]:`);
     for (const f of figures) {
@@ -120,8 +202,17 @@ export function buildPrompt(
         `The mannequins are tinted different colors ONLY so you can tell which limbs belong to whom where they overlap. Follow each colored mannequin's own arms, hands and legs. Never use these tint colors for the characters' clothes, skin or hair.`,
       );
     }
+    // 같은 캐릭터가 여러 체를 맡으면 한 명으로 합쳐 그리지 않도록 따로 짚는다.
+    characters.forEach((c, i) => {
+      const count = mapped.filter((f) => f.characterIndex === i).length;
+      if (count > 1) {
+        lines.push(
+          `"${c.name}" plays ${count} figures in this scene: draw each of them as the same character from [IMAGE ${i + 1}], each in its own pose and place.`,
+        );
+      }
+    });
     lines.push(
-      `Each figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above.`,
+      `Each figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above. Draw exactly ${figureCount} figures — no more, no fewer.`,
     );
     lines.push(
       `Do NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.`,
@@ -142,8 +233,11 @@ export function buildPrompt(
     );
   }
 
-  // 선화가 아닐 때만 광원 지시.
-  if (!sketch) lines.push(describeLight(pose));
+  // ── 구도 (캡처의 잘림 · 화면 위치) — landmarks가 없는 옛 요청은 생략 ──
+  lines.push(...framingLines(figures, characters, multi, poseNo));
+
+  // 선화가 아닐 때만 광원 지시. 그림자 요구는 스타일의 명암 정도를 따른다.
+  if (!sketch) lines.push(describeLight(pose, shading, mono));
   if (style?.direction) lines.push(`ART STYLE: ${style.direction}.`);
 
   // 자동 배경 (absent on older scenes: keep their original behavior).
@@ -160,26 +254,32 @@ export function buildPrompt(
     const scene = plainWhite ? ", no background scene" : "";
     lines.push(
       multi
-        ? `OUTPUT: black-and-white LINE ART only — ink lines of all ${n} characters together in one scene, each in its mapped pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`
+        ? `OUTPUT: black-and-white LINE ART only — ink lines of all ${figureCount} figures together in one scene, each drawn as its mapped character in its mapped pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`
         : `OUTPUT: black-and-white LINE ART only — ink lines of the character in the new pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`,
     );
   } else if (mono) {
-    const shading = pose.style === "mono_tone" ? "shaded with grayscale screentone" : "rendered in the black-and-white style above";
+    const monoFinish = pose.style === "mono_tone" ? "shaded with grayscale screentone" : "rendered in the black-and-white style above";
     lines.push(
       multi
-        ? `OUTPUT: a single high-quality black-and-white illustration showing all ${n} characters together in one scene, each in its mapped pose, ${shading}. No color at all, no mannequins, no skeletons, no grid, no 3D-render artifacts.`
-        : `OUTPUT: a single high-quality black-and-white illustration of the character in the new pose, ${shading}. No color at all, no mannequin, no skeleton, no grid, no 3D-render artifacts.`,
+        ? `OUTPUT: a single high-quality black-and-white illustration showing all ${figureCount} figures together in one scene, each drawn as its mapped character in its mapped pose, ${monoFinish}. No color at all, no mannequins, no skeletons, no grid, no 3D-render artifacts.`
+        : `OUTPUT: a single high-quality black-and-white illustration of the character in the new pose, ${monoFinish}. No color at all, no mannequin, no skeleton, no grid, no 3D-render artifacts.`,
     );
   } else {
     lines.push(
       multi
-        ? `OUTPUT: a single high-quality, fully colored illustration showing all ${n} characters together in one scene, each in its mapped pose, with proper interior coloring and light/shadow shading. No mannequins, no skeletons, no grid, no 3D-render artifacts.`
-        : `OUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.`,
+        ? `OUTPUT: a single high-quality, fully colored illustration showing all ${figureCount} figures together in one scene, each drawn as its mapped character in its mapped pose, ${OUTPUT_COLORING[shading]}. No mannequins, no skeletons, no grid, no 3D-render artifacts.`
+        : `OUTPUT: a single high-quality, fully colored illustration of the character in the new pose, ${OUTPUT_COLORING[shading]}. No mannequin, no skeleton, no grid, no 3D-render artifacts.`,
     );
   }
   lines.push(`Compose for a ${pose.aspect} frame.`);
 
-  if (extra) lines.push(`Additional direction: ${extra}`);
+  // 추가 지시는 마지막에 붙지만, 작업실에서 정한 자세·구도·매핑을 조용히 덮어쓰지 못하게 한다.
+  if (extra) {
+    lines.push(
+      `PRIORITY: the pose, framing and figure-to-character mapping above are fixed by the user's workshop scene. Apply the additional direction below only where it does not change them, unless it explicitly asks to change them.`,
+    );
+    lines.push(`Additional direction: ${extra}`);
+  }
   return lines.join("\n");
 }
 

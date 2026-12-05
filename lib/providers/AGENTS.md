@@ -6,16 +6,16 @@
 | --- | --- |
 | `openai.ts` | gpt-image-2 `images.edit` |
 | `google.ts` | Google GenAI |
-| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, 조명(선화 제외), BACKGROUND(auto/white) |
-| `figure-layout.ts` | 캡처 좌표 → 위치 서술 |
+| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표를 따른다 |
+| `figure-layout.ts` | 캡처 좌표 → 위치 서술(`describeFigurePlacement`), 신체 지점 → 잘림·샷(`describeFigureFraming`) |
 | `retry.ts` | 429·5xx 재시도 |
 | `types.ts`, `index.ts` | 어댑터 계약(`styleImage?` 포함), 어댑터 목록 |
 
 ## 이미지 순서 = 프롬프트 번호
-**캐릭터들(1..N) → 포즈 렌더(N+1) → 스타일 예시(N+2, 있을 때만).** 바꾸면 `prompt.ts`, 두 어댑터, `types.ts`, 테스트를 같이 바꾼다.
+**캐릭터들(1..N) → 포즈 렌더(N+1) → 스타일 예시(N+2, 있을 때만).** N은 고유 캐릭터 수다. 한 캐릭터가 피규어 여러 체를 맡아도 레퍼런스는 한 장이고, 장면·매핑·OUTPUT 지시는 피규어 수로 쓴다. 바꾸면 `prompt.ts`, 두 어댑터, `types.ts`, 테스트를 같이 바꾼다.
 
 ## 규칙
-- 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
+- 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 스타일을 추가하면 `prompt.ts`의 `STYLE_SHADING`에도 명암 정도(full·minimal·none·own)를 정한다 — 공통 문장(조명·OUTPUT)이 스타일과 부딪히지 않게 하는 표다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
 - 모델·품질 옵션을 바꾸면 추정 원가(`lib/generation/estimated-cost.ts`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
 - 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
-- 테스트: `scripts/test-workshop-tabs.cjs`, `test-provider-audit.cjs`.
+- 테스트: `scripts/test-workshop-tabs.cjs`, `test-prompt-directives.cjs`, `test-provider-audit.cjs`.
