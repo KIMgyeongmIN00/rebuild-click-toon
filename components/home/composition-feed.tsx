@@ -11,6 +11,8 @@ import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { EXAMPLE_PICTURES, exampleCardImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
 import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
+import { AuthorLink } from "@/components/profile/creator-avatar";
+import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
 import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
 
@@ -30,8 +32,10 @@ type Card = {
   figures: SilhouetteFigure[];
   href: string;
   useKey: string;
-  /** "캐릭터 · 그림 스타일 · 자세" under the title. */
+  /** "캐릭터 · 그림 스타일 · 자세" under the title (after the author on shared cards). */
   byline: string;
+  /** Shared cards: the public author (QA-10), linking to their profile. */
+  author?: { value: PublicAuthor | null; fallback: string };
   tags: string[];
   search: string[];
   shared?: FeedItem;
@@ -55,21 +59,22 @@ const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
 });
 
 function sharedCard(item: FeedItem): Card {
-  const author = item.mine ? "내 작품" : "클릭툰 작가";
+  // Older answers (before migration 0012) have no author: keep the old wording, without a link.
+  const author = { value: item.author ?? null, fallback: item.mine ? "내 작품" : "클릭툰 작가" };
   if (item.kind === "result") {
     const style = item.settings.style ? PAINT_STYLES[item.settings.style].label : null;
     const title = resultTitle(item.settings, item.figures.length);
     return {
       key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, figures: silhouetteOf(item.figures),
       href: `/workshop?from=${item.id}&mode=composition`, useKey: `result:${item.id}`,
-      byline: [author, style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), tags: item.tags,
+      byline: [style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), author, tags: item.tags,
       search: [title, style ?? "", ...item.tags], shared: item, variants: [],
     };
   }
   const figures: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
   return {
     key: `pose-${item.id}`, kind: "pose", target: { kind: "item", id: item.id }, title: item.name, image: item.thumbUrl ?? null, figures,
-    href: `/workshop?saved=${item.id}`, useKey: `saved:${item.id}`, byline: `${author} · 자세`, tags: item.tags,
+    href: `/workshop?saved=${item.id}`, useKey: `saved:${item.id}`, byline: "자세", author, tags: item.tags,
     search: [item.name, item.description ?? "", ...item.tags], shared: item, variants: [],
   };
 }
@@ -221,9 +226,16 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
       </div>
       <div className={pose ? "space-y-1 p-3" : "space-y-1 p-3"}>
         <p className={`truncate font-semibold ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
-        <p className="flex items-center gap-1 truncate text-[11px] text-[var(--muted)]">
-          <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
-        </p>
+        {card.author ? (
+          <p className="flex min-w-0 items-center gap-1 text-[11px] text-[var(--muted)]">
+            <AuthorLink author={card.author.value} fallback={card.author.fallback} className="max-w-[60%] shrink-0" />
+            <span aria-hidden="true">·</span><span className="truncate">{card.byline}</span>
+          </p>
+        ) : (
+          <p className="flex items-center gap-1 truncate text-[11px] text-[var(--muted)]">
+            <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
+          </p>
+        )}
         {(card.variants.length > 0 || card.tags.length > 0) && (
           <div className="flex items-center gap-1">
             {card.variants.slice(0, 3).map((variant) => (

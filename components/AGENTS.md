@@ -12,6 +12,7 @@
 - [home/AGENTS.md](./home/AGENTS.md) — 홈·피드
 - [characters/AGENTS.md](./characters/AGENTS.md) — 캐릭터
 - [legal/AGENTS.md](./legal/AGENTS.md) — 약관 렌더러·동의
+- [profile/AGENTS.md](./profile/AGENTS.md) — 작가 공개 프로필·아바타·프로필 설정
 
 ## 이 문서가 직접 담당하는 파일
 `nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일").

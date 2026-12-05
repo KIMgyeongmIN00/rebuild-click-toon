@@ -16,6 +16,8 @@ import { feedDetailQuery } from "@/lib/data/queries";
 import type { FeedDetail, ResultSettings } from "@/lib/feed/types";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import type { Figure } from "@/types/pose";
+import { AuthorLink } from "@/components/profile/creator-avatar";
+import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
 
 /** What the detail window shows: a public result or pose by id, or an operator example. */
@@ -45,6 +47,8 @@ function lightLabel(light: NonNullable<ResultSettings["light"]>) {
 type View = {
   title: string;
   byline: string;
+  /** Shared items: the public author (QA-10). Examples have none and show `byline` alone. */
+  creator: { value: PublicAuthor | null; fallback: string } | null;
   badge: string | null;
   image: string | null;
   ratio: number | null;
@@ -52,7 +56,7 @@ type View = {
   createdAt: number | null;
   /** Result and example: the 디렉팅 panel. Pose: the 원작자 정보 panel. */
   directing: { settings: ResultSettings | null; prompt: string | null; promptHidden: boolean; promptKnown: boolean } | null;
-  author: { name: string; tags: string[]; scope: string; description: string | null } | null;
+  author: { creator: { value: PublicAuthor | null; fallback: string }; tags: string[]; scope: string; description: string | null } | null;
   fullHref: string | null;
   compositionHref: string;
 };
@@ -63,7 +67,7 @@ function exampleView(picture: ExamplePicture): View | null {
   const info = compositionInfo(picture.key);
   if (!info) return null;
   return {
-    title: picture.title, byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label}`, badge: "운영 예시",
+    title: picture.title, byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label}`, creator: null, badge: "운영 예시",
     image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, createdAt: null,
     directing: { settings: { style: picture.style, aspect: null, light: null, distortion: null, renderMode: null }, prompt: null, promptHidden: false, promptKnown: false },
     author: null,
@@ -72,9 +76,12 @@ function exampleView(picture: ExamplePicture): View | null {
 }
 
 function itemView(item: FeedDetail): View {
+  // Before migration 0012 there is no author: the old wording, without a link.
+  const fallback = item.mine ? "내 작품" : "클릭툰 작가";
+  const creator = { value: item.author ?? null, fallback };
   if (item.kind === "result") {
     return {
-      title: resultTitle(item.settings, item.figures.length), byline: item.mine ? "내 작품" : "클릭툰 작가", badge: null,
+      title: resultTitle(item.settings, item.figures.length), byline: fallback, creator, badge: null,
       image: item.image, ratio: null, figures: silhouetteOf(item.figures), createdAt: item.createdAt,
       directing: { settings: item.settings, prompt: item.extraPrompt, promptHidden: item.promptHidden, promptKnown: true },
       author: null,
@@ -83,10 +90,10 @@ function itemView(item: FeedDetail): View {
   }
   const figures: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
   return {
-    title: item.name, byline: item.mine ? "내 작품" : "클릭툰 작가", badge: "자세",
+    title: item.name, byline: fallback, creator, badge: "자세",
     image: item.resultUrl ?? item.thumbUrl ?? null, ratio: null, figures, createdAt: item.createdAt,
     directing: null,
-    author: { name: item.mine ? "내 작품" : "클릭툰 작가", tags: item.tags, scope: SCOPE_LABELS[item.scope] ?? item.scope, description: item.description },
+    author: { creator, tags: item.tags, scope: SCOPE_LABELS[item.scope] ?? item.scope, description: item.description },
     fullHref: null, compositionHref: `/workshop?saved=${item.id}`,
   };
 }
@@ -160,7 +167,7 @@ function AuthorPanel({ author }: { author: NonNullable<View["author"]> }) {
     <section aria-labelledby="detail-author" className="space-y-1">
       <h3 id="detail-author" className="text-xs font-semibold text-[var(--muted)]">원작자 정보</h3>
       <dl className="divide-y divide-[var(--border)]">
-        <Row label="작가">{author.name}</Row>
+        <Row label="작가"><AuthorLink author={author.creator.value} fallback={author.creator.fallback} className="max-w-full justify-end" avatarClassName="h-5 w-5" /></Row>
         <Row label="저장 범위">{author.scope}</Row>
         <Row label="상황 태그">{author.tags.length ? author.tags.map((tag) => `#${tag}`).join(" ") : <span className="text-[var(--muted)]">없음</span>}</Row>
       </dl>
@@ -233,9 +240,11 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
             {view?.badge && <span className="inline-block rounded-full bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-[var(--muted)]">{view.badge}</span>}
             <h2 className="truncate text-lg font-semibold">{view?.title ?? (unavailable ? "볼 수 없는 그림이에요" : "불러오는 중…")}</h2>
             {view && (
-              <p className="flex items-center gap-1 text-xs text-[var(--muted)]">
-                <span aria-hidden="true" className="h-4 w-4 rounded-full bg-[var(--accent)]/20" />{view.byline}
-                {view.createdAt && <> · {new Date(view.createdAt).toLocaleDateString("ko-KR")}</>}
+              <p className="flex min-w-0 items-center gap-1 text-xs text-[var(--muted)]">
+                {view.creator
+                  ? <AuthorLink author={view.creator.value} fallback={view.creator.fallback} className="min-w-0" />
+                  : <><span aria-hidden="true" className="h-4 w-4 rounded-full bg-[var(--accent)]/20" />{view.byline}</>}
+                {view.createdAt && <span className="shrink-0">· {new Date(view.createdAt).toLocaleDateString("ko-KR")}</span>}
               </p>
             )}
           </div>

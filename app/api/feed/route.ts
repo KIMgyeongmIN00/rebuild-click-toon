@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { toPoseItem, toResultItem } from "@/lib/server/feed";
+import { toPoseItem, toResultItem, withAuthors } from "@/lib/server/feed";
 import type { SavedPoseRow } from "@/lib/server/saved-poses";
 
 export const runtime = "nodejs";
@@ -40,12 +40,14 @@ export async function GET(req: NextRequest) {
     for (const row of poses?.data ?? []) liked.add(row.saved_pose_id);
     for (const row of results?.data ?? []) liked.add(row.generation_id);
   }
-  const items = await Promise.all(rows.map((row) => {
+  const plain = await Promise.all(rows.map((row) => {
     const counts = { uses: Number(row.uses_7d), likes: Number(row.likes), liked: liked.has(row.id), mine: user?.id === row.owner };
     return row.kind === "result"
       ? toResultItem({ id: row.id, owner: row.owner, pose: row.data, result_path: row.result_path, visibility: row.visibility, created_at: row.created_at }, counts)
       : toPoseItem(row, counts);
   }));
+  // Nickname and picture of each author (QA-10); owner ids stay here.
+  const items = await withAuthors(plain, rows.map((row) => row.owner));
   // Only "latest" pages by time; the ranked sorts show one page.
   const next = sort === "latest" && rows.length === PAGE ? rows[rows.length - 1].created_at : null;
   return NextResponse.json({ sort, items, next }, { headers: { "Cache-Control": "no-store" } });

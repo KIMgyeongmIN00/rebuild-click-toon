@@ -1,11 +1,19 @@
 import { figureSchema, poseStateSchema } from "@/types/pose";
 import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
 import { toEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { authorsFor } from "@/lib/server/creators";
+import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };
+
+/** Adds the public author to each item. Owner ids are only the lookup key; they are not copied. */
+export async function withAuthors<T extends FeedItem>(items: T[], owners: string[]): Promise<T[]> {
+  const authors = await authorsFor(owners);
+  return items.map((item, index) => ({ ...item, author: authors.get(owners[index]) ?? null }));
+}
 
 /**
  * Whether /feed/{slug} has something public to show: a home example (`ex-<id>`), or a
@@ -79,7 +87,7 @@ export async function feedDetail(id: string, viewer: string | null): Promise<Fee
       viewer ? sb.from("generation_likes").select("user_id", { head: true, count: "exact" }).eq("generation_id", id).eq("user_id", viewer) : null,
       sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", `result:${id}`).gt("created_at", since),
     ]);
-    const item = await toResultItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner });
+    const [item] = await withAuthors([await toResultItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner })], [row.owner]);
     const promptHidden = row.visibility !== "with_image";
     return { ...item, extraPrompt: promptHidden ? null : (row.extra_prompt?.trim() || null), promptHidden };
   }
@@ -92,6 +100,29 @@ export async function feedDetail(id: string, viewer: string | null): Promise<Fee
     viewer ? sb.from("composition_likes").select("user_id", { head: true, count: "exact" }).eq("saved_pose_id", id).eq("user_id", viewer) : null,
     sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", `saved:${id}`).gt("created_at", since),
   ]);
-  const item = await toPoseItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner });
+  const [item] = await withAuthors([await toPoseItem(row, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner })], [row.owner]);
   return { ...(item as Extract<FeedItem, { kind: "pose" }>), description: row.description?.trim() || null };
+}
+
+export const CREATOR_PAGE = 24;
+
+type WorkRow = SavedPoseRow & { kind: "pose" | "result"; result_path: string | null; uses_7d: number; likes: number };
+
+/**
+ * One page of a creator's public works for /creators/{id}, newest first (creator_works, 0012).
+ * Returns profile cards only (toCreatorWork): no owner, prompt or character fields.
+ * null when the lookup failed, so the page can say so instead of showing an empty profile.
+ */
+export async function creatorWorksPage(owner: string, before: string | null): Promise<{ items: CreatorWork[]; next: string | null } | null> {
+  const { data, error } = await serverSupabase().rpc("creator_works", { p_owner: owner, p_limit: CREATOR_PAGE, p_before: before });
+  if (error) { console.error("[creators] works", error.message); return null; }
+  const rows = (data ?? []) as WorkRow[];
+  const items = await Promise.all(rows.map(async (row) => {
+    const counts = { uses: Number(row.uses_7d), likes: Number(row.likes), liked: false, mine: false };
+    const item = row.kind === "result"
+      ? await toResultItem({ id: row.id, owner: row.owner, pose: row.data, result_path: row.result_path, visibility: row.visibility, created_at: row.created_at }, counts)
+      : await toPoseItem(row, counts);
+    return toCreatorWork(item);
+  }));
+  return { items, next: rows.length === CREATOR_PAGE ? rows[rows.length - 1].created_at : null };
 }

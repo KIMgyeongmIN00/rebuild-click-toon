@@ -11,6 +11,7 @@ const ME = "user-1";
 let tables;
 let files;
 let failTable = null;
+let missingTable = null;
 let deletedUser = null;
 
 function from(table) {
@@ -23,6 +24,7 @@ function from(table) {
     range: (start, end) => { range = [start, end]; return chain; },
     then: (resolve) => {
       if (failTable === table) return resolve({ data: null, error: { message: "down" } });
+      if (missingTable === table) return resolve({ data: null, error: { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` } });
       const hits = (tables[table] ?? []).filter((row) => filters.every((keep) => keep(row)));
       resolve({ data: range ? hits.slice(range[0], range[1] + 1) : hits, error: null });
     },
@@ -55,9 +57,11 @@ const req = () => ({ json: async () => ({ confirm: "탈퇴" }) });
 function seed() {
   deletedUser = null;
   failTable = null;
+  missingTable = null;
   tables = {
     characters: [{ owner: ME, ref_path: "char-a/ref.png" }],
     character_assets: [],
+    creator_profiles: [{ user_id: ME, public_id: "0a1b2c3d4e" }, { user_id: "other", public_id: "ffffffffff" }],
     generations: [
       { owner: ME, result_path: "char-a/r1.png", render_path: "char-a/p1.png" },
       { owner: ME, result_path: null, render_path: "char-a/p2.png" },
@@ -68,6 +72,7 @@ function seed() {
     "results:char-a/r1.png", "renders:char-a/p1.png", "renders:char-a/p2.png",
     "results:user-1/x.thumb.webp", "refs:char-a/ref.png",
     "results:char-b/r9.png", "renders:char-b/p9.png",
+    "avatars:0a1b2c3d4e/0011223344556677.webp", "avatars:ffffffffff/8899aabbccddeeff.webp",
   ]);
 }
 
@@ -76,7 +81,18 @@ test("deleting the account removes result originals and pose renders stored by c
   const res = await POST(req());
   assert.equal(res.status, 200);
   assert.equal(deletedUser, ME);
-  assert.deepEqual([...files].sort(), ["renders:char-b/p9.png", "results:char-b/r9.png"], "only another member's files remain");
+  assert.deepEqual([...files].sort(), ["avatars:ffffffffff/8899aabbccddeeff.webp", "renders:char-b/p9.png", "results:char-b/r9.png"], "only another member's files remain");
+});
+
+test("a failed profile read stops the deletion, a missing profile table (before 0012) does not", async () => {
+  seed();
+  failTable = "creator_profiles";
+  assert.equal((await POST(req())).status, 500);
+  assert.equal(deletedUser, null);
+  seed();
+  missingTable = "creator_profiles";
+  assert.equal((await POST(req())).status, 200);
+  assert.equal(deletedUser, ME);
 });
 
 test("pages through more generations than one read returns", async () => {
