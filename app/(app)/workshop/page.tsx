@@ -519,6 +519,7 @@ function PoseGenerator() {
     if (!resultVisible) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, [data-result-ui]")) return;
+    setResultShown(false);
   }
 
   // Undo can remove the selected figure; fall back to the first one.
@@ -1034,6 +1035,7 @@ function PoseGenerator() {
     setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
     setResultUrl(null);
+    setResultShown(false);
     requestedAspectRef.current = pose.aspect;
     setResultGenerationId(null);
     setRetryRootId(null);
