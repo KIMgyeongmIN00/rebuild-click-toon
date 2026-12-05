@@ -27,8 +27,8 @@ export const CANVAS_SIZES = {
   "1:1": { w: 1024, h: 1024, label: "정사각 1:1" },
   "3:4": { w: 864, h: 1152, label: "세로 3:4" },
   "4:3": { w: 1152, h: 864, label: "가로 4:3" },
-  "9:16": { w: 768, h: 1344, label: "세로 9:16" },
-  "16:9": { w: 1344, h: 768, label: "가로 16:9" },
+  "9:16": { w: 864, h: 1536, label: "세로 9:16" },
+  "16:9": { w: 1536, h: 864, label: "가로 16:9" },
 } as const;
 
 export type CanvasAspect = keyof typeof CANVAS_SIZES;

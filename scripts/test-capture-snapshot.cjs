@@ -73,7 +73,7 @@ test("layout landmarks survive the server's layout schema (route and worker)", (
 const ratio = (size) => { const [w, h] = size.split("x").map(Number); return w / h; };
 
 test("gpt-image-2 pose output has each workshop frame's exact aspect ratio", () => {
-  const expected = { "1:1": "1024x1024", "3:4": "864x1152", "4:3": "1152x864", "9:16": "768x1344", "16:9": "1344x768" };
+  const expected = { "1:1": "1024x1024", "3:4": "864x1152", "4:3": "1152x864", "9:16": "864x1536", "16:9": "1536x864" };
   for (const [aspect, dims] of Object.entries(CANVAS_SIZES)) {
     const size = pickPoseOpenAISize(dims, "gpt-image-2");
     assert.equal(size, expected[aspect]);
@@ -101,6 +101,6 @@ test("aspect error of the old standard mapping against each workshop frame (QA-0
     return { aspect, frame: Math.round(frame * 10000) / 10000, before: err(pickOpenAISize(dims)), after: err(pickPoseOpenAISize(dims, "gpt-image-2")) };
   });
   if (process.env.QA01_PRINT) console.table(rows);
-  assert.deepEqual(rows.map((r) => r.before), [0, -11.1, 12.5, 16.7, -14.3]);
+  assert.deepEqual(rows.map((r) => r.before), [0, -11.1, 12.5, 18.5, -15.6]);
   assert.deepEqual(rows.map((r) => r.after), [0, 0, 0, 0, 0]);
 });
