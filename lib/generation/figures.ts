@@ -4,8 +4,9 @@ import type { PromptFigure } from "@/lib/providers/prompt";
 import { figureColor } from "@/lib/pose/figure-colors";
 
 // 장면(pose.figures)에서 생성 요청에 필요한 두 가지를 뽑아낸다:
-//   1. [IMAGE 1..N] 순서의 캐릭터 id 목록
-//   2. "이 마네킹은 몇 번 캐릭터이고 화면 어디에 있는지" 매핑
+//   1. [IMAGE 1..N] 순서의 캐릭터 id 목록 (고유 캐릭터 — 레퍼런스 번호)
+//   2. "이 마네킹은 몇 번 캐릭터이고 화면 어디에 있는지" 매핑 (피규어마다 하나 —
+//      같은 캐릭터가 두 체면 항목도 둘이고 같은 [IMAGE n]을 가리킨다)
 // 클라이언트(/api/generate)와 워커(trigger/run) 양쪽이 같은 규칙을 써야 하므로
 // 여기 한곳에 모아 둔다.
 
@@ -65,5 +66,7 @@ export function buildPromptFigures(
     characterIndex: characterIds.indexOf(f.characterId!),
     descriptor: descriptors[i],
     color: pose.mannequinColors ? figureColor(pose.figures.indexOf(f))?.name : undefined,
+    // 캡처가 잰 신체 지점만 넘긴다. 월드 좌표 근사값에는 없다 — 구도 지시 생략.
+    landmarks: effective[i].landmarks,
   }));
 }
