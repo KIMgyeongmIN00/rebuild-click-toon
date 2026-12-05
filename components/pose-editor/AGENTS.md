@@ -29,4 +29,4 @@
 
 ## 규칙
 - 프레임마다 새 객체를 만들지 않는다. GLB는 `useGLTF` 캐시.
-- 캡처 방식 변경: `lib/pose/capture-frame.ts`, `scripts/test-capture-frame.cjs`.
+- 캡처 방식 변경: `lib/pose/capture-frame.ts`, `scripts/test-capture-frame.cjs`. 캡처는 같은 틱에 읽은 카메라와 새 리그 피규어의 `landmarks`(머리·가슴·골반 관절, 무릎 중점, 화면상 더 낮은 발목)를 함께 돌려준다(`lib/pose/capture-snapshot.ts`, `scripts/test-capture-snapshot.cjs`).
