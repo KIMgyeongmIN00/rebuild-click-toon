@@ -55,7 +55,7 @@ export const openaiAdapter: GenerateAdapter = {
         // 합성 포즈 렌더(N+1), 스타일 참고 이미지가 있으면 마지막(N+2).
         image: styleFile ? [...refFiles, poseFile, styleFile] : [...refFiles, poseFile],
         prompt,
-        size: pickOpenAISize(input.size),
+        size: pickPoseOpenAISize(input.size),
         quality: "high",
       }),
     );
@@ -107,8 +107,27 @@ export const openaiAdapter: GenerateAdapter = {
   },
 };
 
-// gpt-image-2 supports 1024x1024, 1024x1536 (portrait), 1536x1024 (landscape).
-function pickOpenAISize(size: {
+/**
+ * Output size of a pose generation: the workshop frame's own pixel size, so the
+ * result has the captured PNG's aspect ratio. gpt-image-2 takes any WIDTHxHEIGHT
+ * whose edges are multiples of 16, with a ratio within 1:3..3:1, at most 3840 px
+ * on an edge and 655,360..8,294,400 pixels (openai SDK 6.37 ImageEditParams.size
+ * and the image generation guide, read 2026-12-05). Every CANVAS_SIZES entry
+ * meets that. Another model, or a size that does not, keeps the nearest
+ * standard size.
+ */
+export function pickPoseOpenAISize(size: { w: number; h: number }, model: string = MODEL): string {
+  const { w, h } = size;
+  const exact = model.startsWith("gpt-image-2") &&
+    Number.isInteger(w) && Number.isInteger(h) && w % 16 === 0 && h % 16 === 0 &&
+    Math.max(w, h) <= 3840 && Math.max(w, h) / Math.min(w, h) <= 3 &&
+    w * h >= 655_360 && w * h <= 8_294_400;
+  return exact ? `${w}x${h}` : pickOpenAISize(size);
+}
+
+// The three standard sizes every GPT image model takes. Concept art keeps
+// these: its output is not compared against a workshop frame.
+export function pickOpenAISize(size: {
   w: number;
   h: number;
 }): "1024x1024" | "1024x1536" | "1536x1024" {
