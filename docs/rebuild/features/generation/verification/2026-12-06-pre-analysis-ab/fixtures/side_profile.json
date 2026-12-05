@@ -1,0 +1,273 @@
+{
+  "caseId": "side_profile",
+  "label": "1인 측면(걷기)",
+  "expect": {
+    "figures": [
+      {
+        "body": "profile",
+        "head": "profile"
+      }
+    ],
+    "shot": "full_body"
+  },
+  "capturedAt": "2026-12-05T15:17:52.056Z",
+  "origin": "http://localhost:1069",
+  "viewport": "1280x900@1x",
+  "outOfFrameConfirm": null,
+  "png": {
+    "file": "side_profile.png",
+    "bytes": 159762,
+    "sha256": "c6c2f99b7efc103be865e3cff378775b575a3efd097caecac28e51382ee69b73"
+  },
+  "serverFacing": {
+    "figures": [
+      {
+        "body": "profile_to_image_right",
+        "bodyYaw": 90,
+        "head": "profile_to_image_right",
+        "headYaw": 90,
+        "source": "rig"
+      }
+    ],
+    "camera": {
+      "angle": "eye_level",
+      "pitchDegrees": -3
+    },
+    "matchesExpect": true
+  },
+  "injectedScene": {
+    "modelId": "skinned-v3",
+    "figures": [
+      {
+        "id": "f1",
+        "characterId": "kyle",
+        "bones": {},
+        "ultimateRigPose": {
+          "rigVersion": "ultimate-bony/v1",
+          "rotationSpace": "bone-local-xyz-radians",
+          "joints": {
+            "hip_l": [
+              -0.4537856055185257,
+              0,
+              0.05235987755982988
+            ],
+            "knee_l": [
+              0.24434609527920614,
+              0,
+              0
+            ],
+            "ankle_l": [
+              0.13962634015954636,
+              0,
+              0
+            ],
+            "hip_r": [
+              0.3490658503988659,
+              0,
+              -0.05235987755982988
+            ],
+            "knee_r": [
+              0.5235987755982988,
+              0,
+              0
+            ],
+            "ankle_r": [
+              -0.20943951023931953,
+              0,
+              0
+            ],
+            "shoulder_l": [
+              0,
+              0.3490658503988659,
+              -1.2915436464758039
+            ],
+            "elbow_l": [
+              0,
+              -0.41887902047863906,
+              0
+            ],
+            "shoulder_r": [
+              0,
+              0.3839724354387525,
+              1.2915436464758039
+            ],
+            "elbow_r": [
+              0,
+              0.41887902047863906,
+              0
+            ]
+          }
+        },
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 1.5707963267948966,
+        "scale": 1
+      }
+    ],
+    "light2d": {
+      "x": -0.5,
+      "y": 0.6,
+      "intensity": 1.6,
+      "color": "#ffffff"
+    },
+    "camera": {
+      "position": [
+        0,
+        1,
+        2.7
+      ],
+      "target": [
+        0,
+        0.88,
+        0
+      ],
+      "fov": 50
+    },
+    "distortion": {
+      "type": "none",
+      "strength": 0.5
+    },
+    "renderMode": "color",
+    "style": "color_cel",
+    "background": "white",
+    "aspect": "3:4"
+  },
+  "request": {
+    "provider": "openai",
+    "pose": {
+      "modelId": "skinned-v3",
+      "figures": [
+        {
+          "id": "f1",
+          "characterId": "kyle",
+          "bones": {},
+          "ultimateRigPose": {
+            "rigVersion": "ultimate-bony/v1",
+            "rotationSpace": "bone-local-xyz-radians",
+            "joints": {
+              "hip_l": [
+                -0.4537856055185257,
+                0,
+                0.05235987755982988
+              ],
+              "knee_l": [
+                0.24434609527920614,
+                0,
+                0
+              ],
+              "ankle_l": [
+                0.13962634015954636,
+                0,
+                0
+              ],
+              "hip_r": [
+                0.3490658503988659,
+                0,
+                -0.05235987755982988
+              ],
+              "knee_r": [
+                0.5235987755982988,
+                0,
+                0
+              ],
+              "ankle_r": [
+                -0.20943951023931953,
+                0,
+                0
+              ],
+              "shoulder_l": [
+                0,
+                0.3490658503988659,
+                -1.2915436464758039
+              ],
+              "elbow_l": [
+                0,
+                -0.41887902047863906,
+                0
+              ],
+              "shoulder_r": [
+                0,
+                0.3839724354387525,
+                1.2915436464758039
+              ],
+              "elbow_r": [
+                0,
+                0.41887902047863906,
+                0
+              ]
+            }
+          },
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotationY": 1.5707963267948966,
+          "scale": 1
+        }
+      ],
+      "light2d": {
+        "x": -0.5,
+        "y": 0.6,
+        "intensity": 1.6,
+        "color": "#ffffff"
+      },
+      "camera": {
+        "position": [
+          0,
+          1.0000000000000002,
+          2.7
+        ],
+        "target": [
+          0,
+          0.88,
+          0
+        ],
+        "fov": 50
+      },
+      "distortion": {
+        "type": "none",
+        "strength": 0.5
+      },
+      "renderMode": "color",
+      "style": "color_cel",
+      "background": "white",
+      "aspect": "3:4",
+      "mannequinColors": false
+    },
+    "layout": [
+      {
+        "figureId": "f1",
+        "x": 0.5,
+        "y": 0.511884582687553,
+        "depth": 2.704163456597992,
+        "landmarks": {
+          "head": [
+            0.48015229858173825,
+            0.29029930877720167
+          ],
+          "chest": [
+            0.4737377878099917,
+            0.3549217169968487
+          ],
+          "hips": [
+            0.4757218828939656,
+            0.5157212969116112
+          ],
+          "knees": [
+            0.4820097636284113,
+            0.6619565636604363
+          ],
+          "feet": [
+            0.5821139892353455,
+            0.7861985325866369
+          ]
+        }
+      }
+    ],
+    "extraPrompt": ""
+  }
+}

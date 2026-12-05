@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생성 전 분석 A/B (off · facing · full) — 2026-12-06</title>
+<style>
+body{font:14px/1.5 system-ui,-apple-system,sans-serif;margin:16px;color:#1d1b20;background:#faf9fb}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border:1px solid #ddd;padding:8px;vertical-align:top;background:#fff}
+thead th{background:#f1eef5;position:sticky;top:0}
+img{width:100%;height:auto;display:block;border-radius:6px;background:#eee}
+dl{margin:6px 0;font-size:12px}dt{color:#6b6475;float:left;clear:left;width:5.5em}dd{margin:0 0 2px 5.8em}
+pre{white-space:pre-wrap;font-size:11px;background:#f6f5f8;padding:6px;border-radius:4px}
+.empty{color:#999;text-align:center}
+code{font-size:12px}
+@media (max-width:700px){table,thead,tbody,tr,th,td{display:block;width:auto}thead{display:none}}
+</style></head><body>
+<h1>생성 전 분석 A/B — off · facing · full</h1>
+<p>입력은 실제 작업실 캡처(헤드리스 Chrome)이고, 각 칸은 같은 입력으로 모드만 바꿔 한 번씩 생성한 결과입니다. 비용은 2026-12-06 OpenAI 공식 표준 단가 기준 추정치(환율 1450원/USD 가정)입니다. 원본 기록은 <code>runs.jsonl</code>, 평가는 <code>scoring.csv</code>.</p>
+<table><thead><tr><th>입력(작업실 캡처)</th><th>off (기존)</th><th>facing (리그 방향 줄만)</th><th>full (분석 호출)</th></tr></thead>
+<tbody>
+<tr><th scope="row"><img src="fixtures/front_full.png" alt="front_full 입력"><p><b>1인 정면 전신</b><br><code>front_full</code> · 3:4<br>1: 몸 front · 머리 front<br>카메라 eye_level (-3°)</p></th><td><img src="front_full__off.jpg" alt="front_full off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1761 · 255원</dd>
+<dt>지연</dt><dd>전체 62.8s · 이미지 62.7s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 585 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2439자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="front_full__facing.jpg" alt="front_full facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1764 · 256원</dd>
+<dt>지연</dt><dd>전체 62.5s · 이미지 62.5s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 644 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2703자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body facing the viewer (front view).
+Camera: eye-level camera.</pre></details></td><td><img src="front_full__full.jpg" alt="front_full full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1801 · 261원</dd>
+<dt>지연</dt><dd>전체 68.9s · 이미지 63.9s · 분석 4.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 788 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 1884 · 출력 210 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3344자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body facing the viewer (front view); Slight head turn, nearly frontal; visible: Both arms lowered slightly outward, Both hands visible, Both legs straight, Both feet visible; gaze: Approximately toward camera.
+Composition: eye-level camera; Centered, upright and symmetrical; feet slightly apart; 3:4 frame.
+Color: color; character-appropriate colors, white; Bright light from upper image left; one hard-edged shadow tone per color and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean anime cel-style outlines.
+Avoid: Back-facing body or face; Bent knees; Raised arms; Cropping the feet or head.
+Uncertain in the analysis (follow [IMAGE 2] there): Exact gaze direction.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/side_profile.png" alt="side_profile 입력"><p><b>1인 측면(걷기)</b><br><code>side_profile</code> · 3:4<br>1: 몸 profile_to_image_right · 머리 profile_to_image_right<br>카메라 eye_level (-3°)</p></th><td><img src="side_profile__off.jpg" alt="side_profile off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1761 · 255원</dd>
+<dt>지연</dt><dd>전체 63.6s · 이미지 63.5s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 585 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2439자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="side_profile__facing.jpg" alt="side_profile facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1764 · 256원</dd>
+<dt>지연</dt><dd>전체 61.0s · 이미지 60.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 649 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2724자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body in side profile, facing the right side of the image.
+Camera: eye-level camera.</pre></details></td><td><img src="side_profile__full.jpg" alt="side_profile full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1803 · 261원</dd>
+<dt>지연</dt><dd>전체 67.1s · 이미지 62.5s · 분석 4.5s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 808 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 1934 · 출력 226 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3428자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body in side profile, facing the right side of the image; Head upright in profile; visible: Both legs in a walking stride, One arm angled down and forward; hidden or behind the body: Far arm mostly obscured by torso and near arm; gaze: image right.
+Composition: eye-level camera; Upright walking pose; front foot planted, rear leg extended back.
+Color: color; character-appropriate colors, white; Bright light from upper left; one hard-edged shadow tone per color and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean anime outlines and crisp cel-shadow shapes.
+Avoid: Turning the chest or face toward the camera; Mirroring the walking stride; Cropping the feet.
+Uncertain in the analysis (follow [IMAGE 2] there): Exact position of the obscured far arm.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/back_full.png" alt="back_full 입력"><p><b>1인 뒷모습 전신</b><br><code>back_full</code> · 3:4<br>1: 몸 back · 머리 back<br>카메라 eye_level (-3°)</p></th><td><img src="back_full__off.jpg" alt="back_full off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1761 · 255원</dd>
+<dt>지연</dt><dd>전체 60.6s · 이미지 60.5s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 585 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2439자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="back_full__facing.jpg" alt="back_full facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1766 · 256원</dd>
+<dt>지연</dt><dd>전체 62.7s · 이미지 62.7s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 677 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2838자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; draw the back of the head; the face is NOT visible.
+Camera: eye-level camera.</pre></details></td><td><img src="back_full__full.jpg" alt="back_full full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1801 · 261원</dd>
+<dt>지연</dt><dd>전체 65.4s · 이미지 61.4s · 분석 4.0s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 803 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 1871 · 출력 211 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3402자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; draw the back of the head; the face is NOT visible; Head upright, back of head visible; visible: Both arms lowered slightly outward, hands beside thighs, Both legs straight, feet slightly apart.
+Composition: eye-level camera; Centered, upright figure with space around the body; 3:4 frame.
+Color: color; Character-appropriate colors; Light from upper image left; one hard-edged shadow tone per color and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean anime outlines and crisp cel-shaded shapes.
+Avoid: Drawing a face on the back-facing head; Turning the chest toward the camera; Cropping the feet or head.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/over_shoulder.png" alt="over_shoulder 입력"><p><b>1인 뒤돌아 어깨너머 보기(몸 뒤·머리 옆)</b><br><code>over_shoulder</code> · 3:4<br>1: 몸 back · 머리 profile_to_image_left<br>카메라 eye_level (-3°)</p></th><td><img src="over_shoulder__off.jpg" alt="over_shoulder off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1761 · 255원</dd>
+<dt>지연</dt><dd>전체 61.8s · 이미지 61.7s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 585 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2439자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="over_shoulder__facing.jpg" alt="over_shoulder facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1766 · 256원</dd>
+<dt>지연</dt><dd>전체 61.9s · 이미지 61.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 689 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2897자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in side profile, facing the left side of the image; the head turns to look to the side over the shoulder.
+Camera: eye-level camera.</pre></details></td><td><img src="over_shoulder__full.jpg" alt="over_shoulder full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1803 · 261원</dd>
+<dt>지연</dt><dd>전체 64.5s · 이미지 60.2s · 분석 4.2s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 823 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 1891 · 출력 219 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3507자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in side profile, facing the left side of the image; the head turns to look to the side over the shoulder; Head turned left in profile over the shoulder; visible: Both arms lowered and angled slightly outward, Both legs straight and close together, Both feet visible; gaze: toward image left.
+Composition: eye-level camera; Upright, centered figure; feet fully in frame.
+Color: color; character-appropriate colors, white; Light from upper image left; one hard-edged shadow tone per color, clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean anime cel lines and crisp shadow shapes.
+Avoid: Drawing the torso facing the camera; Drawing the face on the back of the head; Mirroring the head turn; Cropping the feet.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/high_3q.png" alt="high_3q 입력"><p><b>1인 3/4 하이앵글</b><br><code>high_3q</code> · 3:4<br>1: 몸 front_3q_to_image_left · 머리 front_3q_to_image_left<br>카메라 high (-41°)</p></th><td><img src="high_3q__off.jpg" alt="high_3q off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1761 · 255원</dd>
+<dt>지연</dt><dd>전체 126.1s · 이미지 125.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 585 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2439자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="high_3q__facing.jpg" alt="high_3q facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1765 · 256원</dd>
+<dt>지연</dt><dd>전체 61.0s · 이미지 60.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 656 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>2760자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body in a three-quarter front view, turned toward the left side of the image.
+Camera: high angle (camera looking down).</pre></details></td><td><img src="high_3q__full.jpg" alt="high_3q full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1801 · 261원</dd>
+<dt>지연</dt><dd>전체 64.4s · 이미지 60.7s · 분석 3.7s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 785 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 1925 · 출력 206 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3350자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body in a three-quarter front view, turned toward the left side of the image; Head slightly tilted downward; visible: Both arms lowered at sides, Both hands visible, Both legs and feet visible; gaze: Down toward image left.
+Composition: high angle (camera looking down); Standing with feet apart; ample white space.
+Color: color; character-appropriate colors; Bright light from upper image left; crisp single-tone cel shadows and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean anime outlines and hard-edged shadow shapes.
+Avoid: Mirroring the pose; Drawing the figure back-facing; Cropping the feet.
+Uncertain in the analysis (follow [IMAGE 2] there): Exact gaze direction.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/half_crop.png" alt="half_crop 입력"><p><b>1인 반신 크롭(손 흔들기)</b><br><code>half_crop</code> · 9:16<br>1: 몸 front · 머리 front<br>카메라 eye_level (-5°)</p></th><td><img src="half_crop__off.jpg" alt="half_crop off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1488 · 216원</dd>
+<dt>지연</dt><dd>전체 53.0s · 이미지 52.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 617 · 입력 이미지 2048 · 출력 4312</dd>
+
+<dt>프롬프트</dt><dd>2583자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="half_crop__facing.jpg" alt="half_crop facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1491 · 216원</dd>
+<dt>지연</dt><dd>전체 50.9s · 이미지 50.8s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 676 · 입력 이미지 2048 · 출력 4312</dd>
+
+<dt>프롬프트</dt><dd>2847자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the character: body facing the viewer (front view).
+Camera: eye-level camera.</pre></details></td><td><img src="half_crop__full.jpg" alt="half_crop full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1527 · 221원</dd>
+<dt>지연</dt><dd>전체 60.1s · 이미지 56.0s · 분석 4.0s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 824 · 입력 이미지 2048 · 출력 4312</dd>
+<dt>분석 토큰</dt><dd>입력 1732 · 출력 224 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>3518자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the character: body facing the viewer (front view); Slight head tilt and turn; visible: Right arm raised diagonally toward image left, hand partly cropped, Left arm lowered at image right, hand pointing down, Both legs straight to the knees; hidden or behind the body: Lower legs and feet outside frame; gaze: Forward.
+Composition: eye-level camera; Portrait 9:16; raised hand clipped at upper left.
+Color: Color anime cel; Character-appropriate colors; Bright light from upper image left; one hard-edged shadow tone per color and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean, crisp anime outlines.
+Avoid: Mirroring the raised and lowered arms; Drawing feet in frame; Turning the body or head away from camera.</pre></details></td></tr>
+<tr><th scope="row"><img src="fixtures/duo_front_back.png" alt="duo_front_back 입력"><p><b>2인(왼쪽 정면 손 흔들기, 오른쪽 뒷모습)</b><br><code>duo_front_back</code> · 4:3<br>1: 몸 front · 머리 front<br>2: 몸 back · 머리 back<br>카메라 eye_level (-2°)</p></th><td><img src="duo_front_back__off.jpg" alt="duo_front_back off" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1779 · 258원</dd>
+<dt>지연</dt><dd>전체 65.3s · 이미지 65.2s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 931 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>3738자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>(추가 블록 없음 — 기존 프롬프트)</pre></details></td><td><img src="duo_front_back__facing.jpg" alt="duo_front_back facing" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1785 · 259원</dd>
+<dt>지연</dt><dd>전체 64.3s · 이미지 64.2s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 1068 · 입력 이미지 2240 · 출력 5176</dd>
+
+<dt>프롬프트</dt><dd>4296자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:
+- the BLUE mannequin in the CENTER (1st from the left) ("카일"): body facing the viewer (front view).
+- the TEAL (green-blue) mannequin in the CENTER (2nd from the left) ("카일"): body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; draw the back of the head; the face is NOT visible.
+Camera: eye-level camera.</pre></details></td><td><img src="duo_front_back__full.jpg" alt="duo_front_back full" loading="lazy">
+<dl>
+<dt>비용(공식 표준가)</dt><dd>$0.1833 · 266원</dd>
+<dt>지연</dt><dd>전체 69.6s · 이미지 64.7s · 분석 4.9s</dd>
+<dt>이미지 토큰</dt><dd>입력 텍스트 1267 · 입력 이미지 2240 · 출력 5176</dd>
+<dt>분석 토큰</dt><dd>입력 2320 · 출력 289 (추론 0) · ok</dd>
+<dt>프롬프트</dt><dd>5152자</dd>
+</dl>
+<details><summary>추가된 블록</summary><pre>SCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:
+- the BLUE mannequin in the CENTER (1st from the left) ("카일"): body facing the viewer (front view); Slight head tilt; visible: Right arm raised diagonally toward image left, Left arm lowered at side, Both legs straight, feet slightly apart; gaze: Toward camera.
+- the TEAL (green-blue) mannequin in the CENTER (2nd from the left) ("카일"): body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; draw the back of the head; the face is NOT visible; Back of head visible; visible: Both arms lowered and angled slightly outward, Both legs straight, feet slightly apart.
+- the BLUE mannequin in the CENTER (1st from the left) ("카일") and the TEAL (green-blue) mannequin in the CENTER (2nd from the left) ("카일"): not touching, medium together, Standing side by side.
+Composition: eye-level camera; 4:3 frame; both figures fully visible.
+Color: Color anime cel; Character-appropriate colors, white; Bright light from upper left; one hard-edged shadow tone per color and clean highlights.
+Linework, within the ART STYLE above: medium line weight; Clean, crisp anime outlines.
+Avoid: Drawing a face on the back-facing figure; Mirroring the raised arm; Cropping either figure.</pre></details></td></tr>
+</tbody></table>
+</body></html>

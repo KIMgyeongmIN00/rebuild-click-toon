@@ -1,0 +1,348 @@
+{
+  "caseId": "duo_front_back",
+  "label": "2인(왼쪽 정면 손 흔들기, 오른쪽 뒷모습)",
+  "expect": {
+    "figures": [
+      {
+        "body": "front",
+        "head": "front"
+      },
+      {
+        "body": "back",
+        "head": "back"
+      }
+    ],
+    "shot": "full_body"
+  },
+  "capturedAt": "2026-12-05T15:18:38.266Z",
+  "origin": "http://localhost:1069",
+  "viewport": "1280x900@1x",
+  "outOfFrameConfirm": null,
+  "png": {
+    "file": "duo_front_back.png",
+    "bytes": 243863,
+    "sha256": "a285371df3b47a26369966ac504c875f1cb9445527bf7b01ba2103423cb2dbc2"
+  },
+  "serverFacing": {
+    "figures": [
+      {
+        "body": "front",
+        "bodyYaw": 9,
+        "head": "front",
+        "headYaw": 1,
+        "source": "rig"
+      },
+      {
+        "body": "back",
+        "bodyYaw": 171,
+        "head": "back",
+        "headYaw": 179,
+        "source": "rig"
+      }
+    ],
+    "camera": {
+      "angle": "eye_level",
+      "pitchDegrees": -2
+    },
+    "matchesExpect": true
+  },
+  "injectedScene": {
+    "modelId": "skinned-v3",
+    "figures": [
+      {
+        "id": "f1",
+        "characterId": "kyle",
+        "bones": {},
+        "ultimateRigPose": {
+          "rigVersion": "ultimate-bony/v1",
+          "rotationSpace": "bone-local-xyz-radians",
+          "joints": {
+            "shoulder_r": [
+              0,
+              0.20943951023931953,
+              -0.9075712110370514
+            ],
+            "elbow_r": [
+              0,
+              1.0122909661567112,
+              0
+            ],
+            "shoulder_l": [
+              0,
+              0,
+              -1.361356816555577
+            ],
+            "elbow_l": [
+              0,
+              -0.20943951023931953,
+              0
+            ],
+            "head": [
+              -0.10471975511965977,
+              0.13962634015954636,
+              0.10471975511965977
+            ]
+          }
+        },
+        "position": [
+          -0.6,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      {
+        "id": "f2",
+        "characterId": "kyle",
+        "bones": {},
+        "ultimateRigPose": {
+          "rigVersion": "ultimate-bony/v1",
+          "rotationSpace": "bone-local-xyz-radians",
+          "joints": {
+            "shoulder_l": [
+              0,
+              0.06981317007977318,
+              -1.2566370614359172
+            ],
+            "elbow_l": [
+              0,
+              -0.3490658503988659,
+              0
+            ],
+            "shoulder_r": [
+              0,
+              -0.06981317007977318,
+              1.2566370614359172
+            ],
+            "elbow_r": [
+              0,
+              0.3490658503988659,
+              0
+            ],
+            "head": [
+              0,
+              -0.13962634015954636,
+              0
+            ]
+          }
+        },
+        "position": [
+          0.6,
+          0,
+          0
+        ],
+        "rotationY": 3.141592653589793,
+        "scale": 1
+      }
+    ],
+    "light2d": {
+      "x": -0.5,
+      "y": 0.6,
+      "intensity": 1.6,
+      "color": "#ffffff"
+    },
+    "camera": {
+      "position": [
+        0,
+        1,
+        3.6
+      ],
+      "target": [
+        0,
+        0.88,
+        0
+      ],
+      "fov": 50
+    },
+    "distortion": {
+      "type": "none",
+      "strength": 0.5
+    },
+    "renderMode": "color",
+    "style": "color_cel",
+    "background": "white",
+    "aspect": "4:3"
+  },
+  "request": {
+    "provider": "openai",
+    "pose": {
+      "modelId": "skinned-v3",
+      "figures": [
+        {
+          "id": "f1",
+          "characterId": "kyle",
+          "bones": {},
+          "ultimateRigPose": {
+            "rigVersion": "ultimate-bony/v1",
+            "rotationSpace": "bone-local-xyz-radians",
+            "joints": {
+              "shoulder_r": [
+                0,
+                0.20943951023931953,
+                -0.9075712110370514
+              ],
+              "elbow_r": [
+                0,
+                1.0122909661567112,
+                0
+              ],
+              "shoulder_l": [
+                0,
+                0,
+                -1.361356816555577
+              ],
+              "elbow_l": [
+                0,
+                -0.20943951023931953,
+                0
+              ],
+              "head": [
+                -0.10471975511965977,
+                0.13962634015954636,
+                0.10471975511965977
+              ]
+            }
+          },
+          "position": [
+            -0.6,
+            0,
+            0
+          ],
+          "rotationY": 0,
+          "scale": 1
+        },
+        {
+          "id": "f2",
+          "characterId": "kyle",
+          "bones": {},
+          "ultimateRigPose": {
+            "rigVersion": "ultimate-bony/v1",
+            "rotationSpace": "bone-local-xyz-radians",
+            "joints": {
+              "shoulder_l": [
+                0,
+                0.06981317007977318,
+                -1.2566370614359172
+              ],
+              "elbow_l": [
+                0,
+                -0.3490658503988659,
+                0
+              ],
+              "shoulder_r": [
+                0,
+                -0.06981317007977318,
+                1.2566370614359172
+              ],
+              "elbow_r": [
+                0,
+                0.3490658503988659,
+                0
+              ],
+              "head": [
+                0,
+                -0.13962634015954636,
+                0
+              ]
+            }
+          },
+          "position": [
+            0.6,
+            0,
+            0
+          ],
+          "rotationY": 3.141592653589793,
+          "scale": 1
+        }
+      ],
+      "light2d": {
+        "x": -0.5,
+        "y": 0.6,
+        "intensity": 1.6,
+        "color": "#ffffff"
+      },
+      "camera": {
+        "position": [
+          0,
+          1.0000000000000002,
+          3.6000000000000005
+        ],
+        "target": [
+          0,
+          0.88,
+          0
+        ],
+        "fov": 50
+      },
+      "distortion": {
+        "type": "none",
+        "strength": 0.5
+      },
+      "renderMode": "color",
+      "style": "color_cel",
+      "background": "white",
+      "aspect": "4:3",
+      "mannequinColors": true
+    },
+    "layout": [
+      {
+        "figureId": "f1",
+        "x": 0.3359292040179165,
+        "y": 0.510931981428554,
+        "depth": 3.6527386985657766,
+        "landmarks": {
+          "head": [
+            0.3367187678050358,
+            0.29540303280491986
+          ],
+          "chest": [
+            0.3375041630804728,
+            0.35422823740228443
+          ],
+          "hips": [
+            0.33795057629818037,
+            0.49990816231196966
+          ],
+          "knees": [
+            0.33854001468236217,
+            0.6431608403414788
+          ],
+          "feet": [
+            0.36253358558481746,
+            0.773123881245324
+          ]
+        }
+      },
+      {
+        "figureId": "f2",
+        "x": 0.6640707959820835,
+        "y": 0.510931981428554,
+        "depth": 3.6527386985657766,
+        "landmarks": {
+          "head": [
+            0.666704853141667,
+            0.29203126321983014
+          ],
+          "chest": [
+            0.6670248157343432,
+            0.35138583033099496
+          ],
+          "hips": [
+            0.6662326507978763,
+            0.5010361745104422
+          ],
+          "knees": [
+            0.665613279320513,
+            0.6479698103979539
+          ],
+          "feet": [
+            0.6426232454191745,
+            0.7850123444729183
+          ]
+        }
+      }
+    ],
+    "extraPrompt": ""
+  }
+}

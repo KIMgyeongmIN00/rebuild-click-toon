@@ -1,0 +1,22 @@
+case,mode,facing_correct,head_correct,pose_match,crop_match,figure_count_ok,identity_ok,style_ok,notes
+front_full,off,1,1,1,1,1,1,1,정면 전신. 팔 벌린 각도 비슷함
+front_full,facing,1,1,1,1,1,1,1,off와 거의 같음
+front_full,full,1,1,1,1,1,1,1,off와 거의 같음
+side_profile,off,1,1,1,1,1,1,1,오른쪽 향해 걷기. 가슴이 조금 더 정면 쪽(3/4에 가까운 옆)
+side_profile,facing,1,1,1,1,1,1,1,옆모습
+side_profile,full,1,1,1,1,1,1,1,옆모습이 가장 뚜렷
+back_full,off,0,0,1,1,1,1,1,뒷모습 렌더인데 앞모습으로 그림(팔다리 배치는 맞음)
+back_full,facing,1,1,1,1,1,1,1,등·뒤통수
+back_full,full,1,1,1,1,1,1,1,등·뒤통수
+over_shoulder,off,1,0,1,1,1,1,1,몸은 뒤. 머리는 거의 뒤통수만 보여 옆으로 돌린 머리가 사라짐
+over_shoulder,facing,1,1,1,1,1,1,1,몸 뒤 · 머리를 화면 왼쪽으로 돌려 옆얼굴(3/4에 가까움)
+over_shoulder,full,1,1,1,1,1,1,1,몸 뒤 · 머리 화면 왼쪽 옆얼굴
+high_3q,off,1,1,1,1,1,1,1,3/4 왼쪽. 왼손을 렌더보다 크게 벌림. 내려다보는 각도가 약함
+high_3q,facing,1,1,1,1,1,1,1,3/4 왼쪽 · 내려다보는 원근이 더 강함. 팔은 몸 옆
+high_3q,full,1,1,1,1,1,1,1,3/4 왼쪽 · 고개 숙임(분석의 head tilted down). 팔은 몸 옆
+half_crop,off,1,1,1,1,1,1,1,허벅지까지 반신. 든 손이 손가락으로 가리키는 모양(렌더는 편 손)
+half_crop,facing,1,1,1,1,1,1,1,허벅지까지 반신. 편 손
+half_crop,full,1,1,1,1,1,1,1,렌더처럼 든 손이 위 가장자리에서 잘림. 내린 손이 손가락으로 아래를 가리킴(분석 문구 'hand pointing down'의 영향으로 보임)
+duo_front_back,off,0,0,1,1,1,1,1,오른쪽(뒷모습) 인물을 앞모습으로 그림. 왼쪽 인물 손은 가리키는 모양
+duo_front_back,facing,1,1,1,1,1,1,1,왼쪽 정면 · 오른쪽 등. 왼쪽 손은 가리키는 모양
+duo_front_back,full,1,1,1,1,1,1,1,왼쪽 정면(편 손 흔들기) · 오른쪽 등

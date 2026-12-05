@@ -10,3 +10,4 @@
 - [2026-11-28-styles](2026-11-28-styles/AGENTS.md) — 고정 입력으로 비교한 스타일별 생성 출력
 - [2026-12-05-qa-01-11](2026-12-05-qa-01-11/AGENTS.md) — QA-01 출력 크기·QA-11 프롬프트의 실제 생성 전후 비교
 - [2026-12-05-qa-02-pre-analysis](2026-12-05-qa-02-pre-analysis/AGENTS.md) — QA-02 생성 전 분석 유무에 따른 실제 생성 비교
+- [2026-12-06-pre-analysis-ab](2026-12-06-pre-analysis-ab/AGENTS.md) — 실제 작업실 캡처 7건으로 본 생성 전 분석 모드(off·facing·full) A/B
