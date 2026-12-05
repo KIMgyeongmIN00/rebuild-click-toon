@@ -31,7 +31,8 @@ export const savedSceneSchema = z.object({
   thumbUrl: z.string().nullable().optional(),
   resultGenerationId: z.string().nullable().optional(),
 }).and(z.discriminatedUnion("scope", [
-  z.object({ scope: z.literal("scene"), figures: z.array(figureSchema).min(1).max(2), settings: settingsSchema.optional() }),
+  // camera: the live view when the scene was saved (QA-03); older saves have none and keep the current view.
+  z.object({ scope: z.literal("scene"), figures: z.array(figureSchema).min(1).max(2), settings: settingsSchema.optional(), camera: savedCameraSchema.optional() }),
   z.object({ scope: z.literal("figure"), pose: ultimateRigPoseSchema, height: z.number().default(0) }),
   z.object({ scope: z.literal("camera"), camera: savedCameraSchema }),
 ]));
@@ -41,7 +42,7 @@ export type SavedSceneInput = SavedScene extends infer T ? T extends unknown ? O
 
 /** The scope-specific part kept in saved_poses.data. */
 export function savedPayload(entry: SavedSceneInput | SavedScene): Record<string, unknown> {
-  if (entry.scope === "scene") return { figures: entry.figures, ...(entry.settings ? { settings: entry.settings } : {}) };
+  if (entry.scope === "scene") return { figures: entry.figures, ...(entry.settings ? { settings: entry.settings } : {}), ...(entry.camera ? { camera: entry.camera } : {}) };
   if (entry.scope === "figure") return { pose: entry.pose, height: entry.height };
   return { camera: entry.camera };
 }

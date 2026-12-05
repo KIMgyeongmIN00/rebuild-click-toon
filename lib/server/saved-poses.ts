@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { savedSceneSchema, VISIBILITIES, type SavedScene } from "@/lib/pose/saved-scenes";
+import { savedPayload, savedSceneSchema, VISIBILITIES, type SavedScene } from "@/lib/pose/saved-scenes";
 import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
 
 export const THUMB_BUCKET = "pose-thumbs";
@@ -29,11 +29,7 @@ export const saveRequestSchema = z.object({
 /** Validates scope + data with the shared saved-pose schema; returns a clean payload or null. */
 export function cleanPayload(scope: string, data: Record<string, unknown>): Record<string, unknown> | null {
   const parsed = savedSceneSchema.safeParse({ id: "x", name: "x", createdAt: 0, scope, ...data });
-  if (!parsed.success) return null;
-  const entry = parsed.data;
-  if (entry.scope === "scene") return { figures: entry.figures, ...(entry.settings ? { settings: entry.settings } : {}) };
-  if (entry.scope === "figure") return { pose: entry.pose, height: entry.height };
-  return { camera: entry.camera };
+  return parsed.success ? savedPayload(parsed.data) : null;
 }
 
 /** Decodes a small image data URL for the thumbnail bucket. */
