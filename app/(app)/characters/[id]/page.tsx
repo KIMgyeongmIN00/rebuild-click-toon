@@ -1,13 +1,14 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCharacters } from "@/lib/data/queries";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Edit3, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ResultThumb } from "@/components/result-thumb";
 import {
   CharacterFormFields,
@@ -28,6 +29,9 @@ export default function CharacterDetailPage({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CharacterFormValue | null>(null);
   const [saving, setSaving] = useState(false);
+  // One delete per press, from the question to the response.
+  const deleting = useRef(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   useEffect(() => {
     (async () => {
@@ -73,7 +77,22 @@ export default function CharacterDetailPage({
   }
 
   async function remove() {
-    if (!confirm("캐릭터를 삭제할까요? 기존 생성 결과와 작업 이력은 보존됩니다.")) return;
+    if (deleting.current) return;
+    deleting.current = true;
+    try {
+      const ok = await confirm({
+        title: "캐릭터를 삭제할까요?",
+        description: "기존 생성 결과와 작업 이력은 그대로 남아요.",
+        confirmLabel: "삭제하기",
+        tone: "danger",
+      });
+      if (ok) await deleteCharacter();
+    } finally {
+      deleting.current = false;
+    }
+  }
+
+  async function deleteCharacter() {
     try {
       const r = await fetch(`/api/characters/${id}`, { method: "DELETE" });
       if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.characterDelete);
@@ -211,6 +230,7 @@ export default function CharacterDetailPage({
           </div>
         )}
       </section>
+      {confirmDialog}
     </main>
   );
 }

@@ -11,6 +11,7 @@ import { applySquat, clampFigureScale, groundRootOffset } from "@/lib/pose/ultim
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { z } from "zod";
 import { RigCanvasHelp } from "./rig-canvas-help";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { MAX_FIGURES } from "@/types/pose";
 
 const STORAGE_KEY = "clicktoon:ultimate-bony:studio:v2";
@@ -263,6 +264,7 @@ export function UltimateRigStudio() {
   const [limitJoints, setLimitJoints] = useState(true);
   const [message, setMessage] = useState("기존 작업실의 포즈 데이터와 별도로 저장됩니다.");
   const [hint, setHint] = useState<string | null>(null);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const rotation = poses[selected]?.joints[joint] ?? [0, 0, 0];
 
   useEffect(() => {
@@ -322,9 +324,14 @@ export function UltimateRigStudio() {
     return result.reached;
   };
 
-  function setFigureCount(count: number) {
+  async function setFigureCount(count: number) {
     if (!Number.isInteger(count) || count < 1 || count > MAX_FIGURES) return;
-    if (count < poses.length && !window.confirm("인물 수를 줄이면 제외된 인물의 현재 포즈가 사라집니다. 계속할까요?")) return;
+    if (count < poses.length && !(await confirm({
+      title: "인물 수를 줄일까요?",
+      description: "제외되는 인물의 현재 포즈가 사라져요.",
+      confirmLabel: "줄이기",
+      tone: "danger",
+    }))) return;
     setPoses((current) => count < current.length ? current.slice(0, count) : [...current, ...Array.from({ length: count - current.length }, createUltimateRigPose)]);
     setScales((current) => Array.from({ length: count }, (_, i) => current[i] ?? 1));
     setDepths((current) => Array.from({ length: count }, (_, i) => current[i] ?? 0));
@@ -355,7 +362,7 @@ export function UltimateRigStudio() {
         {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{hint}</div>}
       </div>
       <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-5 text-sm text-[#403a43]">
-        <label className="block">인물 수<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={poses.length} onChange={(event) => setFigureCount(Number(event.target.value))}><option value={1}>1명</option><option value={2}>2명</option></select></label>
+        <label className="block">인물 수<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={poses.length} onChange={(event) => void setFigureCount(Number(event.target.value))}><option value={1}>1명</option><option value={2}>2명</option></select></label>
         <label className="block">선택 인물<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{poses.map((_, index) => <option key={index} value={index}>{index + 1}번 인물</option>)}</select></label>
         {poses.length > 1 && <label className="block">인물 좌우 위치: {(offsets[selected] ?? 0).toFixed(1)}<input className="mt-2 block w-full" type="range" min="-2" max="2" step="0.05" value={offsets[selected] ?? 0} onChange={(event) => setOffsets((current) => current.map((value, index) => index === selected ? Number(event.target.value) : value))} /></label>}
         <label className="block">키 배율: {(scales[selected] ?? 1).toFixed(2)}배<input className="mt-2 block w-full" type="range" min="0.5" max="2" step="0.05" value={scales[selected] ?? 1} onChange={(event) => setFigureScale(Number(event.target.value))} /></label>
@@ -366,5 +373,6 @@ export function UltimateRigStudio() {
         <p role="status" className="text-xs leading-relaxed text-[var(--muted)]">{message}</p><p className="text-xs leading-relaxed text-[var(--muted)]">접지는 모델 표면 꼭짓점의 높이를 기준으로 한 보정이며 실제 물리 중력은 아닙니다. 인물 간 충돌과 접촉은 아직 자동 처리되지 않습니다.</p>
       </section>
     </div>
+    {confirmDialog}
   </main>;
 }
