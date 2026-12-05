@@ -1,15 +1,28 @@
--- Popular chart counts only what the public can see (2026-12-05).
--- See docs/rebuild/features/feed/2026-12-05-popular-chart-saved-skeleton.md.
--- Requires supabase/migrations/0015 + 0016 (saved_poses, generations.visibility).
---   * saved:<id> counts only while the saved pose exists (not deleted) and is public.
---   * result:<id> counts only while the result is public and finished with a picture.
---   * Ranks are computed after that filter, so no place is left empty by a hidden item
---     (ties still share a rank, as rank() does).
--- Same name, arguments and return columns as 0016, so /api/compositions/popular is unchanged.
--- Nothing is deleted: hidden uses stay in composition_uses and count again if made public.
+-- Popular chart ranks public items by likes (2026-12-06).
+-- See docs/rebuild/features/feed/2026-12-06-popular-by-likes.md
+-- (and 2026-12-05-popular-chart-saved-skeleton.md for the public-only rule).
+-- Requires supabase/migrations/0015 (saved_poses, composition_likes) + 0016 (generations.visibility, generation_likes).
+--
+-- Adds popular_by_likes(p_window, p_kind). Nothing else changes:
+--   * popular_compositions_by_kind (0016, "이 구도로 만들기" counts) is kept as it is. The deployed
+--     Worker still calls it, and the new API falls back to it until this file is applied.
+--   * composition_uses, composition_likes and generation_likes are only read.
+--
+-- popular_by_likes:
+--   * p_kind 'pose'   -> composition_likes on saved poses that exist (not deleted) and are public,
+--                        key 'saved:<id>'. Editorial presets and duos cannot be liked, so they never rank.
+--   * p_kind 'result' -> generation_likes on results that are public and finished with a picture,
+--                        key 'result:<id>'.
+--   * Likes are counted by when they were given: realtime = last hour, today = since midnight
+--     Asia/Seoul, anything else = last 7 days. The window of the same length just before it gives
+--     previous_rank (null = NEW).
+--   * Ranks are dense over what is visible: ties share a place and the next place follows with no
+--     gap (1, 2, 2, 3). A hidden item never holds a place, so none is left empty.
+--   * At most 10 rows; ties at the cut are broken by the latest like, then by key.
+--   * A like made while an item was private counts again once it is public: nothing is deleted.
 
-create or replace function public.popular_compositions_by_kind(p_window text, p_kind text)
-returns table (composition_key text, uses bigint, rank int, previous_rank int)
+create or replace function public.popular_by_likes(p_window text, p_kind text)
+returns table (composition_key text, likes bigint, rank int, previous_rank int)
 language sql stable security definer set search_path = '' as $$
   with bounds as (
     select case p_window
@@ -17,41 +30,37 @@ language sql stable security definer set search_path = '' as $$
       when 'today' then now() - date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'
       else interval '7 days' end as span
   ),
-  scoped as (
-    select u.composition_key, u.created_at from public.composition_uses u, bounds b
-    where (p_kind = 'result') = (u.composition_key like 'result:%')
-      and u.created_at > now() - 2 * b.span
-  ),
-  keyed as (
-    select k.composition_key, split_part(k.composition_key, ':', 1) as prefix,
-      case when split_part(k.composition_key, ':', 2) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        then split_part(k.composition_key, ':', 2)::uuid end as ref
-    from (select distinct composition_key from scoped) k
-  ),
-  visible as (
-    select k.composition_key from keyed k
-    where case k.prefix
-      when 'saved' then exists (
-        select 1 from public.saved_poses s
-        where s.id = k.ref and s.deleted_at is null and s.visibility <> 'private')
-      when 'result' then exists (
-        select 1 from public.generations g
-        where g.id = k.ref and g.visibility <> 'private' and g.status = 'done' and g.result_path is not null)
-      else true end
+  liked as (
+    select 'saved:' || k.saved_pose_id::text as composition_key, k.created_at
+    from public.composition_likes k
+    join public.saved_poses s on s.id = k.saved_pose_id
+    cross join bounds b
+    where p_kind = 'pose' and s.deleted_at is null and s.visibility <> 'private'
+      and k.created_at > now() - 2 * b.span
+    union all
+    select 'result:' || k.generation_id::text, k.created_at
+    from public.generation_likes k
+    join public.generations g on g.id = k.generation_id
+    cross join bounds b
+    where p_kind = 'result' and g.visibility <> 'private' and g.status = 'done' and g.result_path is not null
+      and k.created_at > now() - 2 * b.span
   ),
   cur as (
-    select s.composition_key, count(*) as uses, rank() over (order by count(*) desc)::int as rank
-    from scoped s join visible v using (composition_key), bounds b
-    where s.created_at > now() - b.span group by s.composition_key
+    select l.composition_key, count(*) as likes, max(l.created_at) as last_liked,
+      dense_rank() over (order by count(*) desc)::int as rank
+    from liked l cross join bounds b
+    where l.created_at > now() - b.span group by l.composition_key
   ),
   prev as (
-    select s.composition_key, rank() over (order by count(*) desc)::int as rank
-    from scoped s join visible v using (composition_key), bounds b
-    where s.created_at <= now() - b.span group by s.composition_key
+    select l.composition_key, dense_rank() over (order by count(*) desc)::int as rank
+    from liked l cross join bounds b
+    where l.created_at <= now() - b.span group by l.composition_key
   )
-  select c.composition_key, c.uses, c.rank, p.rank from cur c left join prev p using (composition_key)
-  where c.rank <= 10 order by c.rank;
+  select c.composition_key, c.likes, c.rank, p.rank
+  from cur c left join prev p using (composition_key)
+  order by c.rank, c.last_liked desc, c.composition_key
+  limit 10;
 $$;
 
-revoke all on function public.popular_compositions_by_kind(text, text) from public, anon, authenticated;
-grant execute on function public.popular_compositions_by_kind(text, text) to service_role;
+revoke all on function public.popular_by_likes(text, text) from public, anon, authenticated;
+grant execute on function public.popular_by_likes(text, text) to service_role;

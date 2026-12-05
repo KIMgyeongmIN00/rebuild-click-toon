@@ -4,6 +4,8 @@
 
 QA-06 문서의 "검수 중 확인한 점"과 "남은 일"에 적힌 두 문제를 고쳤다. 첫 화면에서 추천 구도가 잠깐 보였다가 순위로 바뀌는 깜빡임도 함께 없앴다.
 
+> **2026-12-06 변경:** 순위 기준이 "이 구도로 만들기" 사용 횟수(`composition_uses`)에서 기간 안에 받은 **좋아요 수**로 바뀌었다. 운영에 적용되지 않은 `0011`은 `popular_compositions_by_kind`를 바꾸지 않고 새 함수 `popular_by_likes`를 추가하도록 다시 썼다. 순위는 `dense_rank()`(1, 2, 2, 3)다. 아래의 사용 횟수·`rank()` 설명은 이 문서 시점의 기록이다. 자세한 내용은 [인기 순위를 좋아요 수로](2026-12-06-popular-by-likes.md).
+
 ## 문제
 
 1. **공개 저장 자세가 차트에 나오지 않는다.** 순위 SQL은 `saved:<id>` 키에도 순위를 매기지만, 화면은 이 행을 버린다. 서버 순위를 그대로 쓰므로 번호가 빈다(예: 1, 2, 4).
@@ -22,7 +24,7 @@ QA-06 문서의 "검수 중 확인한 점"과 "남은 일"에 적힌 두 문제�
 
 ## 해결 방안
 
-### DB: `supabase/bootstrap/0011_popular_public_only.sql` (신규, 운영 미적용)
+### DB: `supabase/bootstrap/0011_popular_public_only.sql` (신규, 운영 미적용 — 2026-12-06에 `popular_by_likes` 추가로 다시 씀)
 
 - `popular_compositions_by_kind(p_window text, p_kind text)`를 `create or replace`로 바꾼다. 이름, 인자, 반환 열(`composition_key, uses, rank, previous_rank`)은 0016과 같다. API는 바꾸지 않아도 된다.
 - 순위에 넣기 전에 키를 `visible` CTE로 거른다.
@@ -76,8 +78,8 @@ DESIGN.md에는 스켈레톤 규칙이 따로 없다. 기존 화면(`app/(app)/g
 
 ## 남은 일
 
-- **`supabase/bootstrap/0011_popular_public_only.sql` 운영 적용(사용자 승인 필요).** 적용 전에 verify를 이어 붙인 드라이런(`… _verify.sql`, `VERIFY_OK` 후 rollback)을 먼저 돌린다. 적용 뒤 `supabase/bootstrap/AGENTS.md`의 "적용됨" 목록으로 옮긴다. 적용 전에도 API가 비공개 항목을 빼고 순위를 다시 매기므로 화면 번호는 비지 않는다. 다만 비공개 항목이 10위 안의 자리를 차지해서, 차트가 10개보다 적게 차거나 추천 구도로 채워질 수 있다.
-- 0011 적용 전에는 이전 순위(▲▼)도 비공개 항목을 포함해 계산된다. 적용하면 해결된다.
+- **`supabase/bootstrap/0011_popular_public_only.sql` 운영 적용(사용자 승인 필요).** 2026-12-06부터 내용은 `popular_by_likes` 추가다([인기 순위를 좋아요 수로](2026-12-06-popular-by-likes.md)). 적용 전에 verify를 이어 붙인 드라이런(`… _verify.sql`, `VERIFY_OK` 후 rollback)을 먼저 돌린다. 적용 뒤 `supabase/bootstrap/AGENTS.md`의 "적용됨" 목록으로 옮긴다. 적용 전에도 API가 비공개 항목을 빼고 순위를 다시 매기므로 화면 번호는 비지 않는다. 다만 비공개 항목이 10위 안의 자리를 차지해서, 차트가 10개보다 적게 차거나 추천 구도로 채워질 수 있다.
+- 0011 적용 전에는 이전 순위(▲▼)도 비공개 항목을 포함해 계산된다(API가 옛 함수로 대체할 때). 적용하면 좋아요 순위로 바뀌며 해결된다.
 - 썸네일도 실루엣도 없는 저장 자세(카메라 각도만 저장한 자세)는 큰 카드가 빈 회색 칸으로 보인다. 별도 그림을 둘지는 디자인 결정이 필요하다.
 - 탭을 바꿀 때도 처음 조회하는 기간·종류는 스켈레톤이 잠깐 보인다. 이전 탭의 순위를 유지할지(`placeholderData`)는 정하지 않았다.
 - 피드 README 색인에 이 문서를 연결하는 일(공유 색인이라 이번 작업에서는 건드리지 않음).
