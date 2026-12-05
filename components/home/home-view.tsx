@@ -10,9 +10,9 @@ const POPULAR_TAGS = ["마주 보고 대화", "악수", "포옹", "액션", "앉
 
 /**
  * Home (S01, 11-26 plan A): the search box, popular tags, popular poses (H4)
- * and the feed (H5). Searching (Enter or the icon) narrows both the feed and
- * the popular poses and scrolls to the feed. Importing from a photo lives in
- * the workshop only.
+ * and the feed (H5). Searching (Enter or the icon) narrows only the feed and
+ * scrolls to it; the popular chart always shows the server's ranking.
+ * Importing from a photo lives in the workshop only.
  */
 export function HomeView({ faq }: { faq?: React.ReactNode }) {
   const [input, setInput] = useState("");
@@ -50,7 +50,7 @@ export function HomeView({ faq }: { faq?: React.ReactNode }) {
             ))}
           </div>
         </section>
-        <PopularPoses query={query} />
+        <PopularPoses />
       </div>
 
       <CompositionFeed query={query} />

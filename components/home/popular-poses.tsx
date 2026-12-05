@@ -5,11 +5,10 @@ import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
-import { RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
 import { exampleImage, picturesFor } from "@/lib/home/example-feed";
-import { popularQuery, type PopularEntry } from "@/lib/data/queries";
+import { popularQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
-import { compositionInfo, type CompositionInfo } from "./composition-info";
+import { chartRows, type ChartRow } from "./popular-rows";
 import { resultTitle } from "./feed-detail";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 
@@ -17,18 +16,11 @@ const WINDOWS = [{ id: "realtime", label: "실시간" }, { id: "today", label: "
 type Window = (typeof WINDOWS)[number]["id"];
 const KINDS = [{ id: "pose", label: "자세" }, { id: "result", label: "결과" }] as const;
 type Kind = (typeof KINDS)[number]["id"];
-type Row = CompositionInfo & { uses: number | null; change: "up" | "down" | "same" | "new" | null; delta: number; image?: string | null };
 
 const silhouette = (figures: { ultimateRigPose?: unknown; position: [number, number, number]; rotationY: number }[]): SilhouetteFigure[] =>
   figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose as SilhouetteFigure["pose"], position: figure.position, rotationY: figure.rotationY }] : []);
 
-function change(entry: PopularEntry): Pick<Row, "change" | "delta"> {
-  if (entry.previousRank === null || entry.previousRank > 10) return { change: "new", delta: 0 };
-  const delta = entry.previousRank - entry.rank;
-  return { change: delta > 0 ? "up" : delta < 0 ? "down" : "same", delta: Math.abs(delta) };
-}
-
-function ChangeMark({ row }: { row: Row }) {
+function ChangeMark({ row }: { row: ChartRow }) {
   if (!row.change) return <span className="w-8" />;
   if (row.change === "new") return <span className="w-8 text-right text-[10px] font-bold text-[var(--accent)]">NEW</span>;
   if (row.change === "same") return <span className="w-8 text-right text-[10px] text-[var(--muted)]" aria-label="순위 유지">–</span>;
@@ -37,38 +29,24 @@ function ChangeMark({ row }: { row: Row }) {
 
 /**
  * 실시간 인기 포즈 (H4), beside the hero: 실시간 · 오늘 · 주간 tabs, a big
- * card for first place (its picture with the 3D composition) and places
- * 1-10 with use counts, ▲▼ and NEW. Places without data are filled with the
- * editorial picks, unranked. Poses and public results are ranked separately
- * (자세 / 결과), and the home search narrows the list.
+ * card for the picked place (its picture with the 3D composition) and the
+ * server's top 10 with its rank, use counts, ▲▼ and NEW. Places without data
+ * are filled with the editorial picks, unranked. Poses and public results are
+ * ranked separately (자세 / 결과). The home search narrows only the feed.
  */
-export function PopularPoses({ query = "" }: { query?: string }) {
+export function PopularPoses() {
   const [window, setWindow] = useState<Window>("realtime");
   const [kind, setKind] = useState<Kind>("pose");
   // The list picks what the big card shows; only its button opens the workroom.
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const hydrated = useHydrated();
   const ranked = useQuery(popularQuery(window, kind)).data;
-  const measured: Row[] = (hydrated ? ranked ?? [] : []).flatMap((entry): Row[] => {
-    if (entry.result) {
-      const { result } = entry;
-      return [{
-        key: entry.key, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
-        href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures), image: result.image, uses: entry.uses, ...change(entry),
-      }];
-    }
-    const info = compositionInfo(entry.key);
-    return info ? [{ ...info, uses: entry.uses, ...change(entry) }] : [];
-  });
-  const taken = new Set(measured.map((row) => row.key));
-  const filler: Row[] = kind === "result" ? [] : ["duo:talk", ...RECOMMENDED_POSE_IDS.map((id) => `preset:${id}`)].flatMap((key) => {
-    const info = taken.has(key) ? null : compositionInfo(key);
-    return info ? [{ ...info, uses: null, change: null, delta: 0 }] : [];
-  });
-  const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 1);
-  const rows = [...measured, ...filler]
-    .filter((row) => !words.length || words.some((word) => [row.label, row.group].some((text) => text.toLowerCase().includes(word))))
-    .slice(0, 10);
+  const { rows, measured } = chartRows(hydrated ? ranked ?? [] : [], kind, (result) => ({
+    key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
+    href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures),
+  }));
+  // Editorial picks are numbered only while nothing is ranked (추천 1위 …); beside ranked rows they stay unnumbered.
+  const place = (row: ChartRow, index: number) => row.rank ?? (measured ? null : index + 1);
   const pickedIndex = Math.max(0, rows.findIndex((row) => row.key === pickedKey));
   const top = rows[pickedIndex];
   const picture = top && !top.image ? picturesFor(top.key)[0] : undefined;
@@ -104,7 +82,7 @@ export function PopularPoses({ query = "" }: { query?: string }) {
                 // eslint-disable-next-line @next/next/no-img-element -- static example picture or signed result
                 ? <img src={topImage} alt={picture?.title ?? top.label} className="absolute inset-0 h-full w-full object-cover" />
                 : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[#403748]" />}
-              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{measured.length ? `${WINDOWS.find((item) => item.id === window)?.label} ${pickedIndex + 1}위` : `추천 ${pickedIndex + 1}위`}</span>
+              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{top.rank !== null ? `${WINDOWS.find((item) => item.id === window)?.label} ${top.rank}위` : measured ? "추천" : `추천 ${pickedIndex + 1}위`}</span>
               {topImage && (
                 <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[#1f1b24]/85 p-1 text-[#e9e4f0] shadow" title="3D 구도">
                   <PoseSilhouette figures={top.figures} className="h-full w-full" />
@@ -123,7 +101,7 @@ export function PopularPoses({ query = "" }: { query?: string }) {
             <li key={row.key}>
               <button type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
                 className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition hover:bg-[var(--surface-2)] ${index === pickedIndex ? "bg-[var(--accent)]/10 font-medium" : ""}`}>
-                <span className={`w-4 text-center font-bold tabular-nums ${index < 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{index + 1}</span>
+                <span className={`w-4 text-center font-bold tabular-nums ${(place(row, index) ?? 99) <= 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} aria-label={row.rank === null ? "추천" : undefined}>{place(row, index) ?? "–"}</span>
                 <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[#403748]" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 {row.uses !== null && <span className="text-[10px] tabular-nums text-[var(--muted)]">{row.uses}회</span>}
@@ -133,9 +111,8 @@ export function PopularPoses({ query = "" }: { query?: string }) {
           ))}
         </ol>
       </div>
-      {kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">{words.length ? "검색어에 맞는 인기 결과가 없어요." : "아직 이 기간에 많이 쓰인 공개 결과가 없어요."}</p>}
-      {kind === "pose" && words.length > 0 && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">검색어에 맞는 인기 자세가 없어요.</p>}
-      {kind === "pose" && !measured.length && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 집계 중이라 많이 쓰는 기본 구도를 먼저 보여 드려요.</p>}
+      {kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 많이 쓰인 공개 결과가 없어요.</p>}
+      {kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 집계 중이라 많이 쓰는 기본 구도를 먼저 보여 드려요.</p>}
     </section>
   );
 }
