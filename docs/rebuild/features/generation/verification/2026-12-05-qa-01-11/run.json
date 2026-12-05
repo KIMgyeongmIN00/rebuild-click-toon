@@ -1,0 +1,131 @@
+{
+ "date": "2026-12-05T12:25:33.230Z",
+ "results": [
+  {
+   "id": "flat-before",
+   "ver": "before",
+   "aspect": "3:4",
+   "style": "color_flat",
+   "input": "full-3x4.png",
+   "ok": true,
+   "ms": 58415,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 409,
+    "inputImageTokens": 1676,
+    "outputTextTokens": 0,
+    "outputImageTokens": 5488,
+    "totalTokens": 7573
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: flat coloring: every area filled with one uniform color, no shading, no gradients, no highlights beyond the line art.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+  },
+  {
+   "id": "flat-after",
+   "ver": "after",
+   "aspect": "3:4",
+   "style": "color_flat",
+   "input": "full-3x4.png",
+   "ok": true,
+   "ms": 63194,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 528,
+    "inputImageTokens": 1676,
+    "outputTextTokens": 0,
+    "outputImageTokens": 5176,
+    "totalTokens": 7380
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Show it only through the overall color mood: no shading, no cast shadows, no gradients.\nART STYLE: flat coloring: every area filled with one uniform color, no shading, no gradients, no highlights beyond the line art.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with flat, uniform interior colors — no shading, no gradients, no cast shadows. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+  },
+  {
+   "id": "half-before",
+   "ver": "before",
+   "aspect": "9:16",
+   "style": "color_cel",
+   "input": "half-9x16.png",
+   "ok": true,
+   "ms": 61029,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 405,
+    "inputImageTokens": 2000,
+    "outputTextTokens": 0,
+    "outputImageTokens": 5488,
+    "totalTokens": 7893
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 9:16 frame."
+  },
+  {
+   "id": "half-after",
+   "ver": "after",
+   "aspect": "9:16",
+   "style": "color_cel",
+   "input": "half-9x16.png",
+   "ok": true,
+   "ms": 55962,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 533,
+    "inputImageTokens": 2000,
+    "outputTextTokens": 0,
+    "outputImageTokens": 4312,
+    "totalTokens": 6845
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: WAIST-UP — inside the frame: head, chest and hips; outside the frame: knees and feet; the body runs past the bottom edge; the visible part spans about 70% of the frame height.\nKeep every crop as captured: do NOT zoom out, do NOT extend a cropped figure to full body, and do NOT draw body parts that are outside the frame — the frame edge cuts them off.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 9:16 frame."
+  },
+  {
+   "id": "duo16-before",
+   "ver": "before",
+   "aspect": "16:9",
+   "style": "color_cel",
+   "input": "duo-16x9.png",
+   "ok": true,
+   "ms": 54132,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 405,
+    "inputImageTokens": 2000,
+    "outputTextTokens": 0,
+    "outputImageTokens": 5488,
+    "totalTokens": 7893
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 16:9 frame."
+  },
+  {
+   "id": "duo16-after",
+   "ver": "after",
+   "aspect": "16:9",
+   "style": "color_cel",
+   "input": "duo-16x9.png",
+   "ok": true,
+   "ms": 50276,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 757,
+    "inputImageTokens": 2000,
+    "outputTextTokens": 0,
+    "outputImageTokens": 4312,
+    "totalTokens": 7069
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve \"카일\"'s identity EXACTLY as shown in [IMAGE 1] — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter this character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how \"카일\" looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\n\"카일\" — Character concept: 밝고 장난기 많은 대학생..\n\"카일\" — Outfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\n\"카일\" — Gender: male.\n\"카일\" — Tags: 예시.\n[IMAGE 2] is a POSE REFERENCE — plain light-gray 3D mannequins showing 2 figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.\nFigure-to-character mapping in [IMAGE 2]:\n- the mannequin on the LEFT is \"카일\" — draw it as [IMAGE 1].\n- the mannequin on the RIGHT is \"카일\" — draw it as [IMAGE 1].\n\"카일\" plays 2 figures in this scene: draw each of them as the same character from [IMAGE 1], each in its own pose and place.\nEach figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above. Draw exactly 2 figures — no more, no fewer.\nDo NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the mannequin on the LEFT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\n- the mannequin on the RIGHT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration showing all 2 figures together in one scene, each drawn as its mapped character in its mapped pose, with proper interior coloring and light/shadow shading. No mannequins, no skeletons, no grid, no 3D-render artifacts.\nCompose for a 16:9 frame."
+  },
+  {
+   "id": "duo43-after",
+   "ver": "after",
+   "aspect": "4:3",
+   "style": "color_cel",
+   "input": "duo-4x3.png",
+   "ok": true,
+   "ms": 65539,
+   "model": "gpt-image-2",
+   "usage": {
+    "inputTextTokens": 757,
+    "inputImageTokens": 1676,
+    "outputTextTokens": 0,
+    "outputImageTokens": 5176,
+    "totalTokens": 7609
+   },
+   "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve \"카일\"'s identity EXACTLY as shown in [IMAGE 1] — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter this character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how \"카일\" looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\n\"카일\" — Character concept: 밝고 장난기 많은 대학생..\n\"카일\" — Outfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\n\"카일\" — Gender: male.\n\"카일\" — Tags: 예시.\n[IMAGE 2] is a POSE REFERENCE — plain light-gray 3D mannequins showing 2 figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.\nFigure-to-character mapping in [IMAGE 2]:\n- the mannequin on the LEFT is \"카일\" — draw it as [IMAGE 1].\n- the mannequin on the RIGHT is \"카일\" — draw it as [IMAGE 1].\n\"카일\" plays 2 figures in this scene: draw each of them as the same character from [IMAGE 1], each in its own pose and place.\nEach figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above. Draw exactly 2 figures — no more, no fewer.\nDo NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the mannequin on the LEFT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\n- the mannequin on the RIGHT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration showing all 2 figures together in one scene, each drawn as its mapped character in its mapped pose, with proper interior coloring and light/shadow shading. No mannequins, no skeletons, no grid, no 3D-render artifacts.\nCompose for a 4:3 frame."
+  }
+ ]
+}

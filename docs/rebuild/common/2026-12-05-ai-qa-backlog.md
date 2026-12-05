@@ -16,14 +16,14 @@
 
 | 항목 | 상태 | 기록 | 남은 검수 |
 | --- | --- | --- | --- |
-| QA-01 | 구현 완료 | [캡처 카메라·신체 지점·출력 크기](../features/generation/2026-12-05-qa-01-camera-snapshot.md) | 새 출력 크기의 OpenAI 수락과 비용(유료 호출), 브라우저 |
+| QA-01 | 구현 완료 | [캡처 카메라·신체 지점·출력 크기](../features/generation/2026-12-05-qa-01-camera-snapshot.md) | 브라우저. 출력 크기 수락·토큰은 [실제 생성 비교](../features/generation/verification/2026-12-05-qa-01-11/README.md)에서 확인 |
 | QA-03 | 구현 완료 | [공유·저장 구도 카메라 복원](../features/feed/2026-12-05-qa-03-feed-camera-restore.md) | 홈·상세 1인·2인 복원, PC·390px |
 | QA-04 | 구현 완료 | [공통 확인 모달과 프레임 밖 판정](../features/generation/2026-12-05-qa-04-app-confirm-dialog.md) | 키보드·스크린 리더, PC·390px |
 | QA-05 | 구현·브라우저 확인 | [접힌 설정 요약 제거](../features/generation/2026-12-05-qa-05-drawer-summary.md) | — |
-| QA-06 | 구현 완료 | [인기 차트와 홈 검색 분리](../features/feed/2026-12-05-qa-06-chart-search.md) | 공개 저장 자세 표시·비공개 집계 제외(후속) |
+| QA-06 | 구현 완료 | [인기 차트와 홈 검색 분리](../features/feed/2026-12-05-qa-06-chart-search.md) · [공개 저장 자세·스켈레톤 후속](../features/feed/2026-12-05-popular-chart-saved-skeleton.md) | 순위 SQL `0011` 운영 적용(승인 필요) |
 | QA-08 | 구현 완료 | [접수 전 이탈 확인](../features/generation/2026-12-05-qa-08-unload-guard.md) | 실제 브라우저 경고, 모바일 |
 | QA-09 | 구현·모의 브라우저 확인 | [내 작품 원본 다운로드](../features/feed/2026-12-05-qa-09-gallery-download.md) | 실제 계정·모바일 다운로드 |
-| QA-11 | 구현 완료 | [프롬프트 구도·명암·동일 캐릭터 2체](../features/generation/2026-12-05-qa-11-prompt-directives.md) | 실제 이미지 전후 비교(유료 호출) |
+| QA-11 | 구현 완료 | [프롬프트 구도·명암·동일 캐릭터 2체](../features/generation/2026-12-05-qa-11-prompt-directives.md) | 반신·2체는 [실제 생성 비교](../features/generation/verification/2026-12-05-qa-01-11/README.md)에서 개선 확인. 뒷모습 방향은 남음 |
 | QA-02·07·10·12 | 사양 결정 대기 | — | 아래 각 항목의 수정·검수 기준 |
 
 ## QA 항목
