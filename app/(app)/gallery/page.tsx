@@ -10,7 +10,7 @@ import { ResultThumb } from "@/components/result-thumb";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
-import { Download, Globe, Images, Lock, Plus } from "lucide-react";
+import { Download, Globe, Images, Lock, PencilRuler, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadBaseName, downloadGenerationResult, nextDownloadFileName } from "@/lib/ui/download-image";
 
@@ -217,15 +217,25 @@ export default function GalleryPage() {
                 캐릭터 보기 →
               </Link>
             </div>
-            <Button
-              type="button" variant="secondary" size="lg"
-              disabled={downloadingId === zoom.id}
-              onClick={() => void downloadOriginal(zoom)}
-              className="self-start rounded-md ps-3 pe-4"
-            >
-              <Download aria-hidden="true" />
-              {downloadingId === zoom.id ? "내려받는 중…" : "원본 내려받기"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
+              <Link
+                href={`/workshop?resume=${zoom.id}`}
+                className="inline-flex h-10 items-center gap-2 rounded-md bg-[var(--accent)] ps-3 pe-4 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90"
+              >
+                <PencilRuler size={16} aria-hidden="true" />
+                작업실에서 이어하기
+              </Link>
+              <Button
+                type="button" variant="secondary" size="lg"
+                disabled={downloadingId === zoom.id}
+                onClick={() => void downloadOriginal(zoom)}
+                className="rounded-md ps-3 pe-4"
+              >
+                <Download aria-hidden="true" />
+                {downloadingId === zoom.id ? "내려받는 중…" : "원본 내려받기"}
+              </Button>
+            </div>
             <section aria-label="공개 범위" className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-1 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>

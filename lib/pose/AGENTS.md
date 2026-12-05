@@ -11,6 +11,7 @@
 | 사용량 | `reference-pose-usage.ts` | `recordReferencePoseUsage`, 절대 throw하지 않음 |
 | 그림 스타일 | `paint-styles.ts` | 아래 |
 | 저장 | `saved-poses.ts`, `use-saved-poses.ts`, `saved-scenes.ts`, `storage.ts`, `camera-restore.ts` | 비로그인 localStorage, 로그인은 계정. 리그별 별도 키. 장면 전체 저장은 선택 필드 `camera`(저장 시점 라이브 카메라)를 함께 둔다. 공유·저장 구도의 카메라는 `camera-restore.ts`가 정하고 `CameraAccess.restore`로 적용한다(옛 결과·카메라 없는 결과는 기본 구도, 카메라 없는 옛 장면 저장은 현재 카메라 유지) |
+| 이어하기 | `resume-scene.ts` | 내 작품 → 작업실(QA-12). 저장된 `generations.pose`·`extra_prompt`를 장면으로 바꾸는 순수 함수. 삭제된 캐릭터는 미배정, 카메라는 `feedResultCamera`로 정해 `restore`로 적용, 옛 리그·3인·컨셉아트는 열지 않음. 편집 여부 판단 `isSceneEdited`(`scripts/test-resume-workshop.cjs`) |
 | 홈 | `home-compositions.ts`, `figure-colors.ts` | 인기 포즈 편집 선정, 피규어 색 순서 |
 
 ## 그림 스타일 (`paint-styles.ts`)
