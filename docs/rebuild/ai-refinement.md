@@ -20,6 +20,14 @@ AI 기능을 변경하기 전에 읽는 Git 관리 현행 기준 문서다. 변�
 
 [QA-01 기록](features/generation/2026-12-05-qa-01-camera-snapshot.md) · [QA-11 기록](features/generation/2026-12-05-qa-11-prompt-directives.md)
 
+## 생성 전 장면 분석 (QA-02)
+
+| 현재 수준 | 남은 차이 | 마지막 갱신일 |
+| --- | --- | --- |
+| 생성 전에 장면 분석 JSON을 만들어 프롬프트에 붙이는 경로를 플래그(`PRE_ANALYSIS_ENABLED`, 기본 꺼짐)로 넣었다. 유료 비교 4건에서 뒷모습 재현이 0/4 → 3/4가 됐다. 분석은 약 6초가 걸린다. | 정면·측면 자세의 악화 여부와 분석 모델 원가 확인 뒤 켠다. 분석 결과 저장과 큐 재시도 체크포인트가 없다. | 2026-12-05 |
+
+[QA-02 기록](features/generation/2026-12-05-qa-02-pre-analysis.md)
+
 ## 다른 AI 품질 항목 후보
 
 뒷모습 방향, 강조 선화, 기본 선화·러프 스케치 예시는 [생성 품질 상세 작업](features/generation/todo-details.md#생성-품질)에 기록되어 있다. 포즈 기반 이미지 생성의 자세 검색·분석·검증과 부분 크레딧 반환은 [정확도 개선 로드맵](features/generation/2026-12-04-pose-accuracy-roadmap.md)에서 요구사항을 구체화한다.
