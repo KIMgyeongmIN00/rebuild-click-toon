@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { savedPayload, savedSceneSchema, VISIBILITIES, type SavedScene } from "@/lib/pose/saved-scenes";
 import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
+import { publicImageUrl } from "@/lib/feed/public-images";
 
 export const THUMB_BUCKET = "pose-thumbs";
 const MAX_THUMB_BYTES = 400 * 1024;
@@ -55,6 +56,24 @@ export async function toEntry(row: SavedPoseRow): Promise<SavedScene & { resultU
   return {
     ...(row.data as object), id: row.id, name: row.name, scope: row.scope, tags: row.tags ?? [], createdAt: Date.parse(row.created_at),
     visibility: row.visibility, collectionId: row.collection_id, thumbUrl, resultGenerationId: row.result_generation_id, resultUrl,
+    description: row.description ?? null,
+  } as SavedScene & { resultUrl?: string | null; description?: string | null };
+}
+
+/**
+ * Row to the SavedScene shape for public answers (feed, popular chart, detail, profile).
+ * Pictures point at /api/public-images instead of signed URLs, whose paths hold the
+ * owner's auth id (`pose-thumbs/<user id>/…`) or a character id (`results/<character id>/…`).
+ * No storage request: the image route checks visibility when the picture is fetched.
+ * Owner-only views (gallery, workshop) keep using toEntry.
+ */
+export function toPublicEntry(row: SavedPoseRow): SavedScene & { resultUrl?: string | null; description?: string | null } {
+  return {
+    ...(row.data as object), id: row.id, name: row.name, scope: row.scope, tags: row.tags ?? [], createdAt: Date.parse(row.created_at),
+    visibility: row.visibility, collectionId: row.collection_id,
+    thumbUrl: row.thumb_path ? publicImageUrl("saved", row.id) : null,
+    resultGenerationId: row.result_generation_id,
+    resultUrl: row.visibility === "with_image" && row.result_generation_id ? publicImageUrl("result", row.result_generation_id) : null,
     description: row.description ?? null,
   } as SavedScene & { resultUrl?: string | null; description?: string | null };
 }

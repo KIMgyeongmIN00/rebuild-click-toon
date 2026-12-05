@@ -4,7 +4,7 @@
 
 적용됨: 0001 베타 초기화 · 0002 생성 빈도·재시도 · 0003 시간당 예외 · 0004 플랜·일일 무료 · 0005 무료 누적 · 0006 PayApp 주문 · 0007 유료 플랜 규칙·환불 금액 · 0008 회원 탈퇴 · 0009 사진→포즈 사용량 · 0010 크레딧 가격(20/10).
 
-대기(운영 미적용, 사용자 승인 후): 0011 인기 순위에서 비공개·삭제 자세와 비공개 결과 제외(`popular_compositions_by_kind` 교체, `migrations/0015`·`0016` 필요). 0012 작가 공개 프로필(`creator_profiles`, `ensure_creator_profiles`, `creator_works`, 공개 버킷 `avatars`, 기존 회원 백필).
+대기(운영 미적용, 사용자 승인 후): 0011 인기 순위를 좋아요 수로(`popular_by_likes` 추가, 공개 저장 자세·공개 결과만, `popular_compositions_by_kind`는 그대로 둠, `migrations/0015`·`0016` 필요). 0012 작가 공개 프로필(`creator_profiles`, `ensure_creator_profiles`, `creator_works`, 공개 버킷 `avatars`, 기존 회원 백필).
 
 ## 새 변경 절차
 1. 다음 번호로 `000N_<이름>.sql` + `000N_<이름>_verify.sql`.

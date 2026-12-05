@@ -176,9 +176,9 @@ test("GET /api/creators/{id}: public payload keys only, no email, user id, priva
   assert.equal(res.body.items.length, 2);
   for (const item of res.body.items) assert.deepEqual(Object.keys(item).sort(), [...creator.CREATOR_WORK_KEYS].sort());
   const text = JSON.stringify(res.body);
-  // The result picture's signed URL still holds its storage path (<character id>/…), as in the feed; see the QA-10 doc.
+  // Pictures go through /api/public-images, so no storage path (<character id>/…) appears (2026-12-06-feed-image-privacy.md).
   for (const secret of [OWNER, EMAIL, "hidden-prompt"]) assert.ok(!text.includes(secret), `${secret} leaked`);
-  assert.ok(!text.includes('"char-secret"'), "figure character ids are not copied");
+  assert.ok(!text.includes("char-secret"), "no character id, in figures or in a picture URL");
   for (const key of FORBIDDEN_KEYS) assert.ok(!allKeys(res.body).has(key), `${key} leaked`);
   assert.equal(res.body.next, null, "a short page has no next page");
   assert.equal(res.headers["X-Robots-Tag"], "noindex");
@@ -187,6 +187,8 @@ test("GET /api/creators/{id}: public payload keys only, no email, user id, priva
   await creatorRoute(req("?before=2026-12-04T01%3A00%3A00.123456%2B00%3A00"), { params: Promise.resolve({ id: PUBLIC }) });
   assert.equal(asked.p_before, "2026-12-04T01:00:00.123456+00:00");
   await creatorRoute(req("?before=nope"), { params: Promise.resolve({ id: PUBLIC }) });
+  assert.equal(asked.p_before, null);
+  await creatorRoute(req("?before=2026"), { params: Promise.resolve({ id: PUBLIC }) });
   assert.equal(asked.p_before, null);
 });
 

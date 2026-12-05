@@ -143,7 +143,11 @@ export const savedPosesQuery = queryOptions({
 });
 
 export type PopularEntry = {
-  key: string; uses: number; rank: number; previousRank: number | null;
+  key: string; rank: number; previousRank: number | null;
+  /** Likes given in the window (popular_by_likes, bootstrap/0011). */
+  likes?: number;
+  /** "이 구도로 만들기" count, only while the server falls back to the ranking before 0011. */
+  uses?: number;
   /** Present for kind "result": the public result's picture, figures and settings. */
   result?: Pick<ResultFeedItem, "id" | "image" | "figures" | "settings">;
   /** Present for a public saved pose (saved:<id>): its name, thumbnail and silhouette figures. */

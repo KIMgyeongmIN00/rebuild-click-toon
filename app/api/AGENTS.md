@@ -17,7 +17,8 @@
 | `generations/` (`[id]`, `retry`, `visibility`, `like`, `thumb`, `scene`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
-| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`), 인기 포즈(`popular_compositions_by_kind`), 모음 |
+| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`), 인기 포즈(좋아요 순 `popular_by_likes`, 0011 전에는 함수가 없으면 `popular_compositions_by_kind`로 대체), 모음 |
+| `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`). 지금 공개인지 확인하고 Storage에서 service role로 받아 그대로 흘려보낸다. `Cache-Control: public, max-age=300`, ETag·304. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works`, `?before=`). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
 | `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 공개 버킷 `avatars/<public_id>/`) |
 | `account/delete` | 회원 탈퇴(0008). 프로필 사진 폴더 `avatars/<public_id>/`도 지운다 |

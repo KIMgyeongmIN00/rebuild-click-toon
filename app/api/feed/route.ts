@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { toPoseItem, toResultItem, withAuthors } from "@/lib/server/feed";
+import { cursorTime, toPoseItem, toResultItem, withAuthors } from "@/lib/server/feed";
 import type { SavedPoseRow } from "@/lib/server/saved-poses";
 
 export const runtime = "nodejs";
@@ -19,8 +19,7 @@ type Row = SavedPoseRow & { kind: "pose" | "result"; result_path: string | null;
 export async function GET(req: NextRequest) {
   const rawSort = req.nextUrl.searchParams.get("sort");
   const sort = (SORTS as readonly string[]).includes(rawSort ?? "") ? rawSort! : "popular";
-  const before = req.nextUrl.searchParams.get("before");
-  const beforeAt = before && !Number.isNaN(Date.parse(before)) ? before : null;
+  const beforeAt = cursorTime(req.nextUrl.searchParams.get("before"));
   const sb = serverSupabase();
   const { data, error } = await sb.rpc("feed_items", { p_sort: sort, p_limit: PAGE, p_before: beforeAt });
   if (error) {

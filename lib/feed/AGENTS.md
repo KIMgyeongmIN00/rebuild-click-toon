@@ -5,7 +5,8 @@
 `types.ts` — 결과물의 생성 설정(`ResultSettings`: 스타일, 배경 등, 생성 기록에서 읽은 값), 공개 자세 항목.
 `creator.ts` — 작가 공개 프로필(QA-10): 닉네임 검사(길이·문자·예약어·금칙어), 기본 이름 "작가 XXXX", 공개 응답 형태(`PublicAuthor`, `CreatorWork` 허용 목록). 클라이언트·서버 공용.
 `creator-queries.ts` — 내 프로필·작가 작품 TanStack 쿼리(클라이언트).
-`popular.ts` — 인기 순위 API용 순수 함수: 숨긴 항목을 뺀 뒤 다시 순위 매기기(`rerank`, SQL `rank()`와 같은 규칙), 저장 자세 실루엣(`savedPoseFigures`, 캐릭터 제외).
+`public-images.ts` — 공개 응답의 그림 주소 `/api/public-images/{saved|result}/{id}`(`publicImageUrl`), 브라우저 캐시 시간. 클라이언트·서버 공용.
+`popular.ts` — 인기 순위 API용 순수 함수: 숨긴 항목을 뺀 뒤 다시 순위 매기기(`rerank`, SQL `dense_rank()`와 같은 규칙, 좋아요 수 또는 0011 전 대체 순위의 사용 횟수), 저장 자세 실루엣(`savedPoseFigures`, 캐릭터 제외).
 
 ## 규칙
 - 공개 응답에 이메일·`user_id`·`owner`를 넣지 않는다. 작가는 `public_id`로만 가리킨다. 공개 형태에 필드를 더하면 `*_KEYS`와 테스트를 같이 바꾼다.

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Flame } from "lucide-react";
+import { ArrowRight, Flame, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { exampleImage, picturesFor } from "@/lib/home/example-feed";
@@ -19,6 +19,14 @@ type Kind = (typeof KINDS)[number]["id"];
 
 const silhouette = (figures: { ultimateRigPose?: unknown; position: [number, number, number]; rotationY: number }[]): SilhouetteFigure[] =>
   figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose as SilhouetteFigure["pose"], position: figure.position, rotationY: figure.rotationY }] : []);
+
+/** Likes in the window (heart + number), or the "N회" use count while the server falls back to the ranking before 0011. */
+function Count({ row, className }: { row: ChartRow; className: string }) {
+  if (row.likes !== null) {
+    return <span className={`inline-flex items-center gap-0.5 tabular-nums ${className}`} aria-label={`좋아요 ${row.likes}개`}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
+  }
+  return row.uses !== null ? <span className={`tabular-nums ${className}`}>{row.uses}회</span> : null;
+}
 
 function ChangeMark({ row }: { row: ChartRow }) {
   if (!row.change) return <span className="w-8" />;
@@ -63,9 +71,10 @@ function ChartSkeleton() {
 /**
  * 실시간 인기 포즈 (H4), beside the hero: 실시간 · 오늘 · 주간 tabs, a big
  * card for the picked place (its picture with the 3D composition) and the
- * server's top 10 with its rank, use counts, ▲▼ and NEW. Places without data
- * are filled with the editorial picks, unranked. Poses and public results are
- * ranked separately (자세 / 결과). The home search narrows only the feed.
+ * server's top 10 by likes in the window, with rank, like counts, ▲▼ and NEW.
+ * Presets and duos cannot be liked: they fill empty places, unranked. Poses
+ * and public results are ranked separately (자세 / 결과). The home search
+ * narrows only the feed.
  */
 export function PopularPoses() {
   const [window, setWindow] = useState<Window>("realtime");
@@ -127,7 +136,7 @@ export function PopularPoses() {
             </div>
             <div className="space-y-2 p-3">
               <p className="truncate text-sm font-semibold">{picture?.title ?? top.label}</p>
-              <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{top.uses !== null ? ` · ${top.uses}회 사용` : ""}</p>
+              <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{(top.likes !== null || top.uses !== null) && <> · <Count row={top} className="align-middle" /></>}</p>
               <Link href={top.href} className="flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:opacity-90">이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></Link>
             </div>
           </div>
@@ -140,7 +149,7 @@ export function PopularPoses() {
                 <span className={`w-4 text-center font-bold tabular-nums ${(place(row, index) ?? 99) <= 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} aria-label={row.rank === null ? "추천" : undefined}>{place(row, index) ?? "–"}</span>
                 <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[#403748]" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                {row.uses !== null && <span className="text-[10px] tabular-nums text-[var(--muted)]">{row.uses}회</span>}
+                <Count row={row} className="text-[10px] text-[var(--muted)]" />
                 <ChangeMark row={row} />
               </button>
             </li>
@@ -148,8 +157,8 @@ export function PopularPoses() {
         </ol>
       </div>
       )}
-      {phase === "fallback" && kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 많이 쓰인 공개 결과가 없어요.</p>}
-      {phase === "fallback" && kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 집계 중이라 많이 쓰는 기본 구도를 먼저 보여 드려요.</p>}
+      {phase === "fallback" && kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 좋아요를 받은 공개 결과가 없어요.</p>}
+      {phase === "fallback" && kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 이 기간에 좋아요를 받은 공개 자세가 없어 기본 구도를 먼저 보여 드려요.</p>}
     </section>
   );
 }

@@ -1,11 +1,17 @@
 import { figureSchema, poseStateSchema } from "@/types/pose";
-import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
-import { toEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { serverSupabase } from "@/lib/supabase/server";
+import { toPublicEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { publicImageUrl } from "@/lib/feed/public-images";
 import { authorsFor } from "@/lib/server/creators";
 import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An ISO time as the API sent it in `next` (Postgres timestamptz, microseconds kept); null for anything else. */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
+export const cursorTime = (raw: string | null): string | null =>
+  raw && ISO_TIME.test(raw) && !Number.isNaN(Date.parse(raw.replace(" ", "T"))) ? raw : null;
 
 type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };
 
@@ -57,10 +63,15 @@ export function resultScene(pose: unknown): Pick<ResultFeedItem, "figures" | "ca
 
 export type ResultRow = { id: string; owner: string; pose: unknown; result_path: string | null; visibility: string; created_at: string; published_at?: string | null };
 
+/**
+ * A public result for the feed, popular chart, detail and profile. The picture is the
+ * /api/public-images route, never a signed URL (its path holds a character id), so this
+ * makes no storage request.
+ */
 export async function toResultItem(row: ResultRow, counts: Counts): Promise<ResultFeedItem> {
   return {
     kind: "result", id: row.id,
-    image: row.result_path ? await signedUrl(RESULT_BUCKET, row.result_path).catch(() => null) : null,
+    image: row.result_path ? publicImageUrl("result", row.id) : null,
     createdAt: Date.parse(row.published_at ?? row.created_at),
     visibility: row.visibility === "with_image" ? "with_image" : "composition",
     ...resultScene(row.pose), tags: [], ...counts,
@@ -68,7 +79,7 @@ export async function toResultItem(row: ResultRow, counts: Counts): Promise<Resu
 }
 
 export async function toPoseItem(row: SavedPoseRow, counts: Counts): Promise<FeedItem> {
-  const entry = withoutCharacters(await toEntry({ ...row, collection_id: null }));
+  const entry = withoutCharacters(toPublicEntry({ ...row, collection_id: null }));
   return { ...entry, collectionId: null, kind: "pose", ...counts };
 }
 
