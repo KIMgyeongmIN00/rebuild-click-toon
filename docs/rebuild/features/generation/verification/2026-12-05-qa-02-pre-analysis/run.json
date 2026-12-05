@@ -1,0 +1,483 @@
+{
+  "date": "2026-12-05T12:45:07.779Z",
+  "analysisModel": "gpt-6.1-terra",
+  "results": [
+    {
+      "id": "rigback-with#analysis",
+      "style": "color_cel",
+      "aspect": "3:4",
+      "input": "2026-11-28-styles/00-input-pose-render.png",
+      "analysis": true,
+      "rig": true,
+      "preAnalysis": {
+        "version": 1,
+        "usage": {
+          "inputTokens": 3081,
+          "outputTokens": 225,
+          "reasoningTokens": 0,
+          "totalTokens": 3306
+        },
+        "requestId": "req_3ba26ae422bc496c9f4a86e4c052cae4",
+        "overrides": [],
+        "outcome": "ok",
+        "model": "gpt-6.1-terra",
+        "durationMs": 5261
+      },
+      "sceneAnalysis": {
+        "version": 1,
+        "figures": [
+          {
+            "bodyFacing": "back",
+            "headFacing": "back",
+            "headNote": "Back of head visible; hand raised beside head",
+            "visibleLimbs": [
+              "Image-left arm lowered and bent",
+              "Image-right arm bent with hand at head",
+              "Image-left leg extended downward",
+              "Image-right knee lifted and bent, sole visible"
+            ],
+            "hiddenLimbs": [],
+            "gaze": "away from camera"
+          }
+        ],
+        "relations": [],
+        "composition": {
+          "shot": null,
+          "cameraAngle": "low",
+          "notes": "3:4 portrait; pronounced fisheye foreshortening"
+        },
+        "color": {
+          "tone": "colored anime cel",
+          "palette": [
+            "character-appropriate colors",
+            "white"
+          ],
+          "light": "Bright upper-left light; one hard-edged shadow tone per color, clean highlights"
+        },
+        "sketch": {
+          "lineWeight": "medium",
+          "linework": "Clean, crisp anime outlines"
+        },
+        "background": "white",
+        "avoid": [
+          "Drawing a face toward the camera",
+          "Mirroring the raised arm or bent leg",
+          "Cropping the feet",
+          "Soft blended shadows"
+        ],
+        "uncertain": []
+      }
+    },
+    {
+      "id": "flat-without",
+      "style": "color_flat",
+      "aspect": "3:4",
+      "input": "2026-11-28-styles/00-input-pose-render.png",
+      "analysis": false,
+      "rig": false,
+      "ok": true,
+      "imageMs": 63365,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 611,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5176,
+        "totalTokens": 8789
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Show it only through the overall color mood: no shading, no cast shadows, no gradients.\nART STYLE: flat coloring: every area filled with one uniform color, no shading, no gradients, no highlights beyond the line art.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with flat, uniform interior colors — no shading, no gradients, no cast shadows. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+    },
+    {
+      "id": "flat-with",
+      "style": "color_flat",
+      "aspect": "3:4",
+      "input": "2026-11-28-styles/00-input-pose-render.png",
+      "analysis": true,
+      "rig": false,
+      "preAnalysis": {
+        "version": 1,
+        "usage": {
+          "inputTokens": 2959,
+          "outputTokens": 338,
+          "reasoningTokens": 108,
+          "totalTokens": 3297
+        },
+        "requestId": "req_283f5cab995c43ada168337827d59aaf",
+        "overrides": [],
+        "outcome": "ok",
+        "model": "gpt-6.1-terra",
+        "durationMs": 6558
+      },
+      "sceneAnalysis": {
+        "version": 1,
+        "figures": [
+          {
+            "bodyFacing": "back",
+            "headFacing": "back_3q_to_image_left",
+            "headNote": "Head turned slightly toward image left; raised hand beside head",
+            "visibleLimbs": [
+              "Both arms and hands",
+              "Both legs and feet; image-right knee raised"
+            ],
+            "hiddenLimbs": [],
+            "gaze": "Away from camera, toward image left"
+          }
+        ],
+        "relations": [],
+        "composition": {
+          "shot": null,
+          "cameraAngle": "low",
+          "notes": "3:4 frame; strong fisheye perspective; image-left leg extends downward"
+        },
+        "color": {
+          "tone": "color",
+          "palette": [
+            "character-appropriate flat colors"
+          ],
+          "light": "Uniform color areas"
+        },
+        "sketch": {
+          "lineWeight": "medium",
+          "linework": "Clean, clear outlines"
+        },
+        "background": "white",
+        "avoid": [
+          "Drawing a front-facing torso",
+          "Mirroring the raised knee and hand",
+          "Gradients or highlights",
+          "Cropping the feet"
+        ],
+        "uncertain": [
+          "Exact head direction is difficult to determine on the featureless mannequin",
+          "Body facing inferred from pose; rig facing unavailable"
+        ]
+      },
+      "ok": true,
+      "imageMs": 63164,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 870,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5176,
+        "totalTokens": 9048
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Show it only through the overall color mood: no shading, no cast shadows, no gradients.\nART STYLE: flat coloring: every area filled with one uniform color, no shading, no gradients, no highlights beyond the line art.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with flat, uniform interior colors — no shading, no gradients, no cast shadows. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame.\nSCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:\n- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in a three-quarter BACK view, turned away from the viewer toward the left side of the image; draw the back of the head; the face is NOT visible; Head turned slightly toward image left; raised hand beside head; visible: Both arms and hands, Both legs and feet; image-right knee raised.\nComposition: low angle (camera looking up); 3:4 frame; strong fisheye perspective; image-left leg extends downward.\nColor: color; character-appropriate flat colors; Uniform color areas.\nLinework, within the ART STYLE above: medium line weight; Clean, clear outlines.\nAvoid: Drawing a front-facing torso; Mirroring the raised knee and hand; Cropping the feet.\nUncertain in the analysis (follow [IMAGE 2] there): Exact head direction is difficult to determine on the featureless mannequin; Body facing inferred from pose; rig facing unavailable."
+    },
+    {
+      "id": "half-without",
+      "style": "color_cel",
+      "aspect": "9:16",
+      "input": "2026-12-05-qa-01-11/input-half-9x16.png",
+      "analysis": false,
+      "rig": false,
+      "ok": true,
+      "imageMs": 54107,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 616,
+        "inputImageTokens": 2768,
+        "outputTextTokens": 0,
+        "outputImageTokens": 4312,
+        "totalTokens": 7696
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: WAIST-UP — inside the frame: head, chest and hips; outside the frame: knees and feet; the body runs past the bottom edge; the visible part spans about 70% of the frame height.\nKeep every crop as captured: do NOT zoom out, do NOT extend a cropped figure to full body, and do NOT draw body parts that are outside the frame — the frame edge cuts them off.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 9:16 frame."
+    },
+    {
+      "id": "half-with",
+      "style": "color_cel",
+      "aspect": "9:16",
+      "input": "2026-12-05-qa-01-11/input-half-9x16.png",
+      "analysis": true,
+      "rig": false,
+      "preAnalysis": {
+        "version": 1,
+        "usage": {
+          "inputTokens": 2675,
+          "outputTokens": 340,
+          "reasoningTokens": 96,
+          "totalTokens": 3015
+        },
+        "requestId": "req_89b167af922a426d857115b2a65007a4",
+        "overrides": [],
+        "outcome": "ok",
+        "model": "gpt-6.1-terra",
+        "durationMs": 6360
+      },
+      "sceneAnalysis": {
+        "version": 1,
+        "figures": [
+          {
+            "bodyFacing": "unclear",
+            "headFacing": "unclear",
+            "headNote": "Head tilted toward image left; raised hand beside head",
+            "visibleLimbs": [
+              "Image-left arm extends down and out of frame",
+              "Image-right arm bends up toward head",
+              "Upper legs partly visible at bottom"
+            ],
+            "hiddenLimbs": [
+              "Image-left hand",
+              "Lower legs and feet"
+            ],
+            "gaze": "unclear"
+          }
+        ],
+        "relations": [],
+        "composition": {
+          "shot": null,
+          "cameraAngle": "low",
+          "notes": "Vertical 9:16; strong fisheye perspective; arms extend beyond frame"
+        },
+        "color": {
+          "tone": "color",
+          "palette": [
+            "character-appropriate colors"
+          ],
+          "light": "Bright white light from upper image left; one hard-edged shadow tone per color and clean highlights"
+        },
+        "sketch": {
+          "lineWeight": "medium",
+          "linework": "Clean anime outlines and crisp cel-shading boundaries"
+        },
+        "background": "white",
+        "avoid": [
+          "Inventing a definite face direction",
+          "Mirroring the arm pose",
+          "Including feet or full legs"
+        ],
+        "uncertain": [
+          "Front versus back of torso and head",
+          "Exact gaze direction"
+        ]
+      },
+      "ok": true,
+      "imageMs": 57157,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 849,
+        "inputImageTokens": 2768,
+        "outputTextTokens": 0,
+        "outputImageTokens": 4312,
+        "totalTokens": 7929
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: WAIST-UP — inside the frame: head, chest and hips; outside the frame: knees and feet; the body runs past the bottom edge; the visible part spans about 70% of the frame height.\nKeep every crop as captured: do NOT zoom out, do NOT extend a cropped figure to full body, and do NOT draw body parts that are outside the frame — the frame edge cuts them off.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 9:16 frame.\nSCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:\n- the character: Head tilted toward image left; raised hand beside head; visible: Image-left arm extends down and out of frame, Image-right arm bends up toward head, Upper legs partly visible at bottom; hidden or behind the body: Image-left hand, Lower legs and feet; gaze: unclear.\nComposition: low angle (camera looking up); Vertical 9:16; strong fisheye perspective; arms extend beyond frame.\nColor: color; character-appropriate colors; Bright white light from upper image left; one hard-edged shadow tone per color and clean highlights.\nLinework, within the ART STYLE above: medium line weight; Clean anime outlines and crisp cel-shading boundaries.\nAvoid: Inventing a definite face direction; Mirroring the arm pose; Including feet or full legs.\nUncertain in the analysis (follow [IMAGE 2] there): Front versus back of torso and head; Exact gaze direction."
+    },
+    {
+      "id": "duo16-without",
+      "style": "color_cel",
+      "aspect": "16:9",
+      "input": "2026-12-05-qa-01-11/input-duo-16x9.png",
+      "analysis": false,
+      "rig": false,
+      "ok": true,
+      "imageMs": 49277,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 840,
+        "inputImageTokens": 2768,
+        "outputTextTokens": 0,
+        "outputImageTokens": 4312,
+        "totalTokens": 7920
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve \"카일\"'s identity EXACTLY as shown in [IMAGE 1] — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter this character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how \"카일\" looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\n\"카일\" — Character concept: 밝고 장난기 많은 대학생..\n\"카일\" — Outfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\n\"카일\" — Gender: male.\n\"카일\" — Tags: 예시.\n[IMAGE 2] is a POSE REFERENCE — plain light-gray 3D mannequins showing 2 figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.\nFigure-to-character mapping in [IMAGE 2]:\n- the mannequin on the LEFT is \"카일\" — draw it as [IMAGE 1].\n- the mannequin on the RIGHT is \"카일\" — draw it as [IMAGE 1].\n\"카일\" plays 2 figures in this scene: draw each of them as the same character from [IMAGE 1], each in its own pose and place.\nEach figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above. Draw exactly 2 figures — no more, no fewer.\nDo NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the mannequin on the LEFT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\n- the mannequin on the RIGHT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration showing all 2 figures together in one scene, each drawn as its mapped character in its mapped pose, with proper interior coloring and light/shadow shading. No mannequins, no skeletons, no grid, no 3D-render artifacts.\nCompose for a 16:9 frame."
+    },
+    {
+      "id": "duo16-with",
+      "style": "color_cel",
+      "aspect": "16:9",
+      "input": "2026-12-05-qa-01-11/input-duo-16x9.png",
+      "analysis": true,
+      "rig": false,
+      "preAnalysis": {
+        "version": 1,
+        "usage": {
+          "inputTokens": 2798,
+          "outputTokens": 426,
+          "reasoningTokens": 81,
+          "totalTokens": 3224
+        },
+        "requestId": "req_9ce45b27f9584f39bacbbab077f39598",
+        "overrides": [],
+        "outcome": "ok",
+        "model": "gpt-6.1-terra",
+        "durationMs": 7340
+      },
+      "sceneAnalysis": {
+        "version": 1,
+        "figures": [
+          {
+            "bodyFacing": "back",
+            "headFacing": "back_3q_to_image_left",
+            "headNote": "Head tilted slightly toward image left",
+            "visibleLimbs": [
+              "Image-left arm angled downward",
+              "Image-right arm bent with hand beside head",
+              "Image-left leg extended downward",
+              "Image-right leg raised and bent"
+            ],
+            "hiddenLimbs": [],
+            "gaze": "Not visible"
+          },
+          {
+            "bodyFacing": "back",
+            "headFacing": "back_3q_to_image_left",
+            "headNote": "Head tilted slightly toward image left",
+            "visibleLimbs": [
+              "Image-left arm angled downward",
+              "Image-right arm bent with hand beside head",
+              "Image-left leg extended downward",
+              "Image-right leg raised and bent"
+            ],
+            "hiddenLimbs": [],
+            "gaze": "Not visible"
+          }
+        ],
+        "relations": [
+          {
+            "figures": [
+              1,
+              2
+            ],
+            "contact": "none",
+            "distance": "far",
+            "note": "Matching poses side by side"
+          }
+        ],
+        "composition": {
+          "shot": null,
+          "cameraAngle": "low",
+          "notes": "16:9; strong fisheye perspective; both figures fully visible"
+        },
+        "color": {
+          "tone": "Anime color",
+          "palette": [
+            "Character-appropriate colors"
+          ],
+          "light": "Bright white light from upper image left; one crisp shadow tone per color and clean highlights"
+        },
+        "sketch": {
+          "lineWeight": "medium",
+          "linework": "Clean anime outlines and hard-edged cel shadow shapes"
+        },
+        "background": "White",
+        "avoid": [
+          "Drawing faces on the backs of the heads",
+          "Mirroring the raised limbs",
+          "Cropping the feet",
+          "Adding contact between figures"
+        ],
+        "uncertain": [
+          "Exact head rotation and gaze are unclear on the featureless heads"
+        ]
+      },
+      "ok": true,
+      "imageMs": 51104,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 1268,
+        "inputImageTokens": 2768,
+        "outputTextTokens": 0,
+        "outputImageTokens": 4312,
+        "totalTokens": 8348
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve \"카일\"'s identity EXACTLY as shown in [IMAGE 1] — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter this character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how \"카일\" looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\n\"카일\" — Character concept: 밝고 장난기 많은 대학생..\n\"카일\" — Outfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\n\"카일\" — Gender: male.\n\"카일\" — Tags: 예시.\n[IMAGE 2] is a POSE REFERENCE — plain light-gray 3D mannequins showing 2 figures posed together in one scene. Every character's pose comes ONLY from this image, never from the character references. Copy the body poses and the spatial arrangement exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, weight distribution, and where each figure stands relative to the others.\nFigure-to-character mapping in [IMAGE 2]:\n- the mannequin on the LEFT is \"카일\" — draw it as [IMAGE 1].\n- the mannequin on the RIGHT is \"카일\" — draw it as [IMAGE 1].\n\"카일\" plays 2 figures in this scene: draw each of them as the same character from [IMAGE 1], each in its own pose and place.\nEach figure must keep its OWN character's identity from its own reference image. Do not blend, swap, or merge the characters, and do not add any character that is not in the mapping above. Draw exactly 2 figures — no more, no fewer.\nDo NOT reproduce anything about the mannequins' appearance: not their gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not their shadows. They are pose guides only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the mannequin on the LEFT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\n- the mannequin on the RIGHT (\"카일\"): FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration showing all 2 figures together in one scene, each drawn as its mapped character in its mapped pose, with proper interior coloring and light/shadow shading. No mannequins, no skeletons, no grid, no 3D-render artifacts.\nCompose for a 16:9 frame.\nSCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:\n- the mannequin on the LEFT (\"카일\"): body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in a three-quarter BACK view, turned away from the viewer toward the left side of the image; draw the back of the head; the face is NOT visible; Head tilted slightly toward image left; visible: Image-left arm angled downward, Image-right arm bent with hand beside head, Image-left leg extended downward, Image-right leg raised and bent.\n- the mannequin on the RIGHT (\"카일\"): body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in a three-quarter BACK view, turned away from the viewer toward the left side of the image; draw the back of the head; the face is NOT visible; Head tilted slightly toward image left; visible: Image-left arm angled downward, Image-right arm bent with hand beside head, Image-left leg extended downward, Image-right leg raised and bent.\n- the mannequin on the LEFT (\"카일\") and the mannequin on the RIGHT (\"카일\"): not touching, far together, Matching poses side by side.\nComposition: low angle (camera looking up); 16:9; strong fisheye perspective; both figures fully visible.\nColor: Anime color; Character-appropriate colors; Bright white light from upper image left; one crisp shadow tone per color and clean highlights.\nLinework, within the ART STYLE above: medium line weight; Clean anime outlines and hard-edged cel shadow shapes.\nAvoid: Drawing faces on the backs of the heads; Mirroring the raised limbs; Cropping the feet; Adding contact between figures.\nUncertain in the analysis (follow [IMAGE 2] there): Exact head rotation and gaze are unclear on the featureless heads."
+    },
+    {
+      "id": "rigback-without",
+      "style": "color_cel",
+      "aspect": "3:4",
+      "input": "2026-11-28-styles/00-input-pose-render.png",
+      "analysis": false,
+      "rig": true,
+      "ok": true,
+      "imageMs": 62340,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 585,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5176,
+        "totalTokens": 8763
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame."
+    },
+    {
+      "id": "rigback-with",
+      "style": "color_cel",
+      "aspect": "3:4",
+      "input": "2026-11-28-styles/00-input-pose-render.png",
+      "analysis": true,
+      "rig": true,
+      "preAnalysis": {
+        "version": 1,
+        "usage": {
+          "inputTokens": 3081,
+          "outputTokens": 240,
+          "reasoningTokens": 0,
+          "totalTokens": 3321
+        },
+        "requestId": "req_bdc2123a42214e2d8a81a8a329bdb887",
+        "overrides": [],
+        "outcome": "ok",
+        "model": "gpt-6.1-terra",
+        "durationMs": 4459
+      },
+      "sceneAnalysis": {
+        "version": 1,
+        "figures": [
+          {
+            "bodyFacing": "back",
+            "headFacing": "back",
+            "headNote": "Back of head visible; hand at image-right side of head",
+            "visibleLimbs": [
+              "Image-left arm angled down, hand open",
+              "Image-right arm bent, hand near head",
+              "Image-left leg extended downward",
+              "Image-right leg raised and bent, sole visible"
+            ],
+            "hiddenLimbs": [],
+            "gaze": "away from camera"
+          }
+        ],
+        "relations": [],
+        "composition": {
+          "shot": null,
+          "cameraAngle": "low",
+          "notes": "3:4 frame; strong fisheye perspective, foreshortened pose"
+        },
+        "color": {
+          "tone": "anime cel color",
+          "palette": [
+            "character-appropriate colors",
+            "white"
+          ],
+          "light": "Bright upper-left light; one hard-edged shadow tone per color, clean highlights"
+        },
+        "sketch": {
+          "lineWeight": "medium",
+          "linework": "Clean, crisp anime contours"
+        },
+        "background": "white",
+        "avoid": [
+          "Drawing a face on the back-facing head",
+          "Mirroring the raised leg or hand",
+          "Cropping the feet",
+          "Omitting fisheye foreshortening"
+        ],
+        "uncertain": []
+      },
+      "ok": true,
+      "imageMs": 62430,
+      "model": "gpt-image-2",
+      "usage": {
+        "inputTextTokens": 836,
+        "inputImageTokens": 3002,
+        "outputTextTokens": 0,
+        "outputImageTokens": 5176,
+        "totalTokens": 9014
+      },
+      "prompt": "[IMAGE 1] is the CHARACTER REFERENCE for \"카일\".\nPreserve this character's identity EXACTLY — same face and facial features, same hairstyle and hair color, same outfit and its design, same color palette. Do not redesign, age, or alter the character; only the drawing style changes, as described under ART STYLE.\nUse [IMAGE 1] ONLY for how the character looks. Ignore its pose, arm and leg positions, body angle, framing and background — it is a reference sheet, not the scene.\nCharacter concept: 밝고 장난기 많은 대학생..\nOutfit: 네이비 후드 집업, 흰 티셔츠, 베이지 카고 바지, 흰 운동화..\nGender: male.\nTags: 예시.\n[IMAGE 2] is a POSE REFERENCE — a plain light-gray 3D mannequin. The character's pose comes ONLY from this image, never from the character reference. Copy the body pose exactly: joint angles, arm and hand positions, limb directions, torso orientation, head tilt, and weight distribution.\nDo NOT reproduce anything about the mannequin's appearance: not its gray/matte material, not the plain studio background, not the grid floor, not the 3D-render/CGI look, not its shadows. It is a pose guide only.\n[IMAGE 3] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, its coloring and shading method, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance and colors come only from their own character reference.\nFRAMING — keep the camera distance and crop of [IMAGE 2] exactly:\n- the character: FULL BODY — inside the frame: head, chest, hips, knees and feet; the visible part spans about 60% of the frame height.\nKeep every full-body figure whole: do not cut off its head or feet, and do not zoom in.\nKeep each figure at the same place and size in the frame; do not re-center or re-compose the shot.\nLighting: moderate key light coming from the top-left of the frame, light color #ffffff. Cast shadows accordingly.\nART STYLE: anime cel shading: crisp hard-edged shadow shapes with one shadow tone per color and clean highlights.\nBACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.\nOUTPUT: a single high-quality, fully colored illustration of the character in the new pose, with proper interior coloring and light/shadow shading. No mannequin, no skeleton, no grid, no 3D-render artifacts.\nCompose for a 3:4 frame.\nSCENE ANALYSIS (v1) — a reading of [IMAGE 2] made before drawing. Follow its body and head directions exactly; for everything else, [IMAGE 2] and the rules above win where they differ:\n- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; draw the back of the head; the face is NOT visible; Back of head visible; hand at image-right side of head; visible: Image-left arm angled down, hand open, Image-right arm bent, hand near head, Image-left leg extended downward, Image-right leg raised and bent, sole visible.\nComposition: low angle (camera looking up); 3:4 frame; strong fisheye perspective, foreshortened pose.\nColor: anime cel color; character-appropriate colors, white; Bright upper-left light; one hard-edged shadow tone per color, clean highlights.\nLinework, within the ART STYLE above: medium line weight; Clean, crisp anime contours.\nAvoid: Drawing a face on the back-facing head; Mirroring the raised leg or hand; Cropping the feet; Omitting fisheye foreshortening."
+    }
+  ]
+}

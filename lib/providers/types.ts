@@ -1,6 +1,7 @@
 import { PoseState } from "@/types/pose";
 import { CharacterMeta } from "@/types/character";
 import type { PromptFigure } from "./prompt";
+import type { SceneAnalysis } from "./scene-analysis";
 import type { GenerationUsage } from "@/lib/generation/usage";
 
 export type ReferenceImage = { buffer: Buffer; mime: string };
@@ -26,6 +27,8 @@ export type GenerateInput = {
   styleImage?: ReferenceImage;
   pose: PoseState;
   extraPrompt?: string;
+  /** Checked pre-generation analysis (QA-02). Absent: flag off or analysis failed. The Gemini adapter ignores it. */
+  sceneAnalysis?: SceneAnalysis | null;
   /** Per-request API key supplied by the user (My Page). Falls back to env. */
   apiKey?: string;
   /** Output size in pixels + aspect label. */

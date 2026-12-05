@@ -6,7 +6,8 @@
 | --- | --- |
 | `openai.ts` | gpt-image-2 `images.edit`. 포즈 생성 크기는 작업실 프레임 픽셀 그대로(`pickPoseOpenAISize`, 비율 일치), 컨셉아트는 표준 3종 |
 | `google.ts` | Google GenAI |
-| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표를 따른다 |
+| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage, sceneAnalysis?)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표(`shadingFor`)를 따른다. 검증된 생성 전 분석이 있으면 `Compose for` 줄 뒤, PRIORITY 앞에 SCENE ANALYSIS 블록 |
+| `scene-analysis.ts` | QA-02 분석 JSON 계약 v1(zod·strict JSON schema)과 SCENE ANALYSIS 블록. 인원·매핑·잘림·스타일·명암은 말하지 않고, 스타일이 금지한 명암·색 단어와 흰 배경일 때 배경 제안은 걸러 낸다 |
 | `figure-layout.ts` | 캡처 좌표 → 위치 서술(`describeFigurePlacement`), 신체 지점 → 잘림·샷(`describeFigureFraming`) |
 | `retry.ts` | 429·5xx 재시도 |
 | `types.ts`, `index.ts` | 어댑터 계약(`styleImage?` 포함), 어댑터 목록 |
@@ -18,4 +19,5 @@
 - 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 스타일을 추가하면 `prompt.ts`의 `STYLE_SHADING`에도 명암 정도(full·minimal·none·own)를 정한다 — 공통 문장(조명·OUTPUT)이 스타일과 부딪히지 않게 하는 표다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
 - 모델·품질 옵션을 바꾸면 추정 원가(`lib/generation/estimated-cost.ts`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
 - 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
-- 테스트: `scripts/test-workshop-tabs.cjs`, `test-prompt-directives.cjs`, `test-provider-audit.cjs`.
+- 테스트: `scripts/test-workshop-tabs.cjs`, `test-prompt-directives.cjs`, `test-provider-audit.cjs`, `test-pre-analysis.cjs`.
+- 분석 계약을 바꾸면 `SCENE_ANALYSIS_VERSION`을 올리고 JSON schema·zod·테스트를 함께 바꾼다.

@@ -4,16 +4,19 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `run.ts` | `runGeneration`: 레퍼런스 다운로드 → `buildPrompt` → 어댑터 → `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
+| `run.ts` | `runGeneration`: 레퍼런스 다운로드 → (플래그가 켜져 있으면) 생성 전 분석 → `buildPrompt` → 어댑터 → `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
 | `finalize.ts` | 상태 전이. 비종료 상태에서만 진행(멱등), 실패 시 `credit_refund` |
 | `characters.ts`, `figures.ts` | 장면에서 캐릭터 순서·피규어 정보 추출. 순서가 `[IMAGE 1..N]` |
 | `usage.ts`, `estimated-cost.ts`, `provider-audit.ts` | 모델이 보고한 토큰, 추정 원가, 감사 기록(검증된 메타만) |
+| `pre-analysis.ts` | QA-02 생성 전 분석. `PRE_ANALYSIS_ENABLED=true`일 때만 호출(모델 `OPENAI_ANALYSIS_MODEL` → `OPENAI_POSE_MODEL` → 기본값), 20초 제한. 서버 검증(`validateSceneAnalysis`)이 피규어 번호·수, 리그 방향, 카메라 각도, 캡처 잘림을 스냅샷으로 고정한다. 절대 throw하지 않고 실패 사유를 `PreAnalysisRecord`로 남긴다 |
+| `scene-facing.ts` | 리그 관절·회전·캡처 카메라로 몸(가슴)·머리 방향과 카메라 높이 각도를 결정적으로 계산 |
 | `image-format.ts` | 확장자는 응답 MIME으로 결정 |
 
 ## 흐름 (전체)
 요청 `app/api/generate` → `enqueue_metered_generation` → QStash(`lib/jobs`) → `app/api/jobs/run` → `runGeneration` → finalize. 멈춘 작업은 `app/api/jobs/reap`. 품질 재시도 `enqueue_quality_retry`(한도 `docs/rebuild/features/generation/generation-limits.md`).
 
 ## 규칙
+- 생성 전 분석은 생성 실패의 원인이 되면 안 된다. 분석이 실패하면 분석 없는 프롬프트로 생성하고, 크레딧은 이미지 생성 기준 한 번만 처리된다. 분석 결과는 `audit.preAnalysis`와 `[generation] pre-analysis` 로그에만 남는다(감사 테이블 컬럼은 아직 없음). 테스트 `scripts/test-pre-analysis.cjs`.
 - 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.
 - 옛 생성 기록(스타일 ID, background 없음)도 다시 읽혀야 한다.

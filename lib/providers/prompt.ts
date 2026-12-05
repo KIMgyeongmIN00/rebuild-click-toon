@@ -2,6 +2,7 @@ import { CharacterMeta } from "@/types/character";
 import { FigureLayout, PoseState } from "@/types/pose";
 import { PAINT_STYLES, type PaintStyle, type Tone } from "@/lib/pose/paint-styles";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
+import { sceneAnalysisLines, type SceneAnalysis } from "@/lib/providers/scene-analysis";
 
 export type PromptCharacter = { name: string; meta: CharacterMeta };
 
@@ -24,7 +25,7 @@ export type PromptFigure = {
  *  - full: 빛과 그림자를 칠한다 · minimal: 아주 적게 · none: 칠하지 않는다
  *  - own: 캐릭터 레퍼런스의 원래 채색을 따른다
  */
-type Shading = "full" | "minimal" | "none" | "own";
+export type Shading = "full" | "minimal" | "none" | "own";
 const STYLE_SHADING: Record<PaintStyle, Shading> = {
   line_basic: "none", line_rough: "none", line_bold: "none", line_sketch: "none",
   mono_screentone: "full", mono_grayscale: "full", mono_noir: "full", mono_hatching: "full", mono_tone: "full",
@@ -49,6 +50,12 @@ const OUTPUT_COLORING: Record<Shading, string> = {
   none: "with flat, uniform interior colors — no shading, no gradients, no cast shadows",
   own: "with interior coloring and shading done the way the character reference is drawn",
 };
+
+/** The shading level the prompt asks for; the pre-generation analysis follows the same value. */
+export function shadingFor(pose: PoseState): Shading {
+  if (pose.style) return STYLE_SHADING[pose.style];
+  return pose.renderMode === "sketch" ? "none" : "full";
+}
 
 function describeLight(pose: PoseState, shading: Shading, mono: boolean): string {
   const { x, y, intensity, color } = pose.light2d;
@@ -161,6 +168,8 @@ export function buildPrompt(
   extra?: string,
   /** True when the adapter sends the style's sample picture as [IMAGE N+2]. */
   styleImage = false,
+  /** Checked pre-generation analysis (QA-02); absent when the flag is off or the analysis failed. */
+  sceneAnalysis?: SceneAnalysis | null,
 ): string {
   const style = pose.style ? PAINT_STYLES[pose.style] : null;
   const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
@@ -168,7 +177,7 @@ export function buildPrompt(
   const mono = tone === "mono";
   // Every style except the character's own one restyles the drawing.
   const restyled = Boolean(style?.direction && pose.style !== "color_basic" && pose.style !== "reference");
-  const shading: Shading = pose.style ? STYLE_SHADING[pose.style] : sketch ? "none" : "full";
+  const shading = shadingFor(pose);
   // 레퍼런스 번호는 고유 캐릭터 수, 장면·출력 지시는 피규어 수를 쓴다. 한 캐릭터가
   // 두 체를 맡으면 레퍼런스는 한 장이지만 그려야 할 인물은 둘이다.
   const n = characters.length;
@@ -272,6 +281,22 @@ export function buildPrompt(
     );
   }
   lines.push(`Compose for a ${pose.aspect} frame.`);
+
+  // 생성 전 분석(QA-02)은 고정 지시 뒤에 둔다. 인원·매핑·잘림·스타일·명암은 위 블록이 정한다.
+  if (sceneAnalysis) {
+    lines.push(...sceneAnalysisLines(sceneAnalysis, {
+      labels: figures.map((f) => {
+        const c = characters[f.characterIndex];
+        if (!c) return "";
+        return multi ? `the ${f.color ? `${f.color} ` : ""}mannequin ${f.descriptor} ("${c.name}")` : "the character";
+      }),
+      poseNo,
+      tone,
+      shading,
+      autoBackground: !plainWhite,
+      styleDirection: style?.direction ?? undefined,
+    }));
+  }
 
   // 추가 지시는 마지막에 붙지만, 작업실에서 정한 자세·구도·매핑을 조용히 덮어쓰지 못하게 한다.
   if (extra) {
