@@ -32,6 +32,7 @@ import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { photoCameraState } from "@/lib/pose/photo-camera";
 import { generationPose } from "@/lib/pose/capture-snapshot";
+import { cameraRestoreQueue, feedResultCamera, savedSceneCamera } from "@/lib/pose/camera-restore";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -166,7 +167,9 @@ function PoseGenerator() {
   const [tab, setTab] = useState<WorkshopTab>(searchParams.has("q") ? "pose" : "character");
   const [saveDialog, setSaveDialog] = useState<SavedScene["scope"] | null>(null);
   const cameraAccess = useRef<CameraAccess | null>(null);
-  const registerCamera = useCallback((access: CameraAccess) => { cameraAccess.current = access; }, []);
+  // Cameras loaded before the 3D scene is ready wait here for its access.
+  const [cameraQueue] = useState(() => cameraRestoreQueue<CameraAccess>());
+  const registerCamera = useCallback((access: CameraAccess) => { cameraAccess.current = access; cameraQueue.register(access); }, [cameraQueue]);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
   const [showPoints, setShowPoints] = useState(false);
@@ -300,7 +303,6 @@ function PoseGenerator() {
           const next: PoseState = {
             ...current,
             figures: item.figures.slice(0, 2).map((figure) => ({ ...figure, characterId: null })),
-            camera: item.camera ?? current.camera,
             aspect: item.settings.aspect ?? current.aspect,
           };
           if (!fullSettings) return next;
@@ -311,6 +313,9 @@ function PoseGenerator() {
             light2d: item.settings.light ?? next.light2d, distortion: item.settings.distortion ?? next.distortion,
           };
         });
+        // The shared framing goes to the live camera (the canvas camera prop
+        // applies only at mount); results without one open with the default.
+        cameraQueue.restore(feedResultCamera(item.camera));
         setSelection({ figureId: item.figures[0].id, bone: null });
         if (fullSettings && item.extraPrompt) setExtraPrompt(item.extraPrompt);
         setTab("character");
@@ -731,7 +736,7 @@ function PoseGenerator() {
   // ★내 자세: apply a saved entry by the scope it was saved with.
   const applySavedScene = useCallback((entry: SavedScene) => {
     if (entry.scope === "camera") {
-      cameraAccess.current?.restore(entry.camera);
+      cameraQueue.restore(entry.camera);
       return;
     }
     notePoseEdit();
@@ -745,7 +750,10 @@ function PoseGenerator() {
     const figures = entry.figures.map((figure) => ({ ...structuredClone(figure), id: nanoid(8), characterId: figure.characterId && known.has(figure.characterId) ? figure.characterId : null }));
     setPose((current) => ({ ...current, ...(entry.settings ?? {}), figures }));
     setSelection({ figureId: figures[0].id, bone: null });
-  }, [characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
+    // Scene saves made before QA-03 have no camera and keep the current view.
+    const camera = savedSceneCamera(entry);
+    if (camera) cameraQueue.restore(camera);
+  }, [cameraQueue, characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
 
   // Applies a public saved pose opened from the home feed, once loaded (state declared above).
   useEffect(() => {
@@ -768,8 +776,10 @@ function PoseGenerator() {
       if (!selectedFigure?.ultimateRigPose) return "저장할 새 모델 인물을 선택해 주세요.";
       input = { name, tags, scope, pose: selectedFigure.ultimateRigPose, height: selectedFigure.position[1] };
     } else {
+      // The live view, so opening the scene shows the framing it was saved with.
+      const camera = cameraAccess.current?.read() ?? undefined;
       input = {
-        name, tags, scope,
+        name, tags, scope, camera,
         figures: pose.figures.map((figure) => ({ ...figure, characterId: include.characters ? figure.characterId : null })),
         settings: include.settings ? { aspect: pose.aspect, light2d: pose.light2d, renderMode: pose.renderMode, style: pose.style, background: pose.background, distortion: pose.distortion } : undefined,
       };

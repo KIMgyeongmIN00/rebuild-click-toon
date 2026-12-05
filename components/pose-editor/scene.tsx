@@ -346,15 +346,22 @@ function restoreCamera(camera: THREE.PerspectiveCamera, target: THREE.Vector3, s
   camera.updateProjectionMatrix();
 }
 
-/** Hands the page a reader and a restorer for the orbit camera. */
+/**
+ * Hands the page a reader and a restorer for the orbit camera. The <Canvas>
+ * camera prop applies only at mount, so a camera loaded later (a feed or saved
+ * composition) has to come through restore(). Registers only once the
+ * OrbitControls exist (makeDefault sets them in an effect), so a restore the
+ * page queued before then is not dropped.
+ */
 function CameraBridge({ register }: { register: (access: CameraAccess) => void }) {
   const { camera, controls } = useThree();
   useEffect(() => {
     const orbit = controls as unknown as Orbit | null;
+    if (!orbit) return;
     register({
       read: () => readCamera(camera, controls),
       restore: (state) => {
-        if (!orbit || !(camera instanceof THREE.PerspectiveCamera)) return;
+        if (!(camera instanceof THREE.PerspectiveCamera)) return;
         restoreCamera(camera, orbit.target, state);
         orbit.update();
       },
