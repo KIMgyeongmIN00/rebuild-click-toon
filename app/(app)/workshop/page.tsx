@@ -34,6 +34,7 @@ import { photoCameraState } from "@/lib/pose/photo-camera";
 import { generationPose } from "@/lib/pose/capture-snapshot";
 import { figuresOutOfFrame } from "@/lib/pose/frame-check";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useUnloadGuard } from "@/lib/ui/use-unload-guard";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -186,6 +187,10 @@ function PoseGenerator() {
   // out-of-frame question come before `requesting`.
   const startingRef = useRef(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  // While a request is on its way and no job id has come back, closing or
+  // reloading the tab could lose whether it was accepted. Once accepted, the
+  // GenerationProvider has the id stored and restores it, so no guard.
+  useUnloadGuard(requesting);
   /** A request that failed before a job existed, shown on the wait screen. */
   const [requestFailure, setRequestFailure] = useState<string | null>(null);
   const generating = generation.phase === "queued" || generation.phase === "processing";

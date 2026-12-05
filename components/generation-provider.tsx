@@ -109,8 +109,13 @@ export function GenerationProvider({ children }: { children: ReactNode }) {
   const hide = useCallback(() => setActive((current) => current && { ...current, hidden: true }), []);
   const show = useCallback(() => setActive((current) => current && { ...current, hidden: false }), []);
   const start = useCallback((generationId: string) => {
-    setNow(Date.now());
-    setActive({ id: generationId, startedAt: Date.now(), hidden: false });
+    const tracked = { id: generationId, startedAt: Date.now(), hidden: false };
+    setNow(tracked.startedAt);
+    // Stored now, not in the effect after the next render: the workshop drops
+    // its leave-page guard as soon as this returns, and a reload in between
+    // must still find the job.
+    writeStored(tracked);
+    setActive(tracked);
     invalidateAfterGeneration(client);
   }, [client]);
 
