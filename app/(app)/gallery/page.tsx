@@ -10,7 +10,9 @@ import { ResultThumb } from "@/components/result-thumb";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
-import { Globe, Images, Lock, Plus } from "lucide-react";
+import { Download, Globe, Images, Lock, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { downloadBaseName, downloadGenerationResult, nextDownloadFileName } from "@/lib/ui/download-image";
 
 const VISIBILITY_HINTS: Record<Visibility, string> = {
   private: "나만 볼 수 있어요.",
@@ -19,6 +21,11 @@ const VISIBILITY_HINTS: Record<Visibility, string> = {
 };
 
 const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
+
+const DOWNLOAD_ERRORS = {
+  missing: "원본 이미지를 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.",
+  failed: "이미지를 내려받지 못했어요. 잠시 후 다시 시도해 주세요.",
+} as const;
 
 
 export default function GalleryPage() {
@@ -43,6 +50,7 @@ export default function GalleryPage() {
   const zoom = items?.find((item) => item.id === zoomId) ?? null;
   const client = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const zoomRef = useRef<HTMLDivElement>(null);
   useDialogFocus(zoomRef, !!zoom);
   useEffect(() => {
@@ -72,6 +80,17 @@ export default function GalleryPage() {
     });
     void client.invalidateQueries({ queryKey: ["feed"] });
     toast.success(`${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
+  }
+
+  // Same original and file name as the workshop's download (카일-1.png …); the server re-signs the owner's original.
+  async function downloadOriginal(item: GalleryItem) {
+    if (downloadingId) return;
+    setDownloadingId(item.id);
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { /* storage blocked */ }
+    const result = await downloadGenerationResult(item.id, nextDownloadFileName(downloadBaseName([item.character_name]), storage));
+    setDownloadingId(null);
+    if (result !== "saved") toast.error(DOWNLOAD_ERRORS[result]);
   }
 
   useEffect(() => {
@@ -116,31 +135,43 @@ export default function GalleryPage() {
       {items && items.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {items.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => setZoomId(g.id)}
-              className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--accent)]"
-            >
-              <div className="relative aspect-square w-full bg-black">
-                {(g.visibility ?? "private") !== "private" && (
-                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
-                )}
-                <ResultThumb
-                  id={g.id}
-                  thumbUrl={g.thumb_url}
-                  resultUrl={g.result_url}
-                  alt={g.character_name}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="flex items-center justify-between px-3 py-2 text-xs">
-                <span className="truncate">{g.character_name}</span>
-                <span className="text-[var(--muted)]">
-                  {providerLabel(g.provider)}
-                </span>
-              </div>
-            </button>
+            <div key={g.id} className="relative">
+              <button
+                type="button"
+                onClick={() => setZoomId(g.id)}
+                className="group block w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--accent)]"
+              >
+                <div className="relative aspect-square w-full bg-black">
+                  {(g.visibility ?? "private") !== "private" && (
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
+                  )}
+                  <ResultThumb
+                    id={g.id}
+                    thumbUrl={g.thumb_url}
+                    resultUrl={g.result_url}
+                    alt={g.character_name}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <div className="flex items-center justify-between px-3 py-2 text-xs">
+                  <span className="truncate">{g.character_name}</span>
+                  <span className="text-[var(--muted)]">
+                    {providerLabel(g.provider)}
+                  </span>
+                </div>
+              </button>
+              {/* A sibling of the card button, not inside it: downloading never opens the detail.
+                  Stays clickable while disabled so the click cannot fall through to the card. */}
+              <Button
+                type="button" variant="secondary" size="icon"
+                aria-label={`${g.character_name} 원본 내려받기`} title="원본 내려받기"
+                disabled={downloadingId === g.id}
+                onClick={(event) => { event.stopPropagation(); void downloadOriginal(g); }}
+                className="absolute right-2 top-2 h-10 w-10 rounded-md border border-[var(--border)] bg-[var(--surface)]/90 shadow-sm backdrop-blur-sm hover:bg-[var(--surface)] disabled:pointer-events-auto disabled:cursor-wait"
+              >
+                <Download aria-hidden="true" />
+              </Button>
+            </div>
           ))}
         </div>
       )}
@@ -186,6 +217,15 @@ export default function GalleryPage() {
                 캐릭터 보기 →
               </Link>
             </div>
+            <Button
+              type="button" variant="secondary" size="lg"
+              disabled={downloadingId === zoom.id}
+              onClick={() => void downloadOriginal(zoom)}
+              className="self-start rounded-md ps-3 pe-4"
+            >
+              <Download aria-hidden="true" />
+              {downloadingId === zoom.id ? "내려받는 중…" : "원본 내려받기"}
+            </Button>
             <section aria-label="공개 범위" className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <p className="flex items-center gap-1 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>
