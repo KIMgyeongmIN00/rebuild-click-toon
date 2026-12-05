@@ -3,6 +3,7 @@
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
 `button`(variant: default · secondary · ghost · outline · danger, size: sm · default · lg · icon), `card`, `input`, `label`, `textarea`. shadcn 방식(cva + `cn`).
+`confirm-dialog` — 브라우저 `confirm` 대신 쓰는 확인 창. `const { confirm, dialog } = useConfirm()` 후 `{dialog}`를 렌더하고 `await confirm({ title, description, confirmLabel, tone })`.
 
 ## 규칙
 - 새 UI는 여기부터 재사용. 비슷한 컴포넌트를 새로 만들지 않고 variant를 추가한다.

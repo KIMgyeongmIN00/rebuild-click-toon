@@ -2,8 +2,8 @@
 
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
-`friendly-error.ts`(서버 에러 코드 → 사용자 문구, `FRIENDLY`, `friendlyMessage`, `friendlyResponseError`), `use-dialog-focus.ts`, `undo-history.ts`·`use-undo-history.ts`, `use-hydrated.ts`, `download-image.ts`(결과 이미지 PNG 내려받기·파일 이름 — 작업실·내 작품 공용).
+`friendly-error.ts`(서버 에러 코드 → 사용자 문구, `FRIENDLY`, `friendlyMessage`, `friendlyResponseError`), `use-dialog-focus.ts`, `undo-history.ts`·`use-undo-history.ts`, `use-hydrated.ts`, `download-image.ts`(결과 이미지 PNG 내려받기·파일 이름 — 작업실·내 작품 공용), `unload-guard.ts`·`use-unload-guard.ts`(브라우저 이탈 확인 — 접수 전 생성 요청 구간에만, QA-08).
 
 ## 규칙
 - 새 서버 에러 코드는 여기에 존댓말 한 줄 문구를 추가. 영문·내부 코드를 화면에 내보내지 않는다.
-- 테스트: `scripts/test-friendly-error.cjs`, `test-undo-history.cjs`, `test-download-image.cjs`.
+- 테스트: `scripts/test-friendly-error.cjs`, `test-undo-history.cjs`, `test-download-image.cjs`, `test-unload-guard.cjs`.

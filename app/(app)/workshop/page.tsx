@@ -33,6 +33,9 @@ import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { photoCameraState } from "@/lib/pose/photo-camera";
 import { generationPose } from "@/lib/pose/capture-snapshot";
 import { cameraRestoreQueue, feedResultCamera, savedSceneCamera } from "@/lib/pose/camera-restore";
+import { figuresOutOfFrame } from "@/lib/pose/frame-check";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useUnloadGuard } from "@/lib/ui/use-unload-guard";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
 import { LightPad2D } from "@/components/pose-editor/light-pad";
@@ -183,6 +186,14 @@ function PoseGenerator() {
   const generation = useGeneration();
   const queryClient = useQueryClient();
   const [requesting, setRequesting] = useState(false);
+  // From the press until the request is sent or dropped; capture and the
+  // out-of-frame question come before `requesting`.
+  const startingRef = useRef(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  // While a request is on its way and no job id has come back, closing or
+  // reloading the tab could lose whether it was accepted. Once accepted, the
+  // GenerationProvider has the id stored and restores it, so no guard.
+  useUnloadGuard(requesting);
   /** A request that failed before a job existed, shown on the wait screen. */
   const [requestFailure, setRequestFailure] = useState<string | null>(null);
   const generating = generation.phase === "queued" || generation.phase === "processing";
@@ -938,6 +949,43 @@ function PoseGenerator() {
       toast.error("모든 피규어에 캐릭터를 배정하세요");
       return;
     }
+    // One request per press: another press while this one is still capturing
+    // or asking (before `requesting`) is ignored.
+    if (startingRef.current) return;
+    startingRef.current = true;
+    try {
+      await requestGeneration();
+    } finally {
+      startingRef.current = false;
+    }
+  }
+
+  async function requestGeneration() {
+    let capture: CaptureResult;
+    try {
+      capture = await captureFinal();
+    } catch (e) {
+      track("generation_request_failed", { kind: "pose", stage: "capture_or_network" });
+      const msg = friendlyMessage(e, FRIENDLY.busy);
+      setGenError(msg);
+      setRequestFailure(msg);
+      return;
+    }
+    const { dataUrl, layout, camera } = capture;
+    // Asked before anything is sent: cancelling leaves no request, no charge
+    // and the last result on screen. A waist-down crop (head and chest in the
+    // frame) is deliberate and not asked about.
+    const outside = figuresOutOfFrame(layout);
+    if (outside.length) {
+      const who = layout.length > 1 ? `${outside.map((i) => `${i + 1}번`).join(", ")} 인물` : "인물";
+      const ok = await confirm({
+        title: `${who}이 출력 프레임 밖에 있어요`,
+        description: "프레임 밖에 있는 인물은 이미지에 나오지 않거나 일부만 나올 수 있어요. 이대로 생성할까요?",
+        confirmLabel: "이대로 생성",
+        cancelLabel: "구도 다시 잡기",
+      });
+      if (!ok) return;
+    }
     setRequesting(true);
     setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
@@ -950,11 +998,6 @@ function PoseGenerator() {
     holdRetryKey(null);
     setGenError(null);
     try {
-      const { dataUrl, layout, camera } = await captureFinal();
-      if (layout.some(({ x, y }) => x < 0 || x > 1 || y < 0 || y > 1) &&
-          !window.confirm("인물의 중심이 출력 프레임 밖에 있습니다. 해당 인물이 이미지에 나오지 않거나 일부만 나올 수 있습니다. 계속 생성할까요?")) {
-        return;
-      }
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1312,6 +1355,7 @@ function PoseGenerator() {
         onConfirm={() => { setResumeOffer(false); void generate(); }}
         onClose={() => setResumeOffer(false)}
       />
+      {confirmDialog}
       <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} suppressIntro={arrivedWithComposition} onApply={applyPhotoPose} />
     </main>
   );
