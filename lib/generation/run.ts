@@ -128,8 +128,9 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       ids,
       layout.success ? layout.data : null,
     );
-    // QA-02: optional analysis before the image call. It never throws; without
-    // it (flag off, timeout, bad JSON, API error) the prompt is the usual one.
+    // QA-02: optional block before the image call (PRE_ANALYSIS_MODE off|facing|full).
+    // It never throws. off: the prompt is the usual one. facing: the rig facing
+    // block, no call. full: the analysis; on a failure the facing block instead.
     const analysed = await runPreAnalysis({
       pose,
       figures,
@@ -154,6 +155,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       styleImage,
       pose,
       sceneAnalysis: analysed.analysis,
+      sceneFacing: analysed.facing,
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)
       size: { w: dims.w, h: dims.h, aspect },

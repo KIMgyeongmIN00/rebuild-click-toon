@@ -15,7 +15,7 @@ Module._resolveFilename = function (request, ...rest) {
 };
 const { buildPrompt } = require("../lib/providers/prompt.ts");
 const { figureGeometry, cameraAngle, facingFromYaw, facingConflicts } = require("../lib/generation/scene-facing.ts");
-const { runPreAnalysis, validateSceneAnalysis, analysisPromptText, preAnalysisEnabled, preAnalysisModel } = require("../lib/generation/pre-analysis.ts");
+const { runPreAnalysis, validateSceneAnalysis, analysisPromptText, preAnalysisEnabled, preAnalysisMode, preAnalysisModel, computeSceneFacing } = require("../lib/generation/pre-analysis.ts");
 const { buildPromptFigures, characterIdsFromPose } = require("../lib/generation/figures.ts");
 const { DEFAULT_POSE, parsePoseState } = require("../types/pose.ts");
 const { PAINT_STYLE_IDS, PAINT_STYLES } = require("../lib/pose/paint-styles.ts");
@@ -206,4 +206,99 @@ test("no style receives shading or color words its own direction forbids from th
     // A style that already sets the line weight is not given another.
     if (/\b(bold|thick|thin|fine|heavy|delicate)\b|line weight/i.test(dir)) assert.doesNotMatch(block, /thin line weight/, id);
   }
+});
+
+test("mode: PRE_ANALYSIS_MODE off|facing|full wins; PRE_ANALYSIS_ENABLED=true still means full; default off", () => {
+  assert.equal(preAnalysisMode({}), "off");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_ENABLED: "false" }), "off");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_ENABLED: "true" }), "full");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: "facing" }), "facing");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: " FULL " }), "full");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: "off", PRE_ANALYSIS_ENABLED: "true" }), "off");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: "facing", PRE_ANALYSIS_ENABLED: "true" }), "facing");
+  // An unknown value falls back to the older flag.
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: "yes" }), "off");
+  assert.equal(preAnalysisMode({ PRE_ANALYSIS_MODE: "yes", PRE_ANALYSIS_ENABLED: "true" }), "full");
+  assert.equal(preAnalysisEnabled({ PRE_ANALYSIS_MODE: "facing" }), false);
+  assert.equal(preAnalysisEnabled({ PRE_ANALYSIS_MODE: "full" }), true);
+});
+
+const noCall = () => { throw new Error("the facing and off modes must not call the model"); };
+
+test("mode off: no call and the prompt is byte-identical to a prompt built without any block", async () => {
+  const pose = scene([figure({ rotationY: Math.PI })]);
+  const inp = { ...input(pose), extraPrompt: "smile" };
+  const r = await runPreAnalysis(inp, { mode: "off", call: noCall });
+  assert.equal(r.analysis, null);
+  assert.equal(r.facing, null);
+  assert.equal(r.record.outcome, "disabled");
+  assert.equal(r.record.facingBlock, false);
+  const chars = [{ name: "A", meta: {} }];
+  const today = buildPrompt(chars, inp.figures, pose, "smile", true);
+  assert.equal(buildPrompt(chars, inp.figures, pose, "smile", true, r.analysis, r.facing), today);
+  assert.doesNotMatch(today, /BODY DIRECTION|SCENE ANALYSIS/);
+});
+
+test("mode facing: no call; the prompt is the off prompt plus exactly the facing block after Compose", async () => {
+  // Turned away, head turned 90° over the shoulder through the neck chain, seen from above.
+  const deg = Math.PI / 180;
+  const overShoulder = figure({ rotationY: Math.PI, ultimateRigPose: rig({ neck: [0, 30 * deg, 0], neck1: [0, 30 * deg, 0], head: [0, 30 * deg, 0] }) });
+  const pose = scene([overShoulder], { camera: { position: [0, 4, 3], target: [0, 1, 0], fov: 50 } });
+  const inp = { ...input(pose), extraPrompt: "smile" };
+  const r = await runPreAnalysis(inp, { mode: "facing", call: noCall });
+  assert.equal(r.analysis, null);
+  assert.equal(r.record.outcome, "facing");
+  assert.equal(r.record.facingBlock, true);
+  assert.equal(r.record.durationMs, 0);
+  assert.equal(r.facing.figures[0].bodyFacing, "back");
+  assert.match(r.facing.figures[0].headFacing, /^profile_to_image_/);
+  assert.equal(r.facing.cameraAngle, "high");
+  const chars = [{ name: "A", meta: {} }];
+  const off = buildPrompt(chars, inp.figures, pose, "smile", true);
+  const withFacing = buildPrompt(chars, inp.figures, pose, "smile", true, null, r.facing);
+  const side = r.facing.figures[0].headFacing.endsWith("left") ? "left" : "right";
+  const block = [
+    "BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE 2] and the rules above win:",
+    `- the character: body seen from BEHIND (back view); draw the back of the shoulders and outfit; the chest is turned away from the viewer; head in side profile, facing the ${side} side of the image; the head turns to look to the side over the shoulder.`,
+    "Camera: high angle (camera looking down).",
+  ].join("\n");
+  assert.equal(withFacing, off.replace("Compose for a 3:4 frame.\n", `Compose for a 3:4 frame.\n${block}\n`));
+  // The analysis, when present, replaces the facing block (it already carries the facing).
+  const analysed = validateSceneAnalysis(raw([rawFigure(1)]), inp).analysis;
+  const full = buildPrompt(chars, inp.figures, pose, "smile", true, analysed, r.facing);
+  assert.doesNotMatch(full, /BODY DIRECTION/);
+  assert.equal(full, buildPrompt(chars, inp.figures, pose, "smile", true, analysed));
+});
+
+test("mode facing: one line per figure; figures without rig joints get none", async () => {
+  const pose = scene([figure(), figure({ id: "f2", characterId: "c2", position: [1, 0, 0], rotationY: Math.PI })]);
+  const layout = [{ figureId: "f1", x: 0.3, y: 0.5, depth: 4, landmarks: FULL }, { figureId: "f2", x: 0.7, y: 0.5, depth: 4, landmarks: FULL }];
+  const inp = input(pose, layout);
+  const { facing } = await runPreAnalysis(inp, { mode: "facing", call: noCall });
+  const p = buildPrompt([{ name: "A", meta: {} }, { name: "B", meta: {} }], inp.figures, pose, undefined, true, null, facing);
+  const block = p.slice(p.indexOf("BODY DIRECTION")).split("\n");
+  assert.equal(block.length, 4);
+  assert.match(block[1], /^- the mannequin on the LEFT \("A"\): body facing the viewer \(front view\)\.$/);
+  assert.match(block[2], /^- the mannequin on the RIGHT \("B"\): body seen from BEHIND \(back view\);.*the face is NOT visible\.$/);
+  assert.equal(block[3], "Camera: eye-level camera.");
+  // Old figures (turn only, no joints) are not stated as exact: no block at all.
+  const legacy = scene([{ ...figure({ rotationY: Math.PI }), ultimateRigPose: undefined }]);
+  assert.equal(computeSceneFacing(input(legacy)), null);
+  const r = await runPreAnalysis(input(legacy), { mode: "facing", call: noCall });
+  assert.equal(r.facing, null);
+  assert.equal(r.record.facingBlock, false);
+});
+
+test("mode full: a failed analysis falls back to the facing block; a good one carries no separate block", async () => {
+  const inp = input(scene([figure({ rotationY: Math.PI })]));
+  const failed = await runPreAnalysis(inp, { mode: "full", call: stub("{oops") });
+  assert.equal(failed.record.outcome, "invalid");
+  assert.equal(failed.analysis, null);
+  assert.equal(failed.record.facingBlock, true);
+  assert.equal(failed.facing.figures[0].bodyFacing, "back");
+  const ok = await runPreAnalysis(inp, { mode: "full", call: stub(raw([rawFigure(1)])) });
+  assert.equal(ok.record.outcome, "ok");
+  assert.equal(ok.record.mode, "full");
+  assert.equal(ok.facing, null);
+  assert.equal(ok.analysis.figures[0].bodyFacing, "back");
 });

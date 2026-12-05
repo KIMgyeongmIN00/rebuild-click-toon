@@ -2,7 +2,7 @@ import { CharacterMeta } from "@/types/character";
 import { FigureLayout, PoseState } from "@/types/pose";
 import { PAINT_STYLES, type PaintStyle, type Tone } from "@/lib/pose/paint-styles";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
-import { sceneAnalysisLines, type SceneAnalysis } from "@/lib/providers/scene-analysis";
+import { sceneAnalysisLines, sceneFacingLines, type SceneAnalysis, type SceneFacing } from "@/lib/providers/scene-analysis";
 
 export type PromptCharacter = { name: string; meta: CharacterMeta };
 
@@ -170,6 +170,8 @@ export function buildPrompt(
   styleImage = false,
   /** Checked pre-generation analysis (QA-02); absent when the flag is off or the analysis failed. */
   sceneAnalysis?: SceneAnalysis | null,
+  /** Facing-only block (PRE_ANALYSIS_MODE=facing, or full when the analysis failed); unused when sceneAnalysis is set. */
+  sceneFacing?: SceneFacing | null,
 ): string {
   const style = pose.style ? PAINT_STYLES[pose.style] : null;
   const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
@@ -283,19 +285,22 @@ export function buildPrompt(
   lines.push(`Compose for a ${pose.aspect} frame.`);
 
   // 생성 전 분석(QA-02)은 고정 지시 뒤에 둔다. 인원·매핑·잘림·스타일·명암은 위 블록이 정한다.
+  const labels = figures.map((f) => {
+    const c = characters[f.characterIndex];
+    if (!c) return "";
+    return multi ? `the ${f.color ? `${f.color} ` : ""}mannequin ${f.descriptor} ("${c.name}")` : "the character";
+  });
   if (sceneAnalysis) {
     lines.push(...sceneAnalysisLines(sceneAnalysis, {
-      labels: figures.map((f) => {
-        const c = characters[f.characterIndex];
-        if (!c) return "";
-        return multi ? `the ${f.color ? `${f.color} ` : ""}mannequin ${f.descriptor} ("${c.name}")` : "the character";
-      }),
+      labels,
       poseNo,
       tone,
       shading,
       autoBackground: !plainWhite,
       styleDirection: style?.direction ?? undefined,
     }));
+  } else if (sceneFacing) {
+    lines.push(...sceneFacingLines(sceneFacing, { labels, poseNo }));
   }
 
   // 추가 지시는 마지막에 붙지만, 작업실에서 정한 자세·구도·매핑을 조용히 덮어쓰지 못하게 한다.
