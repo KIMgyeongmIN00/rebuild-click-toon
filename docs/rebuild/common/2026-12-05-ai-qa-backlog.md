@@ -20,13 +20,13 @@
 | QA-03 | 구현 완료 | [공유·저장 구도 카메라 복원](../features/feed/2026-12-05-qa-03-feed-camera-restore.md) | 홈·상세 1인·2인 복원, PC·390px |
 | QA-04 | 구현 완료 | [공통 확인 모달과 프레임 밖 판정](../features/generation/2026-12-05-qa-04-app-confirm-dialog.md) | 키보드·스크린 리더, PC·390px |
 | QA-05 | 구현·브라우저 확인 | [접힌 설정 요약 제거](../features/generation/2026-12-05-qa-05-drawer-summary.md) | — |
-| QA-06 | 구현 완료 | [인기 차트와 홈 검색 분리](../features/feed/2026-12-05-qa-06-chart-search.md) · [공개 저장 자세·스켈레톤 후속](../features/feed/2026-12-05-popular-chart-saved-skeleton.md) | 순위 SQL `0011` 운영 적용(승인 필요) |
+| QA-06 | 구현 완료 | [인기 차트와 홈 검색 분리](../features/feed/2026-12-05-qa-06-chart-search.md) · [공개 저장 자세·스켈레톤 후속](../features/feed/2026-12-05-popular-chart-saved-skeleton.md) | `0011` 적용 완료(좋아요 순위). 배포 후 확인 |
 | QA-08 | 구현 완료 | [접수 전 이탈 확인](../features/generation/2026-12-05-qa-08-unload-guard.md) | 실제 브라우저 경고, 모바일 |
 | QA-09 | 구현·모의 브라우저 확인 | [내 작품 원본 다운로드](../features/feed/2026-12-05-qa-09-gallery-download.md) | 실제 계정·모바일 다운로드 |
 | QA-11 | 구현 완료 | [프롬프트 구도·명암·동일 캐릭터 2체](../features/generation/2026-12-05-qa-11-prompt-directives.md) | 반신·2체는 [실제 생성 비교](../features/generation/verification/2026-12-05-qa-01-11/README.md)에서 개선 확인. 뒷모습 방향은 남음 |
 | QA-02 | 구현 완료 · 플래그 꺼짐 | [생성 전 장면 분석](../features/generation/2026-12-05-qa-02-pre-analysis.md) · [유료 비교](../features/generation/verification/2026-12-05-qa-02-pre-analysis/README.md) | 정면·측면 자세 추가 비교, 분석 모델 원가 반영 후 `PRE_ANALYSIS_ENABLED` 켜기(배포 승인) |
 | QA-07 | 구현·브라우저 확인 | [머리 회전의 목 연동](../features/pose-editor/2026-12-05-qa-07-neck-chain.md) | 2인 장면·재열기·390px 터치 |
-| QA-10 | 구현 완료 · DB 적용 전 | [공개 작가 프로필](../features/feed/2026-12-05-qa-10-creator-profile.md) | `0012` 운영 적용·`avatars` 버킷(승인 필요), 개인정보 처리방침 문구 확인, 신고·관리 기능 |
+| QA-10 | 구현 완료 · DB 적용 전 | [공개 작가 프로필](../features/feed/2026-12-05-qa-10-creator-profile.md) | `0012` 적용 완료. 개인정보 처리방침 문구 확정(사용자), 신고·관리 기능 |
 | QA-12 | 구현·모의 브라우저 확인 | [작업실에서 이어하기](../features/generation/2026-12-05-qa-12-resume-workshop.md) | 실제 계정·390px |
 
 ## QA 항목
@@ -124,7 +124,8 @@
 
 ## 구현 중 발견한 후속 과제
 
-- [ ] **피드 썸네일 경로의 사용자 ID 노출(기존 문제):** 공개 피드의 저장 자세 썸네일 서명 URL에 소유자 사용자 ID가 들어간다(`pose-thumbs/<user_id>/…`). 결과 그림 URL에는 캐릭터 ID가 보인다. 공개 사본을 공개 ID 경로로 두거나 자체 이미지 경로로 제공한다. [QA-10 기록](../features/feed/2026-12-05-qa-10-creator-profile.md)
-- [ ] **운영 DB 적용(승인 필요):** `supabase/bootstrap/0011_popular_public_only.sql`, `0012_creator_profiles.sql`(+`avatars` 버킷). 각 `_verify.sql`을 롤백 트랜잭션으로 먼저 확인한다.
+- [x] **피드 썸네일 경로의 사용자 ID 노출(기존 문제, 2026-12-06 수정 — [공개 이미지 경로](../features/feed/2026-12-06-feed-image-privacy.md)):** 공개 피드의 저장 자세 썸네일 서명 URL에 소유자 사용자 ID가 들어간다(`pose-thumbs/<user_id>/…`). 결과 그림 URL에는 캐릭터 ID가 보인다. 공개 사본을 공개 ID 경로로 두거나 자체 이미지 경로로 제공한다. [QA-10 기록](../features/feed/2026-12-05-qa-10-creator-profile.md)
+- [x] **운영 DB 적용(2026-12-06):** `0012_creator_profiles.sql`(+`avatars` 버킷, 회원 14명 프로필 생성)과 `0011_popular_public_only.sql`(좋아요 순위 함수 `popular_by_likes` 추가)을 각 `_verify.sql` 롤백 검증(`VERIFY_OK`) 뒤 적용했다. 인기 순위는 사용자 결정에 따라 "이 구도로 만들기" 횟수가 아니라 좋아요 수로 바꿨다 — [좋아요 순위](../features/feed/2026-12-06-popular-by-likes.md)
 - [ ] **생성 전 분석 켜기:** 정면·측면 자세 2–3건 유료 비교, 분석 모델 원가를 `estimated-cost.ts`에 반영한 뒤 배포로 켠다. 분석 없이 서버의 방향 계산 한 줄만 프롬프트에 넣는 저비용 안도 비교한다.
 - [ ] **개인정보 처리방침:** 공개 프로필(닉네임·사진) 문구 초안을 확인한다(`app/(app)/policy/privacy/page.tsx`).
+- [ ] **작은 후속:** 프로필 사진 동시 업로드 시 남는 파일 정리, 계정 삭제가 사진 삭제 뒤 실패할 때의 깨진 이미지, 작가 작품 커서의 `(created_at, id)` 동률 처리, 배포 후 인기 API의 옛 함수 폴백·`uses` 필드 제거.
