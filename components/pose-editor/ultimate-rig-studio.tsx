@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { createUltimateRigPose, ultimateRigPoseSchema, ULTIMATE_JOINTS, type UltimateJointId, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { clampUltimateRotation, ULTIMATE_JOINT_LIMITS } from "@/lib/pose/ultimate-rig-limits";
+import { chainFor, distributeChainRotation } from "@/lib/pose/head-chain";
 import { applySquat, clampFigureScale, groundRootOffset } from "@/lib/pose/ultimate-rig-commands";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { z } from "zod";
@@ -45,7 +46,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
   const content = useRef<THREE.Group>(null);
   const groundDirty = useRef(true);
   const removeNativeDrag = useRef<(() => void) | null>(null);
-  const drag = useRef<{ id: UltimateJointId; x: number; y: number; rotation: [number, number, number]; pointerId: number; plane: THREE.Plane; offset: THREE.Vector3; axis: Axis | null; screenDirection: "x" | "y" | null; origin: THREE.Vector3 } | null>(null);
+  const drag = useRef<{ id: UltimateJointId; x: number; y: number; rotation: [number, number, number]; chainStart: Partial<Record<UltimateJointId, [number, number, number]>>; pointerId: number; plane: THREE.Plane; offset: THREE.Vector3; axis: Axis | null; screenDirection: "x" | "y" | null; origin: THREE.Vector3 } | null>(null);
   const [hovered, setHovered] = useState<UltimateJointId | null>(null);
   const [hoveredAxis, setHoveredAxis] = useState<Axis | null>(null);
   const [activeHandle, setActiveHandle] = useState<{ id: UltimateJointId; axis: Axis | null } | null>(null);
@@ -152,7 +153,9 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     const view = event.camera.getWorldDirection(new THREE.Vector3());
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(view, position);
     const hit = event.ray.intersectPlane(plane, new THREE.Vector3());
-    drag.current = { id, x: event.clientX, y: event.clientY, rotation: [...(pose.joints[id] ?? [0, 0, 0])], pointerId: event.pointerId, plane, offset: hit ? position.clone().sub(hit) : new THREE.Vector3(), axis, screenDirection: null, origin: position.clone() };
+    // The head ring hands overflow to the neck (QA-07); every move restarts from these drag-start rotations.
+    const chainStart = Object.fromEntries((chainFor(id) ?? []).map((joint) => [joint, [...(pose.joints[joint] ?? [0, 0, 0])]]));
+    drag.current = { id, x: event.clientX, y: event.clientY, rotation: [...(pose.joints[id] ?? [0, 0, 0])], chainStart, pointerId: event.pointerId, plane, offset: hit ? position.clone().sub(hit) : new THREE.Vector3(), axis, screenDirection: null, origin: position.clone() };
     const captureTarget = event.target as Element;
     captureTarget.setPointerCapture(event.pointerId);
     {
@@ -163,8 +166,15 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
         const dy = pointer.clientY - current.y;
         if (!current.screenDirection && Math.max(Math.abs(dx), Math.abs(dy)) >= 2) current.screenDirection = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
         if (!current.screenDirection) return;
+        const delta = (current.screenDirection === "x" ? dx : -dy) * 0.01;
+        const chain = limitJoints ? chainFor(current.id) : null;
+        if (chain) {
+          // One pointer event, several joints: React batches these into one state (and one undo step).
+          for (const [joint, rotation] of Object.entries(distributeChainRotation(chain, current.chainStart, current.axis, delta))) onRotate(index, joint as UltimateJointId, rotation);
+          return;
+        }
         const next: [number, number, number] = [...current.rotation];
-        next[current.axis] += (current.screenDirection === "x" ? dx : -dy) * 0.01;
+        next[current.axis] += delta;
         onRotate(index, current.id, limitJoints ? clampUltimateRotation(current.id, next) : next);
       };
       const cleanup = () => {

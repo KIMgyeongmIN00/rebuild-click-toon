@@ -19,7 +19,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `scene.tsx`, `scene-figures.tsx`, `capture-readiness.ts` | R3F 캔버스, 카메라, 포즈 렌더 캡처 및 장면 준비 검사, 피규어 배치 |
-| `ultimate-rig-studio.tsx`, `ultimate-rig-controls.tsx`, `ultimate-figure-controls.tsx` | 새 리그 관절 핸들·IK·배치 |
+| `ultimate-rig-studio.tsx`, `ultimate-rig-controls.tsx`, `ultimate-figure-controls.tsx` | 새 리그 관절 핸들·IK·배치. 관절 제한이 켜져 있으면 머리 링은 한계를 넘긴 만큼 목까지 이어 돌린다(`lib/pose/head-chain.ts`, 한 이벤트에 여러 `onRotate` → 한 번의 실행 취소 단계) |
 | `ultimate-rig-presets.tsx`, `ultimate-duo-presets*` | 새 리그 1인·2인 프리셋 |
 | `photo-pose-flow.tsx`, `photo-pose-review.tsx` | 사진 업로드 → `/api/reference-pose` → 인물 선택·검토 |
 | `light-pad.tsx`, `canvas-size.tsx`, `distortion-panel.tsx`, `render-mode.tsx` | 조명·비율·렌즈 왜곡·렌더 모드 |
