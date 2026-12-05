@@ -11,6 +11,7 @@ import { characterMetaSchema } from "@/types/character";
 import { loadGenerationCharactersOrdered } from "@/lib/generation/characters";
 import { z } from "zod";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
+import { runPreAnalysis, type PreAnalysisRecord } from "@/lib/generation/pre-analysis";
 
 const RENDER_BUCKET = "renders";
 
@@ -52,7 +53,11 @@ export type GenerationRunResult = {
   model: string;
   prompt: string;
   /** Same metadata the Trigger.dev worker reports; see recordProviderAudit. */
-  audit: { provider: Provider; model: string; requestId: string | null; durationMs: number; usage: GenerationUsage | null };
+  audit: {
+    provider: Provider; model: string; requestId: string | null; durationMs: number; usage: GenerationUsage | null;
+    /** Pre-generation analysis (QA-02). Logged; the audit table does not store it yet. */
+    preAnalysis?: PreAnalysisRecord;
+  };
 };
 
 export async function runGeneration(generationId: string): Promise<GenerationRunResult> {
@@ -70,6 +75,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
   if (!adapters[provider]) throw new Error(`unknown provider: ${provider}`);
 
   let result;
+  let preAnalysis: PreAnalysisRecord | undefined;
   // Measures only the provider call, not storage downloads, as the worker does.
   let providerStartedAt = 0;
   if (gen.kind === "concept") {
@@ -117,6 +123,25 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       mime: rDl.data.type || "image/png",
     };
 
+    const figures = buildPromptFigures(
+      pose,
+      ids,
+      layout.success ? layout.data : null,
+    );
+    // QA-02: optional analysis before the image call. It never throws; without
+    // it (flag off, timeout, bad JSON, API error) the prompt is the usual one.
+    const analysed = await runPreAnalysis({
+      pose,
+      figures,
+      characterNames: characters.map((c) => c.name),
+      poseRenderImage,
+      extraPrompt: gen.extra_prompt ?? undefined,
+    });
+    preAnalysis = analysed.record;
+    if (preAnalysis.outcome !== "disabled") {
+      console.info(`[generation] pre-analysis ${JSON.stringify({ generationId, ...preAnalysis })}`);
+    }
+
     providerStartedAt = Date.now();
     result = await adapters[provider].generate({
       characters: characters.map((c, i) => ({
@@ -124,14 +149,11 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
         meta: characterMetaSchema.parse(c.meta),
         image: refs[i],
       })),
-      figures: buildPromptFigures(
-        pose,
-        ids,
-        layout.success ? layout.data : null,
-      ),
+      figures,
       poseRenderImage,
       styleImage,
       pose,
+      sceneAnalysis: analysed.analysis,
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)
       size: { w: dims.w, h: dims.h, aspect },
@@ -155,6 +177,6 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     resultPath,
     model: result.model,
     prompt: result.prompt,
-    audit: { provider, model: result.model, requestId: result.requestId ?? null, durationMs, usage: result.usage ?? null },
+    audit: { provider, model: result.model, requestId: result.requestId ?? null, durationMs, usage: result.usage ?? null, ...(preAnalysis ? { preAnalysis } : {}) },
   };
 }

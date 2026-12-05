@@ -29,6 +29,7 @@ export const openaiAdapter: GenerateAdapter = {
       input.pose,
       input.extraPrompt,
       Boolean(input.styleImage),
+      input.sceneAnalysis,
     );
     const openai = getClient(input.apiKey);
     const styleFile = input.styleImage
