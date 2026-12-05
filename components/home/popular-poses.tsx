@@ -8,7 +8,7 @@ import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouett
 import { exampleImage, picturesFor } from "@/lib/home/example-feed";
 import { popularQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
-import { chartRows, type ChartRow } from "./popular-rows";
+import { chartPhase, chartRows, type ChartRow } from "./popular-rows";
 import { resultTitle } from "./feed-detail";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 
@@ -27,6 +27,39 @@ function ChangeMark({ row }: { row: ChartRow }) {
   return <span className={`w-8 text-right text-[10px] font-semibold tabular-nums ${row.change === "up" ? "text-[#d9485f]" : "text-[#4c7df0]"}`} aria-label={`${row.delta}계단 ${row.change === "up" ? "상승" : "하락"}`}>{row.change === "up" ? "▲" : "▼"}{row.delta}</span>;
 }
 
+const SKELETON_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-3/4", "w-2/5", "w-3/5", "w-1/2", "w-2/3", "w-2/5", "w-1/2"];
+
+/**
+ * The chart's own layout (big card + 10 rows of 40px) while the ranking
+ * loads, so editorial picks do not flash before the real chart.
+ */
+function ChartSkeleton() {
+  const bar = "animate-pulse rounded bg-[var(--surface-2)]";
+  return (
+    <div aria-busy="true" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <span role="status" className="sr-only">인기 포즈 순위를 불러오는 중</span>
+      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-xl bg-[var(--surface-2)]">
+        <div className="aspect-[4/3] w-full animate-pulse bg-[var(--foreground)]/5 sm:aspect-[4/5]" />
+        <div className="space-y-2 p-3">
+          <div className="h-5 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--foreground)]/10" />
+          <div className="h-8 animate-pulse rounded-lg bg-[var(--foreground)]/10" />
+        </div>
+      </div>
+      <ol aria-hidden="true" className="flex flex-col">
+        {SKELETON_WIDTHS.map((width, index) => (
+          <li key={index} className="flex h-10 items-center gap-2 px-2">
+            <span className={`h-3 w-4 ${bar}`} />
+            <span className={`h-6 w-6 shrink-0 ${bar}`} />
+            <span className="min-w-0 flex-1"><span className={`block h-3 ${width} ${bar}`} /></span>
+            <span className={`h-3 w-8 ${bar}`} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /**
  * 실시간 인기 포즈 (H4), beside the hero: 실시간 · 오늘 · 주간 tabs, a big
  * card for the picked place (its picture with the 3D composition) and the
@@ -40,8 +73,10 @@ export function PopularPoses() {
   // The list picks what the big card shows; only its button opens the workroom.
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const hydrated = useHydrated();
-  const ranked = useQuery(popularQuery(window, kind)).data;
-  const { rows, measured } = chartRows(hydrated ? ranked ?? [] : [], kind, (result) => ({
+  const ranking = useQuery(popularQuery(window, kind));
+  // Skeleton until the ranking answers; the editorial picks only when it answered empty or failed.
+  const phase = chartPhase(hydrated, ranking);
+  const { rows, measured } = chartRows(phase === "ranked" ? ranking.data ?? [] : [], kind, (result) => ({
     key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
     href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures),
   }));
@@ -74,6 +109,7 @@ export function PopularPoses() {
         </div>
         </div>
       </div>
+      {phase === "loading" ? <ChartSkeleton /> : (
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {top && (
           <div className="flex flex-col overflow-hidden rounded-xl bg-[var(--surface-2)]">
@@ -111,8 +147,9 @@ export function PopularPoses() {
           ))}
         </ol>
       </div>
-      {kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 많이 쓰인 공개 결과가 없어요.</p>}
-      {kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 집계 중이라 많이 쓰는 기본 구도를 먼저 보여 드려요.</p>}
+      )}
+      {phase === "fallback" && kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 많이 쓰인 공개 결과가 없어요.</p>}
+      {phase === "fallback" && kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 집계 중이라 많이 쓰는 기본 구도를 먼저 보여 드려요.</p>}
     </section>
   );
 }
