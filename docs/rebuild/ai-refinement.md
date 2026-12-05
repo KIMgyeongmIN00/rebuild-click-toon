@@ -24,9 +24,9 @@ AI 기능을 변경하기 전에 읽는 Git 관리 현행 기준 문서다. 변�
 
 | 현재 수준 | 남은 차이 | 마지막 갱신일 |
 | --- | --- | --- |
-| 생성 전에 장면 분석 JSON을 만들어 프롬프트에 붙이는 경로를 플래그(`PRE_ANALYSIS_ENABLED`, 기본 꺼짐)로 넣었다. 유료 비교 4건에서 뒷모습 재현이 0/4 → 3/4가 됐다. 분석은 약 6초가 걸린다. | 정면·측면 자세의 악화 여부와 분석 모델 원가 확인 뒤 켠다. 분석 결과 저장과 큐 재시도 체크포인트가 없다. | 2026-12-05 |
+| `PRE_ANALYSIS_MODE = off · facing · full`(기본 off). 실제 작업실 캡처 7장면 × 3모드 유료 비교에서 몸 방향 off 5/7 → facing·full 7/7, 머리 방향 4/7 → 7/7. facing은 분석 호출 없이 리그로 계산한 방향 블록만 넣어 지연·원가 증가가 거의 없다(요청당 +$0.0004). | 운영을 facing으로 켜려면 배포가 필요하다. 한 장면당 1장·한 스타일이라 표본이 작다. 비용표의 gpt-image-2 단가가 공식 표준가의 절반으로 보인다. | 2026-12-06 |
 
-[QA-02 기록](features/generation/2026-12-05-qa-02-pre-analysis.md)
+[QA-02 기록](features/generation/2026-12-05-qa-02-pre-analysis.md) · [모드별 A/B 실험](features/generation/verification/2026-12-06-pre-analysis-ab/README.md)
 
 ## 다른 AI 품질 항목 후보
 
