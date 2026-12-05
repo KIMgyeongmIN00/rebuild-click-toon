@@ -188,6 +188,18 @@ export const figureLayoutSchema = z.object({
   y: z.number(),
   /** 카메라로부터의 거리 — 좌우가 비슷할 때 앞/뒤를 가르는 데 쓴다. */
   depth: z.number(),
+  /**
+   * 캡처 시점 주요 신체 지점의 화면 정규화 좌표 [x, y] (x·y와 같은 기준).
+   * 0~1 밖이면 출력 프레임 밖이다. 프롬프트가 반신·전신 같은 잘림을 지시하는 근거.
+   * 옛 요청에는 없다 — 없으면 구도 지시를 생략한다.
+   */
+  landmarks: z.object({
+    head: z.tuple([z.number(), z.number()]).optional(),
+    chest: z.tuple([z.number(), z.number()]).optional(),
+    hips: z.tuple([z.number(), z.number()]).optional(),
+    knees: z.tuple([z.number(), z.number()]).optional(),
+    feet: z.tuple([z.number(), z.number()]).optional(),
+  }).optional(),
 });
 
 export type FigureLayout = z.infer<typeof figureLayoutSchema>;
