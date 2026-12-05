@@ -18,7 +18,9 @@
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`), 인기 포즈(`popular_compositions_by_kind`), 모음 |
-| `account/delete` | 회원 탈퇴(0008) |
+| `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works`, `?before=`). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
+| `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 공개 버킷 `avatars/<public_id>/`) |
+| `account/delete` | 회원 탈퇴(0008). 프로필 사진 폴더 `avatars/<public_id>/`도 지운다 |
 | `admin/demo`, `admin/payments/[orderId]/refund` | 시연 모드 토글, 관리자 환불(`isAdmin` 필수) |
 | `geo/` | 국외 접속 판단(쿠키 동의 배너) |
 | `dev/ultimate-rig` | 개발 전용 |

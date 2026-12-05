@@ -19,7 +19,7 @@ Next.js App Router. 화면 조각은 `components/`, 계산·외부 연동은 `li
 | `sitemap.ts`, `robots.ts`, 아이콘·OG 이미지 | SEO |
 
 ## 규칙
-- 로그인 보호는 루트 `proxy.ts`(Next 16의 middleware). 공개 경로 `PUBLIC_PREFIXES`: `/`, `/login`, `/signup`, `/auth`, `/workshop`, `/characters`, `/policy`, `/pricing`, `/studio/new-rig`, `/feed`. API는 matcher에서 빠져 있어 각 라우트가 스스로 인증한다.
+- 로그인 보호는 루트 `proxy.ts`(Next 16의 middleware). 공개 경로 `PUBLIC_PREFIXES`: `/`, `/login`, `/signup`, `/auth`, `/workshop`, `/characters`, `/policy`, `/pricing`, `/studio/new-rig`, `/feed`, `/creators`. API는 matcher에서 빠져 있어 각 라우트가 스스로 인증한다.
 - 운영에서 `?poseDebug`는 404.
 - 비로그인 중 만든 캐릭터·생성 대기는 로그인 직후 `lib/local/`이 이어받는다. 인증 흐름을 바꾸면 `lib/local/AGENTS.md` 확인.
 

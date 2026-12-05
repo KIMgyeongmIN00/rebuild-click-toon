@@ -6,6 +6,8 @@
 | --- | --- |
 | `feed.ts` | 생성 기록의 저장 장면에서 설정 읽기(없는 값은 null), `/feed/{id}`용 공개 항목(비공개·삭제면 null) |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명 |
+| `creators.ts` | 작가 프로필 조회(`ensure_creator_profiles`, 0012), 피드 항목 작가 붙이기, 아바타 공개 URL. 실패하면 작가 없이(링크 없는 "클릭툰 작가") |
+| `avatar-image.ts` | 프로필 사진 검사: WebP/JPEG 바이트만, 32~1024px, 100KB, 애니메이션 거부, EXIF·XMP·ICC·주석 제거(Worker는 디코딩하지 않는다) |
 | `result-images.ts` | 생성 결과의 원본·목록 썸네일 서명 URL(목록당 스토리지 요청 2번), 썸네일 경로 `results/<owner>/<id>.thumb.webp`, 업로드 검증(WebP ≤120KB) |
 
 ## 결과 썸네일

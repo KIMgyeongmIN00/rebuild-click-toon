@@ -30,7 +30,11 @@ async function removeFolder(bucket: string, folder: string) {
   }
 }
 
-type GenerationPaths = { result_path: string | null; render_path: string | null };
+/** Before migration 0012 there is no profile table, so no profile pictures to remove. */
+const isMissingTable = (error: { code?: string; message: string }) =>
+  error.code === "42P01" || error.code === "PGRST205" || /creator_profiles.*(does not exist|not find)/i.test(error.message);
+
+type GenerationPaths ={ result_path: string | null; render_path: string | null };
 
 /** Every stored file path of the member's generations; a read error stops the deletion. */
 async function generationPaths(owner: string): Promise<GenerationPaths[]> {
@@ -75,6 +79,12 @@ export async function POST(req: Request) {
       .filter((path): path is string => typeof path === "string" && path.includes("/"))
       .map((path) => path.split("/")[0]));
     for (const folder of refFolders) await removeFolder(REF_BUCKET, folder);
+    // Profile pictures live under the public id (0012), not the user id.
+    const profile = await sb.from("creator_profiles").select("public_id").eq("user_id", user.id);
+    if (profile.error && !isMissingTable(profile.error)) throw new Error(`creator_profiles: ${profile.error.message}`);
+    for (const row of (profile.data ?? []) as { public_id: string }[]) {
+      if (/^[0-9a-f]{10}$/.test(row.public_id)) await removeFolder("avatars", row.public_id);
+    }
   } catch (error) {
     console.error("[account/delete] storage", user.id, error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "저장된 파일을 지우지 못해 탈퇴를 멈췄어요. 잠시 후 다시 시도하거나 문의해 주세요." }, { status: 500 });

@@ -1,6 +1,7 @@
 import type { Figure, PoseState } from "@/types/pose";
 import type { Visibility } from "@/lib/pose/saved-scenes";
 import type { AccountSavedPose } from "@/lib/data/queries";
+import type { PublicAuthor } from "./creator";
 
 /** Settings a result was generated with, read from its generation record (not the current workshop). */
 export type ResultSettings = {
@@ -12,7 +13,11 @@ export type ResultSettings = {
   background?: PoseState["background"] | null;
 };
 
-type Counts = { uses: number; likes: number; liked: boolean; mine: boolean };
+type Counts = {
+  uses: number; likes: number; liked: boolean; mine: boolean;
+  /** Public author (QA-10): nickname, picture and /creators/{id}. null before migration 0012 or on a lookup error. */
+  author?: PublicAuthor | null;
+};
 
 /** A public saved pose in the feed: opens the 원작자 정보 window. */
 export type PoseFeedItem = AccountSavedPose & Counts & { kind: "pose" };
