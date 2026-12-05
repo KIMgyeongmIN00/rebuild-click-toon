@@ -4,6 +4,7 @@
 
 ## 하위 문서
 - [pose-dataset/AGENTS.md](./pose-dataset/AGENTS.md) — 포즈 데이터셋 생성·검사
+- [pre-analysis-ab/AGENTS.md](./pre-analysis-ab/AGENTS.md) — 생성 전 분석 모드(off·facing·full) A/B 실험: 작업실 캡처, 유료 실행·기록, 집계
 
 ## 테스트 (`test-*.cjs`, `test-*.mjs`)
 - `npm test` 전체, 하나만 `node --test scripts/test-<이름>.cjs`.

@@ -11,15 +11,32 @@ import { shadingFor, type PromptFigure } from "@/lib/providers/prompt";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
 import {
   SCENE_ANALYSIS_JSON_SCHEMA, SCENE_ANALYSIS_VERSION, sceneAnalysisRawSchema,
-  type SceneAnalysis, type SceneAnalysisRaw,
+  type SceneAnalysis, type SceneAnalysisRaw, type SceneFacing,
 } from "@/lib/providers/scene-analysis";
 import { cameraAngle, facingConflicts, figureGeometry, type FigureGeometry } from "@/lib/generation/scene-facing";
 
 export const PRE_ANALYSIS_TIMEOUT_MS = 20_000;
 
-/** Off unless PRE_ANALYSIS_ENABLED is exactly "true" (wrangler vars keep it "false"). */
+/**
+ * off: no block, the prompt is the usual one. facing: the server-computed
+ * body/head facing and camera-angle block only, no model call. full: the
+ * analysis call (its checked JSON includes the same facing).
+ */
+export type PreAnalysisMode = "off" | "facing" | "full";
+
+/**
+ * PRE_ANALYSIS_MODE (off|facing|full) wins; otherwise the older
+ * PRE_ANALYSIS_ENABLED="true" means full. Anything else is off (wrangler vars keep it off).
+ */
+export function preAnalysisMode(env: Record<string, string | undefined> = process.env): PreAnalysisMode {
+  const mode = env.PRE_ANALYSIS_MODE?.trim().toLowerCase();
+  if (mode === "off" || mode === "facing" || mode === "full") return mode;
+  return env.PRE_ANALYSIS_ENABLED === "true" ? "full" : "off";
+}
+
+/** True when the analysis call runs (mode full). */
 export function preAnalysisEnabled(env: Record<string, string | undefined> = process.env): boolean {
-  return env.PRE_ANALYSIS_ENABLED === "true";
+  return preAnalysisMode(env) === "full";
 }
 
 /** OPENAI_ANALYSIS_MODEL, else the photo pose model (app/api/reference-pose), else its default. */
@@ -71,12 +88,16 @@ export const openAIAnalysisCall: AnalysisCall = async ({ model, instructions, te
   };
 };
 
-export type PreAnalysisOutcome = "ok" | "disabled" | "timeout" | "invalid" | "error";
+/** "facing": mode facing, no call. The others belong to mode full ("disabled" = mode off). */
+export type PreAnalysisOutcome = "ok" | "disabled" | "facing" | "timeout" | "invalid" | "error";
 
 /** What is logged and returned with the run; never holds the analysis text itself. */
 export type PreAnalysisRecord = {
   version: typeof SCENE_ANALYSIS_VERSION;
+  mode: PreAnalysisMode;
   outcome: PreAnalysisOutcome;
+  /** True when the prompt carries the facing-only block (mode facing, or full after a failed analysis). */
+  facingBlock: boolean;
   model: string | null;
   durationMs: number;
   usage: AnalysisUsage | null;
@@ -234,16 +255,40 @@ export function validateSceneAnalysis(raw: unknown, input: PreAnalysisInput): Va
 }
 
 /**
- * Runs the analysis when the flag is on. Never throws: a timeout, an API error
- * or a JSON that fails validation returns no analysis and a recorded reason.
+ * The server's own facing block: body/head facing of every figure with rig
+ * joints, and the camera height. Null when no figure has rig joints (old
+ * requests): a turn-only guess is not stated as exact.
+ */
+export function computeSceneFacing(input: PreAnalysisInput): SceneFacing | null {
+  const figures = sceneFigures(input).map(({ geometry }) =>
+    geometry?.body.source === "rig" && (geometry.body.facing !== "unclear" || geometry.head.facing !== "unclear")
+      ? { bodyFacing: geometry.body.facing, headFacing: geometry.head.facing }
+      : null);
+  if (!figures.some(Boolean)) return null;
+  return { figures, cameraAngle: cameraAngle(input.pose.camera).angle };
+}
+
+export type PreAnalysisResult = { analysis: SceneAnalysis | null; facing: SceneFacing | null; record: PreAnalysisRecord };
+
+/**
+ * Prepares the optional prompt block for the mode (PRE_ANALYSIS_MODE). off: no
+ * block. facing: the server-computed facing block, no call. full: the analysis
+ * call; when it fails the facing block is used instead. Never throws: a timeout,
+ * an API error or a JSON that fails validation returns no analysis and a
+ * recorded reason.
  */
 export async function runPreAnalysis(
   input: PreAnalysisInput,
-  options: { enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number } = {},
-): Promise<{ analysis: SceneAnalysis | null; record: PreAnalysisRecord }> {
-  const base = { version: SCENE_ANALYSIS_VERSION, usage: null, requestId: null, overrides: [] as string[] };
-  if (!(options.enabled ?? preAnalysisEnabled())) {
-    return { analysis: null, record: { ...base, outcome: "disabled", model: null, durationMs: 0 } };
+  options: { mode?: PreAnalysisMode; enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number } = {},
+): Promise<PreAnalysisResult> {
+  const mode: PreAnalysisMode = options.mode ?? (options.enabled === undefined ? preAnalysisMode() : options.enabled ? "full" : "off");
+  const base = { version: SCENE_ANALYSIS_VERSION, mode, usage: null, requestId: null, overrides: [] as string[] };
+  if (mode === "off") {
+    return { analysis: null, facing: null, record: { ...base, outcome: "disabled", facingBlock: false, model: null, durationMs: 0 } };
+  }
+  if (mode === "facing") {
+    const facing = computeSceneFacing(input);
+    return { analysis: null, facing, record: { ...base, outcome: "facing", facingBlock: Boolean(facing), model: null, durationMs: 0 } };
   }
   const model = options.model ?? preAnalysisModel();
   const timeoutMs = options.timeoutMs ?? PRE_ANALYSIS_TIMEOUT_MS;
@@ -259,7 +304,12 @@ export async function runPreAnalysis(
   let usage: AnalysisUsage | null = null;
   let requestId: string | null = null;
   const done = (outcome: PreAnalysisOutcome, extra: Partial<PreAnalysisRecord> = {}): PreAnalysisRecord =>
-    ({ ...base, outcome, model, durationMs: Date.now() - startedAt, usage, requestId, ...extra });
+    ({ ...base, outcome, facingBlock: false, model, durationMs: Date.now() - startedAt, usage, requestId, ...extra });
+  // A failed analysis still leaves the exact rig facing to the prompt.
+  const fallback = (outcome: PreAnalysisOutcome, reason: string): PreAnalysisResult => {
+    const facing = computeSceneFacing(input);
+    return { analysis: null, facing, record: done(outcome, { reason, facingBlock: Boolean(facing) }) };
+  };
   try {
     const answer = await Promise.race([
       (options.call ?? openAIAnalysisCall)({
@@ -277,15 +327,15 @@ export async function runPreAnalysis(
     try {
       json = JSON.parse(answer.outputText);
     } catch {
-      return { analysis: null, record: done("invalid", { reason: "not JSON" }) };
+      return fallback("invalid", "not JSON");
     }
     const checked = validateSceneAnalysis(json, input);
-    if (!checked.ok) return { analysis: null, record: done("invalid", { reason: checked.reason }) };
-    return { analysis: checked.analysis, record: done("ok", { overrides: checked.overrides }) };
+    if (!checked.ok) return fallback("invalid", checked.reason);
+    return { analysis: checked.analysis, facing: null, record: done("ok", { overrides: checked.overrides }) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const timeout = controller.signal.aborted || /timeout|timed out|abort/i.test(message);
-    return { analysis: null, record: done(timeout ? "timeout" : "error", { reason: message.slice(0, 200) }) };
+    return fallback(timeout ? "timeout" : "error", message.slice(0, 200));
   } finally {
     clearTimeout(timer);
   }

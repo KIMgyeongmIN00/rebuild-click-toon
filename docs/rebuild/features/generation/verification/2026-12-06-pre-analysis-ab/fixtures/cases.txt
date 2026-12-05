@@ -1,0 +1,7 @@
+front_full
+side_profile
+back_full
+over_shoulder
+high_3q
+half_crop
+duo_front_back

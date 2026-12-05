@@ -191,6 +191,50 @@ const keep = (items: string[], ctx: SceneAnalysisContext) =>
 const one = (value: string, ctx: SceneAnalysisContext) => keep([value], ctx)[0] ?? "";
 const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
 
+const ANGLE_TEXT: Record<(typeof CAMERA_ANGLE_VALUES)[number], string> = {
+  high: "high angle (camera looking down)",
+  eye_level: "eye-level camera",
+  low: "low angle (camera looking up)",
+};
+
+/** Body and head direction phrases of one figure, shared by the analysis and the facing-only block. */
+function facingParts(body: Facing, head: Facing): string[] {
+  const parts: string[] = [];
+  if (body !== "unclear") {
+    parts.push(`body ${FACING_TEXT[body]}`);
+    if (isBack(body)) parts.push("draw the back of the shoulders and outfit; the chest is turned away from the viewer");
+  }
+  if (head !== "unclear" && head !== body) parts.push(`head ${FACING_TEXT[head]}`);
+  if (isBack(head)) parts.push("draw the back of the head; the face is NOT visible");
+  else if (isBack(body) && !isBack(head) && head !== "unclear") parts.push(`the head turns to look ${isFront(head) ? "back toward the viewer" : "to the side"} over the shoulder`);
+  return parts;
+}
+
+/**
+ * Facing-only direction (PRE_ANALYSIS_MODE=facing): the body and head facing
+ * the server computed from the rig joints and the capture camera, and the
+ * camera height. No model call. A null entry is a figure without rig joints.
+ */
+export type SceneFacing = {
+  figures: ({ bodyFacing: Facing; headFacing: Facing } | null)[];
+  cameraAngle: (typeof CAMERA_ANGLE_VALUES)[number];
+};
+
+/** The BODY DIRECTION block of the facing-only mode, in the place of SCENE ANALYSIS. */
+export function sceneFacingLines(facing: SceneFacing, ctx: { labels: string[]; poseNo: number }): string[] {
+  const lines = [
+    `BODY DIRECTION — computed exactly from the workshop's 3D rig and capture camera. Follow these body and head directions exactly; for everything else, [IMAGE ${ctx.poseNo}] and the rules above win:`,
+  ];
+  facing.figures.forEach((f, i) => {
+    const who = ctx.labels[i];
+    if (!who || !f) return;
+    const parts = facingParts(f.bodyFacing, f.headFacing);
+    if (parts.length) lines.push(`- ${who}: ${parts.join("; ")}.`);
+  });
+  lines.push(`Camera: ${ANGLE_TEXT[facing.cameraAngle]}.`);
+  return lines;
+}
+
 /**
  * The SCENE ANALYSIS prompt block. It comes after the fixed directives and
  * never states figure count, mapping, crop, style or shading on its own: those
@@ -203,14 +247,7 @@ export function sceneAnalysisLines(analysis: SceneAnalysis, ctx: SceneAnalysisCo
   analysis.figures.forEach((f, i) => {
     const who = ctx.labels[i];
     if (!who) return;
-    const parts: string[] = [];
-    if (f.bodyFacing !== "unclear") {
-      parts.push(`body ${FACING_TEXT[f.bodyFacing]}`);
-      if (isBack(f.bodyFacing)) parts.push("draw the back of the shoulders and outfit; the chest is turned away from the viewer");
-    }
-    if (f.headFacing !== "unclear" && f.headFacing !== f.bodyFacing) parts.push(`head ${FACING_TEXT[f.headFacing]}`);
-    if (isBack(f.headFacing)) parts.push("draw the back of the head; the face is NOT visible");
-    else if (isBack(f.bodyFacing) && !isBack(f.headFacing) && f.headFacing !== "unclear") parts.push(`the head turns to look ${isFront(f.headFacing) ? "back toward the viewer" : "to the side"} over the shoulder`);
+    const parts = facingParts(f.bodyFacing, f.headFacing);
     if (f.headNote) parts.push(f.headNote);
     if (f.visibleLimbs.length) parts.push(`visible: ${f.visibleLimbs.join(", ")}`);
     if (f.hiddenLimbs.length) parts.push(`hidden or behind the body: ${f.hiddenLimbs.join(", ")}`);
@@ -228,7 +265,7 @@ export function sceneAnalysisLines(analysis: SceneAnalysis, ctx: SceneAnalysisCo
     if (said) lines.push(`- ${a} and ${b}: ${said}.`);
   }
   const shot = analysis.composition.shot ? `${analysis.composition.shot.replace(/_/g, " ")} shot, ` : "";
-  const angle = { high: "high angle (camera looking down)", eye_level: "eye-level camera", low: "low angle (camera looking up)" }[analysis.composition.cameraAngle];
+  const angle = ANGLE_TEXT[analysis.composition.cameraAngle];
   const notes = one(analysis.composition.notes, ctx);
   lines.push(`Composition: ${shot}${angle}${notes ? `; ${notes}` : ""}.`);
   if (ctx.tone === "color") {
