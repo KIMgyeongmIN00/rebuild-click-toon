@@ -11,6 +11,27 @@ export type ChartRow = CompositionInfo & {
   image?: string | null;
 };
 
+/** A public saved pose ranked under saved:<id>; the API only sends public ones. */
+function savedInfo(key: string, saved: NonNullable<PopularEntry["saved"]>): CompositionInfo {
+  return {
+    key, label: saved.name, group: saved.figures.length >= 2 ? "공개 자세 · 2인" : "공개 자세",
+    href: `/workshop?saved=${encodeURIComponent(saved.id)}`, figures: saved.figures,
+  };
+}
+
+/**
+ * What the chart shows: a skeleton until the ranking query has answered (and
+ * through hydration, so the server HTML matches), the server ranking when it
+ * has entries, and the editorial picks only once it answered with nothing or
+ * failed with nothing cached. A failed refetch keeps the last ranking.
+ */
+export type ChartPhase = "loading" | "ranked" | "fallback";
+export function chartPhase(hydrated: boolean, query: { status: "pending" | "error" | "success"; data?: PopularEntry[] }): ChartPhase {
+  if (!hydrated) return "loading";
+  if (query.data?.length) return "ranked";
+  return query.status === "pending" ? "loading" : "fallback";
+}
+
 function change(entry: PopularEntry): Pick<ChartRow, "change" | "delta"> {
   if (entry.previousRank === null || entry.previousRank > 10) return { change: "new", delta: 0 };
   const delta = entry.previousRank - entry.rank;
@@ -31,6 +52,7 @@ export function chartRows(
   const measured = entries.flatMap((entry): ChartRow[] => {
     const base = { rank: entry.rank, uses: entry.uses, ...change(entry) };
     if (entry.result) return [{ ...resultInfo(entry.result), key: entry.key, image: entry.result.image, ...base }];
+    if (entry.saved) return [{ ...savedInfo(entry.key, entry.saved), image: entry.saved.image, ...base }];
     const info = compositionInfo(entry.key);
     return info ? [{ ...info, ...base }] : [];
   });

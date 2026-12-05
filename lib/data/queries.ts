@@ -2,6 +2,7 @@
 
 import type { FeedDetail, FeedItem, ResultFeedItem } from "@/lib/feed/types";
 import type { SavedScene } from "@/lib/pose/saved-scenes";
+import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { infiniteQueryOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
@@ -145,6 +146,8 @@ export type PopularEntry = {
   key: string; uses: number; rank: number; previousRank: number | null;
   /** Present for kind "result": the public result's picture, figures and settings. */
   result?: Pick<ResultFeedItem, "id" | "image" | "figures" | "settings">;
+  /** Present for a public saved pose (saved:<id>): its name, thumbnail and silhouette figures. */
+  saved?: { id: string; name: string; image: string | null; figures: SilhouetteFigure[] };
 };
 export const popularQuery = (window: "realtime" | "today" | "week", kind: "pose" | "result" = "pose") => queryOptions({
   queryKey: queryKeys.popular(window, kind),
