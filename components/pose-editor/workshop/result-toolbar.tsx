@@ -46,30 +46,5 @@ export function ResultToolbar({ retryRemaining, retrying, canRetry, onRetry, onD
   );
 }
 
-/** Saves an image as PNG. Falls back to the original file when the image cannot be redrawn. */
-export async function downloadAsPng(url: string, filename: string) {
-  const save = (href: string) => {
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  };
-  try {
-    const blob = await (await fetch(url)).blob();
-    const bitmap = await createImageBitmap(blob);
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!png) throw new Error("encode failed");
-    const href = URL.createObjectURL(png);
-    save(href);
-    setTimeout(() => URL.revokeObjectURL(href), 10_000);
-  } catch {
-    save(url);
-  }
-}
+/** Kept here for the workshop page; the flow is shared with 내 작품 in lib/ui/download-image.ts. */
+export { downloadAsPng } from "@/lib/ui/download-image";
