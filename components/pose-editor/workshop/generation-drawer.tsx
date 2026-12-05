@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp, RefreshCw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
-import { PAINT_STYLES, TONES, type CurrentStyle } from "@/lib/pose/paint-styles";
+import type { CurrentStyle } from "@/lib/pose/paint-styles";
 
 const OPEN_KEY = "clicktoon:generation-drawer-open";
 
@@ -50,12 +50,10 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
     try { window.localStorage.setItem(OPEN_KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
     return next;
   });
-  const summary = `${TONES[PAINT_STYLES[style].tone].label} · ${PAINT_STYLES[style].label} · 배경 ${autoBackground ? "자동" : "흰색"}${extraPrompt.trim() ? " · 추가 프롬프트" : ""}`;
 
   return (
     <div className="shrink-0 bg-[var(--surface)]">
       <div className="relative border-t border-[var(--border)]">
-        {!open && <p className="absolute bottom-full left-4 mb-1 max-w-[60%] truncate text-[11px] text-[var(--muted)]">{summary}</p>}
         <button type="button" onClick={toggle} aria-expanded={open} aria-controls={drawerId} aria-label={open ? "생성 설정 접기" : "생성 설정 펼치기"} title={open ? "생성 설정 접기" : "생성 설정 펼치기"}
           className="absolute left-1/2 top-0 flex h-5 w-12 -translate-x-1/2 -translate-y-full items-center justify-center rounded-t-full border border-b-0 border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition hover:text-[var(--foreground)]">
           {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
