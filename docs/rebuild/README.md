@@ -15,6 +15,8 @@
 
 ## 여러 기능이 공유하는 자료
 
+- [이미지 생성·작업실·창작마당 QA와 수정 요구사항](common/2026-12-05-ai-qa-backlog.md) — 12개 요청의 코드 근거, 수정 순서, 남은 검수를 기록한다.
+- [클릭툰 AI 기능 통합 품질 개선 로드맵](common/2026-12-04-ai-quality-roadmap.md) — 세 AI 기능의 데이터 활용, 기대효과, 도입 순서와 검증 지표를 담은 요구사항 초안이다.
 - [클릭툰 AI 생성 아키텍처와 성능 측정 기준](common/architecture-presentation-2026-11-30.md) — 생성 요청부터 결제·작업 큐·완료까지의 경계와 발표 근거를 설명한다.
 - [글꼴 · 이미지 · 3D 자산 이용권 (2026-11-27)](common/asset-licenses.md) — 사용 중인 글꼴·이미지·모델과 추가 확인할 라이선스를 기록한다.
 - [Cloudflare 리빌드 배포 상태](common/cloudflare-deployment-status.md) — 기록 당시 Worker 구성과 배포 확인 범위를 담았다.

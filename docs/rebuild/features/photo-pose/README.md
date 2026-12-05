@@ -6,10 +6,12 @@
 
 ## 설계·이력·검증
 
+- [사진 적용과 생성의 카메라 QA](../../common/2026-12-05-ai-qa-backlog.md#qa-01-사진-분석-적용과-생성의-카메라-구도) — 사진 적용 직후부터 최종 생성까지의 프레이밍 검수 기준
 - [사진 자세 카메라 개선 기록](refinement-log.md)
 - [사진으로 가져온 자세의 카메라 구도](photo-pose-camera.md)
 - 일부 낡음 · [레퍼런스 이미지 → 3D 포즈 동기화 설계 초안](reference-image-pose-design.md)
 - [AI 품질 진행도](../../ai-refinement.md)
+- [AI 기능 통합 품질 개선 로드맵](../../common/2026-12-04-ai-quality-roadmap.md) — 사진 분석에서 자세 데이터맵과 유사 예시를 활용하는 요구사항 초안
 - [사진별 입력·앵커·수정 전후 렌더](verification/2026-12-02-photo-camera/README.md)
 - [작업실 리그](../pose-editor/README.md)
 
