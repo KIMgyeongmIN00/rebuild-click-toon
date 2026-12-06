@@ -31,6 +31,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { photo: true } } }) },
     "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
     "@/lib/pose/reference-pose-usage": { recordReferencePoseUsage: async (row) => { usageRows.push(row); } },
+    "@/lib/providers/models": require("../lib/providers/models.ts"),
     "@/lib/legal/agreements": require("../lib/legal/agreements.ts"),
     "@/lib/pose/ultimate-rig": require("../lib/pose/ultimate-rig.ts"),
     "@/lib/pose/ultimate-rig-data-map": require("../lib/pose/ultimate-rig-data-map.ts"),
