@@ -29,6 +29,7 @@ let rpcs;
 let fetched;
 let user = null;
 let signCalls = 0;
+const afterTasks = [];
 const { createUltimateRigPose } = require("../lib/pose/ultimate-rig.ts");
 const figure = { id: "f1", characterId: CHARACTER, bones: {}, ultimateRigPose: createUltimateRigPose(), position: [0, 0, 0], rotationY: 0, scale: 1 };
 const pose = (id, extra = {}) => ({
@@ -105,7 +106,7 @@ const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") {
     const json = (body, init) => ({ body, status: init?.status ?? 200, headers: init?.headers ?? {} });
-    return { NextResponse: { json }, NextRequest: class {} };
+    return { NextResponse: { json }, NextRequest: class {}, after: (fn) => { afterTasks.push(fn); } };
   }
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") {
@@ -195,7 +196,9 @@ test("/api/public-images streams public pictures with short cache and only safe 
   assert.equal(thumb.status, 200);
   assert.deepEqual(fetched.at(-1), { bucket: "pose-thumbs", path: `${OWNER}/${POSE}.webp`, ifNoneMatch: null });
   assert.equal(thumb.headers.get("content-type"), "image/webp");
-  assert.equal(thumb.headers.get("cache-control"), "public, max-age=300");
+  assert.equal(thumb.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
+  assert.doesNotMatch(thumb.headers.get("cache-control"), /immutable/);
+  assert.equal(thumb.headers.get("x-content-type-options"), "nosniff");
   assert.equal(thumb.headers.get("etag"), '"v1"');
   assert.equal(thumb.headers.get("location"), null, "never a redirect to a signed URL");
   const headerText = JSON.stringify([...thumb.headers]);
@@ -224,7 +227,7 @@ test("/api/public-images: private, deleted, unfinished, unknown or malformed →
   ]) {
     const res = await get(kind, id);
     assert.equal(res.status, 404, `${kind}/${id}`);
-    assert.equal(res.headers["Cache-Control"], "no-store");
+    assert.equal(res.headers["Cache-Control"], "private, no-store");
   }
   assert.equal(fetched.length, 0, "Storage is not asked for anything that is not public");
   // Un-publishing takes effect on the next request (the browser keeps it at most max-age).
@@ -243,4 +246,32 @@ test("feed and profile cursors accept only the ISO times they hand out", () => {
   assert.equal(cursorTime("2026-12-04T01:00:00.123456+00:00"), "2026-12-04T01:00:00.123456+00:00");
   assert.equal(cursorTime("2026-12-04T01:00:00Z"), "2026-12-04T01:00:00Z");
   for (const bad of ["2026", "nope", "2026-12-04", "Thu, 04 Dec 2026 01:00:00 GMT", "2026-13-40T99:00:00Z", "", null]) assert.equal(cursorTime(bad), null, String(bad));
+});
+
+test("/api/public-images: edge copy is keyed by kind+id, filled only by a 200, and answers 304", async () => {
+  reset();
+  const store = new Map();
+  const edge = {
+    match: async (req) => store.get(req.url)?.clone(),
+    put: async (req, res) => { store.set(req.url, res); },
+  };
+  globalThis.caches = { default: edge };
+  try {
+    const get = (kind, id, headers = {}) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}?utm=1`, { headers: { cookie: "sb=secret", ...headers } }), params({ kind, id }));
+    afterTasks.length = 0;
+    assert.equal((await get("saved", PRIVATE_POSE)).status, 404);
+    assert.equal(afterTasks.length, 0, "a 404 is never stored at the edge");
+    assert.equal((await get("saved", POSE, { "if-none-match": '"v1"' })).status, 304);
+    assert.equal(afterTasks.length, 0, "a 304 is never stored");
+    assert.equal((await get("saved", POSE)).status, 200);
+    for (const task of afterTasks.splice(0)) await task();
+    assert.deepEqual([...store.keys()], [`https://app.example/api/public-images/saved/${POSE}`], "key is the path: no query, no user");
+    const calls = fetched.length;
+    const hit = await get("saved", POSE);
+    assert.equal(hit.status, 200);
+    assert.equal(fetched.length, calls, "an edge hit does not reach Storage");
+    assert.equal(hit.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
+    assert.equal((await get("saved", POSE, { "if-none-match": '"v1"' })).status, 304);
+    assert.equal(fetched.length, calls);
+  } finally { delete globalThis.caches; }
 });
