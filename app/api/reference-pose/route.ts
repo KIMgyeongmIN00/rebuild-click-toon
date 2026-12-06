@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { getSessionUser } from "@/lib/supabase/session";
 import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { serverSupabase } from "@/lib/supabase/server";
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "분석 이용 상태를 확인할 수 없습니다." }, { status: 503 });
     }
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    model = process.env.OPENAI_POSE_MODEL || "gpt-6.1-terra";
+    model = process.env.OPENAI_POSE_MODEL || ANALYSIS_MODEL_DEFAULT;
     const image = { type: "input_image" as const, image_url: `data:${file.type};base64,${Buffer.from(bytes).toString("base64")}`, detail: "high" as const };
     const observationJointSchema = { type: "object", properties: { id: { type: "string", enum: POSE_PART_IDS }, visibility: { type: "string", enum: ["visible", "occluded", "cropped", "uncertain"] }, screenDirection: { type: "string" }, bending: { type: "string" } }, required: ["id", "visibility", "screenDirection", "bending"], additionalProperties: false };
     const observeCall = await client.responses.create({

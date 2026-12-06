@@ -15,7 +15,6 @@
     "test:guest-editor": "node scripts/test-guest-editor.cjs"
   },
   "dependencies": {
-    "@google/genai": "^2.2.0",
     "@mediapipe/tasks-vision": "0.10.17",
     "@opennextjs/cloudflare": "1.20.16",
     "@react-three/drei": "^10.7.7",

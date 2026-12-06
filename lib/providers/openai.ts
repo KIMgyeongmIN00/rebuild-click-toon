@@ -7,9 +7,10 @@ import {
 } from "./types";
 import { buildPrompt, buildConceptPrompt } from "./prompt";
 import { withRetry } from "./retry";
+import { IMAGE_MODEL_DEFAULT } from "./models";
 import { openAIUsage } from "@/lib/generation/usage";
 
-const MODEL = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-2";
+const MODEL = process.env.OPENAI_IMAGE_MODEL ?? IMAGE_MODEL_DEFAULT;
 
 function getClient(apiKeyOverride?: string): OpenAI {
   const apiKey = apiKeyOverride?.trim() || process.env.OPENAI_API_KEY;

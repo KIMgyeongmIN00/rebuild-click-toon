@@ -7,6 +7,7 @@ import OpenAI from "openai";
 import type { PoseState } from "@/types/pose";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import { describeUltimatePose } from "@/lib/pose/ultimate-rig-semantic-pose";
+import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { shadingFor, type PromptFigure } from "@/lib/providers/prompt";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
 import {
@@ -41,7 +42,7 @@ export function preAnalysisEnabled(env: Record<string, string | undefined> = pro
 
 /** OPENAI_ANALYSIS_MODEL, else the photo pose model (app/api/reference-pose), else its default. */
 export function preAnalysisModel(env: Record<string, string | undefined> = process.env): string {
-  return env.OPENAI_ANALYSIS_MODEL || env.OPENAI_POSE_MODEL || "gpt-6.1-terra";
+  return env.OPENAI_ANALYSIS_MODEL || env.OPENAI_POSE_MODEL || ANALYSIS_MODEL_DEFAULT;
 }
 
 export type AnalysisUsage = { inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; totalTokens: number | null };

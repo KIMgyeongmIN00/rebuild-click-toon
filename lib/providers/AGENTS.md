@@ -5,15 +5,15 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `openai.ts` | gpt-image-2 `images.edit`. 포즈 생성 크기는 작업실 프레임 픽셀 그대로(`pickPoseOpenAISize`, 비율 일치), 컨셉아트는 표준 3종 |
-| `google.ts` | Google GenAI |
 | `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage, sceneAnalysis?, sceneFacing?)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표(`shadingFor`)를 따른다. 검증된 생성 전 분석이 있으면 `Compose for` 줄 뒤, PRIORITY 앞에 SCENE ANALYSIS 블록 |
 | `scene-analysis.ts` | QA-02 분석 JSON 계약 v1(zod·strict JSON schema)과 SCENE ANALYSIS 블록, 분석이 없을 때 쓰는 BODY DIRECTION 블록(`sceneFacingLines`, 리그 계산 몸·머리 방향과 카메라 각도만, 같은 자리). 인원·매핑·잘림·스타일·명암은 말하지 않고, 스타일이 금지한 명암·색 단어와 흰 배경일 때 배경 제안은 걸러 낸다 |
 | `figure-layout.ts` | 캡처 좌표 → 위치 서술(`describeFigurePlacement`), 신체 지점 → 잘림·샷(`describeFigureFraming`) |
 | `retry.ts` | 429·5xx 재시도 |
-| `types.ts`, `index.ts` | 어댑터 계약(`styleImage?` 포함), 어댑터 목록 |
+| `models.ts` | 기본 모델 id(`IMAGE_MODEL_DEFAULT`, `ANALYSIS_MODEL_DEFAULT`). env(`OPENAI_IMAGE_MODEL` 등)가 우선 |
+| `types.ts`, `index.ts` | 어댑터 계약(`styleImage?` 포함), 어댑터 목록(openai만. `Provider`의 "google"은 옛 기록을 읽기 위해 남김) |
 
 ## 이미지 순서 = 프롬프트 번호
-**캐릭터들(1..N) → 포즈 렌더(N+1) → 스타일 예시(N+2, 있을 때만).** N은 고유 캐릭터 수다. 한 캐릭터가 피규어 여러 체를 맡아도 레퍼런스는 한 장이고, 장면·매핑·OUTPUT 지시는 피규어 수로 쓴다. 바꾸면 `prompt.ts`, 두 어댑터, `types.ts`, 테스트를 같이 바꾼다.
+**캐릭터들(1..N) → 포즈 렌더(N+1) → 스타일 예시(N+2, 있을 때만).** N은 고유 캐릭터 수다. 한 캐릭터가 피규어 여러 체를 맡아도 레퍼런스는 한 장이고, 장면·매핑·OUTPUT 지시는 피규어 수로 쓴다. 바꾸면 `prompt.ts`, 어댑터, `types.ts`, 테스트를 같이 바꾼다.
 
 ## 규칙
 - 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 스타일을 추가하면 `prompt.ts`의 `STYLE_SHADING`에도 명암 정도(full·minimal·none·own)를 정한다 — 공통 문장(조명·OUTPUT)이 스타일과 부딪히지 않게 하는 표다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.

@@ -72,7 +72,8 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
   const gen = genRes.data;
 
   const provider = gen.provider as Provider;
-  if (!adapters[provider]) throw new Error(`unknown provider: ${provider}`);
+  const adapter = adapters[provider];
+  if (!adapter) throw new Error(`unknown provider: ${provider}`);
 
   let result;
   let preAnalysis: PreAnalysisRecord | undefined;
@@ -85,7 +86,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const dims = CANVAS_SIZES["3:4"];
     const referenceImage = await downloadRef(sb, character.ref_path);
     providerStartedAt = Date.now();
-    result = await adapters[provider].generateConcept({
+    result = await adapter.generateConcept({
       characterName: character.name,
       characterMeta: meta,
       referenceImage,
@@ -144,7 +145,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     }
 
     providerStartedAt = Date.now();
-    result = await adapters[provider].generate({
+    result = await adapter.generate({
       characters: characters.map((c, i) => ({
         name: c.name,
         meta: characterMetaSchema.parse(c.meta),

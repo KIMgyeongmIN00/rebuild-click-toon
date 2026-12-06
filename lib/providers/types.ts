@@ -27,9 +27,9 @@ export type GenerateInput = {
   styleImage?: ReferenceImage;
   pose: PoseState;
   extraPrompt?: string;
-  /** Checked pre-generation analysis (QA-02). Absent: flag off or analysis failed. The Gemini adapter ignores it. */
+  /** Checked pre-generation analysis (QA-02). Absent: flag off or analysis failed. */
   sceneAnalysis?: SceneAnalysis | null;
-  /** Server-computed body/head facing block (PRE_ANALYSIS_MODE=facing); used only without sceneAnalysis. The Gemini adapter ignores it. */
+  /** Server-computed body/head facing block (PRE_ANALYSIS_MODE=facing); used only without sceneAnalysis. */
   sceneFacing?: SceneFacing | null;
   /** Per-request API key supplied by the user (My Page). Falls back to env. */
   apiKey?: string;

@@ -3,6 +3,7 @@ import type { GenerationUsage } from "./usage";
 /** Public standard rates, USD per million tokens. Not an invoice. */
 const RATES = {
   "gpt-image-2": { inputTextTokens: 2.5, inputImageTokens: 4, outputTextTokens: null, outputImageTokens: 15 },
+  // History only: no adapter calls this model any more, but old generation rows still price against it.
   "gemini-3.1-flash-image-preview": { inputTextTokens: 0.5, inputImageTokens: 0.5, outputTextTokens: 3, outputImageTokens: 60 },
 } as const;
 
