@@ -4,8 +4,8 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `openai.ts` | gpt-image-2 `images.edit`. 포즈 생성 크기는 작업실 프레임 픽셀 그대로(`pickPoseOpenAISize`, 비율 일치), 컨셉아트는 표준 3종 |
-| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage, sceneAnalysis?, sceneFacing?)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표(`shadingFor`)를 따른다. 검증된 생성 전 분석이 있으면 `Compose for` 줄 뒤, PRIORITY 앞에 SCENE ANALYSIS 블록 |
+| `openai.ts` | gpt-image-2 계열 `images.edit`(기본 `gpt-image-2.6-sunburst`). 작업실 배경 선택을 API `background`로 항상 명시해 보낸다(`backgroundParams`): 투명은 `transparent`+`output_format: png`, 흰색·자동·옛 장면은 `opaque`(sunburst는 미지정이면 투명을 돌려주므로 auto로 두지 않는다). 포즈 생성 크기는 작업실 프레임 픽셀 그대로(`pickPoseOpenAISize`, 비율 일치), 컨셉아트는 표준 3종 |
+| `prompt.ts` | `buildPrompt(characters, figures, pose, extra?, styleImage, sceneAnalysis?, sceneFacing?)`: 정체성 유지, ART STYLE, STYLE REFERENCE 블록, FRAMING(캡처 landmarks가 있을 때만), 조명(선화 제외), BACKGROUND(auto/white/transparent), 추가 지시 앞 PRIORITY 줄. 명암 요구는 스타일별 `STYLE_SHADING` 표(`shadingFor`)를 따른다. 검증된 생성 전 분석이 있으면 `Compose for` 줄 뒤, PRIORITY 앞에 SCENE ANALYSIS 블록 |
 | `scene-analysis.ts` | QA-02 분석 JSON 계약 v1(zod·strict JSON schema)과 SCENE ANALYSIS 블록, 분석이 없을 때 쓰는 BODY DIRECTION 블록(`sceneFacingLines`, 리그 계산 몸·머리 방향과 카메라 각도만, 같은 자리). 인원·매핑·잘림·스타일·명암은 말하지 않고, 스타일이 금지한 명암·색 단어와 흰 배경일 때 배경 제안은 걸러 낸다 |
 | `figure-layout.ts` | 캡처 좌표 → 위치 서술(`describeFigurePlacement`), 신체 지점 → 잘림·샷(`describeFigureFraming`) |
 | `retry.ts` | 429·5xx 재시도 |

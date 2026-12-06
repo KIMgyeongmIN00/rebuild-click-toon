@@ -254,15 +254,19 @@ export function buildPrompt(
   // 자동 배경 (absent on older scenes: keep their original behavior).
   if (pose.background === "white") {
     lines.push(`BACKGROUND: a plain, pure white (#FFFFFF) background only — no scenery, no props, no floor, no gradient.`);
+  } else if (pose.background === "transparent") {
+    lines.push(`BACKGROUND: the background must be fully transparent (alpha channel) — no backdrop, no floor, no ground shadow, no scenery, no props, no gradient. Keep the characters themselves fully opaque.`);
   } else if (pose.background === "auto") {
     lines.push(`BACKGROUND: draw a background scene that suits the composition, the poses and the situation${sketch ? ", in the same line-art style" : mono ? ", in the same black-and-white style" : ", in the same art style"}. Keep the characters as the clear focus.`);
   }
+  const transparent = pose.background === "transparent";
   const plainWhite = pose.background === "white" || (pose.background === undefined && sketch);
+  const noScene = plainWhite || transparent;
 
   // ── 출력 ──
   if (sketch) {
-    const ground = plainWhite ? " on a plain white background" : "";
-    const scene = plainWhite ? ", no background scene" : "";
+    const ground = transparent ? " on a transparent background" : plainWhite ? " on a plain white background" : "";
+    const scene = noScene ? ", no background scene" : "";
     lines.push(
       multi
         ? `OUTPUT: black-and-white LINE ART only — ink lines of all ${figureCount} figures together in one scene, each drawn as its mapped character in its mapped pose${ground}. No color fills, no shading, no gradients, no lighting${scene}, no mannequin or skeleton overlay.`
@@ -296,7 +300,7 @@ export function buildPrompt(
       poseNo,
       tone,
       shading,
-      autoBackground: !plainWhite,
+      autoBackground: !noScene,
       styleDirection: style?.direction ?? undefined,
     }));
   } else if (sceneFacing) {

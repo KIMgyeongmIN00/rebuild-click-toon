@@ -7,15 +7,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import type { CurrentStyle } from "@/lib/pose/paint-styles";
 
+type Background = "auto" | "white" | "transparent";
+
+const BACKGROUND_CHOICES: readonly { value: Background; label: string; hint: string; src?: string }[] = [
+  { value: "auto", label: "자동 배경", hint: "구도와 상황에 어울리는 배경", src: "/styles/bg/auto.jpg" },
+  { value: "white", label: "흰색 배경", hint: "흰색 단일 배경 (#FFFFFF)", src: "/styles/bg/white.jpg" },
+  { value: "transparent", label: "투명", hint: "배경이 투명한 PNG로 저장돼요" },
+];
+
 const OPEN_KEY = "clicktoon:generation-drawer-open";
 
 type GenerationDrawerProps = {
   style: CurrentStyle;
   onStyleChange: (style: CurrentStyle) => void;
-  /** 자동 배경: true draws a fitting background, false a plain white one. */
-  autoBackground: boolean;
-  onAutoBackgroundChange: (on: boolean) => void;
-  /** 초기화: 컬러 > 기본, 자동 배경 ON, 추가 프롬프트 공란. */
+  /** 배경: auto draws a fitting scene, white a plain #FFFFFF one, transparent a PNG with alpha. */
+  background: Background;
+  onBackgroundChange: (background: Background) => void;
+  /** 초기화: 컬러 > 기본, 자동 배경, 추가 프롬프트 공란. */
   onReset: () => void;
   extraPrompt: string;
   onExtraPromptChange: (prompt: string) => void;
@@ -36,7 +44,7 @@ type GenerationDrawerProps = {
  * extra instruction), then the "이미지 생성" button, which starts right away.
  * The drawer's open state is remembered in this browser.
  */
-export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
+export function GenerationDrawer({ style, onStyleChange, background, onBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const promptId = useId();
@@ -67,25 +75,20 @@ export function GenerationDrawer({ style, onStyleChange, autoBackground, onAutoB
           </div>
           <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
           <div className="space-y-1 border-t border-[var(--foreground)]/15 pt-3">
-            <div className="flex items-center justify-between">
-              <span id={`${drawerId}-bg`} className="text-xs font-semibold">03. 자동 배경</span>
-              <button type="button" role="switch" aria-checked={autoBackground} aria-labelledby={`${drawerId}-bg`} disabled={busy} onClick={() => onAutoBackgroundChange(!autoBackground)}
-                className="flex items-center gap-2 text-[11px] font-medium disabled:opacity-50">
-                <span className={autoBackground ? "text-[var(--accent)]" : "text-[var(--muted)]"}>{autoBackground ? "ON" : "OFF"}</span>
-                <span className={`relative h-5 w-9 rounded-full transition ${autoBackground ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`}>
-                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${autoBackground ? "left-[18px]" : "left-0.5"}`} />
-                </span>
-              </button>
-            </div>
-            <p className="text-[10px] text-[var(--muted)]">자동 배경을 끄면 흰색 단일 배경으로 이미지가 생성돼요.</p>
-            <div role="radiogroup" aria-label="배경 예시" className="grid grid-cols-2 gap-2 pt-1">
-              {([[true, "자동 배경 ON", "구도와 상황에 어울리는 배경", "/styles/bg/auto.jpg"], [false, "자동 배경 OFF", "흰색 단일 배경 (#FFFFFF)", "/styles/bg/white.jpg"]] as const).map(([on, label, hint, src]) => (
-                <button key={label} type="button" role="radio" aria-checked={autoBackground === on} disabled={busy} onClick={() => onAutoBackgroundChange(on)}
-                  className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${autoBackground === on ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static sample image */}
-                  <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover object-top" />
-                  <span className=" px-2 pb-2 pt-1">
-                    <span className={`block text-[11px] leading-tight ${autoBackground === on ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
+            <span id={`${drawerId}-bg`} className="block text-xs font-semibold">03. 배경</span>
+            <p className="text-[10px] text-[var(--muted)]">투명을 고르면 배경이 비어 있는 PNG로 저장돼요.</p>
+            <div role="radiogroup" aria-labelledby={`${drawerId}-bg`} className="grid grid-cols-3 gap-2 pt-1">
+              {BACKGROUND_CHOICES.map(({ value, label, hint, src }) => (
+                <button key={value} type="button" role="radio" aria-checked={background === value} disabled={busy} onClick={() => onBackgroundChange(value)}
+                  className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${background === value ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
+                  {src ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- static sample image
+                    <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover object-top" />
+                  ) : (
+                    <span aria-hidden="true" className="block aspect-[4/3] w-full bg-white" style={{ backgroundImage: "conic-gradient(#d4d4d8 25%, transparent 0 50%, #d4d4d8 0 75%, transparent 0)", backgroundSize: "16px 16px" }} />
+                  )}
+                  <span className="px-2 pb-2 pt-1">
+                    <span className={`block text-[11px] leading-tight ${background === value ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
                     <span className="block text-[10px] leading-snug text-[var(--muted)]">{hint}</span>
                   </span>
                 </button>

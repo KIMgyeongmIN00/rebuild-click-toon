@@ -72,6 +72,11 @@ test("image-style-request: tones, the style reference image and the background s
   assert.match(lineWhite, /#FFFFFF/);
   assert.match(lineWhite, /on a plain white background/);
   assert.match(prompt({ ...base, background: "white" }), /BACKGROUND: a plain, pure white \(#FFFFFF\) background only/);
+  // Transparent: no scenery, no ground shadow, characters stay opaque; line art says so too.
+  assert.match(prompt({ ...base, background: "transparent" }), /BACKGROUND: the background must be fully transparent .*no ground shadow.*fully opaque/);
+  const lineClear = prompt({ ...base, style: "line_bold", renderMode: "sketch", background: "transparent" });
+  assert.match(lineClear, /on a transparent background/);
+  assert.doesNotMatch(lineClear, /plain white background/);
   // Every offered style resolves, and the first-generation ones map to a successor.
   const { STYLE_IDS, PAINT_STYLES, currentStyleOf, renderModeForStyle } = require("../lib/pose/paint-styles.ts");
   for (const id of STYLE_IDS) assert.equal(renderModeForStyle(id), PAINT_STYLES[id].tone === "line" ? "sketch" : "color");

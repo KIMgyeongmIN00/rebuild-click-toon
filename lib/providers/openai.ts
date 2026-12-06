@@ -60,6 +60,7 @@ export const openaiAdapter: GenerateAdapter = {
         prompt,
         size: pickPoseOpenAISize(input.size),
         quality: "high",
+        ...backgroundParams(input.pose.background),
       }),
     );
 
@@ -109,6 +110,20 @@ export const openaiAdapter: GenerateAdapter = {
     };
   },
 };
+
+/**
+ * Workshop background choice -> gpt-image-2 family `background` parameter. Sent
+ * explicitly: sunburst answers an unset (auto) background with a transparent one,
+ * so "auto" and "white" ask for an opaque image to keep their old look. A scene
+ * saved before the choice existed (undefined) is "auto". Transparency needs PNG.
+ */
+export function backgroundParams(
+  background: "auto" | "white" | "transparent" | undefined,
+  model: string = MODEL,
+): { background: "transparent" | "opaque"; output_format?: "png" } | Record<string, never> {
+  if (!model.startsWith("gpt-image-2")) return {};
+  return background === "transparent" ? { background: "transparent", output_format: "png" } : { background: "opaque" };
+}
 
 /**
  * Output size of a pose generation: the workshop frame's own pixel size, so the

@@ -4,7 +4,7 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `pose.ts` | 장면 `PoseState`: 피규어(최대 2체), 리그 포즈, 카메라, 캔버스, 조명, `style`, `background`, 렌더 모드. `DEFAULT_POSE`, `parsePoseState`, `CANVAS_SIZES` |
+| `pose.ts` | 장면 `PoseState`: 피규어(최대 2체), 리그 포즈, 카메라, 캔버스, 조명, `style`, `background`(auto·white·transparent, 값은 추가만), 렌더 모드. `DEFAULT_POSE`, `parsePoseState`, `CANVAS_SIZES` |
 | `character.ts` | `characterMetaSchema`, `CharacterWithUrls` |
 
 ## 규칙

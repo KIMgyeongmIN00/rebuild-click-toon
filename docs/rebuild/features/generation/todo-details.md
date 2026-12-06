@@ -27,15 +27,16 @@
 - 세 모델 페이지 모두 지원하는 `size` 값을 적지 않았다. 커스텀 크기 수락 여부는 문서로 확인되지 않는다.
 
 ### 작업
-- [ ] **미사용 대체 모델 삭제:** Gemini 어댑터(`lib/providers/google.ts`, `GOOGLE_IMAGE_MODEL`), 원가표의 `gemini-3.1-flash-image-preview` 항목, 관련 provider 분기와 테스트·AGENTS 문구를 지운다. 지우기 전에 `GENERATION_PROVIDER`가 `"openai"`로 고정돼 있는지 확인한다(`lib/providers/types.ts:51`). 포즈 생성 경로에서는 쓰이지 않으므로 기능 변화는 없다.
-- [ ] **모델 이름 한 곳으로 모으기:** 이미지 모델과 분석 모델 이름을 `lib/providers/models.ts` 같은 파일에 두고, 어댑터와 원가표가 그 파일을 함께 쓰게 한다.
+- [x] **미사용 대체 모델 삭제(병합됨):** Gemini 어댑터(`lib/providers/google.ts`, `GOOGLE_IMAGE_MODEL`), 원가표의 `gemini-3.1-flash-image-preview` 항목, 관련 provider 분기와 테스트·AGENTS 문구를 지운다. 지우기 전에 `GENERATION_PROVIDER`가 `"openai"`로 고정돼 있는지 확인한다(`lib/providers/types.ts:51`). 포즈 생성 경로에서는 쓰이지 않으므로 기능 변화는 없다.
+- [x] **모델 이름 한 곳으로 모으기(병합됨):** 이미지 모델과 분석 모델 이름을 `lib/providers/models.ts` 같은 파일에 두고, 어댑터와 원가표가 그 파일을 함께 쓰게 한다.
 - [x] **커스텀 크기 경로 확인:** `pickPoseOpenAISize`(`lib/providers/openai.ts`)는 모델 이름이 `gpt-image-2`로 시작하면 정확 비율 크기를 보내고, 새 두 모델도 이 분기를 탄다. 두 모델 문서에 허용 크기가 없어 호출로 확인했다. **2026-12-06 결과: sunburst·flare 모두 `864x1152`(3:4)를 받아 864×1152 PNG를 돌려줬다. 거부가 없어 폴백은 쓰지 않았다.** 9:16·4:3·1:1은 아직 확인하지 않았다.
 - [x] **후보 1 `gpt-image-2.6-sunburst` 1회 테스트:** 사용자 지시로 A/B 사례 `back_full`(1인 뒷모습 전신, color_cel, 흰 배경) 1장으로 했다. 프롬프트는 기준선과 바이트 단위로 같다. **결과: 방향·전신 구도·스타일·정체성은 맞았다. 흰 배경 요청에 투명 배경 PNG를 돌려줬다(`background` 미지정 = auto).** 토큰 텍스트 833 · 이미지 입력 2,240 · 이미지 출력 1,294, 지연 24.0초.
 - [x] **후보 2 `gpt-image-2.6-flare` 1회 테스트:** 같은 조건 1장. 기준선은 A/B의 `gpt-image-2` 결과(`back_full__full.jpg`, 같은 프롬프트)를 썼다. **결과: 모든 항목이 맞았고 흰 불투명 배경이다.** 토큰 텍스트 833 · 이미지 입력 2,240 · 이미지 출력 1,296, 지연 7.2초(기준선 61.4초).
 - [ ] **남은 사례로 추가 테스트:** 원래 계획한 QA-01·11 입력 세트(`half-after` 반신 크롭, `duo16-after` 2인 9:16, `flat-after` 선화·명암 없음)를 flare로, sunburst는 `background: "opaque"`를 보낸 뒤에만 돌린다. 9:16·4:3 커스텀 크기 수락도 이때 확인한다.
 - [x] **모델별 원가 정리(Batch 제외, 표준 단가):** 계산식 `텍스트 입력 × $5/M + 이미지 입력 × $8/M + 이미지 출력 × $30/M`, 1,450원/USD 가정. **장당 `gpt-image-2` $0.1772(257원), sunburst $0.0609(88원), flare $0.0610(88원).** 단가는 세 모델이 같고, 새 모델의 이미지 출력 토큰이 같은 864×1152 high에서 1/4(5,176 → 약 1,295)이라 원가가 약 66% 줄었다.
-- [ ] **원가표 코드 반영:** `lib/generation/estimated-cost.ts`에 `gpt-image-2.6-sunburst`·`gpt-image-2.6-flare` 단가를 추가하고, `gpt-image-2`의 현재 값(Batch 단가와 같은 절반 값)을 표준 단가로 고친다. 크레딧 가격 마진도 다시 계산해 보고한다.
+- [ ] **원가표 코드 반영(sunburst 항목은 `feat/sunburst-transparent-option`에서 추가, `gpt-image-2`·flare는 남음):** `lib/generation/estimated-cost.ts`에 `gpt-image-2.6-sunburst`·`gpt-image-2.6-flare` 단가를 추가하고, `gpt-image-2`의 현재 값(Batch 단가와 같은 절반 값)을 표준 단가로 고친다. 크레딧 가격 마진도 다시 계산해 보고한다.
 - [x] **결과 기록:** [verification/2026-12-06-image-model-2-6](verification/2026-12-06-image-model-2-6/README.md)에 `results.jsonl`, 모델별 PNG·jpg, 표와 판정을 남겼다. Claude 1차 판정은 **flare를 교체 후보 1순위**로 본다(품질 같음, 원가 1/3, 지연 1/8). 한 사례·한 장이라는 한계가 있다.
-- [ ] **채택 결정:** 결과를 본 뒤 기본 모델을 정하고 `OPENAI_IMAGE_MODEL`을 바꾼다. `gpt-image-2`가 deprecated이므로 현행 유지 여부도 함께 본다. 운영 배포는 별도로 승인받는다.
+- [x] **기본 모델 전환(코드, 미배포):** 사용자 승인으로 기본값을 `gpt-image-2.6-sunburst`로 바꾸고 투명 배경 선택지를 추가했다([상세](2026-12-06-sunburst-transparent-option.md)). `OPENAI_IMAGE_MODEL`을 따로 두었는지 Worker에서 확인하고 배포는 별도 승인.
+- [ ] **(이전 항목) 채택 결정:** 결과를 본 뒤 기본 모델을 정하고 `OPENAI_IMAGE_MODEL`을 바꾼다. `gpt-image-2`가 deprecated이므로 현행 유지 여부도 함께 본다. 운영 배포는 별도로 승인받는다.
 
 **유료 호출 주의:** 크기 수락 확인과 두 모델 테스트는 모두 유료 생성 호출이다. 실행 전에 사용자 확인을 받는다.
