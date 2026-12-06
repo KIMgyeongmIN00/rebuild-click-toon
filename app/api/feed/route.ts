@@ -3,12 +3,12 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { cursorTime, toPoseItem, toResultItem, withAuthors } from "@/lib/server/feed";
 import type { SavedPoseRow } from "@/lib/server/saved-poses";
+import { FEED_PAGE_SIZE, nextCursor, rankedLimit, rankedOffset, type FeedSort } from "@/lib/feed/pagination";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SORTS = ["popular", "rising", "latest"] as const;
-const PAGE = 24;
 
 type Row = SavedPoseRow & { kind: "pose" | "result"; result_path: string | null; uses_7d: number; likes: number };
 
@@ -18,15 +18,19 @@ type Row = SavedPoseRow & { kind: "pose" | "result"; result_path: string | null;
  */
 export async function GET(req: NextRequest) {
   const rawSort = req.nextUrl.searchParams.get("sort");
-  const sort = (SORTS as readonly string[]).includes(rawSort ?? "") ? rawSort! : "popular";
-  const beforeAt = cursorTime(req.nextUrl.searchParams.get("before"));
+  const sort: FeedSort = (SORTS as readonly string[]).includes(rawSort ?? "") ? (rawSort as FeedSort) : "popular";
+  // "latest" continues by time; the ranked sorts by offset (lib/feed/pagination.ts).
+  const beforeAt = sort === "latest" ? cursorTime(req.nextUrl.searchParams.get("before")) : null;
+  const offset = sort === "latest" ? 0 : rankedOffset(req.nextUrl.searchParams.get("offset"));
   const sb = serverSupabase();
-  const { data, error } = await sb.rpc("feed_items", { p_sort: sort, p_limit: PAGE, p_before: beforeAt });
+  const { data, error } = await sb.rpc("feed_items", { p_sort: sort, p_limit: sort === "latest" ? FEED_PAGE_SIZE : rankedLimit(offset), p_before: beforeAt });
   if (error) {
     console.error("[feed]", error.message);
-    return NextResponse.json({ items: [], next: null });
+    // A failed page must not look like the end of the list: the browser offers a retry.
+    return NextResponse.json({ items: [], next: null }, { status: 502 });
   }
-  const rows = data as Row[];
+  const fetched = data as Row[];
+  const rows = fetched.slice(offset);
   const user = await getSessionUser();
   const liked = new Set<string>();
   if (user && rows.length) {
@@ -47,7 +51,6 @@ export async function GET(req: NextRequest) {
   }));
   // Nickname and picture of each author (QA-10); owner ids stay here.
   const items = await withAuthors(plain, rows.map((row) => row.owner));
-  // Only "latest" pages by time; the ranked sorts show one page.
-  const next = sort === "latest" && rows.length === PAGE ? rows[rows.length - 1].created_at : null;
+  const next = nextCursor(sort, offset, fetched.length, rows.length ? rows[rows.length - 1].created_at : null);
   return NextResponse.json({ sort, items, next }, { headers: { "Cache-Control": "no-store" } });
 }

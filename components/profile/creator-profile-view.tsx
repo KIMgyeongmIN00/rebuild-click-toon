@@ -6,6 +6,7 @@ import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { creatorWorksQuery } from "@/lib/feed/creator-queries";
+import { useNearEnd } from "@/lib/ui/use-near-end";
 import type { CreatorWork, PublicAuthor } from "@/lib/feed/creator";
 import { CreatorAvatar } from "./creator-avatar";
 
@@ -19,6 +20,7 @@ export function CreatorProfileView({ creator }: { creator: PublicAuthor }) {
   // The answer carries the latest nickname and picture; the page's own copy is the fallback.
   const current = works.data?.pages[0]?.creator ?? creator;
   const items = works.data?.pages.flatMap((page) => page.items) ?? [];
+  const sentinel = useNearEnd<HTMLDivElement>(() => void works.fetchNextPage(), works.hasNextPage && !works.isFetchingNextPage && !works.isFetchNextPageError);
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -51,13 +53,18 @@ export function CreatorProfileView({ creator }: { creator: PublicAuthor }) {
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {items.map((work) => <WorkCard key={`${work.kind}-${work.id}`} work={work} />)}
             </ul>
-            {works.hasNextPage && (
-              <div className="flex justify-center pt-2">
-                <Button variant="outline" className="rounded-md" disabled={works.isFetchingNextPage} onClick={() => void works.fetchNextPage()}>
-                  {works.isFetchingNextPage ? "불러오는 중…" : "더 보기"}
-                </Button>
+            {works.isFetchingNextPage && (
+              <ul aria-label="불러오는 중" className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {Array.from({ length: 4 }, (_, index) => <li key={index} className="aspect-[3/4] animate-pulse rounded-lg bg-[var(--surface-2)] motion-reduce:animate-none" />)}
+              </ul>
+            )}
+            {works.isFetchNextPageError && (
+              <div role="alert" className="flex items-center justify-center gap-3 pt-2 text-sm text-[var(--muted)]">
+                <span>작품을 더 불러오지 못했어요.</span>
+                <Button variant="outline" size="sm" className="rounded-md" onClick={() => void works.fetchNextPage()}>다시 불러오기</Button>
               </div>
             )}
+            {works.hasNextPage && <div ref={sentinel} aria-hidden="true" className="h-px" />}
           </>
         )}
       </section>

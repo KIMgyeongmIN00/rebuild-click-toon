@@ -8,6 +8,7 @@ import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { CreditStatus } from "@/lib/quota";
+import { feedPageQuery, type FeedSort } from "@/lib/feed/pagination";
 
 /**
  * Shared page data. Each key is fetched once and reused across pages until
@@ -160,9 +161,16 @@ export const popularQuery = (window: "realtime" | "today" | "week", kind: "pose"
 });
 
 export type { FeedItem, FeedDetail } from "@/lib/feed/types";
-export const feedQuery = (sort: "popular" | "rising" | "latest") => queryOptions({
+export type FeedPage = { items: FeedItem[]; next: string | null };
+/** The home feed, FEED_PAGE_SIZE items per page; `next` is the server's cursor (lib/feed/pagination.ts). */
+export const feedQuery = (sort: FeedSort) => infiniteQueryOptions({
   queryKey: queryKeys.feed(sort),
-  queryFn: async () => (await json<{ items: FeedItem[] }>(`/api/feed?sort=${sort}`, () => new Error("feed"))).items,
+  initialPageParam: null as string | null,
+  queryFn: async ({ pageParam }): Promise<FeedPage> => {
+    const body = await json<FeedPage>(`/api/feed?${feedPageQuery(sort, pageParam)}`, () => new Error("feed"));
+    return { items: body.items, next: body.next ?? null };
+  },
+  getNextPageParam: (last) => last.next,
 });
 /** One public result or pose for the detail window; a 404 means it is private now. */
 export const feedDetailQuery = (id: string) => queryOptions({

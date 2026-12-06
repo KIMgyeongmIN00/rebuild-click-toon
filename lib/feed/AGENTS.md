@@ -6,6 +6,7 @@
 `creator.ts` — 작가 공개 프로필(QA-10): 닉네임 검사(길이·문자·예약어·금칙어), 기본 이름 "작가 XXXX", 공개 응답 형태(`PublicAuthor`, `CreatorWork` 허용 목록). 클라이언트·서버 공용.
 `creator-queries.ts` — 내 프로필·작가 작품 TanStack 쿼리(클라이언트).
 `public-images.ts` — 공개 응답의 그림 주소 `/api/public-images/{saved|result}/{id}`(`publicImageUrl`), 브라우저 캐시 시간. 클라이언트·서버 공용.
+`pagination.ts` — 홈 피드 페이지 규칙(한 페이지 `FEED_PAGE_SIZE`=24, 최신은 `before` 시간 커서·인기/급상승은 `offset`·`FEED_RANKED_MAX`=60, `nextCursor`, `feedPageQuery`, 중복 id를 거르는 `mergePages`). 클라이언트·서버 공용.
 `popular.ts` — 인기 순위 API용 순수 함수: 숨긴 항목을 뺀 뒤 다시 순위 매기기(`rerank`, SQL `dense_rank()`와 같은 규칙, 좋아요 수 또는 0011 전 대체 순위의 사용 횟수), 저장 자세 실루엣(`savedPoseFigures`, 캐릭터 제외).
 
 ## 규칙
