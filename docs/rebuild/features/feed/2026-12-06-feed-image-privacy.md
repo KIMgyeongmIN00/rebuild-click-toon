@@ -31,7 +31,7 @@
 - 확인되면 `storageObject()`(`lib/supabase/server.ts`)가 service role로 `/storage/v1/object/authenticated/<bucket>/<path>`를 받아 **본문 스트림을 그대로** 응답에 넘긴다. 버퍼링이나 디코딩을 하지 않는다.
 - 서명 URL로 리다이렉트하지 않는다. `Location` 헤더에 경로가 드러나기 때문이다.
 - 응답 헤더는 허용 목록이다: `Content-Type`(`image/webp`·`image/png`·`image/jpeg`만, 그 밖은 404), `Content-Length`, `ETag`, `Cache-Control: public, max-age=300`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'`. Storage의 다른 헤더는 넘기지 않는다.
-- 캐시: 브라우저는 5분(`PUBLIC_IMAGE_MAX_AGE`, `lib/feed/public-images.ts`) 동안 다시 받지 않는다. 비공개로 바꾸면 늦어도 5분 뒤에는 모든 사람에게 404가 된다. 그 뒤에는 `If-None-Match`를 Storage에 넘겨, 바뀌지 않았으면 본문 없이 304를 돌려준다.
+- 캐시: 브라우저는 5분(`PUBLIC_IMAGE_MAX_AGE`, `lib/feed/public-images.ts`) 동안 다시 받지 않는다. 비공개로 바꾸면 엣지 캐시 도입(2026-12-06-public-image-cdn-cache.md) 이후로는 늦어도 약 1시간 뒤 404가 된다(브라우저 5분). 그 뒤에는 `If-None-Match`를 Storage에 넘겨, 바뀌지 않았으면 본문 없이 304를 돌려준다.
 
 ### 공개 응답의 주소 교체
 
