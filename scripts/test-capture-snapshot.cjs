@@ -20,7 +20,8 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
 
 const { generationPose, validCaptureCamera, midpoint, lowerPoint } = require("../lib/pose/capture-snapshot.ts");
 const { DEFAULT_POSE, CANVAS_SIZES, parsePoseState, figureLayoutSchema } = require("../types/pose.ts");
-const { pickPoseOpenAISize, pickOpenAISize } = require("../lib/providers/openai.ts");
+const { pickPoseOpenAISize, pickOpenAISize, backgroundParams } = require("../lib/providers/openai.ts");
+const { IMAGE_MODEL_DEFAULT } = require("../lib/providers/models.ts");
 const { z } = require("zod");
 
 const live = { position: [1.25, 0.8, 2.1], target: [0.1, 0.95, -0.2], fov: 45 };
@@ -82,6 +83,24 @@ test("gpt-image-2 pose output has each workshop frame's exact aspect ratio", () 
   // Roadmap sizes for true 9:16 / 16:9 are also valid requests.
   assert.equal(pickPoseOpenAISize({ w: 864, h: 1536 }, "gpt-image-2"), "864x1536");
   assert.equal(pickPoseOpenAISize({ w: 1536, h: 864 }, "gpt-image-2-2026-04-21"), "1536x864");
+});
+
+test("the default image model is sunburst and keeps the exact workshop size", () => {
+  assert.equal(IMAGE_MODEL_DEFAULT, "gpt-image-2.6-sunburst");
+  assert.equal(pickPoseOpenAISize({ w: 864, h: 1152 }, "gpt-image-2.6-sunburst"), "864x1152");
+  assert.equal(pickPoseOpenAISize({ w: 864, h: 1536 }, IMAGE_MODEL_DEFAULT), "864x1536");
+});
+
+test("workshop background maps to an explicit API background; transparent needs png", () => {
+  const m = "gpt-image-2.6-sunburst";
+  assert.deepEqual(backgroundParams("transparent", m), { background: "transparent", output_format: "png" });
+  assert.deepEqual(backgroundParams("white", m), { background: "opaque" });
+  assert.deepEqual(backgroundParams("auto", m), { background: "opaque" });
+  assert.deepEqual(backgroundParams(undefined, m), { background: "opaque" }); // old scenes
+  assert.deepEqual(backgroundParams("transparent", "gpt-image-2"), { background: "transparent", output_format: "png" });
+  assert.deepEqual(backgroundParams("transparent", "gpt-image-1"), {});
+  assert.equal(parsePoseState({ ...DEFAULT_POSE, background: "transparent" }).background, "transparent");
+  assert.equal(parsePoseState({ ...DEFAULT_POSE, background: "white" }).background, "white");
 });
 
 test("sizes outside gpt-image-2's limits, or other models, keep the standard sizes", () => {

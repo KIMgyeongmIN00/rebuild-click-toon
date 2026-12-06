@@ -19,5 +19,7 @@
 - 생성 전 분석은 생성 실패의 원인이 되면 안 된다. 분석이 실패하면 분석 없는 프롬프트로 생성하고, 크레딧은 이미지 생성 기준 한 번만 처리된다. 분석 결과는 `audit.preAnalysis`와 `[generation] pre-analysis` 로그에만 남는다(감사 테이블 컬럼은 아직 없음). 테스트 `scripts/test-pre-analysis.cjs`.
 - 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.
+- 투명 배경 결과도 워커가 받은 PNG를 그대로 `image/png`로 저장하고 확장자는 MIME에서 정한다(`image-format.ts`). 다운로드·갤러리는 PNG 가정이다.
+- `gpt-image-2.6-sunburst` 원가 항목은 표준 단가다. `gpt-image-2` 항목은 아직 절반(Batch) 단가로 남아 있다.
 - 옛 생성 기록(스타일 ID, background 없음)도 다시 읽혀야 한다.
 - 실제 모델 호출 테스트는 비용이 든다 — 실행 전 사용자 확인, 결과는 `docs/rebuild/features/generation/verification/<날짜>-<주제>/`에 보관한다. 생성 품질 코드를 변경하면 [AI 품질 고도화](../../docs/rebuild/ai-refinement.md)와 [생성 검증 기록](../../docs/rebuild/features/generation/README.md)을 함께 갱신한다.

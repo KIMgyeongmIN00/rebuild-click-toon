@@ -126,7 +126,7 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
             {PAINT_STYLES[settings.style].legacy ? PAINT_STYLES[settings.style].label : `${TONES[PAINT_STYLES[settings.style].tone].label} · ${PAINT_STYLES[settings.style].label}`}
           </span>
         ) : NONE}</Row>
-        {settings?.background && <Row label="배경">{settings.background === "white" ? "흰색 단일 배경" : "자동 배경"}</Row>}
+        {settings?.background && <Row label="배경">{settings.background === "white" ? "흰색 단일 배경" : settings.background === "transparent" ? "투명 배경" : "자동 배경"}</Row>}
         <Row label="화면 비율">{settings?.aspect ?? NONE}</Row>
         <Row label="조명">{settings?.light && light ? (
           <span className="inline-flex flex-wrap items-center justify-end gap-x-2">

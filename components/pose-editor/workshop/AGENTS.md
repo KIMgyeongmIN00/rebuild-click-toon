@@ -6,7 +6,7 @@
 | --- | --- |
 | `pose-tab.tsx`, `pose-silhouette.tsx` | 포즈 탭: 프리셋·저장 자세, 막대 인형 아이콘 |
 | `character-tab.tsx` | 피규어 슬롯과 캐릭터 배정(최대 2체) |
-| `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 자동 배경 · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음) |
+| `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음) |
 | `style-picker.tsx` | 01·02 그림 카드, `styleSample()`(옛 스타일 예시 포함) |
 | `light-presets.tsx` | 조명 프리셋 |
 | `result-toolbar.tsx` | 결과 다운로드·공개·재시도 |

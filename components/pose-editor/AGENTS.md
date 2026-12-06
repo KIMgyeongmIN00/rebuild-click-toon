@@ -30,4 +30,5 @@
 ## 규칙
 - 프레임마다 새 객체를 만들지 않는다. GLB는 `useGLTF` 캐시.
 - 캡처 방식 변경: `lib/pose/capture-frame.ts`, `scripts/test-capture-frame.cjs`. 캡처는 같은 틱에 읽은 카메라와 새 리그 피규어의 `landmarks`(머리·가슴·골반 관절, 무릎 중점, 화면상 더 낮은 발목)를 함께 돌려준다(`lib/pose/capture-snapshot.ts`, `scripts/test-capture-snapshot.cjs`).
+- 배경 선택(`PoseState.background`: auto·white·transparent)은 `workshop/generation-drawer.tsx`가 라디오 카드로 보여 주고, 서버가 `lib/providers/openai.ts`·`prompt.ts`에서 API `background`와 BACKGROUND 문단으로 옮긴다. 값은 추가만 한다(옛 장면은 없음 = auto). 새 값을 더하면 `feed-detail.tsx`의 라벨도 같이 고친다.
 - `<Canvas camera>`는 마운트 때 한 번만 적용된다. 나중에 불러온 카메라(피드 결과, 저장 장면)는 `CameraBridge`의 `restore`로 적용한다. `CameraBridge`는 OrbitControls가 생긴 뒤에 등록하고, 그 전에 들어온 복원은 작업실이 큐(`lib/pose/camera-restore.ts`)에 들고 있다가 적용한다.

@@ -1342,8 +1342,8 @@ function PoseGenerator() {
         <GenerationDrawer
           style={currentStyle}
           onStyleChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))}
-          autoBackground={pose.background !== "white"}
-          onAutoBackgroundChange={(on) => setPose((p) => ({ ...p, background: on ? "auto" : "white" }))}
+          background={pose.background ?? "auto"}
+          onBackgroundChange={(background) => setPose((p) => ({ ...p, background }))}
           onReset={() => { setPose((p) => ({ ...p, style: DEFAULT_STYLE, renderMode: "color", background: "auto" })); setExtraPrompt(""); }}
           extraPrompt={extraPrompt}
           onExtraPromptChange={setExtraPrompt}

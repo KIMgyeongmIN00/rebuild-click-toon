@@ -85,8 +85,9 @@ const sceneFields = {
   // their original prompt.
   style: z.enum(PAINT_STYLE_IDS).optional(),
   // 자동 배경 (image-style-request 03): "auto" draws a background that suits the
-  // composition, "white" a plain #FFFFFF one. Absent on older scenes = auto.
-  background: z.enum(["auto", "white"]).optional(),
+  // composition, "white" a plain #FFFFFF one, "transparent" a PNG with an alpha
+  // background. Absent on older scenes = auto. Values are only ever added.
+  background: z.enum(["auto", "white", "transparent"]).optional(),
   // True when the pose render tints each mannequin with its figure color
   // (lib/pose/figure-colors). Older renders have no colors and no flag.
   mannequinColors: z.boolean().optional(),
