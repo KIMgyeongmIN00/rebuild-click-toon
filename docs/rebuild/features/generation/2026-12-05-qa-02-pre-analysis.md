@@ -69,7 +69,7 @@ runGeneration (pose 생성)
 
 - 20초 제한, API 오류, JSON 아님, 검증 실패 → 분석 없이 생성한다. `runPreAnalysis`는 throw하지 않는다. 생성 실패·이중 차감의 원인이 되지 않는다(차감은 `enqueue_metered_generation`에서 한 번, 분석은 비용만 든다). 큐 재시도로 이미지 호출이 다시 실행되면 분석도 다시 호출된다.
 - 결과 기록: `PreAnalysisRecord`(version, outcome `ok|disabled|timeout|invalid|error`, 모델, 지연, 토큰, request id, 사유, overrides)를 `[generation] pre-analysis` 로그로 남기고 `audit.preAnalysis`에 싣는다. 감사 테이블(`generation_provider_audit`)에는 아직 컬럼이 없어 저장되지 않는다. 분석 블록 자체는 `generations.prompt`에 프롬프트 일부로 저장된다.
-- 플래그: `PRE_ANALYSIS_ENABLED`가 정확히 `"true"`일 때만 켠다. `wrangler.jsonc` vars는 `"false"`다. 꺼져 있으면 호출이 없고 프롬프트는 글자 하나까지 기존과 같다.
+- 플래그: `PRE_ANALYSIS_ENABLED`가 정확히 `"true"`일 때만 켠다. `wrangler.jsonc` vars는 `PRE_ANALYSIS_MODE`를 `"full"`로, `PRE_ANALYSIS_ENABLED`는 `"false"`로 둔다(MODE가 우선). 꺼져 있으면 호출이 없고 프롬프트는 글자 하나까지 기존과 같다.
 
 ## 측정 방법과 성과
 
