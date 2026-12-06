@@ -19,6 +19,6 @@
 | [서버·프론트 책임 분리 점검](common/todo-details.md#서버프론트-책임-분리-점검) | 서버가 판단할 값과 화면 표시용 값을 조사한다. | 4 / 0 |
 | [코드 내부 주석 정리](common/todo-details.md#코드-내부-주석-정리) | 미해결 작업과 오래된 코드 주석의 정리 기준을 정한다. | 3 / 0 |
 | [보안 점검](common/todo-details.md#보안-점검) | API 소유권·DB 권한·스토리지·공개 응답 등을 점검한다. | 8 / 0 |
-| [이미지 모델 교체와 미사용 모델 정리](features/generation/todo-details.md#이미지-모델-교체와-미사용-모델-정리) | 미사용 Gemini 대체 모델을 지우고, `gpt-image-2.6-sunburst`·`gpt-image-2.6-flare`를 각 1회 테스트해 채택을 정한다. | 0 / 5 |
+| [이미지 모델 교체와 미사용 모델 정리](features/generation/todo-details.md#이미지-모델-교체와-미사용-모델-정리) | 미사용 Gemini 대체 모델을 지운다. `gpt-image-2`는 공식 문서에서 deprecated다. `gpt-image-2.6-sunburst`·`flare`(공식 문서 확인, 표준 단가 동일)를 커스텀 크기 확인 뒤 각 1회 테스트하고 모델별 원가를 표준 단가로 정리한다. | 0 / 5 |
 | [생성 품질](features/generation/todo-details.md#생성-품질) | 뒷모습·강조 선화·스타일 예시 일치를 추가 확인한다. 출력 해상도 선택은 가장 낮은 우선순위로 둔다. | 4 / 0 |
 | [남은 개선](common/todo-details.md#남은-개선) | 컨셉 생성 상태·지갑 캐시·2인 자세·피드·화면 비율의 후속 작업이 남았다. | 5 / 0 |
