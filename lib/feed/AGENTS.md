@@ -7,6 +7,7 @@
 `creator-queries.ts` — 내 프로필·작가 작품 TanStack 쿼리(클라이언트).
 `public-images.ts` — 공개 응답의 그림 주소 `/api/public-images/{saved|result}/{id}`(`publicImageUrl`), 브라우저(`max-age`)·엣지(`s-maxage`) 캐시 시간. 엣지 시간은 비공개 노출 시간이므로 바꾸면 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`도 고친다. 클라이언트·서버 공용.
 `pagination.ts` — 홈 피드 페이지 규칙(한 페이지 `FEED_PAGE_SIZE`=24, 최신은 `before` 시간 커서·인기/급상승은 `offset`·`FEED_RANKED_MAX`=60, `nextCursor`, `feedPageQuery`, 중복 id를 거르는 `mergePages`). 클라이언트·서버 공용.
+`card-box.ts` — 피드 카드 크기 순수 함수: 저장 자세 비율 → 숫자(`aspectToRatio`, 없으면 3:4), 사진 상자(`cardBox`), 고정 캡션 높이, 앞 카드만 보고 정하는 열 배치(`placeInColumns`). 공개 결과 항목의 `aspect`(너비/높이)는 `lib/server/feed.ts`가 채운다.
 `popular.ts` — 인기 순위 API용 순수 함수: 숨긴 항목을 뺀 뒤 다시 순위 매기기(`rerank`, SQL `dense_rank()`와 같은 규칙, 좋아요 수 또는 0011 전 대체 순위의 사용 횟수), 저장 자세 실루엣(`savedPoseFigures`, 캐릭터 제외).
 
 ## 규칙
