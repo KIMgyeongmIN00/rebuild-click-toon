@@ -128,5 +128,5 @@
 - [x] **운영 DB 적용(2026-12-06):** `0012_creator_profiles.sql`(+`avatars` 버킷, 회원 14명 프로필 생성)과 `0011_popular_public_only.sql`(좋아요 순위 함수 `popular_by_likes` 추가)을 각 `_verify.sql` 롤백 검증(`VERIFY_OK`) 뒤 적용했다. 인기 순위는 사용자 결정에 따라 "이 구도로 만들기" 횟수가 아니라 좋아요 수로 바꿨다 — [좋아요 순위](../features/feed/2026-12-06-popular-by-likes.md)
 - [ ] **생성 전 분석 켜기:** [A/B 실험](../features/generation/verification/2026-12-06-pre-analysis-ab/README.md)에서 facing 모드가 방향 오류를 모두 없앴다. 사람 채점(`scoring.csv`) 확인 뒤 `PRE_ANALYSIS_MODE=facing`으로 배포한다.
 - [ ] **비용표 확인:** `lib/generation/estimated-cost.ts`의 gpt-image-2 단가가 공식 표준가의 절반(배치 단가)으로 보인다. 실험 기록에는 두 값을 모두 남겼다. 분석 모델 단가도 없다.
-- [ ] **개인정보 처리방침:** 공개 프로필(닉네임·사진) 문구 초안을 확인한다(`app/(app)/policy/privacy/page.tsx`).
+- [ ] **개인정보 처리방침:** 공개 프로필(닉네임·사진) 문구 초안을 확인한다(`app/(app)/policy/privacy/page.tsx`). 사용자 대기 — [세부 항목](../features/feed/todo-details.md#개인정보-처리방침-문구)
 - [ ] **작은 후속:** 프로필 사진 동시 업로드 시 남는 파일 정리, 계정 삭제가 사진 삭제 뒤 실패할 때의 깨진 이미지, 작가 작품 커서의 `(created_at, id)` 동률 처리, 배포 후 인기 API의 옛 함수 폴백·`uses` 필드 제거.
