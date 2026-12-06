@@ -13,6 +13,7 @@
 | [화면 테스트](common/todo-details.md#화면-테스트-로컬-qstash_devtrue) | 로그인 후 장면 복원은 확인했고 2인 자세·피드·갤러리 등 화면 검증이 남았다. | 8 / 1 |
 | [운영](common/todo-details.md#운영) | 운영 자원 측정과 미사용 Worker 시크릿 정리가 남았다. | 2 / 0 |
 | [이미지 전송량](features/feed/todo-details.md#이미지-전송량) | R2 이전은 결정됐고 썸네일·캐시·탈퇴 시 삭제 방식을 정해야 한다. | 6 / 0 |
+| [R2 이전·이미지 RAG](features/rag/decisions.md#사용자-확인-필요) | 계획을 작성했다. 임베딩 경로, 외부 제공자 평가 여부, 계정 기준 R2 비용을 확인한다. | 3 / 0 |
 | [SEO·AEO](features/seo/todo-details.md#seoaeo) | 앱의 기본 검색 설정은 적용했고 도메인 연결과 구조화 데이터 후속 작업이 남았다. | 4 / 0 |
 | [PayApp 결제](features/payments/todo-details.md#payapp-결제) | 정기결제 도입 시점·상호 표기·결제수단 표시를 확인한다. | 3 / 0 |
 | [이용권 정보 위치](features/payments/todo-details.md#이용권-정보-위치) | 옛 결제 코드를 정리했고 DB와 화면의 플랜·크레딧 기준을 맞춰야 한다. | 6 / 1 |

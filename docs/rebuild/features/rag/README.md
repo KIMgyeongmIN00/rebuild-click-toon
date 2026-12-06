@@ -1,0 +1,37 @@
+# R2 이미지 이전과 pgvector RAG 구현 계획
+
+> **정정 · OpenAI Embeddings API는 텍스트 입력만 문서화한다. 이미지 픽셀을 직접 임베딩하는 OpenAI 모델은 공식 문서에서 확인되지 않았다.**
+>
+> **제안, 사용자 확인 필요** · OpenAI 비전 모델로 기존 장면 분석 JSON v1을 만들고, 리그 기반 BODY DIRECTION을 반영한 포즈·구도 요약을 `text-embedding-3-small`로 임베딩한다. 아래 구현 계획은 이 경로를 전제로 한다.
+
+확인일 **2026-12-06**. 비전 가이드는 이미지 분석 입력을 Responses 등의 API에 설명하고, Embeddings API의 `input`은 텍스트 문자열 또는 토큰 배열이다. 종합 가격 페이지도 확인했고, 임베딩 단가는 각 공식 모델 페이지의 표준 Embeddings 항목에서 확인했다. [Embeddings 가이드](https://developers.openai.com/api/docs/guides/embeddings) · [모델 목록](https://developers.openai.com/api/docs/models) · [API 가격](https://developers.openai.com/api/docs/pricing) · [Images and vision](https://developers.openai.com/api/docs/guides/images-vision) · [Embeddings API 입력](https://developers.openai.com/api/reference/resources/embeddings/methods/create)
+
+| OpenAI 모델 | 기본 차원 | 표준 입력 100만 토큰당 |
+| --- | ---: | ---: |
+| [`text-embedding-3-small`](https://developers.openai.com/api/docs/models/text-embedding-3-small) | 1,536 | $0.02 |
+| [`text-embedding-3-large`](https://developers.openai.com/api/docs/models/text-embedding-3-large) | 3,072 | $0.13 |
+| [`text-embedding-ada-002`](https://developers.openai.com/api/docs/models/text-embedding-ada-002) | 1,536 | $0.10 |
+
+3세대의 두 모델은 `dimensions`로 차원을 줄일 수 있다. [Embeddings 가이드](https://developers.openai.com/api/docs/guides/embeddings)
+
+| 경로 | 제공자와 입력 | 출력 차원 | 표준 요금 (USD) | 레포 외부 의존 추가 |
+| --- | --- | --- | --- | --- |
+| **제안** · 구조화 분석 → `text-embedding-3-small` | OpenAI · 비전은 이미지, 임베딩은 영어 요약 텍스트 | 1,536 | 임베딩 $0.02/100만 입력 토큰, 신규 비전 분석은 별도 | 없음. 기존 OpenAI 연동 사용 |
+| 대안 · `gemini-embedding-2` | Google Gemini API · 이미지, 텍스트, 동영상, 오디오, PDF | 기본 3,072, 권장 768·1,536·3,072 | 이미지 $0.45/100만 입력 토큰(공식 약 $0.00012/장), 텍스트 $0.20/100만 입력 토큰 | 있음. 임베딩용 Google API 인증·운영 의존 추가 |
+
+OpenAI 경로를 권한다. 기존 서버 검증을 통과한 장면 정보로 검색 근거를 설명할 수 있고, 이미지 분석 예시에도 같은 계약을 쓸 수 있다. Gemini 비교는 모델 선택용이다. [Gemini Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) · [Gemini API 표준 가격](https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2)
+
+## 목표와 범위
+
+Supabase Storage의 이미지 자산을 R2로 옮기고, 포즈·구도가 비슷한 자산을 Supabase pgvector에서 찾아 장면 분석과 생성의 정확도를 높인다. 분석에는 검증된 JSON 예시를, 생성에는 같은 의도의 이미지 한 장을 쓴다. 공용 검색에는 공개 결과물과 운영자 선정 자산만 넣고, 본인 검색은 서버가 인증한 소유자로 제한한다.
+
+| 단계 | 작업과 완료 기준 |
+| --- | --- |
+| 1. 저장소 이전 | 복사 목록의 개수·SHA-256 일치, 기존 공개·비공개 읽기 검증, 이중 읽기 관찰 이후 원본 삭제 판단. [R2 이전](storage-r2-migration.md) |
+| 2. 벡터 구축 | pgvector와 범위별 RPC를 검증하고 공개 결과물부터 백필. [pgvector](vector-store-pgvector.md) · [임베딩 파이프라인](embedding-pipeline.md) |
+| 3. 분석 검색 | 기존 분석 호출에 통과한 예시만 추가. 후보가 없으면 기존 프롬프트 유지. [분석 RAG](rag-usage-analysis.md) |
+| 4. 생성 검색 | 같은 의도의 참고만 추가. 7장면 A/B에서 품질·비용·지연·권한 기준 확인. [생성 RAG](rag-usage-generation.md) · [측정 계획](measurement-plan.md) |
+
+## 상태
+
+Storage 복사, pgvector 활성화, 원본 삭제에 대한 사용자 승인은 기록했고 실제 작업은 구현 단계에 둔다. 현재는 설계와 검증 절차를 작성한 상태다. [결정 기록](decisions.md)
