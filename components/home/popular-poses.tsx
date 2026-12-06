@@ -8,7 +8,7 @@ import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouett
 import { exampleImage, picturesFor } from "@/lib/home/example-feed";
 import { popularQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
-import { chartPhase, chartRows, type ChartRow } from "./popular-rows";
+import { chartNote, chartPhase, chartRows, chartStatus, type ChartRow } from "./popular-rows";
 import { resultTitle } from "./feed-detail";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 
@@ -85,10 +85,12 @@ export function PopularPoses() {
   const ranking = useQuery(popularQuery(window, kind));
   // Skeleton until the ranking answers; the editorial picks only when it answered empty or failed.
   const phase = chartPhase(hydrated, ranking);
+  const status = chartStatus(hydrated, ranking);
   const { rows, measured } = chartRows(phase === "ranked" ? ranking.data ?? [] : [], kind, (result) => ({
     key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
     href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures),
-  }));
+  }), status);
+  const note = chartNote(status, kind, measured, rows.length);
   // Editorial picks are numbered only while nothing is ranked (추천 1위 …); beside ranked rows they stay unnumbered.
   const place = (row: ChartRow, index: number) => row.rank ?? (measured ? null : index + 1);
   const pickedIndex = Math.max(0, rows.findIndex((row) => row.key === pickedKey));
@@ -157,8 +159,7 @@ export function PopularPoses() {
         </ol>
       </div>
       )}
-      {phase === "fallback" && kind === "result" && !rows.length && <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">아직 이 기간에 좋아요를 받은 공개 결과가 없어요.</p>}
-      {phase === "fallback" && kind === "pose" && !measured && rows.length > 0 && <p className="text-[10px] text-[var(--muted)]">아직 이 기간에 좋아요를 받은 공개 자세가 없어 기본 구도를 먼저 보여 드려요.</p>}
+      {note && <p role={status === "error" ? "status" : undefined} className={status === "ready" && kind === "result" ? "rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]" : "text-[10px] text-[var(--muted)]"}>{note}</p>}
     </section>
   );
 }

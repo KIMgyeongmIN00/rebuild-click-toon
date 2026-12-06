@@ -19,3 +19,4 @@
 - [피드 등 화면별 성능 기준선](../../common/performance-baseline-2026-11-30.md)
 
 - [공개 피드·인기 포즈 후속 작업](../../common/todo-details.md#남은-개선)
+- [서버 상태와 함께 기본 포즈 표시](2026-12-06-server-gated-default-poses.md) — 순위 응답 전 스켈레톤, 오류 시 기본 구도와 안내
