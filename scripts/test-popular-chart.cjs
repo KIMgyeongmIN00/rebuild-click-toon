@@ -34,7 +34,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } },
 ).outputText, filename);
 
-const { chartPhase, chartRows } = require("../components/home/popular-rows.ts");
+const { chartNote, chartPhase, chartRows, chartStatus } = require("../components/home/popular-rows.ts");
 const { rerank, savedPoseFigures } = require("../lib/feed/popular.ts");
 const noResult = () => { throw new Error("no results in a pose chart"); };
 const resultInfo = (result) => ({ key: "ignored", label: `결과 ${result.id}`, group: "공개 결과", href: `/workshop?from=${result.id}`, figures: [] });
@@ -140,6 +140,42 @@ test("skeleton until the ranking answers; editorial picks only after an empty an
   assert.match(chart, /aria-busy="true"/);
   assert.match(chart, /불러오는 중/);
   assert.match(chart, /chartRows\(phase === "ranked"/);
+});
+
+test("default poses come with the server state: nothing while loading, picks alone on error, ranked first when ready", () => {
+  const ranked = [savedEntry(1, 3, 1, null), savedEntry(2, 1, 2, null)];
+  const rows = (entries, kind, status) => chartRows(entries, kind, noResult, status);
+  // loading: no editorial picks, even when entries are passed by mistake
+  assert.deepEqual(rows([], "pose", "loading"), { rows: [], measured: 0 });
+  assert.deepEqual(rows(ranked, "pose", "loading"), { rows: [], measured: 0 });
+  // ready: ranked rows first, defaults only fill the rest (default status stays ready)
+  const ready = rows(ranked, "pose", "ready");
+  assert.deepEqual(ready, chartRows(ranked, "pose", noResult));
+  assert.equal(ready.rows.length, 10);
+  assert.deepEqual(ready.rows.slice(0, 2).map((row) => row.key), [id(1), id(2)]);
+  assert.ok(ready.rows.slice(2).every((row) => row.rank === null && row.likes === null), "defaults never rank");
+  // error: defaults alone, unnumbered by measure
+  const failed = rows([], "pose", "error");
+  assert.equal(failed.measured, 0);
+  assert.equal(failed.rows.length, 10);
+  assert.ok(failed.rows.every((row) => row.rank === null));
+  assert.deepEqual(rows([], "result", "error").rows, [], "results have no defaults");
+  // status from the query
+  assert.equal(chartStatus(false, { status: "success", data: ranked }), "loading");
+  assert.equal(chartStatus(true, { status: "pending" }), "loading");
+  assert.equal(chartStatus(true, { status: "success", data: [] }), "ready");
+  assert.equal(chartStatus(true, { status: "success", data: ranked }), "ready");
+  assert.equal(chartStatus(true, { status: "error" }), "error");
+  assert.equal(chartStatus(true, { status: "error", data: ranked }), "ready", "a failed refetch keeps the last ranking");
+  // notes
+  assert.equal(chartNote("loading", "pose", 0, 0), null);
+  assert.match(chartNote("error", "pose", 0, 10), /불러오지 못해 기본 구도/);
+  assert.match(chartNote("error", "result", 0, 0), /불러오지 못했어요/);
+  assert.match(chartNote("ready", "pose", 0, 10), /기본 구도를 먼저/);
+  assert.equal(chartNote("ready", "pose", 2, 10), null);
+  assert.match(chartNote("ready", "result", 0, 0), /공개 결과가 없어요/);
+  const chart = fs.readFileSync("components/home/popular-poses.tsx", "utf8");
+  assert.match(chart, /status\);/);
 });
 
 test("ranking SQL counts likes on public saved poses and results only (bootstrap/0011)", () => {
