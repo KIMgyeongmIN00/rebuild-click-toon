@@ -11,3 +11,4 @@
 - [2026-12-05-qa-01-11](2026-12-05-qa-01-11/AGENTS.md) — QA-01 출력 크기·QA-11 프롬프트의 실제 생성 전후 비교
 - [2026-12-05-qa-02-pre-analysis](2026-12-05-qa-02-pre-analysis/AGENTS.md) — QA-02 생성 전 분석 유무에 따른 실제 생성 비교
 - [2026-12-06-pre-analysis-ab](2026-12-06-pre-analysis-ab/AGENTS.md) — 실제 작업실 캡처 7건으로 본 생성 전 분석 모드(off·facing·full) A/B
+- [2026-12-06-image-model-2-6](2026-12-06-image-model-2-6/AGENTS.md) — 같은 요청으로 비교한 이미지 모델 gpt-image-2·2.6-sunburst·2.6-flare의 크기 수락·토큰·원가·품질
