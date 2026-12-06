@@ -16,6 +16,7 @@
 | [SEO·AEO](features/seo/todo-details.md#seoaeo) | 앱의 기본 검색 설정은 적용했고 도메인 연결과 구조화 데이터 후속 작업이 남았다. | 4 / 0 |
 | [PayApp 결제](features/payments/todo-details.md#payapp-결제) | 정기결제 도입 시점·상호 표기·결제수단 표시를 확인한다. | 3 / 0 |
 | [이용권 정보 위치](features/payments/todo-details.md#이용권-정보-위치) | 옛 결제 코드를 정리했고 DB와 화면의 플랜·크레딧 기준을 맞춰야 한다. | 6 / 1 |
+| [개인정보 처리방침 문구](features/feed/todo-details.md#개인정보-처리방침-문구) | 사용자 대기. 공개 프로필·공개 이미지 경로·수집·보관 기간 문구를 사용자가 정리해 전달하면 반영한다. | 1 / 0 |
 | [서버·프론트 책임 분리 점검](common/todo-details.md#서버프론트-책임-분리-점검) | 서버가 판단할 값과 화면 표시용 값을 조사한다. | 4 / 0 |
 | [코드 내부 주석 정리](common/todo-details.md#코드-내부-주석-정리) | 미해결 작업과 오래된 코드 주석의 정리 기준을 정한다. | 3 / 0 |
 | [보안 점검](common/todo-details.md#보안-점검) | API 소유권·DB 권한·스토리지·공개 응답 등을 점검한다. | 8 / 0 |
