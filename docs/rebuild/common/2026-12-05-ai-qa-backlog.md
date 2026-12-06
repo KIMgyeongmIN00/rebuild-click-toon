@@ -24,7 +24,7 @@
 | QA-08 | 구현 완료 | [접수 전 이탈 확인](../features/generation/2026-12-05-qa-08-unload-guard.md) | 실제 브라우저 경고, 모바일 |
 | QA-09 | 구현·모의 브라우저 확인 | [내 작품 원본 다운로드](../features/feed/2026-12-05-qa-09-gallery-download.md) | 실제 계정·모바일 다운로드 |
 | QA-11 | 구현 완료 | [프롬프트 구도·명암·동일 캐릭터 2체](../features/generation/2026-12-05-qa-11-prompt-directives.md) | 반신·2체는 [실제 생성 비교](../features/generation/verification/2026-12-05-qa-01-11/README.md)에서 개선 확인. 뒷모습 방향은 남음 |
-| QA-02 | 구현 완료 · 플래그 꺼짐 | [생성 전 장면 분석](../features/generation/2026-12-05-qa-02-pre-analysis.md) · [유료 비교](../features/generation/verification/2026-12-05-qa-02-pre-analysis/README.md) | 정면·측면 자세 추가 비교, 분석 모델 원가 반영 후 `PRE_ANALYSIS_ENABLED` 켜기(배포 승인) |
+| QA-02 | 구현 완료 · 운영 full 모드(`wrangler.jsonc`, 미배포) | [생성 전 장면 분석](../features/generation/2026-12-05-qa-02-pre-analysis.md) · [유료 비교](../features/generation/verification/2026-12-05-qa-02-pre-analysis/README.md) | 정면·측면 자세 추가 비교, 분석 모델 원가 반영 후 `PRE_ANALYSIS_ENABLED` 켜기(배포 승인) |
 | QA-07 | 구현·브라우저 확인 | [머리 회전의 목 연동](../features/pose-editor/2026-12-05-qa-07-neck-chain.md) | 2인 장면·재열기·390px 터치 |
 | QA-10 | 구현 완료 · DB 적용 전 | [공개 작가 프로필](../features/feed/2026-12-05-qa-10-creator-profile.md) | `0012` 적용 완료. 개인정보 처리방침 문구 확정(사용자), 신고·관리 기능 |
 | QA-12 | 구현·모의 브라우저 확인 | [작업실에서 이어하기](../features/generation/2026-12-05-qa-12-resume-workshop.md) | 실제 계정·390px |
