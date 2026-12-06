@@ -2,6 +2,7 @@ import { figureSchema, poseStateSchema } from "@/types/pose";
 import { serverSupabase } from "@/lib/supabase/server";
 import { toPublicEntry, withoutCharacters, type SavedPoseRow } from "@/lib/server/saved-poses";
 import { publicImageUrl } from "@/lib/feed/public-images";
+import { aspectToRatio } from "@/lib/feed/card-box";
 import { authorsFor } from "@/lib/server/creators";
 import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
@@ -69,12 +70,14 @@ export type ResultRow = { id: string; owner: string; pose: unknown; result_path:
  * makes no storage request.
  */
 export async function toResultItem(row: ResultRow, counts: Counts): Promise<ResultFeedItem> {
+  const scene = resultScene(row.pose);
   return {
     kind: "result", id: row.id,
     image: row.result_path ? publicImageUrl("result", row.id) : null,
+    aspect: aspectToRatio(scene.settings.aspect),
     createdAt: Date.parse(row.published_at ?? row.created_at),
     visibility: row.visibility === "with_image" ? "with_image" : "composition",
-    ...resultScene(row.pose), tags: [], ...counts,
+    ...scene, tags: [], ...counts,
   };
 }
 

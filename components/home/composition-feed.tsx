@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { Eye, Heart, Repeat2, Wand2 } from "lucide-react";
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedIt
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
 import { mergePages } from "@/lib/feed/pagination";
+import { CARD_CAPTION_HEIGHT, CARD_GAP, DEFAULT_ASPECT, POSE_CARD_RATIO, cardBox, placeInColumns, safeRatio } from "@/lib/feed/card-box";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
@@ -30,7 +31,8 @@ type Card = {
   title: string;
   image: string | null;
   imageSrcSet?: string;
-  ratio?: number;
+  /** Picture width / height: fixes the box before the image loads. */
+  ratio: number;
   figures: SilhouetteFigure[];
   href: string;
   useKey: string;
@@ -53,7 +55,7 @@ const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
   const image = exampleCardImage(picture);
   return [{
     key: `example-${picture.id}`, kind: "example" as const, target: { kind: "example" as const, pictureId: picture.id },
-    title: picture.title, image: image.src, imageSrcSet: image.srcSet, ratio: picture.ratio, figures: info.figures, href: info.href, useKey: picture.key,
+    title: picture.title, image: image.src, imageSrcSet: image.srcSet, ratio: safeRatio(picture.ratio), figures: info.figures, href: info.href, useKey: picture.key,
     byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label} · ${info.label}`, tags: picture.tags,
     search: [picture.title, info.label, PAINT_STYLES[picture.style].label, ...picture.tags],
     variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleCardImage(other).src, imageSrcSet: exampleCardImage(other).srcSet, title: other.title })),
@@ -67,7 +69,7 @@ function sharedCard(item: FeedItem): Card {
     const style = item.settings.style ? PAINT_STYLES[item.settings.style].label : null;
     const title = resultTitle(item.settings, item.figures.length);
     return {
-      key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, figures: silhouetteOf(item.figures),
+      key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, ratio: safeRatio(item.aspect), figures: silhouetteOf(item.figures),
       href: `/workshop?from=${item.id}&mode=composition`, useKey: `result:${item.id}`,
       byline: [style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), author, tags: item.tags,
       search: [title, style ?? "", ...item.tags], shared: item, variants: [],
@@ -75,7 +77,7 @@ function sharedCard(item: FeedItem): Card {
   }
   const figures: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
   return {
-    key: `pose-${item.id}`, kind: "pose", target: { kind: "item", id: item.id }, title: item.name, image: item.thumbUrl ?? null, figures,
+    key: `pose-${item.id}`, kind: "pose", target: { kind: "item", id: item.id }, title: item.name, image: item.thumbUrl ?? null, ratio: POSE_CARD_RATIO, figures,
     href: `/workshop?saved=${item.id}`, useKey: `saved:${item.id}`, byline: "자세", author, tags: item.tags,
     search: [item.name, item.description ?? "", ...item.tags], shared: item, variants: [],
   };
@@ -102,13 +104,14 @@ export function CompositionFeed({ query }: { query: string }) {
   // Skeletons until the server answers the first page (and before hydration, to match the server HTML).
   const firstLoading = !hydrated || feed.isPending;
   const morePages = hydrated && feed.hasNextPage;
-  const sentinel = useNearEnd<HTMLLIElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
+  const columns = useColumnCount();
+  const sentinel = useNearEnd<HTMLDivElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
   const keys = [...new Set([...EXAMPLE_CARDS, ...sharedCards].map((card) => card.useKey))];
   const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
   const uses = (card: Card) => card.shared?.uses ?? counts[card.useKey] ?? 0;
 
   // Operator examples close the list: they would jump around if shown while pages still arrive.
-  const examples = morePages || feed.isFetchingNextPage ? []
+  const examples = firstLoading || morePages || feed.isFetchingNextPage ? []
     : sort === "latest" ? EXAMPLE_CARDS
     : [...EXAMPLE_CARDS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
   const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 1);
@@ -182,11 +185,18 @@ export function CompositionFeed({ query }: { query: string }) {
           </Link>
         </div>
       ) : (
-        <ul aria-busy={firstLoading || feed.isFetchingNextPage} className="columns-2 gap-3 md:columns-3 lg:columns-4">
-          {visible.map((card) => <FeedCard key={card.key} card={card} uses={uses(card)} onOpen={() => show(card.target)} onLike={toggleLike} />)}
-          {(firstLoading || feed.isFetchingNextPage) && Array.from({ length: firstLoading ? FIRST_SKELETONS : NEXT_SKELETONS }, (_, index) => <FeedCardSkeleton key={`skeleton-${index}`} index={index} />)}
-          {morePages && <li ref={sentinel} aria-hidden="true" className="h-px break-inside-avoid" />}
-        </ul>
+        <div aria-busy={firstLoading || feed.isFetchingNextPage}>
+          {hydrated ? (
+            <FeedColumns columns={columns} sentinel={morePages ? sentinel : null}
+              cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => show(card.target)} onLike={toggleLike} /> }))}
+              skeletons={firstLoading ? FIRST_SKELETONS : feed.isFetchingNextPage ? NEXT_SKELETONS : 0} />
+          ) : (
+            // Before hydration the column count is unknown: equal-height placeholders in a CSS grid.
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {Array.from({ length: FIRST_SKELETONS }, (_, index) => <FeedCardSkeleton key={index} />)}
+            </ul>
+          )}
+        </div>
       )}
       {feed.isFetchNextPageError && (
         <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
@@ -208,15 +218,53 @@ export function CompositionFeed({ query }: { query: string }) {
 
 const FIRST_SKELETONS = 8;
 const NEXT_SKELETONS = 4;
-// A few card heights so the columns look like the real masonry while loading.
-const SKELETON_RATIOS = ["3 / 4", "1 / 1", "4 / 5", "3 / 4"];
+const EAGER_CARDS = 4;
+/** Width the width/height attributes are computed at; CSS scales the box, the ratio stays. */
+const PICTURE_BOX_WIDTH = 480;
+const MEDIA = ["(min-width: 64rem)", "(min-width: 48rem)"] as const;
 
-/** Placeholder with the card's shape: picture, title and author lines. */
-function FeedCardSkeleton({ index }: { index: number }) {
+/** 4 / 3 / 2 columns at the lg / md / default breakpoints (same as the old CSS columns). */
+function useColumnCount(): number {
+  return useSyncExternalStore(
+    (notify) => { const lists = MEDIA.map((query) => window.matchMedia(query)); lists.forEach((list) => list.addEventListener("change", notify)); return () => lists.forEach((list) => list.removeEventListener("change", notify)); },
+    () => (window.matchMedia(MEDIA[0]).matches ? 4 : window.matchMedia(MEDIA[1]).matches ? 3 : 2),
+    () => 2,
+  );
+}
+
+type PlacedCard = { key: string; ratio: number; node: ReactNode };
+
+/**
+ * Masonry without CSS columns: each card goes to the shortest column by its reserved
+ * height (`placeInColumns`), so a card never moves when pictures load or a page is appended.
+ * Skeletons take the same slots (3:4 box, same caption) at the end.
+ */
+function FeedColumns({ cards, skeletons, columns, sentinel }: { cards: PlacedCard[]; skeletons: number; columns: number; sentinel: Ref<HTMLDivElement> | null }) {
+  const all: PlacedCard[] = [
+    ...cards,
+    ...Array.from({ length: skeletons }, (_, index) => ({ key: `skeleton-${index}`, ratio: DEFAULT_ASPECT, node: <FeedCardSkeleton /> })),
+  ];
+  const placed = placeInColumns(all.map((card) => card.ratio), columns);
   return (
-    <li aria-hidden="true" className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-      <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: SKELETON_RATIOS[index % SKELETON_RATIOS.length] }} />
-      <div className="space-y-2 p-3">
+    <>
+      <div className="flex items-start" style={{ gap: CARD_GAP }}>
+        {placed.map((indexes, column) => (
+          <ul key={column} className="flex min-w-0 flex-1 flex-col" style={{ gap: CARD_GAP }}>
+            {indexes.map((index) => <Fragment key={all[index].key}>{all[index].node}</Fragment>)}
+          </ul>
+        ))}
+      </div>
+      {sentinel && <div ref={sentinel} aria-hidden="true" className="h-px" />}
+    </>
+  );
+}
+
+/** Placeholder with the card's final shape: the same picture box (3:4) and the same fixed caption height. */
+function FeedCardSkeleton() {
+  return (
+    <li aria-hidden="true" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: String(DEFAULT_ASPECT) }} />
+      <div className="space-y-2 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
         <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
         <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
       </div>
@@ -224,19 +272,25 @@ function FeedCardSkeleton({ index }: { index: number }) {
   );
 }
 
-function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; onOpen: () => void; onLike: (item: FeedItem) => void }) {
+function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onLike: (item: FeedItem) => void }) {
   const pose = card.kind === "pose";
   const item = card.shared;
+  const [loaded, setLoaded] = useState(false);
+  // A cached picture can finish before React attaches onLoad.
+  const pictureRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => { if (pictureRef.current?.complete) setLoaded(true); }, []);
+  const box = cardBox(card.ratio, PICTURE_BOX_WIDTH);
+  const loading = eager ? "eager" : "lazy";
   return (
-    <li className={`group mb-3 break-inside-avoid overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
-      <div className={`relative ${pose ? "aspect-[4/3] bg-[var(--surface-2)]/60" : "bg-[var(--surface-2)]"}`} style={!pose && card.ratio ? { aspectRatio: String(card.ratio) } : undefined}>
+    <li className={`group overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
+      <div className={`relative bg-[var(--surface-2)] ${loaded || !card.image ? "" : "animate-pulse motion-reduce:animate-none"}`} style={{ aspectRatio: String(box.width / box.height) }}>
         <button type="button" onClick={onOpen} aria-label={`${card.title} ${pose ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">
           {card.image && !pose
             // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
-            ? <img src={card.image} srcSet={card.imageSrcSet} sizes={card.imageSrcSet ? EXAMPLE_CARD_SIZES : undefined} alt={card.title} loading="lazy" draggable={false} onContextMenu={(event) => event.preventDefault()} className={card.ratio ? "absolute inset-0 h-full w-full object-cover" : "block w-full"} />
+            ? <img ref={pictureRef} src={card.image} srcSet={card.imageSrcSet} sizes={card.imageSrcSet ? EXAMPLE_CARD_SIZES : undefined} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} onContextMenu={(event) => event.preventDefault()} className="absolute inset-0 h-full w-full object-cover" />
             : card.image
-              // eslint-disable-next-line @next/next/no-img-element -- signed pose thumbnail
-              ? <img src={card.image} alt={card.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain p-3" />
+              // eslint-disable-next-line @next/next/no-img-element -- public pose thumbnail
+              ? <img ref={pictureRef} src={card.image} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} className="absolute inset-0 h-full w-full object-contain p-3" />
               : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
         </button>
         {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[10px] text-white">운영 예시</span>}
@@ -262,20 +316,20 @@ function FeedCard({ card, uses, onOpen, onLike }: { card: Card; uses: number; on
           <span className="flex items-center gap-1"><Repeat2 size={13} aria-hidden="true" /> 이 구도로 {uses}</span>
         </div>
       </div>
-      <div className={pose ? "space-y-1 p-3" : "space-y-1 p-3"}>
-        <p className={`truncate font-semibold ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
+      <div className="space-y-1 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
+        <p className={`truncate font-semibold leading-5 ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
         {card.author ? (
-          <p className="flex min-w-0 items-center gap-1 text-[11px] text-[var(--muted)]">
+          <p className="flex h-4 min-w-0 items-center gap-1 text-[11px] leading-4 text-[var(--muted)]">
             <AuthorLink author={card.author.value} fallback={card.author.fallback} className="max-w-[60%] shrink-0" />
             <span aria-hidden="true">·</span><span className="truncate">{card.byline}</span>
           </p>
         ) : (
-          <p className="flex items-center gap-1 truncate text-[11px] text-[var(--muted)]">
+          <p className="flex h-4 items-center gap-1 truncate text-[11px] leading-4 text-[var(--muted)]">
             <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
           </p>
         )}
         {(card.variants.length > 0 || card.tags.length > 0) && (
-          <div className="flex items-center gap-1">
+          <div className="flex h-7 items-center gap-1">
             {card.variants.slice(0, 3).map((variant) => (
               // eslint-disable-next-line @next/next/no-img-element -- static example picture
               <img key={variant.id} src={variant.image} srcSet={variant.imageSrcSet} sizes="28px" alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />

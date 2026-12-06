@@ -27,6 +27,8 @@ export type ResultFeedItem = Counts & {
   kind: "result";
   id: string;
   image: string | null;
+  /** Picture width / height (3:4 = 0.75), from the stored pose aspect; 3:4 for older rows. Reserves the card's box before the picture loads. */
+  aspect: number;
   createdAt: number;
   visibility: Exclude<Visibility, "private">;
   /** Figures without characters, for the silhouette and "이 구도로 만들기". */

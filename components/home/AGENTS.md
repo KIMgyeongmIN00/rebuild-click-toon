@@ -5,6 +5,7 @@
 `home-view`(홈 조립), `composition-feed`(피드: 무한 스크롤, `useNearEnd` 감시 요소로 다음 페이지 요청, 로딩 중 카드 스켈레톤, 실패 시 "다시 불러오기")·`popular-poses`(인기 포즈), `feed-detail`·`feed-detail-page`(결과물 상세: 스타일·배경 등 생성 설정 표시), `popular-rows.ts`(서버 순위 → 차트 행, 공개 저장 자세 포함, 로딩·순위·추천 상태 `chartPhase`·`chartStatus`·`chartNote`; 홈 검색과 무관), `composition-info.ts`, `home-faq`.
 
 ## 규칙
+- 피드 카드는 한 덩어리: 비율로 예약한 사진 상자 + 높이 고정 캡션(`lib/feed/card-box.ts`). 스켈레톤도 같은 크기. 열은 CSS columns가 아니라 `placeInColumns`로 나눠 사진 로드·페이지 추가에도 카드가 움직이지 않는다. 사진은 `lazy`·`async`(앞 4장만 eager). 첫 페이지 전에는 운영 예시를 숨긴다.
 - 피드는 서버가 준 `next` 커서만 따라 24개씩 이어 붙이고(id 중복 제거), `next`가 null이면 멈춘다. 운영 예시 카드는 모든 페이지를 받은 뒤 맨 끝에만 붙인다.
 - 공유 카드·상세의 작가는 `item.author`(닉네임·사진, `/creators/{id}` 링크, `components/profile/creator-avatar.tsx`). 없으면(0012 이전) "클릭툰 작가"/"내 작품"을 링크 없이 보인다.
 - 피드 상세의 설정 값은 생성 기록에서 읽는다(`lib/feed/types.ts`). 없는 값(옛 기록)은 표시하지 않는다.
