@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye, Heart, Repeat2, Wand2 } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { EXAMPLE_PICTURES, exampleCardImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
-import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem } from "@/lib/data/queries";
+import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem, type FeedPage } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
+import { useNearEnd } from "@/lib/ui/use-near-end";
+import { mergePages } from "@/lib/feed/pagination";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
@@ -95,13 +97,19 @@ export function CompositionFeed({ query }: { query: string }) {
   const hydrated = useHydrated();
   const client = useQueryClient();
   const signedIn = !!useQuery(sessionQuery).data;
-  const shared = useQuery(feedQuery(sort)).data;
-  const sharedCards = (hydrated ? shared ?? [] : []).map(sharedCard);
+  const feed = useInfiniteQuery(feedQuery(sort));
+  const sharedCards = (hydrated && feed.data ? mergePages(feed.data.pages) : []).map(sharedCard);
+  // Skeletons until the server answers the first page (and before hydration, to match the server HTML).
+  const firstLoading = !hydrated || feed.isPending;
+  const morePages = hydrated && feed.hasNextPage;
+  const sentinel = useNearEnd<HTMLLIElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
   const keys = [...new Set([...EXAMPLE_CARDS, ...sharedCards].map((card) => card.useKey))];
   const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
   const uses = (card: Card) => card.shared?.uses ?? counts[card.useKey] ?? 0;
 
-  const examples = sort === "latest" ? EXAMPLE_CARDS
+  // Operator examples close the list: they would jump around if shown while pages still arrive.
+  const examples = morePages || feed.isFetchingNextPage ? []
+    : sort === "latest" ? EXAMPLE_CARDS
     : [...EXAMPLE_CARDS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
   const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 1);
   const visible = [...sharedCards, ...examples].filter((card) =>
@@ -137,7 +145,10 @@ export function CompositionFeed({ query }: { query: string }) {
   async function toggleLike(item: FeedItem) {
     if (!signedIn) { toast.info("로그인하면 좋아요를 남길 수 있어요."); return; }
     const key = queryKeys.feed(sort);
-    const flip = (liked: boolean) => client.setQueryData<FeedItem[]>(key, (items) => items?.map((entry) => entry.id === item.id ? { ...entry, liked, likes: entry.likes + (liked ? 1 : -1) } : entry));
+    const flip = (liked: boolean) => client.setQueryData<InfiniteData<FeedPage, string | null>>(key, (data) => data && {
+      ...data,
+      pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === item.id ? { ...entry, liked, likes: entry.likes + (liked ? 1 : -1) } : entry) })),
+    });
     flip(!item.liked);
     const url = item.kind === "result" ? `/api/generations/${item.id}/like` : `/api/saved-poses/${item.id}/like`;
     const response = await fetch(url, { method: item.liked ? "DELETE" : "POST" }).catch(() => null);
@@ -163,7 +174,7 @@ export function CompositionFeed({ query }: { query: string }) {
           ))}
         </div>
       </div>
-      {visible.length === 0 ? (
+      {visible.length === 0 && !firstLoading && !feed.isFetchingNextPage && !morePages ? (
         <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8 text-center">
           <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
           <Link href="/workshop" className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
@@ -171,9 +182,18 @@ export function CompositionFeed({ query }: { query: string }) {
           </Link>
         </div>
       ) : (
-        <ul className="columns-2 gap-3 md:columns-3 lg:columns-4">
+        <ul aria-busy={firstLoading || feed.isFetchingNextPage} className="columns-2 gap-3 md:columns-3 lg:columns-4">
           {visible.map((card) => <FeedCard key={card.key} card={card} uses={uses(card)} onOpen={() => show(card.target)} onLike={toggleLike} />)}
+          {(firstLoading || feed.isFetchingNextPage) && Array.from({ length: firstLoading ? FIRST_SKELETONS : NEXT_SKELETONS }, (_, index) => <FeedCardSkeleton key={`skeleton-${index}`} index={index} />)}
+          {morePages && <li ref={sentinel} aria-hidden="true" className="h-px break-inside-avoid" />}
         </ul>
+      )}
+      {feed.isFetchNextPageError && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
+          <span>결과물을 더 불러오지 못했어요.</span>
+          <button type="button" onClick={() => void feed.fetchNextPage()}
+            className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--foreground)] transition hover:border-[var(--accent)]">다시 불러오기</button>
+        </div>
       )}
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onMouseDown={close}>
@@ -183,6 +203,24 @@ export function CompositionFeed({ query }: { query: string }) {
         </div>
       )}
     </section>
+  );
+}
+
+const FIRST_SKELETONS = 8;
+const NEXT_SKELETONS = 4;
+// A few card heights so the columns look like the real masonry while loading.
+const SKELETON_RATIOS = ["3 / 4", "1 / 1", "4 / 5", "3 / 4"];
+
+/** Placeholder with the card's shape: picture, title and author lines. */
+function FeedCardSkeleton({ index }: { index: number }) {
+  return (
+    <li aria-hidden="true" className="mb-3 break-inside-avoid overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: SKELETON_RATIOS[index % SKELETON_RATIOS.length] }} />
+      <div className="space-y-2 p-3">
+        <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
+        <div className="h-3 w-1/2 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
+      </div>
+    </li>
   );
 }
 
