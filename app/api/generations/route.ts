@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resultImages } from "@/lib/server/result-images";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +23,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     const before = req.nextUrl.searchParams.get("before");
     if (before && Number.isNaN(Date.parse(before)))
-      return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+      return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
     const requested = Number(req.nextUrl.searchParams.get("limit") ?? GALLERY_PAGE);
     const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_PAGE) : GALLERY_PAGE;
 
@@ -65,9 +67,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ items, nextBefore });
   } catch (e) {
-    console.error("[generations list]", e);
+    logFailure("generations list", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

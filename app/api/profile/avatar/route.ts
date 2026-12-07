@@ -5,11 +5,12 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { AVATAR_BUCKET, authorOf, myCreatorRow, randomHex, type CreatorRow } from "@/lib/server/creators";
 import { decodeAvatar } from "@/lib/server/avatar-image";
 import type { MyProfile } from "@/lib/feed/creator";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const UNAVAILABLE = { error: "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
+const UNAVAILABLE = { error: FRIENDLY.profileLoad };
 
 const PROFILE_FIELDS = "user_id,public_id,nickname,avatar_path";
 const MAX_SWAP_ATTEMPTS = 4;
@@ -63,7 +64,7 @@ export async function PUT(req: Request) {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null) as { image?: unknown } | null;
   const image = decodeAvatar(body?.image);
-  if (!image) return NextResponse.json({ error: "100KB 이하의 사진만 쓸 수 있어요. 다른 사진으로 시도해 주세요.", code: "AVATAR_INVALID" }, { status: 400 });
+  if (!image) return NextResponse.json({ error: FRIENDLY.avatarInvalid, code: "AVATAR_INVALID" }, { status: 400 });
   const row = await myCreatorRow(user.id);
   if (!row) return NextResponse.json(UNAVAILABLE, { status: 503 });
 
@@ -71,10 +72,10 @@ export async function PUT(req: Request) {
   const up = await uploadImage(AVATAR_BUCKET, path, image.bytes, { contentType: image.type, upsert: false, cacheControl: "86400" });
   if (up.error) {
     console.error("[profile avatar] upload failed");
-    return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });
+    return NextResponse.json({ error: FRIENDLY.avatarSave }, { status: 500 });
   }
   const data = await swapAvatar(row, path);
-  if (!data) return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: FRIENDLY.avatarSave }, { status: 500 });
   const result: MyProfile = { author: authorOf(data), nickname: data.nickname };
   return NextResponse.json(result);
 }
@@ -86,7 +87,7 @@ export async function DELETE() {
   const row = await myCreatorRow(user.id);
   if (!row) return NextResponse.json(UNAVAILABLE, { status: 503 });
   const data = await swapAvatar(row, null);
-  if (!data) return NextResponse.json({ error: "사진을 지우지 못했어요." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: FRIENDLY.avatarDelete }, { status: 500 });
   const result: MyProfile = { author: authorOf(data), nickname: data.nickname };
   return NextResponse.json(result);
 }

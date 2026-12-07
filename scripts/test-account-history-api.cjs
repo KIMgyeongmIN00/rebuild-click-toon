@@ -24,6 +24,7 @@ const builder = (table) => {
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => ({ from: builder }) };

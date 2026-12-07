@@ -13,7 +13,7 @@
 | [성능 측정·아키텍처](common/todo-details.md#성능-측정아키텍처) | 실사용 성능 측정, 큐 발행 보장과 재시도 중복 방지를 검토한다. | 4 / 1 |
 | [화면 테스트](common/todo-details.md#화면-테스트-로컬-qstash_devtrue) | 로그인 후 장면 복원은 확인했고 2인 자세·피드·갤러리 등 화면 검증이 남았다. | 8 / 1 |
 | [운영](common/todo-details.md#운영) | 운영 자원 측정과 미사용 Worker 시크릿 정리가 남았다. | 2 / 0 |
-| [이미지 전송량](features/feed/todo-details.md#이미지-전송량) | 원본을 R2로 옮기고 Supabase 원본 1,116개를 삭제했다. 운영 Worker는 R2만 읽는다. 로그인 쓰기 흐름(사진·캐릭터·자세 썸네일)은 확인했다. 남은 것은 WebP 표시용 사본(결정됨), 삭제 사진의 엣지 캐시 결정, `max-age` 불일치 원인, 캐릭터 메타 500 수정이다. | 4 / 0 |
+| [이미지 전송량](features/feed/todo-details.md#이미지-전송량) | 원본을 R2로 옮기고 Supabase 원본 1,116개를 삭제했다. 운영 Worker는 R2만 읽는다. 로그인 쓰기 흐름(사진·캐릭터·자세 썸네일)은 확인했다. 남은 것은 WebP 표시용 사본(결정됨), 삭제 사진의 엣지 캐시 결정, `max-age` 불일치 원인이다. | 3 / 1 |
 | [R2 이전·이미지 RAG](features/rag/README.md#상태) | R2 전환과 Supabase 원본 삭제를 마쳤다. 벡터 771개를 확인했다. RAG 실제 품질 측정이 남았다. 검색 플래그는 기본 off다. | 1 / 5 |
 | [운영 규칙과 실행 조건 중앙화](common/2026-12-08-policy-centralization.md#중앙화-계획) | 정책 출처를 전수 조사하고 서버 판단을 유지하며 영역별로 정리한다. | 7 / 0 |
 | [AI 호출 통합 로그](features/generation/2026-12-08-ai-call-tracking.md) | Supabase 공통 장부와 관리자 조회를 구현했다. 0017 운영 적용과 Worker 배포 후 새 호출 기록을 확인한다. | 2 / 1 |

@@ -7,6 +7,7 @@ import { ULTIMATE_PRESET_GROUPS } from "@/lib/pose/ultimate-rig-presets";
 import { parseTags, SCOPE_LABELS, VISIBILITIES, VISIBILITY_LABELS, type SavedScene, type Visibility } from "@/lib/pose/saved-scenes";
 import type { GalleryItem, PoseCollection } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export type SaveSceneRequest = {
   name: string;
@@ -82,9 +83,9 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
   }
   async function submit() {
     const trimmed = name.trim();
-    if (!trimmed) { setError("이름을 입력해 주세요."); return; }
-    if (collection === NEW_COLLECTION && !newCollection.trim()) { setError("새 모음 이름을 입력해 주세요."); return; }
-    if (visibility === "with_image" && !resultId) { setError("함께 공개할 그림을 골라 주세요."); return; }
+    if (!trimmed) { setError(FRIENDLY.nameRequired); return; }
+    if (collection === NEW_COLLECTION && !newCollection.trim()) { setError(FRIENDLY.collectionNameRequired); return; }
+    if (visibility === "with_image" && !resultId) { setError(FRIENDLY.resultRequired); return; }
     setBusy(true);
     setError("");
     const failure = await onSave({

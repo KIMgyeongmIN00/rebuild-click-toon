@@ -80,9 +80,19 @@ const mocks = {
   } },
   "@/lib/demo": { isDemoMode: async () => false },
 };
+function load(file) {
+  const sandbox = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+  } }).outputText, sandbox);
+  return sandbox.exports;
+}
 function handler(file) {
   const sandbox = { exports: {}, process: { env: {} }, console: { error: (...args) => logs.push(args) },
-    require: (name) => name in mocks ? mocks[name] : require(name) };
+    require: (name) => name in mocks ? mocks[name]
+      : name === "@/lib/ui/friendly-error" ? load("lib/ui/friendly-error.ts")
+      : name === "@/lib/server/log" ? { logFailure: (scope, error) => logs.push([`[${scope}]`, error]) }
+      : require(name) };
   const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,

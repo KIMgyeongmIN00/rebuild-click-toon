@@ -301,8 +301,8 @@ function describeInput(value: unknown): DetailItem[] {
   const rows: DetailItem[] = [];
   numericMeta(rows, input, { example_count: "RAG 예시 수", width: "요청 너비", height: "요청 높이" });
   enumMeta(rows, "품질", input.quality, ["auto", "low", "medium", "high", "xhigh", "max"]);
-  enumMeta(rows, "배경", input.background, ["auto", "opaque", "transparent"]);
-  enumMeta(rows, "자산 종류", input.source_kind, ["result", "ref", "render", "pose", "experiment"]);
+  enumMeta(rows, "배경", input.background, ["auto", "opaque", "transparent", "white"]);
+  enumMeta(rows, "자산 종류", input.source_kind, ["result", "ref", "render", "saved", "pose", "pose_thumb", "pose-thumb", "production", "experiment", "demo"]);
 
   if (Array.isArray(input.texts)) {
     input.texts.forEach((entry, index) => byteAndHash(rows, `텍스트 ${index + 1}`, entry));
@@ -313,7 +313,8 @@ function describeInput(value: unknown): DetailItem[] {
       const imageLabel = `이미지 ${index + 1}`;
       numericMeta(rows, { bytes }, { bytes: `${imageLabel} (바이트)` });
       enumMeta(rows, `${imageLabel} 역할`, role, [
-        "character_reference", "pose_render", "style_reference", "rag_reference", "reference_photo", "backfill_image", "image",
+        "character_reference", "pose_render", "style_reference", "rag_reference", "reference_photo", "reference_image", "pose_photo",
+        "source_image", "backfill_image", "backfill_source", "image",
       ]);
     });
   }

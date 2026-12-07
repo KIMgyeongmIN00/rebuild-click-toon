@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { cleanPayload } from "@/lib/server/saved-poses";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null);
   const items = z.array(z.unknown()).max(100).safeParse(body?.items);
-  if (!items.success) return NextResponse.json({ error: "옮길 자세를 읽지 못했습니다." }, { status: 400 });
+  if (!items.success) return NextResponse.json({ error: FRIENDLY.poseSaveRead }, { status: 400 });
   const rows = items.data.flatMap((raw) => {
     const item = itemSchema.safeParse(raw);
     if (!item.success) return [];
@@ -32,8 +34,8 @@ export async function POST(req: NextRequest) {
   if (!rows.length) return NextResponse.json({ moved: 0 });
   const { error } = await serverSupabase().from("saved_poses").insert(rows);
   if (error) {
-    console.error("[saved-poses import]", error.message);
-    return NextResponse.json({ error: "자세를 옮기지 못했습니다." }, { status: 500 });
+    logFailure("saved-poses import", error);
+    return NextResponse.json({ error: FRIENDLY.poseImportFailed }, { status: 500 });
   }
   return NextResponse.json({ moved: rows.length });
 }

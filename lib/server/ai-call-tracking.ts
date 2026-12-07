@@ -1,5 +1,6 @@
 // Server only. Keep provider payloads out of the audit table.
 import { createHash, randomUUID } from "node:crypto";
+import { logFailure } from "./log";
 
 export type AiOperation =
   | "image_generation" | "concept_generation" | "scene_analysis"
@@ -171,8 +172,10 @@ async function writeEvent(event: AiCallEvent, writer?: AiCallWriter) {
   const pending = (async () => {
     try {
       await (writer ?? insertEvent)(event);
-    } catch {
-      console.error("[ai call audit] write failed", { operation: event.operation, eventId: event.id });
+    } catch (error) {
+      // A DB client message can carry connection details, so only the code is logged.
+      const { name, code } = (error ?? {}) as { name?: string; code?: string };
+      logFailure("ai call audit write failed", { name, code }, { operation: event.operation, eventId: event.id });
     }
   })();
   if (!writer) {
@@ -208,8 +211,8 @@ export async function trackOpenAICall<T>(options: TrackOptions, call: () => Prom
         output_meta: status === "ok" ? outputMeta(response, image) : {},
         error_code: status === "error" ? errorCode(value) : null,
       }, options.writeEvent);
-    } catch {
-      console.error("[ai call audit] event creation failed", { operation: options.operation, eventId: id });
+    } catch (error) {
+      logFailure("ai call audit event creation failed", error, { operation: options.operation, eventId: id });
     }
   };
   let response: T;

@@ -2,6 +2,7 @@
 import { serverSupabase } from "@/lib/supabase/server";
 import { publicImageUrl, PUBLIC_AVATAR_PATH } from "@/lib/feed/public-images";
 import { PUBLIC_ID, toPublicAuthor, type PublicAuthor } from "@/lib/feed/creator";
+import { logFailure } from "@/lib/server/log";
 
 /** Profile pictures can be read through the public image route. */
 export const AVATAR_BUCKET = "avatars";
@@ -27,10 +28,10 @@ export async function authorsFor(owners: readonly string[]): Promise<Map<string,
   if (!unique.length) return authors;
   try {
     const { data, error } = await serverSupabase().rpc("ensure_creator_profiles", { p_users: unique });
-    if (error) { console.error("[creators] authors", error.message); return authors; }
+    if (error) { logFailure("creators authors", error); return authors; }
     for (const row of (data ?? []) as CreatorRow[]) authors.set(row.user_id, authorOf(row));
   } catch (error) {
-    console.error("[creators] authors", error instanceof Error ? error.message : error);
+    logFailure("creators authors", error);
   }
   return authors;
 }
@@ -40,14 +41,14 @@ export async function creatorByPublicId(publicId: string): Promise<CreatorRow | 
   if (!PUBLIC_ID.test(publicId)) return null;
   const { data, error } = await serverSupabase().from("creator_profiles")
     .select("user_id,public_id,nickname,avatar_path").eq("public_id", publicId).maybeSingle();
-  if (error) { console.error("[creators] lookup", error.message); return null; }
+  if (error) { logFailure("creators lookup", error); return null; }
   return (data as CreatorRow | null) ?? null;
 }
 
 /** My own profile, made if missing. */
 export async function myCreatorRow(userId: string): Promise<CreatorRow | null> {
   const { data, error } = await serverSupabase().rpc("ensure_creator_profiles", { p_users: [userId] });
-  if (error) { console.error("[creators] me", error.message); return null; }
+  if (error) { logFailure("creators me", error); return null; }
   return ((data ?? []) as CreatorRow[]).find((row) => row.user_id === userId) ?? null;
 }
 

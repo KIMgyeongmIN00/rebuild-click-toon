@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { cleanPayload, decodeThumb, SAVED_POSE_COLUMNS, saveRequestSchema, toEntries, uploadThumb, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,8 +18,8 @@ export async function GET() {
     sb.from("pose_collections").select("id,name").eq("owner", user.id).order("created_at"),
   ]);
   if (poses.error || collections.error) {
-    console.error("[saved-poses]", (poses.error ?? collections.error)?.message);
-    return NextResponse.json({ error: "저장한 자세를 불러오지 못했습니다." }, { status: 500 });
+    logFailure("saved-poses", (poses.error ?? collections.error));
+    return NextResponse.json({ error: FRIENDLY.posesLoad }, { status: 500 });
   }
   const items = await toEntries(poses.data as SavedPoseRow[]);
   return NextResponse.json({ items, collections: collections.data }, { headers: { "Cache-Control": "no-store" } });
@@ -28,13 +30,13 @@ export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = saveRequestSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "저장할 내용을 확인해 주세요." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: FRIENDLY.poseSaveCheck }, { status: 400 });
   const input = parsed.data;
   const data = cleanPayload(input.scope, input.data);
-  if (!data) return NextResponse.json({ error: "저장할 자세를 읽지 못했습니다." }, { status: 400 });
-  if (input.visibility === "with_image" && !input.resultGenerationId) return NextResponse.json({ error: "함께 공개할 결과 그림을 골라 주세요.", code: "RESULT_REQUIRED" }, { status: 400 });
+  if (!data) return NextResponse.json({ error: FRIENDLY.poseSaveRead }, { status: 400 });
+  if (input.visibility === "with_image" && !input.resultGenerationId) return NextResponse.json({ error: FRIENDLY.resultRequired, code: "RESULT_REQUIRED" }, { status: 400 });
   const thumb = input.thumbDataUrl ? decodeThumb(input.thumbDataUrl) : null;
-  if (input.thumbDataUrl && !thumb) return NextResponse.json({ error: "썸네일을 읽지 못했습니다." }, { status: 400 });
+  if (input.thumbDataUrl && !thumb) return NextResponse.json({ error: FRIENDLY.poseSaveRead }, { status: 400 });
 
   const sb = serverSupabase();
   const inserted = await sb.from("saved_poses").insert({
@@ -45,8 +47,8 @@ export async function POST(req: NextRequest) {
   }).select(SAVED_POSE_COLUMNS).single();
   if (inserted.error) {
     const notOwned = /RESULT_NOT_OWNED/.test(inserted.error.message);
-    if (!notOwned) console.error("[saved-poses insert]", inserted.error.message);
-    return NextResponse.json({ error: notOwned ? "내가 만든 완성 그림만 함께 공개할 수 있어요." : "자세를 저장하지 못했습니다." }, { status: notOwned ? 400 : 500 });
+    if (!notOwned) logFailure("saved-poses insert", inserted.error);
+    return NextResponse.json({ error: notOwned ? FRIENDLY.resultNotOwned : FRIENDLY.poseSaveFailed }, { status: notOwned ? 400 : 500 });
   }
   let row = inserted.data as SavedPoseRow;
   if (thumb) {

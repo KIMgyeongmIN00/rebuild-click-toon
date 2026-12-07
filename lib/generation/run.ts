@@ -15,6 +15,7 @@ import { preAnalysisMode, runPreAnalysis, type PreAnalysisRecord } from "@/lib/g
 
 import { prepareVisualRag, visualRagFlags } from "@/lib/rag/runtime";
 import { downloadImage, uploadImage } from "@/lib/storage/images";
+import { logFailure, redact } from "@/lib/server/log";
 
 const RENDER_BUCKET = "renders";
 
@@ -38,7 +39,7 @@ async function loadStyleImage(style: keyof typeof PAINT_STYLES | undefined): Pro
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return { buffer: Buffer.from(await response.arrayBuffer()), mime: response.headers.get("content-type")?.split(";")[0] || "image/jpeg" };
   } catch (error) {
-    console.error("[generation] style reference not loaded", style, error instanceof Error ? error.message : String(error));
+    logFailure("generation style reference not loaded", error, { style });
     return undefined;
   }
 }
@@ -155,7 +156,11 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     }, { mode, examples: rag.examples, generationId, traceId });
     preAnalysis = analysed.record;
     if (preAnalysis.outcome !== "disabled") {
-      console.info("[generation] pre-analysis", { generationId, traceId, outcome: preAnalysis.outcome });
+      // Why an analysis was not used, and where the rig overrode it, are only recorded here.
+      console.info("[generation] pre-analysis", {
+        generationId, traceId, outcome: preAnalysis.outcome, model: preAnalysis.model, durationMs: preAnalysis.durationMs,
+        ...(preAnalysis.reason ? { reason: redact(preAnalysis.reason) } : {}), overrides: preAnalysis.overrides,
+      });
     }
 
     providerStartedAt = Date.now();

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resumeCharacterIds, resumeSnapshot } from "@/lib/pose/resume-scene";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,9 +52,9 @@ export async function GET(
       return NextResponse.json({ error: "scene unavailable", code: result.code }, { status: 409 });
     return NextResponse.json({ scene: result.snapshot });
   } catch (e) {
-    console.error("[generations/:id/scene]", e);
+    logFailure("generations/:id/scene", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

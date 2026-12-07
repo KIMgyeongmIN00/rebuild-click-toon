@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { checkNickname, creatorPath, defaultCreatorName, NICKNAME_MAX, NICKNAME_MESSAGES, NICKNAME_MIN, type MyProfile } from "@/lib/feed/creator";
 import { creatorKeys, myProfileQuery } from "@/lib/feed/creator-queries";
 import { CreatorAvatar } from "./creator-avatar";
+import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 const AVATAR_SIDE = 256;
 const AVATAR_MAX_BYTES = 100 * 1024;
@@ -55,7 +56,7 @@ export function ProfileSettings() {
       body: body === undefined ? undefined : JSON.stringify(body),
     }).catch(() => null);
     const json = await response?.json().catch(() => ({}));
-    if (!response?.ok) { setError(json?.error ?? "저장하지 못했어요. 잠시 후 다시 시도해 주세요."); return null; }
+    if (!response?.ok) { setError(serverMessage(response?.status ?? 0, json, FRIENDLY.profileSave, Object.values(NICKNAME_MESSAGES))); return null; }
     setError(null);
     return json as MyProfile;
   }
@@ -77,10 +78,10 @@ export function ProfileSettings() {
     const chosen = event.target.files?.[0];
     event.target.value = "";
     if (!chosen) return;
-    if (!chosen.type.startsWith("image/") || chosen.size > SOURCE_MAX_BYTES) { setError("15MB 이하의 사진 파일을 골라 주세요."); return; }
+    if (!chosen.type.startsWith("image/") || chosen.size > SOURCE_MAX_BYTES) { setError(FRIENDLY.avatarSource); return; }
     setUploading(true);
     const image = await squareAvatar(chosen).catch(() => null);
-    if (!image) { setUploading(false); setError("이 사진은 쓸 수 없어요. 다른 사진으로 시도해 주세요."); return; }
+    if (!image) { setUploading(false); setError(FRIENDLY.avatarUnusable); return; }
     const next = await send("/api/profile/avatar", "PUT", { image });
     setUploading(false);
     if (next) { apply(next); toast.success("프로필 사진을 바꿨어요."); }

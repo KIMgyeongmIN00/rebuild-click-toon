@@ -152,12 +152,12 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     const request = ++generation.current;
     setMessage("");
     if (photoConsent === false) {
-      if (!consentChecked) { setMessage("사진 처리 방식에 동의해 주세요."); return; }
+      if (!consentChecked) { setMessage(FRIENDLY.photoConsentCheck); return; }
       const supabase = browserSupabase();
       const { data } = await supabase.auth.getUser();
       const agreements = { ...(data.user?.user_metadata?.agreements ?? {}), photo: true };
       const saved = await supabase.auth.updateUser({ data: { agreements, photo_agreed_at: new Date().toISOString() } });
-      if (saved.error) { setMessage("동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+      if (saved.error) { setMessage(FRIENDLY.consentSave); return; }
       await supabase.auth.refreshSession();
       setPhotoConsent(true);
     }

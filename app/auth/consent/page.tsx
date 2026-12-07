@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AgreementFields } from "@/components/legal/agreement-fields";
 import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export default function ConsentPage() {
   return <Suspense fallback={null}><Consent /></Suspense>;
@@ -28,7 +29,7 @@ function Consent() {
     setBusy(true);
     setError(null);
     const { error } = await browserSupabase().auth.updateUser({ data: { agreements: { ...agreed }, agreed_at: new Date().toISOString() } });
-    if (error) { setBusy(false); setError("동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+    if (error) { setBusy(false); setError(FRIENDLY.consentSave); return; }
     // The proxy reads the session cookie; refresh it so the next page sees the new agreements.
     await browserSupabase().auth.refreshSession();
     // A full load so every cached view (session, quota) starts fresh.

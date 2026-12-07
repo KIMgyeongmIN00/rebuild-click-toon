@@ -6,6 +6,7 @@ import { aspectToRatio } from "@/lib/feed/card-box";
 import { authorsFor } from "@/lib/server/creators";
 import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
+import { logFailure } from "@/lib/server/log";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -138,7 +139,7 @@ export async function creatorWorksPage(owner: string, before: ReturnType<typeof 
   const { data, error } = await serverSupabase().rpc("creator_works_page_v2", {
     p_owner: owner, p_limit: CREATOR_PAGE + 1, p_before_at: before.at, p_before_id: before.id,
   });
-  if (error) { console.error("[creators] works", error.message); return null; }
+  if (error) { logFailure("creators works", error); return null; }
   const fetched = (data ?? []) as WorkRow[];
   const rows = fetched.slice(0, CREATOR_PAGE);
   const items = await Promise.all(rows.map(async (row) => {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,8 +27,8 @@ export async function GET(req: NextRequest) {
   if (before) query = query.lt("created_at", before);
   const { data, error } = await query;
   if (error) {
-    console.error("[wallet/ledger]", error.message);
-    return NextResponse.json({ error: "내역을 불러오지 못했습니다." }, { status: 500 });
+    logFailure("wallet/ledger", error);
+    return NextResponse.json({ error: FRIENDLY.historyLoad }, { status: 500 });
   }
   const rows = data ?? [];
   const items = rows.slice(0, PAGE);

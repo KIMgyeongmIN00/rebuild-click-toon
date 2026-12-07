@@ -11,6 +11,8 @@ import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,35 +38,40 @@ export async function POST(req: NextRequest) {
 
     if (!(file instanceof File) || file.size === 0)
       return NextResponse.json(
-        { error: "캐릭터 이미지가 필요합니다." },
+        { error: FRIENDLY.characterImageRequired },
         { status: 400 },
       );
     if (!name)
-      return NextResponse.json({ error: "name required" }, { status: 400 });
+      return NextResponse.json({ error: FRIENDLY.characterNameRequired }, { status: 400 });
     if (!isActiveProvider(provider) || !adapters[provider])
       return NextResponse.json(
-        { error: "지원하지 않는 AI 모델입니다." },
+        { error: FRIENDLY.unsupportedModel },
         { status: 400 },
       );
     for (const f of [file, ...(thumb instanceof File ? [thumb] : [])]) {
       if (!ALLOWED_MIME.includes(f.type))
         return NextResponse.json(
-          { error: "PNG·JPG·WEBP 이미지만 업로드할 수 있어요." },
+          { error: FRIENDLY.imageType },
           { status: 400 },
         );
       if (f.size > MAX_BYTES)
         return NextResponse.json(
-          { error: "이미지가 너무 큽니다 (최대 10MB)." },
+          { error: FRIENDLY.imageTooLarge },
           { status: 400 },
         );
     }
-    const meta = characterMetaSchema.parse(JSON.parse(metaRaw));
+    let meta;
+    try {
+      meta = characterMetaSchema.parse(JSON.parse(metaRaw));
+    } catch {
+      return NextResponse.json({ error: FRIENDLY.characterMeta }, { status: 400 });
+    }
 
     const sb = serverSupabase();
     const demo = await isDemoMode();
     // QStash is the only job queue; without it nothing would ever run the job.
     if (!demo && !qstashConfigured())
-      return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+      return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     // 러프 이미지 업로드 → 초기 ref
     const prefix = nanoid(12);
@@ -130,21 +137,21 @@ export async function POST(req: NextRequest) {
     // newly created character and files. Unknown failures must be preserved.
     if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       const cleanup = await sb.from("characters").delete().eq("id", characterId).eq("owner", user.id).select("id");
-      if (cleanup.error) console.error("[concept cleanup]", cleanup.error);
+      if (cleanup.error) logFailure("concept cleanup", cleanup.error);
       else if (cleanup.data?.length) {
         const removed = await removeImages(REF_BUCKET, [refPath, ...(thumbPath ? [thumbPath] : [])]);
-        if (removed.error) console.error("[concept file cleanup]", removed.error);
+        if (removed.error) logFailure("concept file cleanup", removed.error);
       }
     }
     if (enq.error && /HOURLY_GENERATION_LIMIT/.test(enq.error.message)) {
-      return NextResponse.json({ error: "시간당 새로운 AI 생성은 3회까지 가능합니다. 잠시 후 다시 시도해 주세요.", code: "HOURLY_GENERATION_LIMIT" }, { status: 429 });
+      return NextResponse.json({ error: FRIENDLY.hourlyGeneration, code: "HOURLY_GENERATION_LIMIT" }, { status: 429 });
     }
     if (enq.error && /GENERATION_IN_PROGRESS/.test(enq.error.message)) {
-      return NextResponse.json({ error: "이미 생성 중인 작업이 있습니다. 완료된 후 다시 시도해 주세요.", code: "GENERATION_IN_PROGRESS" }, { status: 409 });
+      return NextResponse.json({ error: FRIENDLY.inProgress, code: "GENERATION_IN_PROGRESS" }, { status: 409 });
     }
     if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       after(() => trackServer("quota_limit_reached", { kind: "concept" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
-      return NextResponse.json({ error: "지금은 생성할 수 없습니다. 무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워지고, 이용권은 남은 크레딧으로 생성합니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+      return NextResponse.json({ error: FRIENDLY.quota, code: "QUOTA_EXCEEDED" }, { status: 402 });
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;
@@ -155,7 +162,7 @@ export async function POST(req: NextRequest) {
       ? demoQueue
       : makeQstashQueue(origin);
     if (!await dispatchGeneration(queue, generationId, demo)) {
-      return NextResponse.json({ error: "생성 작업을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+      return NextResponse.json({ error: FRIENDLY.startFailed, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
     }
 
     return NextResponse.json(
@@ -163,9 +170,9 @@ export async function POST(req: NextRequest) {
       { status: 202 },
     );
   } catch (e) {
-    console.error("[characters/from-concept]", e);
+    logFailure("characters/from-concept", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

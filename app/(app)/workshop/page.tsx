@@ -297,7 +297,7 @@ function PoseGenerator() {
     setSelection({ figureId: snapshot.pose.figures[0].id, bone: null });
     if (snapshot.unassigned) {
       setTab("character");
-      toast.warning("삭제된 캐릭터가 있어서 그 자리는 비워 두었어요. 캐릭터를 다시 골라 주세요.");
+      toast.warning(FRIENDLY.deletedCharacter);
     } else {
       setTab("pose");
       toast.success("작품의 장면을 불러왔어요.");
@@ -335,11 +335,11 @@ function PoseGenerator() {
     const savedId = searchParams.get("saved");
     if (savedId && /^[0-9a-f-]{36}$/i.test(savedId)) {
       void fetch(`/api/saved-poses/${savedId}/public`).then((response) => response.ok ? response.json() : null).then((body) => {
-        if (!body?.item) { toast.error("공개된 구도를 찾지 못했어요."); return; }
+        if (!body?.item) { toast.error(FRIENDLY.sharedMissing); return; }
         setLinkedSaved(body.item);
         setTab("pose");
         recordCompositionUse(`saved:${savedId}`);
-      }).catch(() => toast.error("공개된 구도를 불러오지 못했어요."));
+      }).catch(() => toast.error(FRIENDLY.sharedLoad));
     }
     // A public result from the feed: its composition, or (mode=full) its settings and extra instruction too.
     // Characters stay unassigned so the user puts their own in.
@@ -348,7 +348,7 @@ function PoseGenerator() {
     if (fromId && /^[0-9a-f-]{36}$/i.test(fromId)) {
       void fetch(`/api/feed/${fromId}`).then((response) => response.ok ? response.json() : null).then((body: { item?: FeedDetail } | null) => {
         const item = body?.item;
-        if (!item || item.kind !== "result" || !item.figures.length) { toast.error("공개된 그림을 찾지 못했어요."); return; }
+        if (!item || item.kind !== "result" || !item.figures.length) { toast.error(FRIENDLY.sharedMissing); return; }
         setPose((current) => {
           const next: PoseState = {
             ...current,
@@ -371,7 +371,7 @@ function PoseGenerator() {
         setTab("character");
         toast.success(fullSettings ? "구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요." : "구도를 불러왔어요. 캐릭터를 골라 주세요.");
         recordCompositionUse(`result:${fromId}`);
-      }).catch(() => toast.error("공개된 그림을 불러오지 못했어요."));
+      }).catch(() => toast.error(FRIENDLY.sharedLoad));
     }
     // An operator example's "이 설정 그대로 만들기": the composition link plus its drawing style.
     const linkedStyle = searchParams.get("style");
@@ -991,7 +991,7 @@ function PoseGenerator() {
     // 장면의 모든 피규어에 캐릭터가 배정돼 있어야 한다 — 서버도 같은 규칙으로
     // 400을 돌려주지만, 여기서 먼저 걸러 캡처/업로드를 낭비하지 않는다.
     if (pose.figures.some((f) => !f.characterId)) {
-      toast.error("모든 피규어에 캐릭터를 배정하세요");
+      toast.error(FRIENDLY.characterUnassigned);
       return;
     }
     // One request per press: another press while this one is still capturing
@@ -1061,8 +1061,8 @@ function PoseGenerator() {
       if (!r.ok) {
         track("generation_request_failed", { kind: "pose", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("지금은 생성할 수 없어요", {
-            description: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 포즈 생성 1회에 20크레딧을 써요.",
+          toast.error(FRIENDLY.quotaTitle, {
+            description: FRIENDLY.quotaPose,
             duration: 10000,
             action: {
               label: "요금제 보기",

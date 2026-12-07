@@ -5,8 +5,13 @@ const fs = require("node:fs");
 const Module = require("node:module");
 const ts = require("typescript");
 
+require.extensions[".ts"] = (mod, file) => mod._compile(ts.transpileModule(fs.readFileSync(file, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, file);
 const filename = require.resolve("../lib/server/ai-call-tracking.ts");
 const imported = new Module(filename, module);
+imported.filename = filename;
+imported.paths = Module._nodeModulePaths(require("node:path").dirname(filename));
 imported._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, filename);

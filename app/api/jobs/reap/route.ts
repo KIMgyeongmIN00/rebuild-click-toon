@@ -3,6 +3,7 @@ import { trackGenerationOutcome } from "@/lib/analytics/generation";
 import { reapAccountObjects } from "@/lib/server/account-object-cleanup";
 import { serverSupabase } from "@/lib/supabase/server";
 import { QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ reaped: ids.length });
   } catch (e) {
-    console.error("[jobs/reap]", e);
+    logFailure("jobs/reap", e);
     return NextResponse.json(
       { error: "내부 오류가 발생했습니다." },
       { status: 500 },

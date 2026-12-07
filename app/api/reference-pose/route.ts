@@ -14,6 +14,8 @@ import type { ReferencePlacement } from "@/lib/pose/reference-placement";
 import { referencePoseExamplesText } from "@/lib/pose/reference-pose-examples";
 import { observationSchema, observedVisibleIds } from "./observation";
 import { recordReferencePoseUsage, type ReferencePoseCall } from "@/lib/pose/reference-pose-usage";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,27 +94,27 @@ async function retryResponse<T>(call: () => Promise<T>): Promise<T> {
 export async function POST(request: Request) {
   if (!allowedOrigin(request.headers.get("origin"), request.url)) return new Response(null, { status: 403 });
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
   // Sending a photo to the AI provider needs the (optional) photo processing consent.
-  if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: "사진 처리 방식에 동의한 뒤 사진을 올릴 수 있어요.", code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "지금은 이미지 포즈 분석을 사용할 수 없습니다." }, { status: 503 });
+  if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.photoConsentRequired, code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
+  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: FRIENDLY.poseUnavailable }, { status: 503 });
   const length = Number(request.headers.get("content-length"));
-  if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: "4MB 이하 이미지를 선택해 주세요." }, { status: 413 });
+  if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: FRIENDLY.poseUploadLimit }, { status: 413 });
   let form: FormData;
-  try { form = await request.formData(); } catch { return NextResponse.json({ error: "이미지를 읽을 수 없습니다." }, { status: 400 }); }
+  try { form = await request.formData(); } catch { return NextResponse.json({ error: FRIENDLY.poseUnreadable }, { status: 400 }); }
   const file = form.get("image");
   // Limb directions are solved against the figure's current torso, so the
   // client sends the pose being edited. Without it the rest pose is assumed.
   let base = createUltimateRigPose();
   const currentPose = form.get("pose");
   if (typeof currentPose === "string") {
-    try { base = parseUltimateRigPose(JSON.parse(currentPose)); } catch { return NextResponse.json({ error: "현재 포즈를 읽을 수 없습니다." }, { status: 400 }); }
+    try { base = parseUltimateRigPose(JSON.parse(currentPose)); } catch { return NextResponse.json({ error: FRIENDLY.poseCurrent }, { status: 400 }); }
   }
-  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "4MB 이하의 JPEG, PNG 또는 WebP 이미지를 선택해 주세요." }, { status: 400 });
+  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: FRIENDLY.poseUploadLimit }, { status: 400 });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const valid = file.type === "image/jpeg" ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : file.type === "image/png" ? [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v) : [82,73,70,70].every((v,i) => bytes[i] === v) && [87,69,66,80].every((v,i) => bytes[i+8] === v);
-  if (!valid) return NextResponse.json({ error: "이미지 형식을 확인할 수 없습니다." }, { status: 400 });
-  if (active.has(user.id)) return NextResponse.json({ error: "이미 분석 중입니다." }, { status: 409 });
+  if (!valid) return NextResponse.json({ error: FRIENDLY.poseUnreadable }, { status: 400 });
+  if (active.has(user.id)) return NextResponse.json({ error: FRIENDLY.poseInProgress }, { status: 409 });
   active.add(user.id);
   const traceId = crypto.randomUUID();
   // Keep the existing request-level outcome record alongside the call-level ledger.
@@ -126,8 +128,8 @@ export async function POST(request: Request) {
   try {
     const reservation = await serverSupabase().rpc("reserve_reference_pose_analysis", { p_owner: user.id });
     if (reservation.error) {
-      if (reservation.error.message.includes("HOURLY_REFERENCE_LIMIT")) return NextResponse.json({ error: "이미지 분석은 시간당 3회까지 가능합니다. 복구 시각을 확인해 주세요." }, { status: 429 });
-      return NextResponse.json({ error: "분석 이용 상태를 확인할 수 없습니다." }, { status: 503 });
+      if (reservation.error.message.includes("HOURLY_REFERENCE_LIMIT")) return NextResponse.json({ error: FRIENDLY.poseHourly }, { status: 429 });
+      return NextResponse.json({ error: FRIENDLY.poseUnavailable }, { status: 503 });
     }
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0 });
     model = process.env.OPENAI_POSE_MODEL || ANALYSIS_MODEL_DEFAULT;
@@ -154,7 +156,7 @@ export async function POST(request: Request) {
     const observation = { view: rawObservation.view, people: rawObservation.people.map((person) => personObservation.parse({ view: rawObservation.view, ...(person as object) })) };
     if (!observation.people.length) {
       await record("no_person", 0);
-      return NextResponse.json({ error: "이미지에서 사람을 찾지 못했습니다.", diagnostics: { people: 0 } }, { status: 422, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ error: FRIENDLY.poseNoPerson, diagnostics: { people: 0 } }, { status: 422, headers: { "Cache-Control": "no-store" } });
     }
     const limbItem = { type: "object", properties: { id: { type: "string", enum: LIMB_IDS }, direction: { type: "array", items: { type: "number" } }, confidence: { type: "number" } }, required: ["id", "direction", "confidence"], additionalProperties: false };
     const angleItem = { type: "object", properties: { id: { type: "string", enum: ANGLE_CONTROL_IDS }, degrees: { type: "array", items: { type: "number" } }, confidence: { type: "number" } }, required: ["id", "degrees", "confidence"], additionalProperties: false };
@@ -208,11 +210,11 @@ Observation: ${JSON.stringify(observation)}`, { format: { type: "json_schema", n
     const people = solvedPeople.filter((item) => item.diagnostics.joints > 0).map((item) => item.person).sort((a, b) => a.screen.centerX - b.screen.centerX);
     const diagnostics = { observed: observation.people.length, estimated: result.people.length, people: solvedPeople.map((item) => item.diagnostics) };
     await record(people.length ? "ok" : "no_pose", people.length);
-    if (!people.length) return NextResponse.json({ error: "이미지에서 포즈를 읽지 못했습니다. 다른 이미지를 사용하거나 직접 포즈를 조정해 주세요.", diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
+    if (!people.length) return NextResponse.json({ error: FRIENDLY.poseNoPose, diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ camera: result.camera, people }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    console.error("[reference-pose] analysis failed", { traceId });
+  } catch (error) {
+    logFailure("reference-pose analysis failed", error, { traceId, model, stage: estimated ? "solve" : observed ? "estimate" : "observe" });
     await record("error", null);
-    return NextResponse.json({ error: "이미지 분석에 실패했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+    return NextResponse.json({ error: FRIENDLY.poseBusy }, { status: 502 });
   } finally { active.delete(user.id); }
 }

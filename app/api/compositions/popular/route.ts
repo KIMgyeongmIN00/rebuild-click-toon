@@ -3,6 +3,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { resultScene, UUID } from "@/lib/server/feed";
 import { rerank, savedPoseFigures, type RankedEntry } from "@/lib/feed/popular";
 import { publicImageUrl } from "@/lib/feed/public-images";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ type ResultRow = { id: string; pose: unknown };
 async function rankRows(window: string, kind: string): Promise<RankedEntry[] | null> {
   const { data, error } = await serverSupabase().rpc("popular_by_likes", { p_window: window, p_kind: kind });
   if (error) {
-    console.error("[compositions/popular]", error.message);
+    logFailure("compositions/popular", error);
     return null;
   }
   return ((data ?? []) as RankRow[]).map((row) => ({

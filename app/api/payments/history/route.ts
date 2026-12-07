@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +21,8 @@ export async function GET() {
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) {
-    console.error("[payments/history]", error.message);
-    return NextResponse.json({ error: "결제 내역을 불러오지 못했습니다." }, { status: 500 });
+    logFailure("payments/history", error);
+    return NextResponse.json({ error: FRIENDLY.historyLoad }, { status: 500 });
   }
   return NextResponse.json({ items: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }

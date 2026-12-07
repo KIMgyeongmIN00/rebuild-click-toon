@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 /** 회원 탈퇴: explains what is deleted and kept, then asks for "탈퇴" typed in. */
 export function DeleteAccount() {
@@ -22,7 +23,7 @@ export function DeleteAccount() {
     if (!response.ok) {
       setBusy(false);
       if (body.code === "ACTIVE_PASS") setActivePass(true);
-      setError(body.error ?? "탈퇴하지 못했어요.");
+      setError(serverMessage(response.status, body, FRIENDLY.accountDelete));
       return;
     }
     await browserSupabase().auth.signOut().catch(() => undefined);

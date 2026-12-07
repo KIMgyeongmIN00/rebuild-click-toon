@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { UUID } from "@/lib/server/feed";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!(await likeable(id))) return NextResponse.json({ error: "not found" }, { status: 404 });
   const { error } = await serverSupabase().from("generation_likes").upsert({ generation_id: id, user_id: user.id }, { onConflict: "generation_id,user_id", ignoreDuplicates: true });
-  return error ? NextResponse.json({ error: "좋아요를 남기지 못했습니다." }, { status: 500 }) : NextResponse.json({ liked: true });
+  return error ? NextResponse.json({ error: FRIENDLY.likeFailed }, { status: 500 }) : NextResponse.json({ liked: true });
 }
 
 /** Takes the like back. */
@@ -29,5 +30,5 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!UUID.test(id)) return NextResponse.json({ error: "not found" }, { status: 404 });
   const { error } = await serverSupabase().from("generation_likes").delete().eq("generation_id", id).eq("user_id", user.id);
-  return error ? NextResponse.json({ error: "좋아요를 취소하지 못했습니다." }, { status: 500 }) : NextResponse.json({ liked: false });
+  return error ? NextResponse.json({ error: FRIENDLY.likeFailed }, { status: 500 }) : NextResponse.json({ liked: false });
 }

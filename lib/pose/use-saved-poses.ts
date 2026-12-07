@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { queryKeys, savedPosesQuery, type AccountSavedPose, type PoseCollection } from "@/lib/data/queries";
 import { addSavedScene, clearSavedScenes, deleteSavedScene, listSavedScenes, savedPayload, type SavedSceneInput, type Visibility } from "./saved-scenes";
+import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 export type SaveExtras = { thumbDataUrl?: string | null; collectionId?: string | null; newCollection?: string | null; visibility?: Visibility; resultGenerationId?: string | null; description?: string | null };
 
@@ -52,7 +53,7 @@ export function useSavedPoses(authed: boolean | null) {
     if (extras.newCollection) {
       const created = await fetch("/api/collections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: extras.newCollection }) }).catch(() => null);
       const body = await created?.json().catch(() => ({}));
-      if (!created?.ok) return body?.error ?? "모음을 만들지 못했어요.";
+      if (!created?.ok) return serverMessage(created?.status ?? 0, body, FRIENDLY.collectionCreate);
       collectionId = body.item.id;
     }
     const response = await fetch("/api/saved-poses", {
@@ -60,7 +61,7 @@ export function useSavedPoses(authed: boolean | null) {
       body: JSON.stringify({ name: input.name, scope: input.scope, tags: input.tags, data: savedPayload(input), collectionId, visibility: extras.visibility ?? "private", resultGenerationId: extras.resultGenerationId ?? null, description: extras.description ?? null, thumbDataUrl: extras.thumbDataUrl ?? null }),
     }).catch(() => null);
     const body = await response?.json().catch(() => ({}));
-    if (!response?.ok) return body?.error ?? "자세를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
+    if (!response?.ok) return serverMessage(response?.status ?? 0, body, FRIENDLY.poseSaveFailed);
     void client.invalidateQueries({ queryKey: queryKeys.savedPoses });
     if (extras.visibility && extras.visibility !== "private") void client.invalidateQueries({ queryKey: ["feed"] });
     return null;
@@ -69,7 +70,7 @@ export function useSavedPoses(authed: boolean | null) {
   const remove = useCallback(async (id: string) => {
     if (authed !== true) { deleteSavedScene(id); return; }
     const response = await fetch(`/api/saved-poses/${id}`, { method: "DELETE" }).catch(() => null);
-    if (!response?.ok) { toast.error("삭제하지 못했어요."); return; }
+    if (!response?.ok) { toast.error(FRIENDLY.deleteFailed); return; }
     void client.invalidateQueries({ queryKey: queryKeys.savedPoses });
   }, [authed, client]);
 

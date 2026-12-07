@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
 import { AgreementFields } from "@/components/legal/agreement-fields";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export default function SignupPage() {
   return (
@@ -67,7 +68,7 @@ function Signup() {
     }
     // Supabase answers with an empty identity list for an address that already exists.
     if (data.user && data.user.identities && data.user.identities.length === 0) {
-      setError("이미 가입된 이메일이에요. 로그인해 주세요.");
+      setError(FRIENDLY.signupTaken);
       return;
     }
     if (data.session) {

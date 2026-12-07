@@ -59,6 +59,8 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/pose/reference-camera": require("../lib/pose/reference-camera.ts"),
     "@/lib/pose/reference-pose-examples": { referencePoseExamplesText: () => "preset-examples" },
     "./observation": require("../app/api/reference-pose/observation.ts"),
+    "@/lib/ui/friendly-error": require("../lib/ui/friendly-error.ts"),
+    "@/lib/server/log": require("../lib/server/log.ts"),
   };
   const routePath = require.resolve("../app/api/reference-pose/route.ts");
   const compiled = ts.transpileModule(readFileSync(routePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;

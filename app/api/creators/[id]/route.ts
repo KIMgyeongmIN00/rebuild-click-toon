@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorOf, creatorByPublicId } from "@/lib/server/creators";
 import { creatorWorksCursor, creatorWorksPage } from "@/lib/server/feed";
 import type { CreatorPage } from "@/lib/feed/creator";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,10 +16,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
   const row = await creatorByPublicId(id);
-  if (!row) return NextResponse.json({ error: "찾을 수 없는 작가예요." }, { status: 404, headers });
+  if (!row) return NextResponse.json({ error: FRIENDLY.creatorNotFound }, { status: 404, headers });
   const before = creatorWorksCursor(req.nextUrl.searchParams.get("before"));
   const page = await creatorWorksPage(row.user_id, before);
-  if (!page) return NextResponse.json({ error: "작품을 불러오지 못했어요." }, { status: 500, headers });
+  if (!page) return NextResponse.json({ error: FRIENDLY.creatorWorks }, { status: 500, headers });
   const body: CreatorPage = { creator: authorOf(row), items: page.items, next: page.next };
   return NextResponse.json(body, { headers });
 }

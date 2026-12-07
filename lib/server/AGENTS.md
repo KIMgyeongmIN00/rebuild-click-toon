@@ -21,3 +21,5 @@
 ## 규칙
 - Server only. 공개 여부 확인 없이 다른 사람 데이터를 돌려주지 않는다.
 - **공개 응답(피드·인기 차트·피드 상세·작가 프로필·공개 자세)에는 서명 URL을 넣지 않는다.** 경로에 소유자 인증 ID(`pose-thumbs/<user_id>/…`)나 캐릭터 ID(`results/<character_id>/…`)가 들어 있다. `publicImageUrl()`(`lib/feed/public-images.ts`)을 쓴다(`scripts/test-public-image-privacy.cjs`).
+
+- 서버 실패 로그는 `log.ts`의 `logFailure`를 쓴다. 오류 객체를 `console.error`에 그대로 넣지 않는다.

@@ -7,6 +7,8 @@ import { imageUrl } from "@/lib/storage/images";
 import { resultImages } from "@/lib/server/result-images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,9 +70,9 @@ export async function GET(
 
     return NextResponse.json({ character, generations });
   } catch (e) {
-    console.error("[characters/:id GET]", e);
+    logFailure("characters/:id GET", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }
@@ -91,8 +93,11 @@ export async function PATCH(
     };
     if (typeof body.name === "string" && body.name.trim())
       update.name = body.name.trim();
-    if (body.meta !== undefined)
-      update.meta = characterMetaSchema.parse(body.meta);
+    if (body.meta !== undefined) {
+      const meta = characterMetaSchema.safeParse(body.meta);
+      if (!meta.success) return NextResponse.json({ error: FRIENDLY.characterMeta }, { status: 400 });
+      update.meta = meta.data;
+    }
 
     const sb = serverSupabase();
     const { data, error } = await sb
@@ -107,9 +112,9 @@ export async function PATCH(
       return NextResponse.json({ error: "not found" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[characters/:id PATCH]", e);
+    logFailure("characters/:id PATCH", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }
@@ -134,9 +139,9 @@ export async function DELETE(
       return NextResponse.json({ error: "not found" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[characters/:id DELETE]", e);
+    logFailure("characters/:id DELETE", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

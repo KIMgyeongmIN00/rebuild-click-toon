@@ -19,6 +19,7 @@ import type { Figure } from "@/types/pose";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 /** What the detail window shows: a public result or pose by id, or an operator example. */
 export type DetailTarget = { kind: "item"; id: string } | { kind: "example"; pictureId: string };
@@ -152,7 +153,7 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
       ) : directing.prompt ? (
         <div className="space-y-2 rounded-xl bg-[var(--surface-2)] p-3">
           <p className="whitespace-pre-wrap break-words text-sm">{directing.prompt}</p>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(directing.prompt!).then(() => toast.success("추가 지시를 복사했어요."), () => toast.error("복사하지 못했어요."))}
+          <button type="button" onClick={() => void navigator.clipboard.writeText(directing.prompt!).then(() => toast.success("추가 지시를 복사했어요."), () => toast.error(FRIENDLY.copyFailed))}
             className="flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"><Copy size={12} aria-hidden="true" /> 복사</button>
         </div>
       ) : (

@@ -7,6 +7,8 @@ import {
 } from "@/lib/supabase/server";
 import { downloadImage, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +28,7 @@ export async function POST(
     const generationId = String(body.generationId ?? "");
     if (!generationId)
       return NextResponse.json(
-        { error: "generationId required" },
+        { error: FRIENDLY.badRequest },
         { status: 400 },
       );
 
@@ -52,7 +54,7 @@ export async function POST(
     if (genRes.error) throw genRes.error;
     if (!genRes.data || genRes.data.status !== "done" || !genRes.data.result_path)
       return NextResponse.json(
-        { error: "완료된 생성 결과가 아닙니다." },
+        { error: FRIENDLY.conceptNotReady },
         { status: 400 },
       );
 
@@ -92,9 +94,9 @@ export async function POST(
 
     return NextResponse.json({ ok: true, ref_path: newRefPath });
   } catch (e) {
-    console.error("[characters/:id/adopt-concept]", e);
+    logFailure("characters/:id/adopt-concept", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

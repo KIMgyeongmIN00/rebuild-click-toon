@@ -145,11 +145,11 @@ function UploadFunnel() {
 
   function next() {
     if (step === 0 && !hasView) {
-      toast.error("최소 한 장의 캐릭터 이미지를 올려주세요");
+      toast.error(FRIENDLY.characterImageRequired);
       return;
     }
     if (step === 1 && !basicsOk) {
-      toast.error("이름과 메인 컨셉은 필수입니다");
+      toast.error(FRIENDLY.characterRequired);
       return;
     }
     track("character_step_completed", { step });
@@ -164,12 +164,12 @@ function UploadFunnel() {
 
   async function submit() {
     if (!hasView) {
-      toast.error("최소 한 장의 이미지가 필요합니다");
+      toast.error(FRIENDLY.characterImageRequired);
       setStep(0);
       return;
     }
     if (!basicsOk) {
-      toast.error("이름과 메인 컨셉은 필수입니다");
+      toast.error(FRIENDLY.characterRequired);
       setStep(1);
       return;
     }
@@ -356,11 +356,11 @@ function ConceptFlow() {
 
   async function generate() {
     if (!file) {
-      toast.error("캐릭터 이미지를 올려주세요");
+      toast.error(FRIENDLY.characterImageRequired);
       return;
     }
     if (!name.trim() || !concept.trim()) {
-      toast.error("이름과 컨셉 설명은 필수입니다");
+      toast.error(FRIENDLY.conceptRequired);
       return;
     }
     setPhase("generating");
@@ -388,7 +388,7 @@ function ConceptFlow() {
         requestRejected = true;
         track("generation_request_failed", { kind: "concept", stage: "http", status: r.status });
         if (json.code === "QUOTA_EXCEEDED") {
-          toast.error("지금은 생성할 수 없어요", { description: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 컨셉아트 1회에 10크레딧을 써요." });
+          toast.error(FRIENDLY.quotaTitle, { description: FRIENDLY.quotaConcept });
           setPhase("input");
           return;
         }
