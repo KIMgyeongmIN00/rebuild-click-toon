@@ -6,9 +6,10 @@
  * therefore never sign: they point at /api/public-images/…, which checks that the item
  * is public at that moment and streams the file. Shared by server and browser.
  */
-export type PublicImageKind = "saved" | "result";
+export type PublicImageKind = "saved" | "result" | "avatar";
 
-export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result"];
+export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result", "avatar"];
+export const PUBLIC_AVATAR_PATH = /^[0-9a-f]{10}\/[0-9a-f]{16}\.(webp|jpg)$/;
 
 /**
  * Cache time of a public picture. The route checks "is it public now" on every request that
@@ -26,5 +27,5 @@ export const PUBLIC_IMAGE_CACHE_CONTROL = `public, max-age=${PUBLIC_IMAGE_MAX_AG
 /** Errors are never kept by the browser or the edge. */
 export const PUBLIC_IMAGE_ERROR_CACHE_CONTROL = "private, no-store";
 
-/** `saved`: a public saved pose's thumbnail. `result`: a public result's picture (or one shown with a public pose). */
+/** A saved thumbnail, result picture, or versioned public avatar. */
 export const publicImageUrl = (kind: PublicImageKind, id: string) => `/api/public-images/${kind}/${encodeURIComponent(id)}`;

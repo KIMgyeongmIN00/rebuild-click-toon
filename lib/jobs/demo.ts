@@ -1,11 +1,12 @@
 import { nanoid } from "nanoid";
 import { serverSupabase, RESULT_BUCKET } from "@/lib/supabase/server";
+import { copyImage } from "@/lib/storage/images";
 import { markProcessing, markDone, markFailed } from "@/lib/generation/finalize";
 import type { JobQueue, GenerationJob } from "./queue";
 
 // 시연용 지정 결과 이미지는 스토리지 results/_demo/* 에 미리 올려둔다
 // (scripts/seed-demo.mjs 가 업로드). 데모 작업은 이를 결과 경로로 "복사"만 한다.
-// 서버리스에서 fs·self-fetch·백그라운드(after) 없이 단일 Supabase 호출로 완료 → 안정적.
+// 이미지 저장소 어댑터가 현재 바인딩에 맞춰 원본 읽기와 결과 저장을 수행한다.
 const DEMO_PREFIX = "_demo";
 const DEMO_IMAGES = {
   sketch: "pose-a.png", // A = 스케치
@@ -37,7 +38,7 @@ async function runDemoJob(generationId: string): Promise<void> {
 
     const src = `${DEMO_PREFIX}/${pickDemoImage(kind, renderMode)}`;
     const resultPath = `${gen?.character_id ?? "demo"}/${nanoid(12)}.png`;
-    const cp = await sb.storage.from(RESULT_BUCKET).copy(src, resultPath);
+    const cp = await copyImage(RESULT_BUCKET, src, resultPath);
     if (cp.error) throw cp.error;
 
     await markDone(generationId, {

@@ -1,4 +1,5 @@
-import { RESULT_BUCKET, signedUrls } from "@/lib/supabase/server";
+import { RESULT_BUCKET } from "@/lib/supabase/server";
+import { imageUrls } from "@/lib/storage/images";
 
 /**
  * List thumbnail of a finished result, next to the owner's other files so that
@@ -15,13 +16,13 @@ export const RESULT_THUMB_SIZE = 480;
 type Row = { id: string; owner: string; status?: string | null; result_path?: string | null };
 export type ResultImage = { url: string | null; thumb: string | null };
 
-/** Signed original + thumbnail URLs for a list, in two storage requests whatever its length. */
+/** Resolve original and thumbnail addresses in two batches. */
 export async function resultImages(rows: Row[]): Promise<Map<string, ResultImage>> {
   const done = rows.filter((row) => (row.status ?? "done") === "done" && row.result_path);
   const [originals, thumbs] = await Promise.all([
-    signedUrls(RESULT_BUCKET, done.map((row) => row.result_path)),
+    imageUrls(RESULT_BUCKET, done.map((row) => row.result_path)),
     // A missing thumbnail signs as an error, which maps to null.
-    signedUrls(RESULT_BUCKET, done.map((row) => resultThumbPath(row.owner, row.id))).catch(() => new Map<string, string | null>()),
+    imageUrls(RESULT_BUCKET, done.map((row) => resultThumbPath(row.owner, row.id))).catch(() => new Map<string, string | null>()),
   ]);
   return new Map(done.map((row) => [row.id, {
     url: originals.get(row.result_path!) ?? null,

@@ -2,7 +2,7 @@
 
 # scripts/pre-analysis-ab/ — 생성 전 분석 모드 A/B 실험 도구
 
-`PRE_ANALYSIS_MODE`(off·facing·full)를 실제 작업실 캡처로 비교하는 도구다. `npm test`에 포함되지 않는다. 결과 예시는 `docs/rebuild/features/generation/verification/2026-12-06-pre-analysis-ab/`.
+`PRE_ANALYSIS_MODE`(off·facing·full)를 실제 작업실 캡처로 비교하는 도구다. `npm test`에 포함되지 않는다. 별도의 비과금 RAG 검증은 `node --test scripts/test-visual-rag.cjs`로 실행한다. `VISUAL_RAG_AB_OUTPUT_DIR`를 지정하면 해당 폴더에 `runs.jsonl`을 기록한다. 결과 예시는 `docs/rebuild/features/generation/verification/2026-12-06-pre-analysis-ab/`.
 
 | 파일 | 하는 일 | 주의 |
 | --- | --- | --- |

@@ -5,6 +5,7 @@ import {
   RESULT_BUCKET,
   serverSupabase,
 } from "@/lib/supabase/server";
+import { downloadImage, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 
 export const runtime = "nodejs";
@@ -56,18 +57,14 @@ export async function POST(
       );
 
     // 결과(results 버킷) → refs 버킷 복사 후 대표 이미지 교체
-    const dl = await sb.storage
-      .from(RESULT_BUCKET)
-      .download(genRes.data.result_path);
+    const dl = await downloadImage(RESULT_BUCKET, genRes.data.result_path);
     if (dl.error || !dl.data)
       throw dl.error ?? new Error("result download failed");
     const buf = Buffer.from(await dl.data.arrayBuffer());
     const mime = dl.data.type || "image/png";
     const prefix = charRes.data.ref_path.split("/")[0];
     const newRefPath = `${prefix}/concept-${generationId.slice(0, 8)}-${nanoid(12)}.png`;
-    const up = await sb.storage
-      .from(REF_BUCKET)
-      .upload(newRefPath, buf, { contentType: mime, upsert: false });
+    const up = await uploadImage(REF_BUCKET, newRefPath, buf, { contentType: mime, upsert: false });
     if (up.error) throw up.error;
 
     const upd = await sb

@@ -1,10 +1,11 @@
-# app/api/ — 서버 API (Route Handler)
-
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+# app/api/ — 서버 API (Route Handler)
 
 서비스의 유일한 백엔드이자 DB에 쓰는 유일한 곳. 라우트는 인증 → 입력 검증 → RPC/스토리지 호출 → 응답만 한다.
 
 ## 하위 문서
+- [private-images/AGENTS.md](./private-images/AGENTS.md) — 매핑된 비공개 이미지의 본인 인증과 스트리밍
 - [generate/AGENTS.md](./generate/AGENTS.md) — 생성 요청(포즈·컨셉아트 공통 규칙)
 - [jobs/AGENTS.md](./jobs/AGENTS.md) — QStash 작업 실행·회수
 - [payments/AGENTS.md](./payments/AGENTS.md) — 결제
@@ -18,9 +19,10 @@
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011), 모음 |
-| `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`). 지금 공개인지 확인하고 Storage에서 service role로 받아 그대로 흘려보낸다. `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=60`(`lib/feed/public-images.ts`), 200만 `caches.default`(키=경로)에 저장해 적중 시 공개 확인을 건너뛴다(비공개 노출 최대 약 1시간). ETag·304, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
+| `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`, `avatar/<공개 id>-<사진 버전>`). 현재 공개인지 확인하고 R2 우선, 해당 복사본이 없으면 Supabase Storage에서 그림을 받는다. `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=60`(`lib/feed/public-images.ts`), 200만 `caches.default`(키=경로)에 저장해 적중 시 공개 확인을 건너뛴다(비공개 노출 최대 약 1시간). ETag·304, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
+| `private-images/[id]` | 인증된 본인만 매핑 UUID로 캐릭터 참조·저장 자세 썸네일·생성 결과를 조회. 0016 `private_image_source`에서 현재 소유권과 파일 연결을 검증한 뒤 스트리밍(`private, no-store`) |
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
-| `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 공개 버킷 `avatars/<public_id>/`, DB 경로 비교로 실제 교체한 객체만 삭제) |
+| `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 논리 경로 `avatars/<public_id>/`를 유지하고 R2에 저장. 실제 교체한 객체만 DB 경로 비교 뒤 삭제) |
 | `account/delete` | 회원 탈퇴 RPC(0015). 0008의 결제 기록 분리와 파일 삭제 큐 기록을 한 트랜잭션에서 처리한다 |
 | `admin/demo`, `admin/payments/[orderId]/refund` | 시연 모드 토글, 관리자 환불(`isAdmin` 필수) |
 | `geo/` | 국외 접속 판단(쿠키 동의 배너) |
@@ -35,7 +37,7 @@
 6. 실패는 안정적인 코드(`INSUFFICIENT_CREDITS`, `GENERATION_IN_PROGRESS` 등)로 응답. 새 코드는 `lib/ui/friendly-error.ts`에 문구 추가.
 7. 응답 후 해도 되는 일(분석 이벤트)은 `after()`.
 8. 캐시되면 안 되는 라우트는 `export const dynamic = "force-dynamic"`.
-9. 탈퇴(`account/delete`)는 계정·작품 DB 행 삭제와 파일 큐 기록을 함께 커밋한다. 서명된 `jobs/reap`이 원본 경로와 회원·캐릭터·프로필 폴더를 정리한다. 저장소 실패 시 큐를 남겨 재시도한다. 파일을 새 경로 규칙으로 저장하게 되면 파일 큐와 소비자를 함께 바꾼다(`scripts/test-account-delete.cjs`).
+9. 탈퇴(`account/delete`)는 계정·작품 DB 행 삭제와 파일 큐 기록을 함께 커밋한다. 서명된 `jobs/reap`이 매핑과 Supabase의 원본 경로 및 회원·캐릭터·프로필 폴더를 정리한다. 저장소 실패 시 큐를 남겨 재시도한다. 파일을 새 경로 규칙으로 저장하게 되면 파일 큐와 소비자를 함께 바꾼다(`scripts/test-account-delete.cjs`).
 
 ## 같이 바꿀 것
 - 응답 형태: 호출하는 `lib/data/queries.ts`·컴포넌트, `scripts/test-*`.

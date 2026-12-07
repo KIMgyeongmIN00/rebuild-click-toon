@@ -1,10 +1,12 @@
-# supabase/bootstrap/ — 현행 마이그레이션 체인
+[루트 AGENTS.md](../../AGENTS.md)
 
-루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+# supabase/bootstrap/ — 현행 마이그레이션 체인
 
 적용됨: 0001 베타 초기화 · 0002 생성 빈도·재시도 · 0003 시간당 예외 · 0004 플랜·일일 무료 · 0005 무료 누적 · 0006 PayApp 주문 · 0007 유료 플랜 규칙·환불 금액 · 0008 회원 탈퇴 · 0009 사진→포즈 사용량 · 0010 크레딧 가격(20/10).
 
-추가 적용됨: 0011 인기 순위를 좋아요 수로(`popular_by_likes` 추가, 공개 저장 자세·공개 결과만, `popular_compositions_by_kind`는 그대로 둠, `migrations/0015`·`0016` 필요). 0012 작가 공개 프로필(`creator_profiles`, `ensure_creator_profiles`, `creator_works`, 공개 버킷 `avatars`, 기존 회원 백필). 0014 작가 작품 커서(`creator_works_page_v2`, 시각과 작품 ID, 기존 RPC 유지, 2026-12-07).
+추가 적용됨: 0011 인기 순위를 좋아요 수로(`popular_by_likes` 추가, 공개 저장 자세·공개 결과만, `popular_compositions_by_kind`는 그대로 둠, `migrations/0015`·`0016` 필요). 0012 작가 공개 프로필(`creator_profiles`, `ensure_creator_profiles`, `creator_works`, 공개 버킷 `avatars`, 기존 회원 백필). 0013 이미지 벡터 검색(pgvector·원본 자격 뷰·본인/공용 service-role RPC, 2026-12-07 운영 검증 완료). 0014 작가 작품 커서(`creator_works_page_v2`, 시각과 작품 ID, 기존 RPC 유지, 2026-12-07).
+
+0016 이미지 R2 매핑과 본인 이미지 권한 RPC는 2026-12-07에 운영 적용하고 `VERIFY_OK`를 확인했다.
 
 대기: 0015 회원 탈퇴 파일 정리 큐(`delete_account_v2`, 계정 삭제와 작업 기록을 한 트랜잭션에서 처리). 새 탈퇴 API 배포 전에 적용한다.
 

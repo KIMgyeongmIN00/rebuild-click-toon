@@ -172,6 +172,7 @@ export function buildPrompt(
   sceneAnalysis?: SceneAnalysis | null,
   /** Facing-only block (PRE_ANALYSIS_MODE=facing, or full when the analysis failed); unused when sceneAnalysis is set. */
   sceneFacing?: SceneFacing | null,
+  compositionImage = false,
 ): string {
   const style = pose.style ? PAINT_STYLES[pose.style] : null;
   const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
@@ -241,6 +242,12 @@ export function buildPrompt(
   if (styleImage) {
     lines.push(
       `[IMAGE ${styleNo}] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, ${sketch ? "its line-only treatment" : mono ? "its black-and-white tone treatment" : "its coloring and shading method"}, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance${sketch || mono ? "" : " and colors"} come only from their own character reference.`,
+    );
+  }
+
+  if (compositionImage) {
+    lines.push(
+      `[IMAGE ${styleNo + Number(styleImage)}] is a COMPOSITION REFERENCE. Use its framing, figure placement and pose only to clarify details consistent with [IMAGE ${poseNo}] and the current scene. Follow the pose render and current scene whenever they differ. Preserve the assigned character identities, chosen style and chosen background. Ignore the example's subject appearance, outfit, colors, style and background.`,
     );
   }
 

@@ -9,6 +9,7 @@ import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import { describeUltimatePose } from "@/lib/pose/ultimate-rig-semantic-pose";
 import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { shadingFor, type PromptFigure } from "@/lib/providers/prompt";
+import type { VisualAnalysisExample } from "@/lib/rag/scene";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
 import {
   SCENE_ANALYSIS_JSON_SCHEMA, SCENE_ANALYSIS_VERSION, sceneAnalysisRawSchema,
@@ -280,7 +281,7 @@ export type PreAnalysisResult = { analysis: SceneAnalysis | null; facing: SceneF
  */
 export async function runPreAnalysis(
   input: PreAnalysisInput,
-  options: { mode?: PreAnalysisMode; enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number } = {},
+  options: { mode?: PreAnalysisMode; enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number; examples?: VisualAnalysisExample[] } = {},
 ): Promise<PreAnalysisResult> {
   const mode: PreAnalysisMode = options.mode ?? (options.enabled === undefined ? preAnalysisMode() : options.enabled ? "full" : "off");
   const base = { version: SCENE_ANALYSIS_VERSION, mode, usage: null, requestId: null, overrides: [] as string[] };
@@ -316,7 +317,10 @@ export async function runPreAnalysis(
       (options.call ?? openAIAnalysisCall)({
         model,
         instructions: ANALYSIS_INSTRUCTIONS,
-        text: analysisPromptText(input),
+        text: options.examples?.length
+          ? analysisPromptText(input) + "\nGEOMETRY EXAMPLES (JSON):\n" + JSON.stringify(options.examples)
+            + "\nUse these examples to understand the response structure. Obtain the scene values from the current pose render and server scene data."
+          : analysisPromptText(input),
         image: input.poseRenderImage,
         signal: controller.signal,
       }),

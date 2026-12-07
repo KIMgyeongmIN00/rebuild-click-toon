@@ -3,6 +3,7 @@ import { trackServer } from "@/lib/analytics/server";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
+import { removeImages, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { adapters } from "@/lib/providers";
 import { isActiveProvider, type Provider } from "@/lib/providers/types";
@@ -111,12 +112,10 @@ export async function POST(req: NextRequest) {
           ? "webp"
           : "png";
     const renderPath = `${primaryId}/${nanoid(12)}.${renderExt}`;
-    const rup = await sb.storage
-      .from(RENDER_BUCKET)
-      .upload(renderPath, render.buffer, {
-        contentType: render.mime,
-        upsert: false,
-      });
+    const rup = await uploadImage(RENDER_BUCKET, renderPath, render.buffer, {
+      contentType: render.mime,
+      upsert: false,
+    });
     if (rup.error) throw rup.error;
 
     // 원자적 enqueue + 예약 차감 (잔액 부족 시 예외)
@@ -136,7 +135,7 @@ export async function POST(req: NextRequest) {
     });
     // Only an explicit database rejection proves that this upload is unused.
     if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET|IDEMPOTENCY_KEY_CONFLICT|IDEMPOTENCY_TARGET_DELETED|INVALID_CHARACTER_OWNER/.test(enq.error.message)) {
-      const cleanup = await sb.storage.from(RENDER_BUCKET).remove([renderPath]);
+      const cleanup = await removeImages(RENDER_BUCKET, [renderPath]);
       if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
     }
     if (enq.error && /HOURLY_GENERATION_LIMIT/.test(enq.error.message)) {
@@ -160,7 +159,7 @@ export async function POST(req: NextRequest) {
     if (saved.data.render_path !== renderPath) {
       // Cleanup is best-effort: the committed job must still be dispatched.
       try {
-        const cleanup = await sb.storage.from(RENDER_BUCKET).remove([renderPath]);
+        const cleanup = await removeImages(RENDER_BUCKET, [renderPath]);
         if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
       } catch (error) {
         console.error("[generate cleanup]", error);

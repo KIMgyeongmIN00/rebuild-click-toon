@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   RESULT_BUCKET,
   serverSupabase,
-  signedUrl,
 } from "@/lib/supabase/server";
+import { imageUrl, removeImages } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resultThumbPath } from "@/lib/server/result-images";
 import { MAX_FIGURES } from "@/types/pose";
@@ -30,10 +30,10 @@ export async function GET(
     if (!res.data || res.data.owner !== user.id)
       return NextResponse.json({ error: "not found" }, { status: 404 });
     const gen = res.data;
-    // 완료 + 결과 경로가 있을 때만 서명 URL 발급 (queued/processing/failed은 null).
+    // 완료 + 결과 경로가 있을 때만 이미지 URL 제공 (queued/processing/failed은 null).
     const url =
       gen.status === "done" && gen.result_path
-        ? await signedUrl(RESULT_BUCKET, gen.result_path)
+        ? await imageUrl(RESULT_BUCKET, gen.result_path)
         : null;
     // 정책 원장은 생성 결과가 삭제되어도 남아 있어 재시도 횟수가 복구되지 않는다.
     const event = await sb.from("generation_policy_events")
@@ -104,7 +104,7 @@ export async function DELETE(
       // The row deletion has committed. A storage failure cannot roll it back;
       // log it without implying that retrying this DELETE can restore the row.
       try {
-        const cleanup = await sb.storage.from(RESULT_BUCKET).remove([del.data.result_path, resultThumbPath(user.id, id)]);
+        const cleanup = await removeImages(RESULT_BUCKET, [del.data.result_path, resultThumbPath(user.id, id)]);
         if (cleanup.error) console.error("[generations/:id cleanup]", cleanup.error);
       } catch (error) {
         console.error("[generations/:id cleanup]", error);

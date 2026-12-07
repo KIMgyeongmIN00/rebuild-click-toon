@@ -3,8 +3,8 @@ import { nanoid } from "nanoid";
 import {
   REF_BUCKET,
   serverSupabase,
-  signedUrls,
 } from "@/lib/supabase/server";
+import { imageUrls, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 
@@ -27,7 +27,7 @@ export async function GET() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    const urls = await signedUrls(
+    const urls = await imageUrls(
       REF_BUCKET,
       (data ?? []).flatMap((row) => [row.ref_path, row.thumb_path]),
     );
@@ -102,9 +102,7 @@ export async function POST(req: NextRequest) {
     async function upload(file: File, label: string): Promise<string> {
       const path = `${storagePrefix}/${label}.${guessExt(file.type, file.name)}`;
       const buf = Buffer.from(await file.arrayBuffer());
-      const up = await sb.storage
-        .from(REF_BUCKET)
-        .upload(path, buf, { contentType: file.type, upsert: false });
+      const up = await uploadImage(REF_BUCKET, path, buf, { contentType: file.type, upsert: false });
       if (up.error) throw up.error;
       return path;
     }

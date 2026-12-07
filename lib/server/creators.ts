@@ -1,16 +1,17 @@
 // Server only. Public creator profiles (QA-10): authors on feed items and /creators/{id}.
 import { serverSupabase } from "@/lib/supabase/server";
+import { publicImageUrl, PUBLIC_AVATAR_PATH } from "@/lib/feed/public-images";
 import { PUBLIC_ID, toPublicAuthor, type PublicAuthor } from "@/lib/feed/creator";
 
-/** Public bucket: profile pictures are public by nature, so a stable URL (no signing, cacheable). */
+/** Profile pictures can be read through the public image route. */
 export const AVATAR_BUCKET = "avatars";
 
 export type CreatorRow = { user_id: string; public_id: string; nickname: string | null; avatar_path: string | null };
 
 /** Public URL of a stored profile picture. The path holds the public id and a random name, never the user id. */
 export function avatarUrl(path: string | null): string | null {
-  if (!path) return null;
-  return serverSupabase().storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl ?? null;
+  if (!path || !PUBLIC_AVATAR_PATH.test(path)) return null;
+  return publicImageUrl("avatar", path.replace("/", "-"));
 }
 
 export const authorOf = (row: CreatorRow): PublicAuthor => toPublicAuthor(row, avatarUrl(row.avatar_path));

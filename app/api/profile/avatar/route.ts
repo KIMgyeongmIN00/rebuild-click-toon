@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { removeImages, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { AVATAR_BUCKET, authorOf, myCreatorRow, randomHex, type CreatorRow } from "@/lib/server/creators";
@@ -16,7 +17,7 @@ const MAX_SWAP_ATTEMPTS = 4;
 async function removeUnused(path: string | null) {
   if (!path) return;
   try {
-    const { error } = await serverSupabase().storage.from(AVATAR_BUCKET).remove([path]);
+    const { error } = await removeImages(AVATAR_BUCKET, [path]);
     if (error) console.error("[profile avatar] object cleanup failed");
   } catch {
     console.error("[profile avatar] object cleanup failed");
@@ -66,9 +67,8 @@ export async function PUT(req: Request) {
   const row = await myCreatorRow(user.id);
   if (!row) return NextResponse.json(UNAVAILABLE, { status: 503 });
 
-  const sb = serverSupabase();
   const path = `${row.public_id}/${randomHex(8)}.${image.ext}`;
-  const up = await sb.storage.from(AVATAR_BUCKET).upload(path, image.bytes, { contentType: image.type, upsert: false, cacheControl: "86400" });
+  const up = await uploadImage(AVATAR_BUCKET, path, image.bytes, { contentType: image.type, upsert: false, cacheControl: "86400" });
   if (up.error) {
     console.error("[profile avatar] upload failed");
     return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });

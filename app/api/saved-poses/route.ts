@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { cleanPayload, decodeThumb, SAVED_POSE_COLUMNS, saveRequestSchema, toEntry, uploadThumb, type SavedPoseRow } from "@/lib/server/saved-poses";
+import { cleanPayload, decodeThumb, SAVED_POSE_COLUMNS, saveRequestSchema, toEntries, uploadThumb, type SavedPoseRow } from "@/lib/server/saved-poses";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET() {
     console.error("[saved-poses]", (poses.error ?? collections.error)?.message);
     return NextResponse.json({ error: "저장한 자세를 불러오지 못했습니다." }, { status: 500 });
   }
-  const items = await Promise.all((poses.data as SavedPoseRow[]).map(toEntry));
+  const items = await toEntries(poses.data as SavedPoseRow[]);
   return NextResponse.json({ items, collections: collections.data }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -56,5 +56,6 @@ export async function POST(req: NextRequest) {
       if (!updated.error) row = updated.data as SavedPoseRow;
     }
   }
-  return NextResponse.json({ item: await toEntry(row) }, { status: 201 });
+  const [item] = await toEntries([row]);
+  return NextResponse.json({ item }, { status: 201 });
 }

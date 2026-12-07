@@ -1,6 +1,6 @@
-# lib/feed/ — 공개 피드 타입
-
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+# lib/feed/ — 공개 피드 타입
 
 `types.ts` — 결과물의 생성 설정(`ResultSettings`: 스타일, 배경 등, 생성 기록에서 읽은 값), 공개 자세 항목.
 `creator.ts` — 작가 공개 프로필(QA-10): 닉네임 검사(길이·문자·예약어·금칙어), 기본 이름 "작가 XXXX", 공개 응답 형태(`PublicAuthor`, `CreatorWork` 허용 목록). 클라이언트·서버 공용.
@@ -13,3 +13,5 @@
 ## 규칙
 - 공개 응답에 이메일·`user_id`·`owner`를 넣지 않는다. 작가는 `public_id`로만 가리킨다. 공개 형태에 필드를 더하면 `*_KEYS`와 테스트를 같이 바꾼다.
 - 새 생성 설정을 추가하면 여기와 `lib/server/feed.ts`, `components/home/feed-detail.tsx`에 이어 준다. 옛 기록은 null.
+
+공개 결과·자세 썸네일·버전이 붙은 프로필 사진 주소는 `public-images.ts`의 `publicImageUrl`을 사용한다.

@@ -1,10 +1,10 @@
-# lib/generation/ — 생성 실행
-
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+# lib/generation/ — 생성 실행
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `run.ts` | `runGeneration`: 레퍼런스 다운로드 → 생성 전 분석 모드(`PRE_ANALYSIS_MODE`)에 따른 방향 블록·분석 → `buildPrompt` → 어댑터 → `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
+| `run.ts` | `runGeneration`: 레퍼런스 다운로드 → 선택적 시각 참고 검색 → 생성 전 분석 모드(`PRE_ANALYSIS_MODE`)에 따른 방향 블록·분석 → `buildPrompt` → 어댑터 → R2 우선 `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
 | `finalize.ts` | 상태 전이. 비종료 상태에서만 진행(멱등), 실패 시 `credit_refund` |
 | `characters.ts`, `figures.ts` | 장면에서 캐릭터 순서·피규어 정보 추출. 순서가 `[IMAGE 1..N]` |
 | `usage.ts`, `estimated-cost.ts`, `provider-audit.ts` | 모델이 보고한 토큰, 추정 원가, 감사 기록(검증된 메타만) |
@@ -16,6 +16,7 @@
 요청 `app/api/generate` → `enqueue_metered_generation` → QStash(`lib/jobs`) → `app/api/jobs/run` → `runGeneration` → finalize. 멈춘 작업은 `app/api/jobs/reap`. 품질 재시도 `enqueue_quality_retry`(한도 `docs/rebuild/features/generation/generation-limits.md`).
 
 ## 규칙
+- `PRE_ANALYSIS_RAG=true`이면 full 분석에 검증된 근접 JSON을 최대 두 건 붙인다. `GENERATION_RAG=true`이면 포즈 생성의 공용 구도 참고를 최대 한 장 붙인다. 두 플래그 기본값은 off다. [검색 규칙](../rag/AGENTS.md)
 - 생성 전 분석은 생성 실패의 원인이 되면 안 된다. 분석이 실패하면 분석 없는 프롬프트로 생성하고, 크레딧은 이미지 생성 기준 한 번만 처리된다. 분석 결과는 `audit.preAnalysis`와 `[generation] pre-analysis` 로그에만 남는다(감사 테이블 컬럼은 아직 없음). 테스트 `scripts/test-pre-analysis.cjs`.
 - 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.

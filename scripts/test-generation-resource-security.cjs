@@ -61,6 +61,10 @@ const mocks = {
   "@/lib/analytics/server": { trackServer: () => {} },
   nanoid: { nanoid: () => `unique-${++serial}` },
   "@/lib/supabase/server": { serverSupabase: () => db, RESULT_BUCKET: "results" },
+  "@/lib/storage/images": {
+    uploadImage: (bucket, ...args) => db.storage.from(bucket).upload(...args),
+    removeImages: (bucket, paths) => db.storage.from(bucket).remove(paths),
+  },
   "@/lib/supabase/session": { getSessionUser: async () => user },
   "@/lib/server/result-images": { resultThumbPath: (owner, id) => `${owner}/${id}.thumb.webp` },
   "@/lib/providers": { adapters: { openai: {} } },

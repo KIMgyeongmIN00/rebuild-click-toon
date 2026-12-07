@@ -51,6 +51,10 @@ Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => db, REF_BUCKET: "refs" };
+  if (name === "@/lib/storage/images") return {
+    uploadImage: (bucket, ...args) => db.storage.from(bucket).upload(...args),
+    removeImages: (bucket, paths) => db.storage.from(bucket).remove(paths),
+  };
   if (name === "@/lib/analytics/server") return { trackServer: () => {} };
   if (name === "@/lib/providers") return { adapters: { google: {}, openai: {} } };
   if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => qstash, makeQstashQueue: () => queue };
