@@ -3,11 +3,13 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { authorOf, myCreatorRow } from "@/lib/server/creators";
 import { checkNickname, NICKNAME_MESSAGES, type MyProfile } from "@/lib/feed/creator";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const UNAVAILABLE = { error: "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
+const UNAVAILABLE = { error: FRIENDLY.profileLoad };
 
 /** My public profile for 마이페이지 > 프로필 (made on first visit). */
 export async function GET() {
@@ -28,7 +30,7 @@ export async function PATCH(req: Request) {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => null) as { nickname?: unknown } | null;
   if (!body || typeof body !== "object" || !("nickname" in body) || Object.keys(body).length !== 1) {
-    return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+    return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
   }
   let nickname: string | null = null;
   if (body.nickname !== null) {
@@ -42,8 +44,8 @@ export async function PATCH(req: Request) {
     .eq("user_id", user.id).select("user_id,public_id,nickname,avatar_path").single();
   if (error) {
     if (error.code === "23505") return NextResponse.json({ error: NICKNAME_MESSAGES.NICKNAME_TAKEN, code: "NICKNAME_TAKEN" }, { status: 409 });
-    console.error("[profile] nickname", error.message);
-    return NextResponse.json({ error: "닉네임을 저장하지 못했어요." }, { status: 500 });
+    logFailure("profile nickname", error);
+    return NextResponse.json({ error: FRIENDLY.nicknameSave }, { status: 500 });
   }
   const result: MyProfile = { author: authorOf(data), nickname: data.nickname };
   return NextResponse.json(result);

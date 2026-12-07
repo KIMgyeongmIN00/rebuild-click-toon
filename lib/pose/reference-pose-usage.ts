@@ -1,4 +1,5 @@
 import { serverSupabase } from "@/lib/supabase/server";
+import { logFailure } from "@/lib/server/log";
 
 /** The usage block of an OpenAI Responses API answer (only the fields we keep). */
 type ResponseUsage = {
@@ -37,8 +38,8 @@ export async function recordReferencePoseUsage(input: {
       people: input.people, duration_ms: Math.max(0, Math.round(input.durationMs)),
       ...columns("observe", input.observe), ...columns("estimate", input.estimate),
     });
-    if (error) console.error("[reference-pose] usage not recorded", error.message);
+    if (error) logFailure("reference-pose usage not recorded", error);
   } catch (error) {
-    console.error("[reference-pose] usage not recorded", error instanceof Error ? error.message : String(error));
+    logFailure("reference-pose usage not recorded", error);
   }
 }

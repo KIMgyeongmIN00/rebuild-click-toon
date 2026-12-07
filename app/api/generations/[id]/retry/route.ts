@@ -6,6 +6,8 @@ import { isDemoMode } from "@/lib/demo";
 import { demoQueue } from "@/lib/jobs/demo";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { MAX_FIGURES } from "@/types/pose";
+import { FRIENDLY, figureLimitMessage } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,38 +19,38 @@ const requestSchema = z.strictObject({
 });
 
 const errors: Record<string, { status: number; message: string }> = {
-  RETRY_NOT_FOUND: { status: 404, message: "작업을 찾을 수 없습니다." },
-  RETRY_SOURCE_NOT_DONE: { status: 409, message: "완료된 작업만 품질 재시도할 수 있습니다." },
-  RETRY_LIMIT_REACHED: { status: 409, message: "이 작업의 품질 재시도 횟수를 모두 사용했습니다." },
-  RETRY_INPUT_CHANGED: { status: 409, message: "원본 캐릭터 정보가 변경되어 동일한 요청으로 재시도할 수 없습니다." },
-  RETRY_SNAPSHOT_UNAVAILABLE: { status: 409, message: "원본 입력을 확인할 수 없어 재시도할 수 없습니다." },
-  GENERATION_IN_PROGRESS: { status: 409, message: "이미 생성 중인 작업이 있습니다. 완료된 후 다시 시도해 주세요." },
-  IDEMPOTENCY_TARGET_DELETED: { status: 409, message: "이전 요청의 작업이 삭제되었습니다. 새로운 요청으로 다시 시도해 주세요." },
-  IDEMPOTENCY_KEY_CONFLICT: { status: 409, message: "다른 작업에 사용한 요청 식별자입니다. 새로운 요청으로 다시 시도해 주세요." },
+  RETRY_NOT_FOUND: { status: 404, message: FRIENDLY.notFound },
+  RETRY_SOURCE_NOT_DONE: { status: 409, message: FRIENDLY.retryNotReady },
+  RETRY_LIMIT_REACHED: { status: 409, message: FRIENDLY.retryLimit },
+  RETRY_INPUT_CHANGED: { status: 409, message: FRIENDLY.retryChanged },
+  RETRY_SNAPSHOT_UNAVAILABLE: { status: 409, message: FRIENDLY.retryChanged },
+  GENERATION_IN_PROGRESS: { status: 409, message: FRIENDLY.inProgress },
+  IDEMPOTENCY_TARGET_DELETED: { status: 409, message: FRIENDLY.retryChanged },
+  IDEMPOTENCY_KEY_CONFLICT: { status: 409, message: FRIENDLY.retryChanged },
 };
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser();
-    if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+    if (!user) return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
 
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success)
-      return NextResponse.json({ error: "작업을 찾을 수 없습니다." }, { status: 404 });
+      return NextResponse.json({ error: FRIENDLY.notFound }, { status: 404 });
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success)
-      return NextResponse.json({ error: "유효한 요청 식별자가 필요합니다." }, { status: 400 });
+      return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
 
     const demo = await isDemoMode();
     // QStash is the only job queue; without it nothing would ever run the job.
     if (!demo && !qstashConfigured())
-      return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+      return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     const sb = serverSupabase();
     const source = await sb.from("generations").select("pose").eq("id", id).eq("owner", user.id).maybeSingle();
     if (source.error) throw source.error;
     if (Array.isArray(source.data?.pose?.figures) && source.data.pose.figures.length > MAX_FIGURES)
-      return NextResponse.json({ error: `인물은 최대 ${MAX_FIGURES}명까지 지원합니다.` }, { status: 400 });
+      return NextResponse.json({ error: figureLimitMessage(MAX_FIGURES) }, { status: 400 });
     const { data, error } = await sb.rpc("enqueue_quality_retry", {
       p_owner: user.id,
       p_generation_id: id,
@@ -72,7 +74,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     }
     return NextResponse.json({ generationId, status: job.data.status }, { status: 202 });
   } catch (e) {
-    console.error("[generations/:id/retry]", e);
-    return NextResponse.json({ error: "내부 오류가 발생했습니다." }, { status: 500 });
+    logFailure("generations/:id/retry", e);
+    return NextResponse.json({ error: FRIENDLY.internal }, { status: 500 });
   }
 }

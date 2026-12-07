@@ -22,6 +22,7 @@ const query = {
 let signed = true;
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   const mocks = {
     "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} },
     "@/lib/server/account-object-cleanup": { reapAccountObjects: async () => {} },

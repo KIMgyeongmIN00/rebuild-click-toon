@@ -102,7 +102,7 @@ test("Gemini was removed: new pose and concept requests for it are rejected befo
   user = { id: "user" }; rpcCalls = []; uploads = 0; owned = true;
   for (const response of [await pose.POST(poseRequest("google")), await concept.POST(conceptRequest("google"))]) {
     assert.equal(response.status, 400);
-    assert.equal(response.body.error, "지원하지 않는 AI 모델입니다.");
+    assert.equal(response.body.error, "지금 고를 수 없는 AI 모델이에요. 새로고침한 뒤 다시 시도해 주세요.");
   }
   assert.equal(uploads, 0);
   assert.equal(rpcCalls.length, 0);

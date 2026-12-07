@@ -59,31 +59,54 @@ test("verified render geometry overrides known rig directions without applying t
   assert.deepEqual(merged, { composition: { cameraAngle: "high" }, figures: [{ bodyFacing: "back", headFacing: "front" }] });
 });
 
-test("plan mode reads the mock catalogue without model credentials, writes, or logging paths", async (t) => {
+test("plan is read-only and apply exits before paid calls when the DB audit table is missing", async (t) => {
   const requests = [];
   const server = createServer((req, res) => {
-    requests.push(req.method);
-    const data = req.url.startsWith("/rest/v1/visual_embedding_sources")
+    const endpoint = new URL(req.url, "http://fixture.invalid").pathname.split("/").at(-1);
+    requests.push([req.method, endpoint]);
+    const data = endpoint === "visual_embedding_sources"
       ? [{ ...source, source_id: "mock-source-id", corpus: "owner" }] : [];
     res.setHeader("Content-Type", "application/json");
+    if (endpoint === "ai_call_events") {
+      res.statusCode = 404;
+      res.end(JSON.stringify({ code: "PGRST205" }));
+      return;
+    }
     res.end(JSON.stringify(data));
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
-  const cli = spawn(process.execPath, ["scripts/backfill-visual-embeddings.mjs", "--plan"], {
-    env: {
-      ...process.env,
-      OPENAI_API_KEY: "", REBUILD_OPENAI_API_KEY: "", REBUILD_OPENAI_PROD_API_KEY: "",
-      REBUILD_SUPABASE_URL: `http://127.0.0.1:${server.address().port}`,
-      REBUILD_SUPABASE_SECRET_OR_SERVICE_ROLE_KEY: "mock-secret",
-    },
-  });
-  let output = "";
-  let errors = "";
-  cli.stdout.on("data", (chunk) => { output += chunk; });
-  cli.stderr.on("data", (chunk) => { errors += chunk; });
-  assert.equal(await new Promise((resolve) => cli.on("close", resolve)), 0, errors);
-  assert.deepEqual(requests, ["GET", "GET"]);
-  assert.equal(JSON.parse(output).candidateRows, 1);
-  assert.doesNotMatch(output + errors, /mock-source-id|mock\/render|mock-secret|127\.0\.0\.1/);
+
+  async function run(mode, env = {}) {
+    const cli = spawn(process.execPath, ["scripts/backfill-visual-embeddings.mjs", mode], {
+      env: {
+        ...process.env,
+        OPENAI_API_KEY: "", REBUILD_OPENAI_API_KEY: "", REBUILD_OPENAI_PROD_API_KEY: "",
+        REBUILD_SUPABASE_URL: `http://127.0.0.1:${server.address().port}`,
+        REBUILD_SUPABASE_SECRET_OR_SERVICE_ROLE_KEY: "mock-secret",
+        ...env,
+      },
+    });
+    let output = "";
+    let errors = "";
+    cli.stdout.on("data", (chunk) => { output += chunk; });
+    cli.stderr.on("data", (chunk) => { errors += chunk; });
+    const status = await new Promise((resolve) => cli.on("close", resolve));
+    assert.doesNotMatch(output + errors, /mock-source-id|mock\/render|mock-secret|127\.0\.0\.1/);
+    return { status, output, errors };
+  }
+
+  const plan = await run("--plan");
+  assert.equal(plan.status, 0, plan.errors);
+  assert.equal(JSON.parse(plan.output).candidateRows, 1);
+  assert.deepEqual(requests.splice(0).sort(), [
+    ["GET", "visual_embedding_sources"], ["GET", "visual_embeddings"],
+  ]);
+
+  const apply = await run("--apply", { OPENAI_API_KEY: "fixture-only", OPENAI_BASE_URL: "" });
+  assert.equal(apply.status, 1);
+  assert.equal(apply.errors.trim(), "ai_tracking_unavailable");
+  assert.deepEqual(requests.sort(), [
+    ["GET", "ai_call_events"], ["GET", "visual_embedding_sources"], ["GET", "visual_embeddings"],
+  ]);
 });

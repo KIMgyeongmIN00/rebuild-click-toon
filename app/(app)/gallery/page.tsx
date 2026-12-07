@@ -73,7 +73,7 @@ export default function GalleryPage() {
       method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ visibility }),
     }).catch(() => null);
     setSaving(false);
-    if (!response?.ok) { toast.error("공개 범위를 바꾸지 못했어요."); return; }
+    if (!response?.ok) { toast.error(FRIENDLY.visibilityFailed); return; }
     client.setQueryData<InfiniteData<GalleryPage, string | null>>(queryKeys.gallery, (data) => data && {
       ...data,
       pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === item.id ? { ...entry, visibility } : entry) })),

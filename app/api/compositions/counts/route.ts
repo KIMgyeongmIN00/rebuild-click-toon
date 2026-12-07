@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!keys.length) return NextResponse.json({ counts });
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data, error } = await serverSupabase().from("composition_uses").select("composition_key").in("composition_key", keys).gt("created_at", since).limit(20_000);
-  if (error) console.error("[compositions/counts]", error.message);
+  if (error) logFailure("compositions/counts", error);
   for (const row of data ?? []) counts[row.composition_key] = (counts[row.composition_key] ?? 0) + 1;
   return NextResponse.json({ counts }, { headers: { "Cache-Control": "public, max-age=60" } });
 }

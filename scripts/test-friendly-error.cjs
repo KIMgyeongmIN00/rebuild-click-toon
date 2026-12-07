@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const test = require("node:test");
 const ts = require("typescript");
 require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, filename);
-const { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } = require("../lib/ui/friendly-error.ts");
+const { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError, serverMessage } = require("../lib/ui/friendly-error.ts");
 
 const developerText = /[A-Za-z]{4,}|\b\d{3}\b|undefined|null|api|\{|\}/;
 
@@ -48,4 +48,26 @@ test("only FriendlyError text is shown; network and parse errors get the fallbac
   assert.equal(friendlyMessage(new FriendlyError(FRIENDLY.poseTooLarge), FRIENDLY.poseBusy), FRIENDLY.poseTooLarge);
   assert.equal(friendlyMessage(new TypeError("Failed to fetch"), FRIENDLY.busy), FRIENDLY.busy);
   assert.equal(friendlyMessage(new SyntaxError("Unexpected token < in JSON"), FRIENDLY.busy), FRIENDLY.busy);
+});
+
+test("serverMessage shows catalogue copy only; codes and provider text fall back", () => {
+  assert.equal(serverMessage(409, { error: FRIENDLY.planActive }, FRIENDLY.paymentStart), FRIENDLY.planActive);
+  assert.equal(serverMessage(401, { error: FRIENDLY.paymentLogin }, FRIENDLY.paymentStart), FRIENDLY.paymentLogin);
+  assert.equal(serverMessage(401, { error: "unauthorized" }, FRIENDLY.profileSave), FRIENDLY.login);
+  assert.equal(serverMessage(500, { error: "OpenAI: 요청 거부됨 (400)" }, FRIENDLY.profileSave), FRIENDLY.profileSave);
+  assert.equal(serverMessage(0, null, FRIENDLY.profileSave), FRIENDLY.profileSave);
+  assert.equal(serverMessage(400, { error: "닉네임 규칙" }, FRIENDLY.profileSave, ["닉네임 규칙"]), "닉네임 규칙");
+});
+
+test("API routes and screens do not hard-code user failure copy outside the catalogue", () => {
+  const path = require("node:path");
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  const root = path.resolve(__dirname, "..");
+  // Admin tools and the QStash/reaper callbacks answer operators and machines.
+  const skip = /admin|api\/jobs|pose-debug-panel|ultimate-rig-studio|pose-inspector/;
+  const literal = /(?:error:\s*|toast\.(?:error|warning)\(|setError\()["`][^"`]*[가-힣]/;
+  const found = ["app", "components"].flatMap((dir) => walk(path.join(root, dir)))
+    .filter((file) => /\.tsx?$/.test(file) && !skip.test(file))
+    .flatMap((file) => fs.readFileSync(file, "utf8").split("\n").flatMap((line, i) => (literal.test(line) ? [`${path.relative(root, file)}:${i + 1}`] : [])));
+  assert.deepEqual(found, []);
 });

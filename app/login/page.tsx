@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trackLoginStarted } from "@/lib/analytics/browser";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export default function LoginPage() {
   return (
@@ -45,7 +46,7 @@ function Login() {
     });
     if (error) {
       setBusy(null); // 성공 시 구글로 리다이렉트되어 여기로 안 돌아옴
-      setError("구글 로그인을 시작하지 못했어요. 잠시 후 다시 시도해주세요.");
+      setError(FRIENDLY.loginGoogle);
     }
   }
 
@@ -62,7 +63,7 @@ function Login() {
     if (error) {
       setBusy(null);
       // 계정 존재 여부가 드러나지 않도록 사유를 구분하지 않는다.
-      setError("이메일 또는 비밀번호가 올바르지 않아요.");
+      setError(FRIENDLY.loginPassword);
       return;
     }
     // 세션 쿠키가 서버에도 반영되도록 새로고침 후 이동.
@@ -151,7 +152,7 @@ function Login() {
 
         {(error || oauthError) && (
           <p role="alert" className="mt-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-center text-xs text-[var(--danger)]">
-            {error ?? "로그인에 실패했어요. 다시 시도해주세요."}
+            {error ?? FRIENDLY.loginFailed}
           </p>
         )}
       </div>

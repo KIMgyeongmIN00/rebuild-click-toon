@@ -4,6 +4,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { cursorTime, toPoseItem, toResultItem, withAuthors } from "@/lib/server/feed";
 import type { SavedPoseRow } from "@/lib/server/saved-poses";
 import { FEED_PAGE_SIZE, nextCursor, rankedLimit, rankedOffset, type FeedSort } from "@/lib/feed/pagination";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
   const sb = serverSupabase();
   const { data, error } = await sb.rpc("feed_items", { p_sort: sort, p_limit: sort === "latest" ? FEED_PAGE_SIZE : rankedLimit(offset), p_before: beforeAt });
   if (error) {
-    console.error("[feed]", error.message);
+    logFailure("feed", error);
     // A failed page must not look like the end of the list: the browser offers a retry.
     return NextResponse.json({ items: [], next: null }, { status: 502 });
   }

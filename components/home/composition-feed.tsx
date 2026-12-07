@@ -18,6 +18,7 @@ import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
 import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 const SORTS = [{ id: "popular", label: "인기" }, { id: "rising", label: "급상승" }, { id: "latest", label: "최신" }] as const;
 type Sort = (typeof SORTS)[number]["id"];
@@ -155,7 +156,7 @@ export function CompositionFeed({ query }: { query: string }) {
     flip(!item.liked);
     const url = item.kind === "result" ? `/api/generations/${item.id}/like` : `/api/saved-poses/${item.id}/like`;
     const response = await fetch(url, { method: item.liked ? "DELETE" : "POST" }).catch(() => null);
-    if (!response?.ok) { flip(item.liked); toast.error("좋아요를 반영하지 못했어요."); }
+    if (!response?.ok) { flip(item.liked); toast.error(FRIENDLY.likeFailed); }
   }
 
   return (

@@ -17,6 +17,8 @@ import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
+import { FRIENDLY, figureLimitMessage } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user)
-      return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+      return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
 
     const body = await req.json();
     const provider = String(body.provider ?? "") as Provider;
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest) {
         ? body.extraPrompt
         : null;
     if (Array.isArray(body.pose?.figures) && body.pose.figures.length > MAX_FIGURES) {
-      return NextResponse.json({ error: `한 장면에는 최대 ${MAX_FIGURES}명까지 사용할 수 있습니다.` }, { status: 400 });
+      return NextResponse.json({ error: figureLimitMessage(MAX_FIGURES) }, { status: 400 });
     }
     const pose = parsePoseState(body.pose);
     // 캡처 시점 마네킹들의 화면 위치 — 프롬프트에서 마네킹↔캐릭터를 잇는 근거.
@@ -55,24 +57,24 @@ export async function POST(req: NextRequest) {
     const missing = unassignedFigureIds(pose);
     if (missing.length)
       return NextResponse.json(
-        { error: "캐릭터가 배정되지 않은 피규어가 있습니다." },
+        { error: FRIENDLY.characterUnassigned },
         { status: 400 },
       );
     const characterIds = characterIdsFromPose(pose);
     if (!characterIds.length)
       return NextResponse.json(
-        { error: "장면에 캐릭터가 없습니다." },
+        { error: FRIENDLY.sceneEmpty },
         { status: 400 },
       );
 
     if (!isActiveProvider(provider) || !adapters[provider])
       return NextResponse.json(
-        { error: "지원하지 않는 AI 모델입니다." },
+        { error: FRIENDLY.unsupportedModel },
         { status: 400 },
       );
     if (!poseRenderDataUrl.startsWith("data:"))
       return NextResponse.json(
-        { error: "poseRenderDataUrl must be a data URL" },
+        { error: FRIENDLY.badRequest },
         { status: 400 },
       );
 
@@ -80,7 +82,7 @@ export async function POST(req: NextRequest) {
     const demo = await isDemoMode();
     // QStash is the only job queue; without it nothing would ever run the job.
     if (!demo && !qstashConfigured())
-      return NextResponse.json({ error: "AI 생성 서비스가 일시적으로 준비되지 않았습니다.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+      return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
     // 등장인물 전원이 본인 캐릭터인지 확인 — 한 명이라도 아니면 거절.
     const charRes = await sb
@@ -96,7 +98,7 @@ export async function POST(req: NextRequest) {
     );
     if (characterIds.some((id) => !owned.has(id)))
       return NextResponse.json(
-        { error: "캐릭터를 찾을 수 없습니다." },
+        { error: FRIENDLY.characterNotFound },
         { status: 404 },
       );
 
@@ -136,17 +138,17 @@ export async function POST(req: NextRequest) {
     // Only an explicit database rejection proves that this upload is unused.
     if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET|IDEMPOTENCY_KEY_CONFLICT|IDEMPOTENCY_TARGET_DELETED|INVALID_CHARACTER_OWNER/.test(enq.error.message)) {
       const cleanup = await removeImages(RENDER_BUCKET, [renderPath]);
-      if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
+      if (cleanup.error) logFailure("generate cleanup", cleanup.error);
     }
     if (enq.error && /HOURLY_GENERATION_LIMIT/.test(enq.error.message)) {
-      return NextResponse.json({ error: "시간당 새로운 AI 생성은 3회까지 가능합니다. 잠시 후 다시 시도해 주세요.", code: "HOURLY_GENERATION_LIMIT" }, { status: 429 });
+      return NextResponse.json({ error: FRIENDLY.hourlyGeneration, code: "HOURLY_GENERATION_LIMIT" }, { status: 429 });
     }
     if (enq.error && /GENERATION_IN_PROGRESS/.test(enq.error.message)) {
-      return NextResponse.json({ error: "이미 생성 중인 작업이 있습니다. 완료된 후 다시 시도해 주세요.", code: "GENERATION_IN_PROGRESS" }, { status: 409 });
+      return NextResponse.json({ error: FRIENDLY.inProgress, code: "GENERATION_IN_PROGRESS" }, { status: 409 });
     }
     if (enq.error && /INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
       after(() => trackServer("quota_limit_reached", { kind: "pose" }, { userId: user.id, eventKey: nanoid(), isDemo: demo }));
-      return NextResponse.json({ error: "지금은 생성할 수 없습니다. 무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워지고, 이용권은 남은 크레딧으로 생성합니다.", code: "QUOTA_EXCEEDED" }, { status: 402 });
+      return NextResponse.json({ error: FRIENDLY.quota, code: "QUOTA_EXCEEDED" }, { status: 402 });
     }
     if (enq.error) throw enq.error;
     const generationId = enq.data as string;
@@ -160,9 +162,9 @@ export async function POST(req: NextRequest) {
       // Cleanup is best-effort: the committed job must still be dispatched.
       try {
         const cleanup = await removeImages(RENDER_BUCKET, [renderPath]);
-        if (cleanup.error) console.error("[generate cleanup]", cleanup.error);
+        if (cleanup.error) logFailure("generate cleanup", cleanup.error);
       } catch (error) {
-        console.error("[generate cleanup]", error);
+        logFailure("generate cleanup", error);
       }
     }
     after(() => trackServer("generation_queued", { generation_id: generationId, kind: "pose", provider }, { userId: user.id, eventKey: generationId, isDemo: demo }));
@@ -173,7 +175,7 @@ export async function POST(req: NextRequest) {
       ? demoQueue
       : makeQstashQueue(origin);
     if (!await dispatchGeneration(queue, generationId, demo)) {
-      return NextResponse.json({ error: "생성 작업을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.", code: "GENERATION_UNAVAILABLE" }, { status: 503 });
+      return NextResponse.json({ error: FRIENDLY.startFailed, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
     }
 
     return NextResponse.json(
@@ -181,9 +183,9 @@ export async function POST(req: NextRequest) {
       { status: 202 },
     );
   } catch (e) {
-    console.error("[generate enqueue]", e);
+    logFailure("generate enqueue", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

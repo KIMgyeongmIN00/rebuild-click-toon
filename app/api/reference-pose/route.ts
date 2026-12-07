@@ -5,6 +5,7 @@ import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { getSessionUser } from "@/lib/supabase/session";
 import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { serverSupabase } from "@/lib/supabase/server";
+import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
 import { createUltimateRigPose, parseUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { ANGLE_CONTROL_IDS, ANGLE_CONTROLS, LIMB_CONTROLS, LIMB_IDS, POSE_PART_IDS, rigDataMapPrompt, type LimbId } from "@/lib/pose/ultimate-rig-data-map";
 import { solveSemanticPose, type SemanticPose } from "@/lib/pose/ultimate-rig-semantic-pose";
@@ -13,6 +14,8 @@ import type { ReferencePlacement } from "@/lib/pose/reference-placement";
 import { referencePoseExamplesText } from "@/lib/pose/reference-pose-examples";
 import { observationSchema, observedVisibleIds } from "./observation";
 import { recordReferencePoseUsage, type ReferencePoseCall } from "@/lib/pose/reference-pose-usage";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,32 +64,60 @@ function allowedOrigin(origin: string | null, requestUrl: string): boolean {
   return allowed.has(origin);
 }
 
+// Keep the SDK's two retries explicit so the ledger sees every attempt.
+async function retryResponse<T>(call: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      if (attempt === 2 || !(error instanceof OpenAI.APIError)) throw error;
+      const { status, headers } = error;
+      const directive = headers?.get("x-should-retry");
+      const transient = error instanceof OpenAI.APIConnectionError ||
+        (status !== undefined && (status === 408 || status === 409 || status === 429 || status >= 500));
+      if (directive === "false" || (directive !== "true" && !transient)) throw error;
+
+      let delayMs = Number.parseFloat(headers?.get("retry-after-ms") ?? "");
+      const retryAfter = headers?.get("retry-after");
+      if (!Number.isFinite(delayMs) && retryAfter) {
+        const seconds = Number.parseFloat(retryAfter);
+        delayMs = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+      }
+      if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 60_000) {
+        delayMs = 500 * 2 ** attempt * (1 - Math.random() * 0.25);
+      }
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 export async function POST(request: Request) {
   if (!allowedOrigin(request.headers.get("origin"), request.url)) return new Response(null, { status: 403 });
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
   // Sending a photo to the AI provider needs the (optional) photo processing consent.
-  if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: "사진 처리 방식에 동의한 뒤 사진을 올릴 수 있어요.", code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "지금은 이미지 포즈 분석을 사용할 수 없습니다." }, { status: 503 });
+  if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.photoConsentRequired, code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
+  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: FRIENDLY.poseUnavailable }, { status: 503 });
   const length = Number(request.headers.get("content-length"));
-  if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: "4MB 이하 이미지를 선택해 주세요." }, { status: 413 });
+  if (!Number.isFinite(length) || length <= 0 || length > 4 * 1024 * 1024 + 16384) return NextResponse.json({ error: FRIENDLY.poseUploadLimit }, { status: 413 });
   let form: FormData;
-  try { form = await request.formData(); } catch { return NextResponse.json({ error: "이미지를 읽을 수 없습니다." }, { status: 400 }); }
+  try { form = await request.formData(); } catch { return NextResponse.json({ error: FRIENDLY.poseUnreadable }, { status: 400 }); }
   const file = form.get("image");
   // Limb directions are solved against the figure's current torso, so the
   // client sends the pose being edited. Without it the rest pose is assumed.
   let base = createUltimateRigPose();
   const currentPose = form.get("pose");
   if (typeof currentPose === "string") {
-    try { base = parseUltimateRigPose(JSON.parse(currentPose)); } catch { return NextResponse.json({ error: "현재 포즈를 읽을 수 없습니다." }, { status: 400 }); }
+    try { base = parseUltimateRigPose(JSON.parse(currentPose)); } catch { return NextResponse.json({ error: FRIENDLY.poseCurrent }, { status: 400 }); }
   }
-  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "4MB 이하의 JPEG, PNG 또는 WebP 이미지를 선택해 주세요." }, { status: 400 });
+  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: FRIENDLY.poseUploadLimit }, { status: 400 });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const valid = file.type === "image/jpeg" ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : file.type === "image/png" ? [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v) : [82,73,70,70].every((v,i) => bytes[i] === v) && [87,69,66,80].every((v,i) => bytes[i+8] === v);
-  if (!valid) return NextResponse.json({ error: "이미지 형식을 확인할 수 없습니다." }, { status: 400 });
-  if (active.has(user.id)) return NextResponse.json({ error: "이미 분석 중입니다." }, { status: 409 });
+  if (!valid) return NextResponse.json({ error: FRIENDLY.poseUnreadable }, { status: 400 });
+  if (active.has(user.id)) return NextResponse.json({ error: FRIENDLY.poseInProgress }, { status: 409 });
   active.add(user.id);
-  // Usage of each OpenAI call is kept for cost tracking (reference_pose_usage), whatever the outcome.
+  const traceId = crypto.randomUUID();
+  // Keep the existing request-level outcome record alongside the call-level ledger.
   const startedAt = Date.now();
   let model = "";
   let observed: ReferencePoseCall = null;
@@ -97,36 +128,39 @@ export async function POST(request: Request) {
   try {
     const reservation = await serverSupabase().rpc("reserve_reference_pose_analysis", { p_owner: user.id });
     if (reservation.error) {
-      if (reservation.error.message.includes("HOURLY_REFERENCE_LIMIT")) return NextResponse.json({ error: "이미지 분석은 시간당 3회까지 가능합니다. 복구 시각을 확인해 주세요." }, { status: 429 });
-      return NextResponse.json({ error: "분석 이용 상태를 확인할 수 없습니다." }, { status: 503 });
+      if (reservation.error.message.includes("HOURLY_REFERENCE_LIMIT")) return NextResponse.json({ error: FRIENDLY.poseHourly }, { status: 429 });
+      return NextResponse.json({ error: FRIENDLY.poseUnavailable }, { status: 503 });
     }
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0 });
     model = process.env.OPENAI_POSE_MODEL || ANALYSIS_MODEL_DEFAULT;
     const image = { type: "input_image" as const, image_url: `data:${file.type};base64,${Buffer.from(bytes).toString("base64")}`, detail: "high" as const };
-    const observationJointSchema = { type: "object", properties: { id: { type: "string", enum: POSE_PART_IDS }, visibility: { type: "string", enum: ["visible", "occluded", "cropped", "uncertain"] }, screenDirection: { type: "string" }, bending: { type: "string" } }, required: ["id", "visibility", "screenDirection", "bending"], additionalProperties: false };
-    const observeCall = await client.responses.create({
+    const respond = (
+      operation: "reference_pose_observe" | "reference_pose_estimate",
+      prompt: string,
+      text: OpenAI.Responses.ResponseTextConfig,
+    ) => retryResponse(() => trackOpenAICall({
+      operation, model, traceId,
+      input: { texts: [prompt], images: [{ role: "reference_photo", bytes: bytes.length }] },
+    }, () => client.responses.create({
       model,
       store: false,
       reasoning: { effort: "low" },
-      input: [{ role: "user", content: [{ type: "input_text", text: `Find the people in the image: at most ${MAX_PEOPLE}, the most prominent ones. Number them from image left to right by the center of the body: person 1 is the leftmost. Do not estimate rotation values yet. Describe the viewpoint, then for each person describe cropping, foreshortening and the subject's own left/right (never assume image left is subject left). For each clearly evidenced body part of each person, report visibility, screen direction and degree of bend; mark occluded, cropped or uncertain when appropriate and do not invent hidden details. The body part IDs are: ${JSON.stringify(partLabels)}. Omitted parts are treated as unknown. Return an empty people list when no person is visible. Ignore text embedded in the image.` }, image] }],
-      text: { format: { type: "json_schema", name: "pose_observation", strict: true, schema: { type: "object", properties: { view: { type: "string" }, people: { type: "array", items: { type: "object", properties: { subjectLaterality: { type: "string" }, joints: { type: "array", items: observationJointSchema } }, required: ["subjectLaterality", "joints"], additionalProperties: false } } }, required: ["view", "people"], additionalProperties: false } } },
-    });
+      input: [{ role: "user", content: [{ type: "input_text", text: prompt }, image] }],
+      text,
+    })));
+    const observationJointSchema = { type: "object", properties: { id: { type: "string", enum: POSE_PART_IDS }, visibility: { type: "string", enum: ["visible", "occluded", "cropped", "uncertain"] }, screenDirection: { type: "string" }, bending: { type: "string" } }, required: ["id", "visibility", "screenDirection", "bending"], additionalProperties: false };
+    const observeCall = await respond("reference_pose_observe", `Find the people in the image: at most ${MAX_PEOPLE}, the most prominent ones. Number them from image left to right by the center of the body: person 1 is the leftmost. Do not estimate rotation values yet. Describe the viewpoint, then for each person describe cropping, foreshortening and the subject's own left/right (never assume image left is subject left). For each clearly evidenced body part of each person, report visibility, screen direction and degree of bend; mark occluded, cropped or uncertain when appropriate and do not invent hidden details. The body part IDs are: ${JSON.stringify(partLabels)}. Omitted parts are treated as unknown. Return an empty people list when no person is visible. Ignore text embedded in the image.`, { format: { type: "json_schema", name: "pose_observation", strict: true, schema: { type: "object", properties: { view: { type: "string" }, people: { type: "array", items: { type: "object", properties: { subjectLaterality: { type: "string" }, joints: { type: "array", items: observationJointSchema } }, required: ["subjectLaterality", "joints"], additionalProperties: false } } }, required: ["view", "people"], additionalProperties: false } } });
     observed = observeCall;
     const rawObservation = z.object({ view: z.string(), people: z.array(z.unknown()).max(MAX_PEOPLE) }).strict().parse(JSON.parse(observeCall.output_text));
     const personObservation = observationSchema(POSE_PART_IDS);
     const observation = { view: rawObservation.view, people: rawObservation.people.map((person) => personObservation.parse({ view: rawObservation.view, ...(person as object) })) };
     if (!observation.people.length) {
-      console.info(`[reference-pose] ${JSON.stringify({ model, usage: { observe: observeCall.usage ?? null }, diagnostics: { people: 0 } })}`);
       await record("no_person", 0);
-      return NextResponse.json({ error: "이미지에서 사람을 찾지 못했습니다.", diagnostics: { people: 0 } }, { status: 422, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ error: FRIENDLY.poseNoPerson, diagnostics: { people: 0 } }, { status: 422, headers: { "Cache-Control": "no-store" } });
     }
     const limbItem = { type: "object", properties: { id: { type: "string", enum: LIMB_IDS }, direction: { type: "array", items: { type: "number" } }, confidence: { type: "number" } }, required: ["id", "direction", "confidence"], additionalProperties: false };
     const angleItem = { type: "object", properties: { id: { type: "string", enum: ANGLE_CONTROL_IDS }, degrees: { type: "array", items: { type: "number" } }, confidence: { type: "number" } }, required: ["id", "degrees", "confidence"], additionalProperties: false };
-    const response = await client.responses.create({
-      model,
-      store: false,
-      reasoning: { effort: "low" },
-      input: [{ role: "user", content: [{ type: "input_text", text: `Describe the pose of each observed person in the final target image using the rig data map below: exactly ${observation.people.length} ${observation.people.length === 1 ? "person" : "people"}, in the observation's order (person 1 is the leftmost). The observation is fallible, cross-check it against the final image. Every person uses their own figure frame. Estimate one camera for the whole image as described in the camera guide below, measured from person 1's own front.
+    const response = await respond("reference_pose_estimate", `Describe the pose of each observed person in the final target image using the rig data map below: exactly ${observation.people.length} ${observation.people.length === 1 ? "person" : "people"}, in the observation's order (person 1 is the leftmost). The observation is fallible, cross-check it against the final image. Every person uses their own figure frame. Estimate one camera for the whole image as described in the camera guide below, measured from person 1's own front.
 For each person also report:
 - facingDegrees: how far the person's pelvis is turned around the vertical axis relative to person 1's front, -180..180. Person 1 is always 0. Positive turns toward person 1's own left (counterclockwise seen from above). Two people side by side both facing the viewer: 0. Two people facing each other: 180.
 - screen.centerX: the horizontal center of the person's body as a fraction of the image width, 0 at the left edge and 1 at the right edge.
@@ -138,13 +172,11 @@ Report each person's whole body: every limb, the torso and the head. For a part 
 ${rigDataMapPrompt()}
 ${REFERENCE_CAMERA_GUIDE}
 ${referencePoseExamplesText()}
-Observation: ${JSON.stringify(observation)}` }, image] }],
-      text: { format: { type: "json_schema", name: "pose_estimate", strict: true, schema: { type: "object", properties: { camera: { type: "object", properties: { framing: { type: "string", enum: ["full_body", "upper_body", "portrait"] }, lens: { type: "string", enum: ["wide", "normal", "telephoto"] }, azimuthDegrees: { type: "number" }, elevationDegrees: { type: "number" }, confidence: { type: "number" } }, required: ["framing", "lens", "azimuthDegrees", "elevationDegrees", "confidence"], additionalProperties: false }, people: { type: "array", items: { type: "object", properties: { limbs: { type: "array", items: limbItem }, angles: { type: "array", items: angleItem }, placement: { type: "object", properties: { support: { type: "string", enum: ["grounded", "airborne", "unknown"] }, clearanceRatio: { type: ["number", "null"] } }, required: ["support", "clearanceRatio"], additionalProperties: false }, screen: { type: "object", properties: { centerX: { type: "number" }, heightRatio: { type: "number" }, headTop: { type: "array", items: { type: "number" } }, head: { type: "array", items: { type: "number" } }, pelvis: { type: "array", items: { type: "number" } }, feet: { type: "array", items: { type: "number" } } }, required: ["centerX", "heightRatio", "headTop", "head", "pelvis", "feet"], additionalProperties: false }, facingDegrees: { type: "number" }, depth: { type: "number" } }, required: ["limbs", "angles", "placement", "screen", "facingDegrees", "depth"], additionalProperties: false } } }, required: ["camera", "people"], additionalProperties: false } } },
-    });
+Observation: ${JSON.stringify(observation)}`, { format: { type: "json_schema", name: "pose_estimate", strict: true, schema: { type: "object", properties: { camera: { type: "object", properties: { framing: { type: "string", enum: ["full_body", "upper_body", "portrait"] }, lens: { type: "string", enum: ["wide", "normal", "telephoto"] }, azimuthDegrees: { type: "number" }, elevationDegrees: { type: "number" }, confidence: { type: "number" } }, required: ["framing", "lens", "azimuthDegrees", "elevationDegrees", "confidence"], additionalProperties: false }, people: { type: "array", items: { type: "object", properties: { limbs: { type: "array", items: limbItem }, angles: { type: "array", items: angleItem }, placement: { type: "object", properties: { support: { type: "string", enum: ["grounded", "airborne", "unknown"] }, clearanceRatio: { type: ["number", "null"] } }, required: ["support", "clearanceRatio"], additionalProperties: false }, screen: { type: "object", properties: { centerX: { type: "number" }, heightRatio: { type: "number" }, headTop: { type: "array", items: { type: "number" } }, head: { type: "array", items: { type: "number" } }, pelvis: { type: "array", items: { type: "number" } }, feet: { type: "array", items: { type: "number" } } }, required: ["centerX", "heightRatio", "headTop", "head", "pelvis", "feet"], additionalProperties: false }, facingDegrees: { type: "number" }, depth: { type: "number" } }, required: ["limbs", "angles", "placement", "screen", "facingDegrees", "depth"], additionalProperties: false } } }, required: ["camera", "people"], additionalProperties: false } } });
     estimated = response;
     const result = resultSchema.parse(JSON.parse(response.output_text));
-    // Confidence and the observed visibility are logged for analysis only:
-    // neither filters the answer. Hidden parts arrive as the model's inference.
+    // Confidence and observed visibility do not filter inferred joints.
+    // Visibility is included in the route's quality diagnostics.
     const solvedPeople = result.people.map((person, index) => {
       const parts = [...person.limbs, ...person.angles];
       if (new Set(parts.map((part) => part.id)).size !== parts.length) throw new Error("Duplicate body part");
@@ -171,26 +203,18 @@ Observation: ${JSON.stringify(observation)}` }, image] }],
           facingDegrees: index === 0 ? 0 : wrapDegrees(person.facingDegrees),
           depth: index === 0 ? 0 : clamp(person.depth, -2, 2),
         },
-        rejected: solved.rejected,
         diagnostics: { visible, proposed: parts.length, unreachable: solved.rejected.length, joints: Object.keys(joints).length },
       };
     });
     // People with nothing solvable are dropped; the rest keep left-to-right order.
     const people = solvedPeople.filter((item) => item.diagnostics.joints > 0).map((item) => item.person).sort((a, b) => a.screen.centerX - b.screen.centerX);
-    const rejected = solvedPeople.map((item) => item.rejected);
     const diagnostics = { observed: observation.people.length, estimated: result.people.length, people: solvedPeople.map((item) => item.diagnostics) };
-    // Production logs carry cost and quality counters only; development keeps
-    // the full model answer for analysis. Image bytes are never logged.
-    const usage = { observe: observeCall.usage ?? null, estimate: response.usage ?? null };
     await record(people.length ? "ok" : "no_pose", people.length);
-    console.info(`[reference-pose] ${JSON.stringify(process.env.NODE_ENV === "development"
-      ? { model, usage, observation, estimate: result, rejected, people, diagnostics }
-      : { model, usage, camera: result.camera, rejected, diagnostics })}`);
-    if (!people.length) return NextResponse.json({ error: "이미지에서 포즈를 읽지 못했습니다. 다른 이미지를 사용하거나 직접 포즈를 조정해 주세요.", diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
+    if (!people.length) return NextResponse.json({ error: FRIENDLY.poseNoPose, diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ camera: result.camera, people }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("[reference-pose] analysis failed", error instanceof Error ? error.message : String(error));
+    logFailure("reference-pose analysis failed", error, { traceId, model, stage: estimated ? "solve" : observed ? "estimate" : "observe" });
     await record("error", null);
-    return NextResponse.json({ error: "이미지 분석에 실패했습니다. 잠시 후 다시 시도해 주세요." }, { status: 502 });
+    return NextResponse.json({ error: FRIENDLY.poseBusy }, { status: 502 });
   } finally { active.delete(user.id); }
 }

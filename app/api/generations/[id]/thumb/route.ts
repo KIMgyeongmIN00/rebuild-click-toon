@@ -4,6 +4,8 @@ import { RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { uploadImage } from "@/lib/storage/images";
 import { UUID } from "@/lib/server/feed";
 import { decodeResultThumb, resultThumbPath } from "@/lib/server/result-images";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,13 +21,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const body = await req.json().catch(() => null) as { thumb?: unknown } | null;
   const bytes = decodeResultThumb(body?.thumb);
-  if (!UUID.test(id) || !bytes) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+  if (!UUID.test(id) || !bytes) return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
 
   const sb = serverSupabase();
   const gen = await sb.from("generations").select("id").eq("id", id).eq("owner", user.id).eq("status", "done").maybeSingle();
   if (gen.error) {
-    console.error("[generations thumb]", gen.error.message);
-    return NextResponse.json({ error: "내부 오류가 발생했습니다." }, { status: 500 });
+    logFailure("generations thumb", gen.error);
+    return NextResponse.json({ error: FRIENDLY.internal }, { status: 500 });
   }
   if (!gen.data) return NextResponse.json({ error: "not found" }, { status: 404 });
 
@@ -34,8 +36,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   });
   // Already there (another tab got first) is fine.
   if (up.error && !/exists|duplicate/i.test(up.error.message)) {
-    console.error("[generations thumb] upload", up.error.message);
-    return NextResponse.json({ error: "썸네일을 저장하지 못했어요." }, { status: 500 });
+    logFailure("generations thumb upload", up.error);
+    return NextResponse.json({ error: FRIENDLY.thumbSave }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
 }

@@ -1,8 +1,9 @@
 /**
- * User-facing error copy. Server responses and stored provider errors are
- * written for developers (English, provider internals), so the UI never shows
- * them directly: it picks a message from the HTTP status and error code here.
- * The raw text stays in the database and logs for analysis.
+ * The one place for user-facing error copy, used by API routes and screens.
+ * Developer text (provider errors, DB messages) stays in the database and in
+ * logs (lib/server/log.ts); the UI picks a message from here by HTTP status and
+ * error code, or shows a server message only when it is one of these.
+ * Tone: 해요체, say what happened and what to do next, no blame.
  */
 export type FriendlyKind = "generation" | "pose" | "character";
 
@@ -47,6 +48,95 @@ export const FRIENDLY = {
   characterDelete: "캐릭터를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
   galleryLoad: "작품을 불러오지 못했어요. 잠시 후 새로고침해 주세요.",
   galleryLogin: "로그인 후 내 작품을 확인할 수 있어요.",
+
+  // Common
+  internal: "잠깐 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+  badRequest: "요청을 처리하지 못했어요. 새로고침한 뒤 다시 시도해 주세요.",
+
+  // Generation and characters
+  characterUnassigned: "아직 캐릭터를 고르지 않은 인물이 있어요. 모든 인물에 캐릭터를 골라 주세요.",
+  sceneEmpty: "장면에 캐릭터가 없어요. 인물에 캐릭터를 골라 주세요.",
+  unsupportedModel: "지금 고를 수 없는 AI 모델이에요. 새로고침한 뒤 다시 시도해 주세요.",
+  startFailed: "이미지 만들기를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  conceptNotReady: "아직 완성되지 않은 그림이에요. 완성된 뒤에 골라 주세요.",
+  deleteInProgress: "만들고 있는 작업은 지울 수 없어요. 끝난 뒤에 다시 시도해 주세요.",
+  characterImageRequired: "캐릭터 이미지를 한 장 이상 올려 주세요.",
+  characterNameRequired: "캐릭터 이름을 입력해 주세요.",
+  characterRequired: "이름과 메인 컨셉을 입력해 주세요.",
+  conceptRequired: "이름과 컨셉 설명을 입력해 주세요.",
+  characterMeta: "캐릭터 설정에 읽을 수 없는 값이 있어요. 설정을 확인해 주세요.",
+  imageType: "PNG, JPG, WebP 이미지만 올릴 수 있어요.",
+  imageTooLarge: "이미지가 너무 커요. 10MB 이하로 올려 주세요.",
+
+  deletedCharacter: "삭제된 캐릭터가 있어서 그 자리는 비워 두었어요. 캐릭터를 다시 골라 주세요.",
+  quotaTitle: "지금은 생성할 수 없어요",
+  quotaPose: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 포즈 생성 1회에 20크레딧을 써요.",
+  quotaConcept: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 이용권은 컨셉아트 1회에 10크레딧을 써요.",
+  copyFailed: "복사하지 못했어요. 직접 선택해서 복사해 주세요.",
+
+  // Photo to pose
+  poseUploadLimit: "4MB 이하의 JPEG, PNG, WebP 사진을 골라 주세요.",
+  poseNoPose: "사진에서 자세를 읽기 어려워요. 다른 사진을 쓰거나 직접 포즈를 조정해 주세요.",
+  poseCurrent: "지금 포즈를 읽지 못했어요. 새로고침한 뒤 다시 시도해 주세요.",
+  photoConsentRequired: "사진 처리 방식에 동의한 뒤 사진을 올릴 수 있어요.",
+  photoConsentCheck: "사진 처리 방식에 동의해 주세요.",
+  consentSave: "동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+
+  // Gallery, feed and profile
+  visibilityFailed: "공개 범위를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
+  likeFailed: "좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  thumbSave: "미리보기 그림을 저장하지 못했어요.",
+  imageHidden: "지금은 볼 수 없는 그림이에요.",
+  sharedMissing: "공개된 그림을 찾지 못했어요.",
+  sharedLoad: "공개된 그림을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  creatorNotFound: "찾을 수 없는 작가예요.",
+  creatorWorks: "작품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  profileLoad: "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  profileSave: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  nicknameSave: "닉네임을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  avatarInvalid: "100KB 이하의 사진만 쓸 수 있어요. 다른 사진으로 시도해 주세요.",
+  avatarUnusable: "이 사진은 쓸 수 없어요. 다른 사진으로 시도해 주세요.",
+  avatarSource: "15MB 이하의 사진 파일을 골라 주세요.",
+  avatarSave: "사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  avatarDelete: "사진을 지우지 못했어요. 잠시 후 다시 시도해 주세요.",
+
+  // Saved poses
+  posesLoad: "저장한 자세를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  poseSaveCheck: "저장할 내용을 확인해 주세요.",
+  poseSaveRead: "저장할 자세를 읽지 못했어요. 새로고침한 뒤 다시 시도해 주세요.",
+  poseSaveFailed: "자세를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  poseImportFailed: "자세를 옮기지 못했어요. 잠시 후 다시 시도해 주세요.",
+  deleteFailed: "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  resultRequired: "함께 공개할 결과 그림을 골라 주세요.",
+  resultNotOwned: "내가 만든 완성 그림만 함께 공개할 수 있어요.",
+  nameRequired: "이름을 입력해 주세요.",
+  collectionNameRequired: "새 모음 이름을 입력해 주세요.",
+  collectionName: "모음 이름을 확인해 주세요.",
+  collectionsLoad: "모음을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  collectionCreate: "모음을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
+
+  // Usage, payments and account
+  usageLoad: "이용 현황을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  historyLoad: "내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  paymentLogin: "로그인 후 결제할 수 있어요.",
+  paymentsDisabled: "아직 결제를 이용할 수 없어요.",
+  planPick: "플랜을 다시 골라 주세요.",
+  planAdmin: "관리자 플랜은 결제할 필요가 없어요.",
+  planCheck: "이용 중인 플랜을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  planActive: "이용 중인 플랜이 끝난 뒤에 다시 구매할 수 있어요.",
+  planInfo: "플랜 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  orderFailed: "주문을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
+  paymentStart: "결제를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  paymentPopup: "결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.",
+  accountConfirm: "확인 문구로 '탈퇴'를 입력해 주세요.",
+  accountActivePass: "이용 중인 이용권이 있어요. 탈퇴하면 남은 크레딧과 이용권이 사라져요. 환불을 원하면 먼저 요청해 주세요.",
+  accountDelete: "탈퇴를 마치지 못했어요. 잠시 후 다시 시도하거나 문의해 주세요.",
+
+  // Sign in
+  loginGoogle: "구글 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  loginPassword: "이메일 또는 비밀번호가 맞지 않아요.",
+  loginFailed: "로그인하지 못했어요. 다시 시도해 주세요.",
+  signupTaken: "이미 가입된 이메일이에요. 로그인해 주세요.",
 } as const;
 
 /** Message for a non-2xx API response. */
@@ -96,4 +186,19 @@ export function friendlyGenerationFailure(stored: string | null | undefined): st
 /** A thrown value: friendly errors keep their text, anything else gets the fallback. */
 export function friendlyMessage(error: unknown, fallback: string): string {
   return error instanceof FriendlyError ? error.message : fallback;
+}
+
+export const figureLimitMessage = (max: number) => `한 장면에는 인물을 ${max}명까지 넣을 수 있어요.`;
+
+const CATALOGUE = new Set<string>(Object.values(FRIENDLY));
+
+/**
+ * Text for a failed response on screens whose server routes answer with catalogue
+ * copy. Any other server text (codes, English, provider messages) is not shown.
+ * `extra` is for copy that lives with its domain, such as nickname rules.
+ */
+export function serverMessage(status: number, body: unknown, fallback: string, extra: readonly string[] = []): string {
+  const text = body && typeof body === "object" ? (body as { error?: unknown }).error : null;
+  if (typeof text === "string" && (CATALOGUE.has(text) || extra.includes(text))) return text;
+  return status === 401 ? FRIENDLY.login : fallback;
 }

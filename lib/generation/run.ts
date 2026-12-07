@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { nanoid } from "nanoid";
 import { REF_BUCKET, RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { adapters } from "@/lib/providers";
@@ -14,6 +15,7 @@ import { preAnalysisMode, runPreAnalysis, type PreAnalysisRecord } from "@/lib/g
 
 import { prepareVisualRag, visualRagFlags } from "@/lib/rag/runtime";
 import { downloadImage, uploadImage } from "@/lib/storage/images";
+import { logFailure, redact } from "@/lib/server/log";
 
 const RENDER_BUCKET = "renders";
 
@@ -37,7 +39,7 @@ async function loadStyleImage(style: keyof typeof PAINT_STYLES | undefined): Pro
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return { buffer: Buffer.from(await response.arrayBuffer()), mime: response.headers.get("content-type")?.split(";")[0] || "image/jpeg" };
   } catch (error) {
-    console.error("[generation] style reference not loaded", style, error instanceof Error ? error.message : String(error));
+    logFailure("generation style reference not loaded", error, { style });
     return undefined;
   }
 }
@@ -54,12 +56,13 @@ export type GenerationRunResult = {
   /** Same metadata the Trigger.dev worker reports; see recordProviderAudit. */
   audit: {
     provider: Provider; model: string; requestId: string | null; durationMs: number; usage: GenerationUsage | null;
-    /** Pre-generation analysis (QA-02). Logged; the audit table does not store it yet. */
+    /** Pre-generation analysis result for operational logs. */
     preAnalysis?: PreAnalysisRecord;
   };
 };
 
 export async function runGeneration(generationId: string): Promise<GenerationRunResult> {
+  const traceId = randomUUID();
   const sb = serverSupabase();
 
   const genRes = await sb
@@ -86,6 +89,8 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const referenceImage = await downloadRef(character.ref_path);
     providerStartedAt = Date.now();
     result = await adapter.generateConcept({
+      generationId,
+      traceId,
       characterName: character.name,
       characterMeta: meta,
       referenceImage,
@@ -133,6 +138,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const rag = await prepareVisualRag(sb, {
       ownerId: gen.owner,
       generationId,
+      traceId,
       pose,
       figures,
       excludedPaths: [gen.render_path, ...characters.map((character) => character.ref_path)],
@@ -147,14 +153,20 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       characterNames: characters.map((c) => c.name),
       poseRenderImage,
       extraPrompt: gen.extra_prompt ?? undefined,
-    }, { mode, examples: rag.examples });
+    }, { mode, examples: rag.examples, generationId, traceId });
     preAnalysis = analysed.record;
     if (preAnalysis.outcome !== "disabled") {
-      console.info(`[generation] pre-analysis ${JSON.stringify({ generationId, ...preAnalysis })}`);
+      // Why an analysis was not used, and where the rig overrode it, are only recorded here.
+      console.info("[generation] pre-analysis", {
+        generationId, traceId, outcome: preAnalysis.outcome, model: preAnalysis.model, durationMs: preAnalysis.durationMs,
+        ...(preAnalysis.reason ? { reason: redact(preAnalysis.reason) } : {}), overrides: preAnalysis.overrides,
+      });
     }
 
     providerStartedAt = Date.now();
     result = await adapter.generate({
+      generationId,
+      traceId,
       characters: characters.map((c, i) => ({
         name: c.name,
         meta: characterMetaSchema.parse(c.meta),

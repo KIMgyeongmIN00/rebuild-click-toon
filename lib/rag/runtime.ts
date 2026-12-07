@@ -22,6 +22,7 @@ export function visualRagFlags(env: Record<string, string | undefined> = process
 type SearchInput = Parameters<typeof captureVisualScene>[0] & {
   ownerId: string;
   generationId: string;
+  traceId?: string;
   excludedPaths: string[];
 };
 type SearchResult = { examples?: VisualAnalysisExample[]; compositionImage?: ReferenceImage };
@@ -55,7 +56,9 @@ async function retrieve(
   const scene = captureVisualScene(input);
   if (!scene) return;
   const summary = formatSceneSummary(scene);
-  const { vector } = await embedSceneSummary(summary, signal);
+  const { vector } = await embedSceneSummary(summary, {
+    operation: "rag_query_embedding", generationId: input.generationId, traceId: input.traceId,
+  }, signal);
   signal.throwIfAborted();
 
   const args = { p_query: JSON.stringify(vector), p_model: EMBEDDING_MODEL_DEFAULT, p_version: SCENE_ANALYSIS_VERSION };

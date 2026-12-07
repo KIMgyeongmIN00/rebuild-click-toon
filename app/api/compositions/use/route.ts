@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   const { count } = await (user ? recent.eq("user_id", user.id) : recent.eq("visitor_hash", visitor!));
   if (!count) {
     const { error } = await sb.from("composition_uses").insert({ composition_key: key, user_id: user?.id ?? null, visitor_hash: visitor });
-    if (error) console.error("[compositions/use]", error.message);
+    if (error) logFailure("compositions/use", error);
   }
   return new NextResponse(null, { status: 204 });
 }

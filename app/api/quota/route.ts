@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import type { CreditStatus } from "@/lib/quota";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,8 +15,8 @@ export async function GET() {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { data, error } = await serverSupabase().rpc("credit_status", { p_owner: user.id });
   if (error || !data) {
-    console.error("[quota]", error);
-    return NextResponse.json({ error: "이용 현황을 불러오지 못했습니다." }, { status: 503 });
+    logFailure("quota", error);
+    return NextResponse.json({ error: FRIENDLY.usageLoad }, { status: 503 });
   }
   return NextResponse.json(data as CreditStatus, { headers: { "Cache-Control": "no-store" } });
 }

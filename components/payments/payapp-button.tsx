@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 type PayAppSdk = {
   setDefault: (key: string, value: string) => PayAppSdk;
@@ -121,7 +122,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
     try {
       const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, agreed: true }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) { popup.current?.close(); toast.error(body.error ?? "결제를 시작하지 못했어요."); setBusy(false); return; }
+      if (!response.ok) { popup.current?.close(); toast.error(serverMessage(response.status, body, FRIENDLY.paymentStart)); setBusy(false); return; }
       const order: Started = { orderId: body.orderId, script: body.script, params: body.params };
       if (!popup.current || popup.current.closed) { await submit(order, "_self"); return; }
       setStarted(order);
@@ -130,7 +131,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
       popup.current.focus();
     } catch {
       popup.current?.close();
-      toast.error("결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.");
+      toast.error(FRIENDLY.paymentPopup);
       setBusy(false);
     }
   }

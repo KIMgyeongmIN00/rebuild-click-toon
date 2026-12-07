@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { resultImages, type ResultImage } from "@/lib/server/result-images";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -113,7 +115,7 @@ export async function GET(req: NextRequest) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("[usage/history]", error instanceof Error ? error.message : error);
-    return NextResponse.json({ error: "사용 내역을 불러오지 못했습니다." }, { status: 500 });
+    logFailure("usage/history", error);
+    return NextResponse.json({ error: FRIENDLY.historyLoad }, { status: 500 });
   }
 }

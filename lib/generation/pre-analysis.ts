@@ -11,6 +11,8 @@ import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { shadingFor, type PromptFigure } from "@/lib/providers/prompt";
 import type { VisualAnalysisExample } from "@/lib/rag/scene";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
+import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
+import type { ModelCallContext } from "@/lib/providers/types";
 import {
   SCENE_ANALYSIS_JSON_SCHEMA, SCENE_ANALYSIS_VERSION, sceneAnalysisRawSchema,
   type SceneAnalysis, type SceneAnalysisRaw, type SceneFacing,
@@ -49,21 +51,22 @@ export function preAnalysisModel(env: Record<string, string | undefined> = proce
 export type AnalysisUsage = { inputTokens: number | null; outputTokens: number | null; reasoningTokens: number | null; totalTokens: number | null };
 
 /** One model call. Stubbed in tests; the default is the OpenAI Responses API. */
-export type AnalysisCall = (request: {
+export type AnalysisCall = (request: ModelCallContext & {
   model: string;
   instructions: string;
   text: string;
   image: { buffer: Buffer; mime: string };
   signal: AbortSignal;
+  exampleCount?: number;
 }) => Promise<{ outputText: string; usage: AnalysisUsage | null; requestId: string | null }>;
 
 const count = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null);
 
-export const openAIAnalysisCall: AnalysisCall = async ({ model, instructions, text, image, signal }) => {
+export const openAIAnalysisCall: AnalysisCall = async ({ model, instructions, text, image, signal, generationId, traceId, writeEvent, exampleCount }) => {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OPENAI_API_KEY missing");
   const client = new OpenAI({ apiKey, maxRetries: 0 });
-  const response = await client.responses.create({
+  const request = () => client.responses.create({
     model,
     store: false,
     reasoning: { effort: "low" },
@@ -77,6 +80,16 @@ export const openAIAnalysisCall: AnalysisCall = async ({ model, instructions, te
     }],
     text: { format: { type: "json_schema", name: "scene_analysis_v1", strict: true, schema: SCENE_ANALYSIS_JSON_SCHEMA as unknown as Record<string, unknown> } },
   }, { signal, timeout: PRE_ANALYSIS_TIMEOUT_MS, maxRetries: 0 });
+  const response = generationId || writeEvent
+    ? await trackOpenAICall({
+      operation: "scene_analysis",
+      model,
+      generationId,
+      traceId,
+      writeEvent,
+      input: { texts: [instructions, text], images: [{ role: "pose_render", bytes: image.buffer.length }], exampleCount },
+    }, request)
+    : await request();
   const usage = response.usage;
   return {
     outputText: response.output_text,
@@ -281,7 +294,7 @@ export type PreAnalysisResult = { analysis: SceneAnalysis | null; facing: SceneF
  */
 export async function runPreAnalysis(
   input: PreAnalysisInput,
-  options: { mode?: PreAnalysisMode; enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number; examples?: VisualAnalysisExample[] } = {},
+  options: ModelCallContext & { mode?: PreAnalysisMode; enabled?: boolean; call?: AnalysisCall; model?: string; timeoutMs?: number; examples?: VisualAnalysisExample[] } = {},
 ): Promise<PreAnalysisResult> {
   const mode: PreAnalysisMode = options.mode ?? (options.enabled === undefined ? preAnalysisMode() : options.enabled ? "full" : "off");
   const base = { version: SCENE_ANALYSIS_VERSION, mode, usage: null, requestId: null, overrides: [] as string[] };
@@ -323,6 +336,10 @@ export async function runPreAnalysis(
           : analysisPromptText(input),
         image: input.poseRenderImage,
         signal: controller.signal,
+        generationId: options.generationId,
+        traceId: options.traceId,
+        writeEvent: options.writeEvent,
+        exampleCount: options.examples?.length ?? 0,
       }),
       timedOut,
     ]);

@@ -1,6 +1,6 @@
 // Transient errors worth retrying on AI provider calls.
 // 429 = rate limit, 500/502/503/504 = upstream temporarily unavailable.
-const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
 
 // Node fetch / undici error code names that mean "didn't reach the upstream".
 const RETRYABLE_CAUSE_CODES = new Set([
@@ -17,7 +17,7 @@ const RETRYABLE_CAUSE_CODES = new Set([
 ]);
 
 const RETRYABLE_MSG_RE =
-  /UNAVAILABLE|temporarily|overloaded|fetch failed|socket hang up|network|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND/i;
+  /UNAVAILABLE|Request timed out|temporarily|overloaded|fetch failed|socket hang up|network|ECONNRESET|ETIMEDOUT|ECONNREFUSED|EAI_AGAIN|ENOTFOUND/i;
 
 export type RetryableError = Error & {
   status?: number;

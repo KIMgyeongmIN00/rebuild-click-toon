@@ -5,6 +5,7 @@ import { markDone, markFailed, markProcessing } from "@/lib/generation/finalize"
 import { recordProviderAudit } from "@/lib/generation/provider-audit";
 import { runGeneration } from "@/lib/generation/run";
 import { QSTASH_MAX_RETRIES, QSTASH_RUN_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
     }
     if (!claimed) return NextResponse.json({ ok: true, skipped: true });
   } catch (error) {
-    console.error("[jobs run] claim failed", { generationId, error });
+    logFailure("jobs run claim failed", error, { generationId });
     return NextResponse.json({ error: "claim failed" }, { status: 500 });
   }
 
@@ -66,13 +67,13 @@ export async function POST(req: NextRequest) {
     result = await runGeneration(generationId);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("[jobs run] generation failed", { generationId, retried, finalAttempt, message });
+    logFailure("jobs run generation failed", error, { generationId, retried, finalAttempt });
     if (!finalAttempt) return NextResponse.json({ error: "generation failed; retrying" }, { status: 500 });
     try {
       await markFailed(generationId, message);
     } catch (finalizeError) {
       // The backstop reaper fails and refunds rows left processing.
-      console.error("[jobs run] markFailed failed", { generationId, finalizeError });
+      logFailure("jobs run markFailed failed", finalizeError, { generationId });
     }
     return NextResponse.json({ ok: false, failed: true });
   }
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
     // The image is stored but the row is not updated. Retrying would pay for
     // a second provider call, so stop here: the row stays processing and the
     // backstop reaper fails and refunds it later.
-    console.error("[jobs run] markDone failed after a successful generation", { generationId, resultPath: result.resultPath, error });
+    logFailure("jobs run markDone failed after a successful generation", error, { generationId, resultPath: result.resultPath });
     return NextResponse.json({ ok: false, finalizeFailed: true });
   }
   // Audit failure must not turn a completed generation into a retried provider request.

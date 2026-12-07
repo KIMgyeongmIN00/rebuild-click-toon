@@ -9,16 +9,18 @@ import { buildPrompt, buildConceptPrompt } from "./prompt";
 import { withRetry } from "./retry";
 import { IMAGE_MODEL_DEFAULT } from "./models";
 import { openAIUsage } from "@/lib/generation/usage";
+import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
 
 const MODEL = process.env.OPENAI_IMAGE_MODEL ?? IMAGE_MODEL_DEFAULT;
 
-function getClient(apiKeyOverride?: string): OpenAI {
+function getClient(apiKeyOverride: string | undefined, tracked: boolean): OpenAI {
   const apiKey = apiKeyOverride?.trim() || process.env.OPENAI_API_KEY;
   if (!apiKey)
     throw new Error(
       "OpenAI API 키가 없습니다. 진입 화면에서 키를 다시 입력해주세요.",
     );
-  return new OpenAI({ apiKey });
+  // Keep retries in withRetry when tracking so each provider attempt is visible.
+  return new OpenAI({ apiKey, ...(tracked ? { maxRetries: 0 } : {}) });
 }
 
 export const openaiAdapter: GenerateAdapter = {
@@ -34,7 +36,8 @@ export const openaiAdapter: GenerateAdapter = {
       input.sceneFacing,
       Boolean(input.compositionImage),
     );
-    const openai = getClient(input.apiKey);
+    const tracked = Boolean(input.generationId || input.writeEvent);
+    const openai = getClient(input.apiKey, tracked);
     const styleFile = input.styleImage
       ? await toFile(input.styleImage.buffer, `style.${guessExt(input.styleImage.mime)}`, { type: input.styleImage.mime })
       : null;
@@ -62,18 +65,38 @@ export const openaiAdapter: GenerateAdapter = {
       ));
     }
 
-    const result = await withRetry("OpenAI gpt-image-2", () =>
-      openai.images.edit({
+    const size = pickPoseOpenAISize(input.size);
+    const [width, height] = size.split("x").map(Number);
+    const background = backgroundParams(input.pose.background);
+    const request = () => openai.images.edit({
+      model: MODEL,
+      // 배열 순서가 프롬프트의 [IMAGE n] 번호다. 캐릭터들이 먼저(1..N),
+      // 합성 포즈 렌더(N+1), 선택적 스타일, 선택적 구도 참고 순서다.
+      image: images,
+      prompt,
+      size,
+      quality: "high",
+      ...background,
+    });
+    const result = await withRetry("OpenAI gpt-image-2", () => tracked
+      ? trackOpenAICall({
+        operation: "image_generation",
         model: MODEL,
-        // 배열 순서가 프롬프트의 [IMAGE n] 번호다. 캐릭터들이 먼저(1..N),
-        // 합성 포즈 렌더(N+1), 선택적 스타일, 선택적 구도 참고 순서다.
-        image: images,
-        prompt,
-        size: pickPoseOpenAISize(input.size),
-        quality: "high",
-        ...backgroundParams(input.pose.background),
-      }),
-    );
+        generationId: input.generationId,
+        traceId: input.traceId,
+        writeEvent: input.writeEvent,
+        input: {
+          texts: [prompt],
+          images: [
+            ...input.characters.map(({ image }) => ({ role: "character_reference", bytes: image.buffer.length })),
+            { role: "pose_render", bytes: input.poseRenderImage.buffer.length },
+            ...(input.styleImage ? [{ role: "style_reference", bytes: input.styleImage.buffer.length }] : []),
+            ...(input.compositionImage ? [{ role: "rag_reference", bytes: input.compositionImage.buffer.length }] : []),
+          ],
+          width, height, quality: "high", background: background.background,
+        },
+      }, request)
+      : request());
 
     const b64 = result.data?.[0]?.b64_json;
     if (!b64) throw new Error("OpenAI: no image returned");
@@ -94,21 +117,37 @@ export const openaiAdapter: GenerateAdapter = {
       input.characterMeta,
       input.extraPrompt,
     );
-    const openai = getClient(input.apiKey);
+    const tracked = Boolean(input.generationId || input.writeEvent);
+    const openai = getClient(input.apiKey, tracked);
     const refFile = await toFile(
       input.referenceImage.buffer,
       `ref.${guessExt(input.referenceImage.mime)}`,
       { type: input.referenceImage.mime },
     );
-    const result = await withRetry("OpenAI gpt-image-2", () =>
-      openai.images.edit({
+    const size = pickOpenAISize(input.size);
+    const [width, height] = size.split("x").map(Number);
+    const request = () => openai.images.edit({
+      model: MODEL,
+      image: [refFile],
+      prompt,
+      size,
+      quality: "high",
+    });
+    const result = await withRetry("OpenAI gpt-image-2", () => tracked
+      ? trackOpenAICall({
+        operation: "concept_generation",
         model: MODEL,
-        image: [refFile],
-        prompt,
-        size: pickOpenAISize(input.size),
-        quality: "high",
-      }),
-    );
+        generationId: input.generationId,
+        traceId: input.traceId,
+        writeEvent: input.writeEvent,
+        input: {
+          texts: [prompt],
+          images: [{ role: "character_reference", bytes: input.referenceImage.buffer.length }],
+          width, height, quality: "high",
+        },
+      }, request)
+      : request());
+
     const b64 = result.data?.[0]?.b64_json;
     if (!b64) throw new Error("OpenAI: no image returned");
     return {

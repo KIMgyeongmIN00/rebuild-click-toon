@@ -10,6 +10,7 @@
 // envs) from <repo>/.env.local; never prints them. --max-images (default 30)
 // counts every image HTTP attempt, retries included, across this and earlier
 // runs in runs.jsonl, and refuses to start a run that could exceed it.
+import { experimentAudit } from "./audit.mjs";
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -81,7 +82,9 @@ function currentTag() { return als.getStore() ?? null; }
 
 const { createJiti } = createRequire(path.join(repo, "package.json"))("jiti");
 const jiti = createJiti(path.join(repo, "x.js"), { alias: { "@": repo } });
+const writeEvent = await experimentAudit(jiti);
 const { openaiAdapter, pickPoseOpenAISize } = await jiti.import("@/lib/providers/openai");
+const { IMAGE_MODEL_DEFAULT } = await jiti.import("@/lib/providers/models");
 const { buildPromptFigures, characterIdsFromPose } = await jiti.import("@/lib/generation/figures");
 const P = await jiti.import("@/types/pose");
 const { runPreAnalysis, openAIAnalysisCall, preAnalysisModel, ANALYSIS_INSTRUCTIONS } = await jiti.import("@/lib/generation/pre-analysis");
@@ -91,8 +94,11 @@ const { PAINT_STYLES } = await jiti.import("@/lib/pose/paint-styles");
 const { z } = await jiti.import("zod");
 
 // Official standard rates read on 2026-12-06 from developers.openai.com/api/docs/pricing (USD / 1M tokens).
+const IMAGE_RATES = { textIn: 5, imageIn: 8, imageOut: 30 };
 const OFFICIAL = {
-  "gpt-image-2": { textIn: 5, textCached: 1.25, imageIn: 8, imageCached: 2, imageOut: 30, textOut: null },
+  "gpt-image-2": IMAGE_RATES,
+  "gpt-image-2.6-sunburst": IMAGE_RATES,
+  "gpt-image-2.6-flare": IMAGE_RATES,
   "gpt-6.1-terra": { in: 1, cached: 0.05, out: 5 },
   "gpt-6.1-sol": { in: 2, cached: 0.1, out: 10 },
 };
@@ -100,7 +106,7 @@ const OFFICIAL = {
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const gitSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim();
 const gitDirty = execFileSync("git", ["status", "--porcelain", "--", "lib", "types"], { cwd: repo }).toString().trim().length > 0;
-const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-2";
+const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL ?? IMAGE_MODEL_DEFAULT;
 
 const character = {
   name: "카일",
@@ -147,6 +153,7 @@ const imageAttempts = () => earlierImageAttempts + calls.filter((c) => c.url.inc
 async function runOne(fixtureId, mode) {
   const runId = `${fixtureId}__${mode}__${Date.now().toString(36)}`;
   return als.run(runId, async () => {
+    const traceId = crypto.randomUUID();
     const jsonBuf = readFileSync(path.join(outDir, "fixtures", `${fixtureId}.json`));
     const pngBuf = readFileSync(path.join(outDir, "fixtures", `${fixtureId}.png`));
     const fixture = JSON.parse(jsonBuf);
@@ -163,7 +170,7 @@ async function runOne(fixtureId, mode) {
     const aspect = pose.aspect ?? "3:4";
     const dims = P.CANVAS_SIZES[aspect] ?? P.CANVAS_SIZES["3:4"];
     const entry = {
-      runId, startedAt: new Date().toISOString(), endedAt: null, gitSha, gitDirty, mode, caseId: fixtureId, caseLabel: fixture.label,
+      runId, traceId, startedAt: new Date().toISOString(), endedAt: null, gitSha, gitDirty, mode, caseId: fixtureId, caseLabel: fixture.label,
       fixture: { pngSha256: sha(pngBuf), jsonSha256: sha(jsonBuf), pngBytes: pngBuf.length, pngSize: pngSize(pngBuf), expect: fixture.expect, serverFacing: fixture.serverFacing },
       aspect, requestedSize: pickPoseOpenAISize({ w: dims.w, h: dims.h }, IMAGE_MODEL), canvas: dims,
       models: { image: IMAGE_MODEL, analysis: mode === "full" ? preAnalysisModel() : null },
@@ -178,7 +185,7 @@ async function runOne(fixtureId, mode) {
       const analysed = await runPreAnalysis(
         { pose, figures, characterNames: characters.map((c) => c.name), poseRenderImage, extraPrompt },
         {
-          mode,
+          mode, traceId, writeEvent,
           call: async (req) => {
             analysisRequest = req;
             const answer = await openAIAnalysisCall(req);
@@ -209,7 +216,7 @@ async function runOne(fixtureId, mode) {
       const result = await openaiAdapter.generate({
         characters, figures, poseRenderImage, styleImage, pose,
         sceneAnalysis: analysed.analysis, sceneFacing: analysed.facing, extraPrompt,
-        size: { w: dims.w, h: dims.h, aspect },
+        size: { w: dims.w, h: dims.h, aspect }, traceId, writeEvent,
       });
       entry.imageWallMs = Math.round(performance.now() - t);
       entry.prompt = { text: result.prompt, chars: result.prompt.length, sha256: sha(Buffer.from(result.prompt)), inputTextTokensReported: result.usage?.inputTextTokens ?? null };

@@ -49,3 +49,29 @@ c. `npx tsc --noEmit`, `npx eslint app lib components scripts types proxy.ts nex
 - 운영 `image_object_map`에 Supabase 전용(매핑 없음) 이미지가 남아 있는지. 있다면 이제 404다. 원본 삭제 전에 운영 DB에서 매핑 없는 경로 수를 조회해야 한다(읽기 전용, 사용자 승인 후).
 - `scripts/seed-demo.mjs`(Supabase Storage에 올림)와 `scripts/backfill-visual-embeddings.mjs`(매핑 없을 때 Supabase 원본 읽기)는 앱 밖 도구라 이번에 바꾸지 않았다. 시연 큐(`lib/jobs/demo.ts`)는 R2·매핑에 `_demo/*`가 있어야 동작한다.
 - `supabase/migrations`·`bootstrap`의 SQL은 적용 기록이라 고치지 않았고, `storage.*`를 참조하는 검증은 원본 삭제 후 실행 불가(`supabase/bootstrap/AGENTS.md`에 표시).
+
+## 로그인 세션 확인 (운영, 2026-12-07)
+
+Orca 격리 브라우저 프로필에서 실제 계정으로 로그인하고, 같은 세션의 `fetch`로 API를 호출했다. 유료 생성은 호출하지 않았다.
+
+| 흐름 | 결과 | 확인 |
+| --- | --- | --- |
+| 프로필 사진 업로드 | 200, `avatar`가 새 주소를 가리킴 | 새 주소 200 `image/webp` |
+| 프로필 사진 교체 | 200 | 이전 파일 `deleted`, R2 객체 확인 대상 |
+| 프로필 사진 삭제 | 200, `avatar: null` | 매핑 `deleted` |
+| 캐릭터 등록(정면 PNG) | 200 | 레퍼런스 `refs/…png` `verified`, 세션에서 `image/png` 200 |
+| 비공개 자세 썸네일 저장 | 201 | `pose-thumbs/…webp` `verified`, 세션에서 `image/webp` 200 |
+| 비로그인 비공개 썸네일 | 401 | 차단 |
+| 기존 본인 생성 결과 | 썸네일 `image/webp` 200, 결과 `image/png` 200 | 세션 |
+| 캐릭터·자세 삭제 | 200 | 목록에서 사라짐 |
+
+### 발견한 것
+1. **삭제한 사진이 엣지 캐시에 남는다.** R2 객체와 매핑은 지워졌지만, 삭제 뒤의 공개 주소가 `cf-cache-status: HIT`로 200을 주었다(`s-maxage` 3600초 + `stale-while-revalidate` 60초). 설계상 공개 취소 지연과 같은 창이다. 탈퇴·사진 삭제 후 보이는 시간을 줄이려면 캐시 제거(purge)가 필요하다. 결정 필요.
+2. **브라우저 `max-age`가 코드 값과 다르다.** 코드는 `max-age=300`인데 응답은 `max-age=14400`이었다. 원인은 아직 확인하지 못했다.
+3. **캐릭터·자세 삭제는 소프트 삭제다.** `deleted_at`만 찍고 R2 객체와 매핑은 그대로 둔다. 기존 동작과 같다. 객체 정리는 탈퇴 정리 작업에서만 한다.
+4. **잘못된 입력이 400이 아니라 500이다.** `gender: "unknown"`처럼 스키마에 없는 값이 `characterMetaSchema.parse`에서 던져져 내부 오류가 되었다. 검증 실패는 400으로 바꿔야 한다.
+
+### 확인하지 못한 것
+- 생성 직후 결과 썸네일 생성(유료 생성이 필요하다).
+- 탈퇴 정리 실행(실제 계정 삭제이므로 하지 않았다).
+- 사용자 브라우저에서 보는 화면 확인(API 응답과 이미지 바이트로만 확인했다).

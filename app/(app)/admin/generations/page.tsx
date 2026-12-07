@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdmin } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/supabase/session";
@@ -24,7 +25,9 @@ export default async function AdminGenerationsPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <div><h1 className="text-2xl font-semibold">생성 작업 현황</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">최근 100개 작업 · 새로고침 시 갱신됩니다. 비용은 보고된 토큰의 부분 추정치이며 청구액이 아닙니다. 기준: {RATE_VERSION}</p></div>
+        <p className="mt-2 text-sm text-[var(--muted)]">최근 100개 작업 · 새로고침 시 갱신됩니다. 비용은 보고된 토큰의 부분 추정치이며 청구액이 아닙니다. 기준: {RATE_VERSION}</p>
+        <Link prefetch={false} href="/admin/ai-usage" className="mt-3 inline-flex min-h-10 items-center rounded text-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50">AI 사용량 보기</Link>
+      </div>
       {audits.error && <p role="status">사용량 기록을 불러오지 못했습니다. 마이그레이션 상태를 확인해 주세요.</p>}
       {response.error ? <p role="alert">작업 현황을 불러오지 못했습니다.</p> : (
         <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
@@ -38,7 +41,7 @@ export default async function AdminGenerationsPage() {
                 totalTokens: audit.total_tokens,
               }) : null;
               return <tr key={row.id} className="border-t border-[var(--border)]">
-              <td className="p-3 font-mono text-xs">{row.id}</td><td>{row.status}</td><td>{row.kind}</td>
+              <td className="p-3 font-mono text-xs"><Link prefetch={false} href={`/admin/ai-usage?id=${row.id}`} className="rounded underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50">{row.id}</Link></td><td>{row.status}</td><td>{row.kind}</td>
               <td>{row.provider} / {row.model ?? "미확인"}</td><td>{row.attempts ?? "—"}</td>
               <td>{audit?.total_tokens ?? "미확인"}</td><td>{estimate == null ? "미확인" : `약 $${estimate.toFixed(5)}`}</td>
               <td>{row.created_at}</td><td>{row.updated_at}</td>

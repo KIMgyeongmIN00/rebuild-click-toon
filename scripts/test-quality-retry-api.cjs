@@ -24,6 +24,7 @@ const db = {
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   const mocks = {
     "@/lib/supabase/server": { serverSupabase: () => db },
     "@/lib/supabase/session": { getSessionUser: async () => user },

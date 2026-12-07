@@ -16,6 +16,8 @@
 
 ## 여러 기능이 공유하는 자료
 
+- [운영 규칙과 실행 조건의 중앙화](common/2026-12-08-policy-centralization.md) — 현재 기준 위치와 분산된 정책, 정리 계획을 기록한다.
+- [사용자 행동 추적 목록](common/2026-12-08-user-behavior-tracking.md) — Mixpanel의 이벤트와 Supabase에서 볼 수 있는 행동을 정리한다.
 - [이미지 생성·작업실·창작마당 QA와 수정 요구사항](common/2026-12-05-ai-qa-backlog.md) — 12개 요청의 코드 근거, 수정 순서, 남은 검수를 기록한다.
 - [클릭툰 AI 기능 통합 품질 개선 로드맵](common/2026-12-04-ai-quality-roadmap.md) — 세 AI 기능의 데이터 활용, 기대효과, 도입 순서와 검증 지표를 담은 요구사항 초안이다.
 - [클릭툰 AI 생성 아키텍처와 성능 측정 기준](common/architecture-presentation-2026-11-30.md) — 생성 요청부터 결제·작업 큐·완료까지의 경계와 발표 근거를 설명한다.

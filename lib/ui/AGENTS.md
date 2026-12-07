@@ -7,3 +7,5 @@
 ## 규칙
 - 새 서버 에러 코드는 여기에 존댓말 한 줄 문구를 추가. 영문·내부 코드를 화면에 내보내지 않는다.
 - 테스트: `scripts/test-friendly-error.cjs`, `test-undo-history.cjs`, `test-download-image.cjs`, `test-unload-guard.cjs`.
+
+- 실패 문구는 `friendly-error.ts`에만 쓴다. API 라우트도 여기서 가져온다. 서버 응답을 화면에 보일 때는 `serverMessage`를 쓴다. 기준은 [실패 안내 문구와 개발 로그](../../docs/rebuild/common/2026-12-08-failure-copy-and-logs.md).

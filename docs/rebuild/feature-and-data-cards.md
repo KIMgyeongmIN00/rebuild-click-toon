@@ -67,9 +67,9 @@
 ### F09 행동 분석
 
 - **현재**: 이벤트 중앙 목록·클라이언트/서버 Mixpanel. `lib/analytics/`.
-- **데이터**: 이벤트와 사용자 식별값. **결정**: 기존 클릭툰 Mixpanel 프로젝트 재사용 시 레거시/신규·환경 구분, GA 이벤트 중복 방지, 수집 고지·동의와 개인정보 최소화. 현재 기본값은 Vercel production 조건에 의존하므로 Cloudflare에서 별도 수정·검증이 필요하다.
+- **데이터**: 이벤트와 사용자 식별값. 수집 조건, 속성, 운영 확인 범위는 [사용자 행동 추적 목록](common/2026-12-08-user-behavior-tracking.md)에 있다.
 
-현재 이벤트 계약과 각 사용 위치의 단일 기준은 `lib/analytics/events.ts`다. 리빌드 시 누락 여부를 검토할 이벤트는 다음과 같다.
+현재 이벤트 계약과 각 사용 위치의 단일 기준은 `lib/analytics/events.ts`다. 현행 이벤트는 다음과 같다.
 
 - 방문·인증: `page_viewed`, `login_started`, `login_completed`, `logout_completed`
 - 캐릭터: `character_creation_started`, `character_step_completed`, `character_created`, `character_selected`

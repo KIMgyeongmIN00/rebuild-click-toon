@@ -4,6 +4,8 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { UUID } from "@/lib/server/feed";
 import { VISIBILITIES } from "@/lib/pose/saved-scenes";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,12 +19,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await params;
   const parsed = z.object({ visibility: z.enum(VISIBILITIES) }).strict().safeParse(await req.json().catch(() => null));
-  if (!UUID.test(id) || !parsed.success) return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
+  if (!UUID.test(id) || !parsed.success) return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
   const { data, error } = await serverSupabase().from("generations").update({ visibility: parsed.data.visibility })
     .eq("id", id).eq("owner", user.id).eq("status", "done").select("id,visibility").maybeSingle();
   if (error) {
-    if (!/RESULT_NOT_READY/.test(error.message)) console.error("[generations visibility]", error.message);
-    return NextResponse.json({ error: "공개 범위를 바꾸지 못했어요." }, { status: /RESULT_NOT_READY/.test(error.message) ? 409 : 500 });
+    if (!/RESULT_NOT_READY/.test(error.message)) logFailure("generations visibility", error);
+    return NextResponse.json({ error: FRIENDLY.visibilityFailed }, { status: /RESULT_NOT_READY/.test(error.message) ? 409 : 500 });
   }
   if (!data) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ id: data.id, visibility: data.visibility });

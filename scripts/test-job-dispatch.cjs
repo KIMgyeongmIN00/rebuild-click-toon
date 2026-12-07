@@ -15,6 +15,7 @@ let failed = [];
 let failFinalize = false;
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   if (name === "@/lib/generation/finalize") return {
     markFailed: async (...call) => { if (failFinalize) throw new Error("db down"); failed.push(call); },
   };

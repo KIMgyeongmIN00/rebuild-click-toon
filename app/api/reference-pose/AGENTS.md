@@ -1,6 +1,6 @@
-# app/api/reference-pose/ — 사진 → 포즈 추정
+[루트 AGENTS.md](../../../AGENTS.md)
 
-루트: [../../../AGENTS.md](../../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+# app/api/reference-pose/ — 사진 → 포즈 추정
 
 | 파일 | 하는 일 |
 | --- | --- |
@@ -11,6 +11,7 @@
 ## 규칙
 - 로그인 필수. 분석 횟수는 `reserve_reference_pose_analysis` RPC로 예약.
 - **모든 결과**(ok·no_person·no_pose·error)를 `recordReferencePoseUsage`(`lib/pose/reference-pose-usage.ts`)로 기록(토큰·소요 시간). 기록 실패가 응답을 막지 않는다.
+- 관찰·추정 각각의 OpenAI 호출과 재시도를 공통 DB 로그에 같은 trace ID로 기록한다. 사진 바이트와 관찰·추정 원문은 로그에 저장하지 않는다.
 - AI가 돌려준 관절·각도는 `lib/pose` 검증을 거친 뒤 반환.
 - 몸이 향한 방향은 `camera.azimuthDegrees`·`facingDegrees`로만 전한다. 골반(`root`) yaw는 버린다 — 남기면 방향이 두 번 들어가 뒷모습이 정면으로 바뀐다.
 - 구도용 `screen.headTop`·`head`·`pelvis`·`feet`(이미지 비율 좌표, 잘린 점은 프레임 밖 추정값)와 `camera.lens`를 받는다. 형식이 틀린 좌표는 빼고 자세는 그대로 돌려준다.

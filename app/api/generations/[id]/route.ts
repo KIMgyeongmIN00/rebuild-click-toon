@@ -7,6 +7,8 @@ import { imageUrl, removeImages } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resultThumbPath } from "@/lib/server/result-images";
 import { MAX_FIGURES } from "@/types/pose";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,9 +65,9 @@ export async function GET(
         (!Array.isArray(gen.pose?.figures) || gen.pose.figures.length <= MAX_FIGURES),
     });
   } catch (e) {
-    console.error("[generations/:id]", e);
+    logFailure("generations/:id", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }
@@ -97,7 +99,7 @@ export async function DELETE(
         .eq("id", id).eq("owner", user.id).maybeSingle();
       if (active.error) throw active.error;
       if (active.data)
-        return NextResponse.json({ error: "진행 중인 작업은 삭제할 수 없습니다.", code: "GENERATION_IN_PROGRESS" }, { status: 409 });
+        return NextResponse.json({ error: FRIENDLY.deleteInProgress, code: "GENERATION_IN_PROGRESS" }, { status: 409 });
       return NextResponse.json({ error: "not found" }, { status: 404 });
     }
     if (del.data.result_path) {
@@ -105,16 +107,16 @@ export async function DELETE(
       // log it without implying that retrying this DELETE can restore the row.
       try {
         const cleanup = await removeImages(RESULT_BUCKET, [del.data.result_path, resultThumbPath(user.id, id)]);
-        if (cleanup.error) console.error("[generations/:id cleanup]", cleanup.error);
+        if (cleanup.error) logFailure("generations/:id cleanup", cleanup.error);
       } catch (error) {
-        console.error("[generations/:id cleanup]", error);
+        logFailure("generations/:id cleanup", error);
       }
     }
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("[generations/:id]", e);
+    logFailure("generations/:id", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

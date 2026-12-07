@@ -1,6 +1,7 @@
 // Server only. One OpenAI text embedding call, without retries.
 import OpenAI from "openai";
 import { EMBEDDING_MODEL_DEFAULT } from "@/lib/providers/models";
+import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
 
 export const EMBEDDING_DIMENSIONS = 1536;
 
@@ -10,14 +11,23 @@ export function isEmbeddingVector(value: unknown): value is number[] {
     value.some((entry) => entry !== 0);
 }
 
-export async function embedSceneSummary(text: string, signal?: AbortSignal): Promise<{ vector: number[]; tokens: number | null }> {
+type EmbeddingAuditContext = Pick<Parameters<typeof trackOpenAICall>[0], "generationId" | "traceId" | "writeEvent"> & {
+  operation: "rag_query_embedding" | "rag_backfill_embedding";
+  sourceKind?: string;
+};
+
+export async function embedSceneSummary(
+  text: string, { sourceKind, ...audit }: EmbeddingAuditContext, signal?: AbortSignal,
+): Promise<{ vector: number[]; tokens: number | null }> {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 8_000 });
-  const result = await client.embeddings.create({
+  const result = await trackOpenAICall({
+    ...audit, model: EMBEDDING_MODEL_DEFAULT, input: { texts: [text], sourceKind },
+  }, () => client.embeddings.create({
     model: EMBEDDING_MODEL_DEFAULT,
     input: text,
     dimensions: EMBEDDING_DIMENSIONS,
     encoding_format: "float",
-  }, { signal });
+  }, { signal }));
   const vector = result.data[0]?.embedding;
   if (!isEmbeddingVector(vector)) throw new Error("invalid visual embedding");
   const tokens = result.usage?.total_tokens;

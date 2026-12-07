@@ -2,6 +2,7 @@
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { CreatorPage, MyProfile } from "./creator";
+import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 export const creatorKeys = {
   me: ["profile", "me"] as const,
@@ -14,7 +15,7 @@ export const myProfileQuery = queryOptions({
   queryFn: async (): Promise<MyProfile> => {
     const response = await fetch("/api/profile", { cache: "no-store" });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error ?? "프로필을 불러오지 못했어요.");
+    if (!response.ok) throw new Error(serverMessage(response.status, body, FRIENDLY.profileLoad));
     return body as MyProfile;
   },
 });

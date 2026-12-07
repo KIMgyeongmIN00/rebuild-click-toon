@@ -1,5 +1,6 @@
 import { markFailed } from "@/lib/generation/finalize";
 import type { JobQueue } from "./queue";
+import { logFailure } from "@/lib/server/log";
 
 /** Stored on a job whose publish failed; read back by friendlyGenerationFailure as busy. */
 export const DISPATCH_FAILED_MESSAGE = "작업 큐 전달 실패 — 생성을 시작하지 못함";
@@ -18,12 +19,12 @@ export async function dispatchGeneration(queue: JobQueue, generationId: string, 
     await queue.enqueue({ generationId });
     return true;
   } catch (error) {
-    console.error("[jobs dispatch] publish failed", { generationId, error: error instanceof Error ? error.message : String(error) });
+    logFailure("jobs dispatch publish failed", error, { generationId });
     try {
       await markFailed(generationId, DISPATCH_FAILED_MESSAGE, isDemo);
     } catch (finalizeError) {
       // The reaper fails and refunds jobs that never started.
-      console.error("[jobs dispatch] markFailed failed", { generationId, finalizeError });
+      logFailure("jobs dispatch markFailed failed", finalizeError, { generationId });
     }
     return false;
   }

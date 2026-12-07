@@ -7,12 +7,22 @@ import {
 import { imageUrls, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 10 * 1024 * 1024; // 10MB
+
+function parseMeta(raw: string) {
+  try {
+    return characterMetaSchema.parse(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
 
 export async function GET() {
   try {
@@ -38,9 +48,9 @@ export async function GET() {
     }));
     return NextResponse.json({ items });
   } catch (e) {
-    console.error("[characters]", e);
+    logFailure("characters", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }
@@ -70,11 +80,11 @@ export async function POST(req: NextRequest) {
 
     if (views.length === 0)
       return NextResponse.json(
-        { error: "최소 한 장의 캐릭터 이미지가 필요합니다." },
+        { error: FRIENDLY.characterImageRequired },
         { status: 400 },
       );
     if (!name)
-      return NextResponse.json({ error: "name required" }, { status: 400 });
+      return NextResponse.json({ error: FRIENDLY.characterNameRequired }, { status: 400 });
 
     // 모든 파일 검증
     const allFiles = [
@@ -85,17 +95,18 @@ export async function POST(req: NextRequest) {
     for (const f of allFiles) {
       if (!ALLOWED_MIME.includes(f.type))
         return NextResponse.json(
-          { error: "PNG·JPG·WEBP 이미지만 업로드할 수 있어요." },
+          { error: FRIENDLY.imageType },
           { status: 400 },
         );
       if (f.size > MAX_BYTES)
         return NextResponse.json(
-          { error: "이미지가 너무 큽니다 (최대 10MB)." },
+          { error: FRIENDLY.imageTooLarge },
           { status: 400 },
         );
     }
 
-    const meta = characterMetaSchema.parse(JSON.parse(metaRaw));
+    const meta = parseMeta(metaRaw);
+    if (!meta) return NextResponse.json({ error: FRIENDLY.characterMeta }, { status: 400 });
     const sb = serverSupabase();
     const storagePrefix = nanoid(12); // 스토리지 경로용 (characters.id는 DB uuid)
 
@@ -153,9 +164,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ character: insert.data });
   } catch (e) {
-    console.error("[characters]", e);
+    logFailure("characters", e);
     return NextResponse.json(
-      { error: "내부 오류가 발생했습니다." },
+      { error: FRIENDLY.internal },
       { status: 500 },
     );
   }

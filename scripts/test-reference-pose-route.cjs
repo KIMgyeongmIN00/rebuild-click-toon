@@ -16,6 +16,8 @@ const estimate = ({ camera, placement, angles = [], limbs = [] }) => ({ camera, 
 test("route observes once, then estimates once, and omits non-visible joints", async () => {
   const calls = [];
   const usageRows = [];
+  const aiCalls = [];
+  const sdkOptions = [];
   let reservations = 0;
   const responses = [
     observe("front", "left is image right", [
@@ -26,8 +28,26 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     ]),
     estimate({ angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], limbs: [{ id: "knee_l", direction: [0, -1, -1], confidence: 0.9 }, { id: "shoulder_l", direction: [0, -1, 0], confidence: 0.9 }, { id: "elbow_l", direction: [0, 0, 1], confidence: 0.5 }], camera: { framing: "portrait", azimuthDegrees: 0, elevationDegrees: 0, confidence: 0.9 }, placement: { support: "airborne", clearanceRatio: 0.3 } }),
   ];
+  class MockAPIError extends Error {
+    constructor(status) {
+      super("private provider message");
+      this.status = status;
+      this.headers = new Headers({ "retry-after-ms": "0" });
+    }
+  }
   const stubs = {
-    "openai": { __esModule: true, default: class { responses = { create: async (input) => { calls.push(input); return { output_text: JSON.stringify(responses.shift()) }; } }; } },
+    "openai": { __esModule: true, default: class {
+      static APIError = MockAPIError;
+      static APIConnectionError = class extends MockAPIError {};
+      constructor(options) { sdkOptions.push(options); }
+      responses = { create: async (input) => {
+        calls.push(input);
+        const value = responses.shift();
+        if (value instanceof Error) throw value;
+        return { output_text: JSON.stringify(value) };
+      } };
+    } },
+    "@/lib/server/ai-call-tracking": { trackOpenAICall: async (options, call) => { aiCalls.push(options); return call(); } },
     "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { photo: true } } }) },
     "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
     "@/lib/pose/reference-pose-usage": { recordReferencePoseUsage: async (row) => { usageRows.push(row); } },
@@ -39,6 +59,8 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/pose/reference-camera": require("../lib/pose/reference-camera.ts"),
     "@/lib/pose/reference-pose-examples": { referencePoseExamplesText: () => "preset-examples" },
     "./observation": require("../app/api/reference-pose/observation.ts"),
+    "@/lib/ui/friendly-error": require("../lib/ui/friendly-error.ts"),
+    "@/lib/server/log": require("../lib/server/log.ts"),
   };
   const routePath = require.resolve("../app/api/reference-pose/route.ts");
   const compiled = ts.transpileModule(readFileSync(routePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -75,6 +97,15 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     assert.deepEqual(high.placement, { support: "airborne", clearanceRatio: 0.3 });
     assert.equal(reservations, 1);
     assert.equal(calls.length, 2);
+    assert.equal(sdkOptions[0].maxRetries, 0);
+    assert.deepEqual(aiCalls.map((call) => call.operation), ["reference_pose_observe", "reference_pose_estimate"]);
+    assert.match(aiCalls[0].traceId, /^[0-9a-f-]{36}$/);
+    assert.equal(aiCalls[1].traceId, aiCalls[0].traceId);
+    for (const [i, call] of aiCalls.entries()) {
+      assert.equal(call.model, "gpt-6.1-terra");
+      assert.deepEqual(call.input.texts, [calls[i].input[0].content[0].text]);
+      assert.deepEqual(call.input.images, [{ role: "reference_photo", bytes: 8 }]);
+    }
     assert.equal(usageRows.length, 1);
     assert.equal(usageRows[0].outcome, "ok");
     assert.equal(usageRows[0].model, "gpt-6.1-terra");
@@ -178,8 +209,19 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     const nobody = await mod.exports.POST(request());
     assert.equal(nobody.status, 422);
     assert.equal(calls.length, before + 1);
+    assert.equal(aiCalls.at(-1).operation, "reference_pose_observe");
+    assert.notEqual(aiCalls.at(-1).traceId, aiCalls.at(-2).traceId);
 
-    // Production serves the feature too, but logs counters only: no model answer text.
+    // Each physical retry shares the trace with the original two-stage analysis.
+    const beforeRetry = aiCalls.length;
+    responses.push(new MockAPIError(429), observation,
+      estimate({ angles: head(10), camera, placement: { support: "grounded", clearanceRatio: 0 } }));
+    assert.equal((await mod.exports.POST(request())).status, 200);
+    const retryCalls = aiCalls.slice(beforeRetry);
+    assert.deepEqual(retryCalls.map((call) => call.operation), ["reference_pose_observe", "reference_pose_observe", "reference_pose_estimate"]);
+    assert.equal(new Set(retryCalls.map((call) => call.traceId)).size, 1);
+
+    // Production stores model metadata through the DB tracker and does not duplicate it in console logs.
     process.env.NODE_ENV = "production";
     const logged = [];
     const info = console.info;
@@ -188,9 +230,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
       responses.push(observation, estimate({ angles: [{ id: "head", degrees: [30, 0, 0], confidence: 0.9 }], camera, placement: { support: "grounded", clearanceRatio: 0 } }));
       const res = await mod.exports.POST(request());
       assert.equal(res.status, 200);
-      assert.equal(logged.length, 1);
-      assert.match(logged[0], /"usage"/);
-      assert.doesNotMatch(logged[0], /"observation"|screenDirection|"limbs"|"angles"/);
+      assert.equal(logged.length, 0);
     } finally { console.info = info; }
     const crossSite = new Request("http://localhost/api/reference-pose", { method: "POST", headers: { origin: "https://evil.example", "content-length": "100" }, body: new FormData() });
     assert.equal((await mod.exports.POST(crossSite)).status, 403);

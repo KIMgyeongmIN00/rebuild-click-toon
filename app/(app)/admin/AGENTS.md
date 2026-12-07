@@ -2,7 +2,7 @@
 
 루트: [../../../AGENTS.md](../../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
-`generations/`(생성 기록), `payments/`(주문·환불).
+`generations/`(생성 기록), `payments/`(주문·환불), [ai-usage/](ai-usage/AGENTS.md)(AI 호출 비용·토큰·입출력 메타데이터).
 
 ## 규칙
 - 각 페이지가 직접 `isAdmin(user)`(`lib/auth`)로 막는다. 새 관리자 페이지에도 반드시 넣는다.

@@ -29,6 +29,7 @@ const reapQuery = {
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   const mocks = {
     "@upstash/qstash": {
       Client: class { async publishJSON(request) { published.push(request); return { messageId: "msg" }; } },
