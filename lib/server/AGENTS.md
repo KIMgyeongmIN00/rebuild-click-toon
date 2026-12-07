@@ -4,6 +4,7 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
+| `ai-call-tracking.ts` | OpenAI 요청 시도별 메타데이터와 표준 추정 비용을 관리자 전용 Supabase 장부에 기록. 호출 재시도 내부에서 감싸고 원문·이미지·벡터는 기록하지 않는다. |
 | `feed.ts` | 생성 기록의 저장 장면에서 설정 읽기(없는 값은 null), `/feed/{id}`용 공개 항목(비공개·삭제면 null), 작가 페이지 `creator_works_page_v2`의 시각·작품 ID 커서 |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명. 본인 화면은 `toEntries`(썸네일 주소 일괄 조회), 공개 응답은 `toPublicEntry`(공개 이미지 라우트, 스토리지 요청 없음) |
 | `public-images.ts` | `/api/public-images/{saved\|result\|avatar}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |

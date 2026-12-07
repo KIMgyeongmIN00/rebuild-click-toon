@@ -15,6 +15,8 @@
 | [운영](common/todo-details.md#운영) | 운영 자원 측정과 미사용 Worker 시크릿 정리가 남았다. | 2 / 0 |
 | [이미지 전송량](features/feed/todo-details.md#이미지-전송량) | R2 연동을 구현했다. Worker 전환 후 공개·비공개 이미지, 공개 캐시와 탈퇴 후 파일 정리를 확인한다. | 6 / 0 |
 | [R2 이전·이미지 RAG](features/rag/README.md#상태) | 운영 0013·0016, R2 복사 1,116개, 벡터 백필 771개를 확인했다. Worker 엣지 확인, Supabase 원본 삭제, RAG 실제 품질 측정이 남았다. 검색 플래그는 기본 off다. | 3 / 3 |
+| [운영 규칙과 실행 조건 중앙화](common/2026-12-08-policy-centralization.md#중앙화-계획) | 정책 출처를 전수 조사하고 서버 판단을 유지하며 영역별로 정리한다. | 7 / 0 |
+| [AI 호출 통합 로그](features/generation/2026-12-08-ai-call-tracking.md) | Supabase 공통 장부와 관리자 조회를 구현했다. 0017 운영 적용과 Worker 배포 후 새 호출 기록을 확인한다. | 2 / 1 |
 | [SEO·AEO](features/seo/todo-details.md#seoaeo) | 앱의 기본 검색 설정은 적용했고 도메인 연결과 구조화 데이터 후속 작업이 남았다. | 4 / 0 |
 | [PayApp 결제](features/payments/todo-details.md#payapp-결제) | 정기결제 도입 시점·상호 표기·결제수단 표시를 확인한다. | 3 / 0 |
 | [이용권 정보 위치](features/payments/todo-details.md#이용권-정보-위치) | 옛 결제 코드를 정리했고 DB와 화면의 플랜·크레딧 기준을 맞춰야 한다. | 6 / 1 |

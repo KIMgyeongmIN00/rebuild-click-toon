@@ -127,6 +127,7 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
   };
   const mockPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXsAAAAASUVORK5CYII=", "base64");
   const results = [];
+  const embeddingAudit = [];
   let unexpectedRequests = 0;
   let active;
 
@@ -139,7 +140,9 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
       assert.equal(body.model, "text-embedding-3-small");
       assert.equal(body.dimensions, 1536);
       assert.equal(body.input, active.summary);
-      return Response.json({ data: [{ embedding: vector }], usage: { total_tokens: 40 } });
+      return Response.json({
+        data: [{ embedding: vector }], usage: { prompt_tokens: 40, total_tokens: 40 },
+      }, { headers: { "x-request-id": "req_visual_rag_fixture" } });
     }
     if (url.host === "provider.fixture" && url.pathname === "/v1/images/edits") {
       active.calls.push("image-edit");
@@ -149,6 +152,11 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
         prompt: form.get("prompt"), background: form.get("background"), size: form.get("size"), quality: form.get("quality"),
       };
       return Response.json({ data: [{ b64_json: mockPng.toString("base64") }] });
+    }
+    if (url.host === "db.fixture" && url.pathname === "/rest/v1/ai_call_events") {
+      assert.equal(init.method, "POST");
+      embeddingAudit.push(JSON.parse(init.body));
+      return new Response(null, { status: 201 });
     }
     if (url.host === "db.fixture" && url.pathname.startsWith("/rest/v1/rpc/")) {
       const rpc = url.pathname.split("/").at(-1);
@@ -272,6 +280,18 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
   assert.equal(unexpectedRequests, 0, "all requests stayed inside the fixture mocks");
   assert.equal(cases.length, 7);
   assert.equal(results.length, 49);
+  assert.equal(embeddingAudit.length, 42, "one audited embedding per enabled RAG job");
+  for (const event of embeddingAudit) {
+    assert.equal(event.operation, "rag_query_embedding");
+    assert.equal(event.generation_id, generationId);
+    assert.equal(event.provider_request_id, "req_visual_rag_fixture");
+    assert.equal(event.input_tokens, 40);
+    assert.equal(event.total_tokens, 40);
+    assert.equal(Number(event.cost_usd).toFixed(12), "0.000000800000");
+    assert.deepEqual(event.output_meta, { type: "embedding", count: 1, dimensions: 1536 });
+    assert.equal(event.input_meta.texts.length, 1);
+    assert.doesNotMatch(JSON.stringify(event), /Figure count|fixture-corpus|owner_id/);
+  }
   const userOutput = process.env.VISUAL_RAG_AB_OUTPUT_DIR;
   if (userOutput) {
     mkdirSync(userOutput, { recursive: true });

@@ -10,6 +10,7 @@
 // every image HTTP attempt recorded in <outDir>/results.jsonl plus this one's and blocks
 // any request past it. --size forces a fallback output size (used only if the workshop
 // size was rejected). Reads OPENAI_API_KEY from <repo>/.env.local; never prints it.
+import { experimentAudit } from "./audit.mjs";
 import { createRequire } from "node:module";
 import { readFileSync, appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -36,7 +37,6 @@ for (const line of readFileSync(path.join(repo, ".env.local"), "utf8").split("\n
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
 }
-const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL ?? "gpt-image-2";
 
 mkdirSync(outDir, { recursive: true });
 const resultsPath = path.join(outDir, "results.jsonl");
@@ -72,7 +72,10 @@ globalThis.fetch = async (input, init) => {
 
 const { createJiti } = createRequire(path.join(repo, "package.json"))("jiti");
 const jiti = createJiti(path.join(repo, "x.js"), { alias: { "@": repo } });
+const writeEvent = await experimentAudit(jiti);
 const { openaiAdapter, pickPoseOpenAISize } = await jiti.import("@/lib/providers/openai");
+const { IMAGE_MODEL_DEFAULT } = await jiti.import("@/lib/providers/models");
+const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL ?? IMAGE_MODEL_DEFAULT;
 const { buildPromptFigures, characterIdsFromPose } = await jiti.import("@/lib/generation/figures");
 const P = await jiti.import("@/types/pose");
 const { characterMetaSchema } = await jiti.import("@/types/character");
@@ -109,7 +112,9 @@ const aspect = pose.aspect ?? "3:4";
 const dims = P.CANVAS_SIZES[aspect] ?? P.CANVAS_SIZES["3:4"];
 const size = FORCE_SIZE ? (() => { const [w, h] = FORCE_SIZE.split("x").map(Number); return { w, h, aspect }; })() : { w: dims.w, h: dims.h, aspect };
 
+const traceId = crypto.randomUUID();
 const entry = {
+  traceId,
   runId: `${CASE}__${IMAGE_MODEL}__${Date.now().toString(36)}`, startedAt: new Date().toISOString(), endedAt: null,
   gitSha: execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo }).toString().trim(),
   model: IMAGE_MODEL, caseId: CASE, quality: "high", style: pose.style ?? null, background: pose.background ?? null,
@@ -126,7 +131,7 @@ const t = performance.now();
 try {
   const result = await openaiAdapter.generate({
     characters, figures, poseRenderImage: { buffer: pngBuf, mime: "image/png" }, styleImage, pose,
-    sceneAnalysis: baseline.analysis.validated, sceneFacing: null, extraPrompt, size,
+    sceneAnalysis: baseline.analysis.validated, sceneFacing: null, extraPrompt, size, traceId, writeEvent,
   });
   entry.latencyMs = Math.round(performance.now() - t);
   entry.requestId = result.requestId ?? null;

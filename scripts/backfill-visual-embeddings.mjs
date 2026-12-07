@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -200,6 +200,8 @@ const geometryInstructions = [
   "Choose the closest shot and camera angle. Use only observed relations. Fill unrelated text fields with empty strings, unrelated lists with empty arrays, and sketch.lineWeight with medium.",
 ].join("\n");
 
+const geometryPrompt = "Return geometric observations in scene analysis JSON v1.";
+
 async function vision(client, model, schema, image) {
   return client.responses.create({
     model,
@@ -209,7 +211,7 @@ async function vision(client, model, schema, image) {
     reasoning: { effort: "none" },
     instructions: geometryInstructions,
     input: [{ role: "user", content: [
-      { type: "input_text", text: "Return geometric observations in scene analysis JSON v1." },
+      { type: "input_text", text: geometryPrompt },
       { type: "input_image", image_url: `data:image/jpeg;base64,${image.toString("base64")}`, detail: "high" },
     ] }],
     text: { format: { type: "json_schema", name: "scene_analysis_v1", strict: true, schema } },
@@ -247,15 +249,16 @@ async function rigForRender(sb, source, scene) {
 async function loadSceneModules() {
   const { createJiti } = createRequire(import.meta.url)("jiti");
   const jiti = createJiti(import.meta.url, { alias: { "@": repo } });
-  const [models, analysis, scene, embeddings, figures, pose] = await Promise.all([
+  const [models, analysis, scene, embeddings, figures, pose, audit] = await Promise.all([
     jiti.import("@/lib/providers/models"),
     jiti.import("@/lib/providers/scene-analysis"),
     jiti.import("@/lib/rag/scene"),
     jiti.import("@/lib/rag/embedding"),
     jiti.import("@/lib/generation/figures"),
     jiti.import("@/types/pose"),
+    jiti.import("@/lib/server/ai-call-tracking"),
   ]);
-  return { ...models, ...analysis, ...scene, ...embeddings, ...figures, ...pose };
+  return { ...models, ...analysis, ...scene, ...embeddings, ...figures, ...pose, ...audit };
 }
 
 async function main() {
@@ -297,6 +300,10 @@ async function main() {
     if (paidCandidates.length && process.env.OPENAI_BASE_URL && process.env.OPENAI_BASE_URL !== "https://api.openai.com/v1") {
       throw new Error("unexpected_openai_base_url");
     }
+    if (paidCandidates.length) {
+      const { error } = await sb.from("ai_call_events").select("id").limit(0);
+      if (error) throw new Error("ai_tracking_unavailable");
+    }
     if (apiKey) process.env.OPENAI_API_KEY = apiKey;
     const openai = apiKey && new OpenAI({ apiKey, baseURL: "https://api.openai.com/v1", maxRetries: 0, timeout: 35_000 });
     const { default: sharp } = paidCandidates.length ? await import("sharp") : {};
@@ -310,9 +317,18 @@ async function main() {
     };
     const tally = {
       indexed: 0, visibilityUpdated: 0, staleOrMissing: 0, invalidImage: 0, invalidAnalysis: 0,
-      analysisAttempts: 0, embeddingAttempts: 0, analysisErrors: 0, embeddingErrors: 0,
+      analysisAttempts: 0, embeddingAttempts: 0, analysisErrors: 0, embeddingErrors: 0, auditWriteErrors: 0,
     };
     const costs = () => ({ knownUsageUsd: usd(ledger.known), spentOrReservedUsd: usd(ledger.used) });
+    const writeEvent = async (event) => {
+      try {
+        const { error } = await sb.from("ai_call_events").insert(event);
+        if (error) throw error;
+      } catch {
+        tally.auditWriteErrors++;
+        throw new Error("ai_tracking_write_failed");
+      }
+    };
 
     async function refreshVisibility(source) {
       if (!await currentSource(sb, source)) { tally.staleOrMissing++; return; }
@@ -335,7 +351,7 @@ async function main() {
       if (ledger.used + analysisReserve + embeddingReserve > limitMicros) throw new Error("budget_cap");
       const object = await readSource(sb, source, r2);
       if (!object?.revision) { tally.staleOrMissing += eligible.length; return; }
-      let jpeg;
+      let processed;
       try {
         const bytes = Buffer.from(await object.body.arrayBuffer());
         if (bytes.length > maxImageBytes || (object.hash && sha256(bytes) !== object.hash)) {
@@ -343,19 +359,34 @@ async function main() {
           return;
         }
         // Resize locally so dimensions and possible image token use are bounded. Drop image metadata.
-        jpeg = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate()
-          .resize(1024, 1024, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#fff" }).jpeg({ quality: 90 }).toBuffer();
+        processed = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate()
+          .resize(1024, 1024, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#fff" })
+          .jpeg({ quality: 90 }).toBuffer({ resolveWithObject: true });
       } catch {
         tally.invalidImage += eligible.length;
         return;
       }
       if (!await stillCurrent(sb, source, r2, object.revision)) { tally.staleOrMissing += eligible.length; return; }
+      const { data: jpeg, info: { width, height } } = processed;
+      const traceId = randomUUID();
+      const audit = { traceId, writeEvent };
       let response;
       try {
         response = await budgetedCall(ledger, analysisReserve,
           () => {
             tally.analysisAttempts++;
-            return vision(openai, scene.ANALYSIS_MODEL_DEFAULT, scene.SCENE_ANALYSIS_JSON_SCHEMA, jpeg);
+            return scene.trackOpenAICall({
+              ...audit,
+              operation: "rag_backfill_analysis",
+              model: scene.ANALYSIS_MODEL_DEFAULT,
+              input: {
+                texts: [geometryInstructions, geometryPrompt],
+                images: [{ bytes: jpeg.byteLength, role: "backfill_image" }],
+                width,
+                height,
+                sourceKind: source.source_kind,
+              },
+            }, () => vision(openai, scene.ANALYSIS_MODEL_DEFAULT, scene.SCENE_ANALYSIS_JSON_SCHEMA, jpeg));
           }, (result) => analysisCostMicros(result.usage));
       } catch (error) {
         if (error.message === "charge_exceeded_reservation" || error.message === "budget_cap") throw error;
@@ -367,14 +398,15 @@ async function main() {
       if (!analysis) { tally.invalidAnalysis += eligible.length; return; }
       const captured = await rigForRender(sb, source, scene);
       analysis = mergeRenderGeometry(analysis, captured);
-      const { width, height } = await sharp(jpeg).metadata();
       const summary = scene.sceneSummary({ analysis, aspect: captured?.aspect ?? aspectRatio(width, height) });
       let embedding;
       try {
         embedding = await budgetedCall(ledger, embeddingReserve,
           () => {
             tally.embeddingAttempts++;
-            return scene.embedSceneSummary(summary, AbortSignal.timeout(20_000));
+            return scene.embedSceneSummary(summary, {
+              ...audit, operation: "rag_backfill_embedding", sourceKind: source.source_kind,
+            }, AbortSignal.timeout(20_000));
           }, ({ tokens }) => integer(tokens) ? Math.ceil(tokens * 0.02) : null);
       } catch (error) {
         if (error.message === "charge_exceeded_reservation" || error.message === "budget_cap") throw error;
@@ -428,6 +460,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     "supabase_credentials_missing", "openai_key_missing", "unexpected_openai_base_url", "backfill_lock_exists", "budget_journal_unreadable",
     "invalid_budget_journal", "unexpected_source_visibility", "catalogue_read_failed", "source_check_failed", "mapping_read_failed",
     "forecast_above_budget", "budget_cap", "charge_exceeded_reservation", "analysis_error_limit", "embedding_error_limit", "embedding_write_failed",
+    "ai_tracking_unavailable",
   ]);
   main().catch((error) => {
     console.error(safeErrors.has(error?.message) ? error.message : "backfill_failed");

@@ -19,7 +19,7 @@
 | `set-payapp-secrets.sh` | PayApp 값을 Worker secret으로 | **사용자 확인 후**, 값 출력 금지 |
 | `qstash-schedules.mjs` | QStash 스케줄 등록 | 외부 변경, 사용자 확인 |
 | `diagnose-generation.mjs` | 멈춘·실패한 생성 진단(운영 DB + QStash 로그, 판정과 다음 할 일) | 읽기 전용. 메인 체크아웃에서 `.env.rebuild.input` 필요. 런북 `docs/rebuild/features/generation/incidents/runbook-generation-stuck.md` |
-| `backfill-visual-embeddings.mjs` | 공개 → 등록 자산 → 비공개 순서로 임베딩 백필. `--plan`은 비용만 집계, `--apply`는 예산 장부 기록 및 모델 호출 | 사용자 승인 및 $10 상한. 유료 이미지 생성 없음 |
+| `backfill-visual-embeddings.mjs` | 공개 → 등록 자산 → 비공개 순서로 임베딩 백필. `--plan`은 비용만 집계, `--apply`는 예산 장부 기록 및 모델 호출 | 사용자 승인 및 $10 상한. 유료 호출 전에 `ai_call_events`를 확인하고 비전 분석과 임베딩 사용량을 같은 추적 ID로 저장. 유료 이미지 생성 없음 |
 | `copy-image-storage-r2.mjs` | 이미지 5개 버킷 목록 대조 및 R2 복사. 기본은 읽기 전용, `--apply`에서 해시·크기 검증 후 매핑 기록 | 운영 스토리지 쓰기 승인 후 실행. Supabase 원본은 별도 전환에서 처리 |
 | `seed-demo.mjs` | 시연 이미지 업로드 | 운영 스토리지 쓰기, 사용자 확인 |
 | `evaluate-reference-pose.mjs` | 사진→포즈 평가 | 유료 API 가능 |

@@ -21,3 +21,4 @@
 - 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
 - 테스트: `scripts/test-workshop-tabs.cjs`, `test-prompt-directives.cjs`, `test-provider-audit.cjs`, `test-pre-analysis.cjs`.
 - 분석 계약을 바꾸면 `SCENE_ANALYSIS_VERSION`을 올리고 JSON schema·zod·테스트를 함께 바꾼다.
+- 생성 작업 또는 실험에서 추적 문맥을 넘기면 OpenAI 요청 시도를 서버 AI 호출 장부에 남긴다. 앱 재시도는 유지하고 SDK 중첩 재시도는 쓰지 않는다. 입력 프롬프트와 이미지는 텍스트 해시·길이, 이미지 역할·바이트 정보로 기록한다.
