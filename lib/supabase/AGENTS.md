@@ -1,6 +1,6 @@
-# lib/supabase/ — DB 클라이언트 · 세션
-
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+# lib/supabase/ — DB 클라이언트 · 세션
 
 | 파일 | 하는 일 |
 | --- | --- |
@@ -10,5 +10,5 @@
 
 ## 규칙
 - service role 클라이언트는 서버에서만. 브라우저 클라이언트로 쓰기 금지.
-- 비공개 버킷 파일은 본인에게는 `signedUrl`로, 공개 화면에는 `/api/public-images`(서명 URL에는 경로가 드러난다)로 내보낸다.
-- **목록은 `signedUrls`(한 번에 서명)를 쓴다.** 행마다 `signedUrl`을 부르면 Worker 서브요청이 행 수만큼 늘어 한도(Workers Free 50)를 넘고 목록 전체가 500이 된다.
+- 앱의 이미지 읽기·쓰기는 `lib/storage/images.ts`를 사용한다. 이 폴더의 Storage 함수는 기존 Supabase 이미지의 폴백에 쓰인다. 공개 이미지는 `/api/public-images`에서만 제공한다.
+- **목록에서 Supabase 폴백은 `signedUrls`(한 번에 서명)를 쓴다.** 행마다 `signedUrl`을 부르면 Worker 서브요청이 행 수만큼 늘어 한도(Workers Free 50)를 넘고 목록 전체가 500이 된다.

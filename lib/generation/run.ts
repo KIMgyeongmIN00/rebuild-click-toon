@@ -1,5 +1,4 @@
 import { nanoid } from "nanoid";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { REF_BUCKET, RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { adapters } from "@/lib/providers";
 import { Provider, ReferenceImage } from "@/lib/providers/types";
@@ -11,15 +10,15 @@ import { characterMetaSchema } from "@/types/character";
 import { loadGenerationCharactersOrdered } from "@/lib/generation/characters";
 import { z } from "zod";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
-import { runPreAnalysis, type PreAnalysisRecord } from "@/lib/generation/pre-analysis";
+import { preAnalysisMode, runPreAnalysis, type PreAnalysisRecord } from "@/lib/generation/pre-analysis";
+
+import { prepareVisualRag, visualRagFlags } from "@/lib/rag/runtime";
+import { downloadImage, uploadImage } from "@/lib/storage/images";
 
 const RENDER_BUCKET = "renders";
 
-async function downloadRef(
-  sb: SupabaseClient,
-  path: string,
-): Promise<ReferenceImage> {
-  const dl = await sb.storage.from(REF_BUCKET).download(path);
+async function downloadRef(path: string): Promise<ReferenceImage> {
+  const dl = await downloadImage(REF_BUCKET, path);
   if (dl.error || !dl.data) throw dl.error ?? new Error("ref download failed");
   return {
     buffer: Buffer.from(await dl.data.arrayBuffer()),
@@ -84,7 +83,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const [character] = await loadGenerationCharactersOrdered(sb, gen, [gen.character_id]);
     const meta = characterMetaSchema.parse(character.meta);
     const dims = CANVAS_SIZES["3:4"];
-    const referenceImage = await downloadRef(sb, character.ref_path);
+    const referenceImage = await downloadRef(character.ref_path);
     providerStartedAt = Date.now();
     result = await adapter.generateConcept({
       characterName: character.name,
@@ -108,12 +107,12 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       .safeParse(gen.figure_layout);
 
     const [refs, styleImage] = await Promise.all([
-      Promise.all(characters.map((c) => downloadRef(sb, c.ref_path))),
+      Promise.all(characters.map((c) => downloadRef(c.ref_path))),
       loadStyleImage(pose.style),
     ]);
 
     // 입력 포즈 렌더
-    const rDl = await sb.storage.from(RENDER_BUCKET).download(gen.render_path);
+    const rDl = await downloadImage(RENDER_BUCKET, gen.render_path);
     if (rDl.error || !rDl.data)
       throw rDl.error ?? new Error("render download failed");
 
@@ -129,6 +128,16 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       ids,
       layout.success ? layout.data : null,
     );
+    const mode = preAnalysisMode();
+    const flags = visualRagFlags();
+    const rag = await prepareVisualRag(sb, {
+      ownerId: gen.owner,
+      generationId,
+      pose,
+      figures,
+      excludedPaths: [gen.render_path, ...characters.map((character) => character.ref_path)],
+    }, { analysis: flags.analysis && mode === "full", generation: flags.generation && provider === "openai" });
+
     // QA-02: optional block before the image call (PRE_ANALYSIS_MODE off|facing|full).
     // It never throws. off: the prompt is the usual one. facing: the rig facing
     // block, no call. full: the analysis; on a failure the facing block instead.
@@ -138,7 +147,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       characterNames: characters.map((c) => c.name),
       poseRenderImage,
       extraPrompt: gen.extra_prompt ?? undefined,
-    });
+    }, { mode, examples: rag.examples });
     preAnalysis = analysed.record;
     if (preAnalysis.outcome !== "disabled") {
       console.info(`[generation] pre-analysis ${JSON.stringify({ generationId, ...preAnalysis })}`);
@@ -154,6 +163,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       figures,
       poseRenderImage,
       styleImage,
+      compositionImage: rag.compositionImage,
       pose,
       sceneAnalysis: analysed.analysis,
       sceneFacing: analysed.facing,
@@ -168,12 +178,10 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
   const ext = imageExtension(result.mime);
   if (!ext) throw new Error("unsupported provider image MIME type");
   const resultPath = `${gen.character_id}/${nanoid(12)}.${ext}`;
-  const up = await sb.storage
-    .from(RESULT_BUCKET)
-    .upload(resultPath, result.buffer, {
-      contentType: result.mime,
-      upsert: false,
-    });
+  const up = await uploadImage(RESULT_BUCKET, resultPath, result.buffer, {
+    contentType: result.mime,
+    upsert: false,
+  });
   if (up.error) throw up.error;
 
   return {

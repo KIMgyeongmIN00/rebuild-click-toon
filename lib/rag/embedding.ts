@@ -1,0 +1,25 @@
+// Server only. One OpenAI text embedding call, without retries.
+import OpenAI from "openai";
+import { EMBEDDING_MODEL_DEFAULT } from "@/lib/providers/models";
+
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export function isEmbeddingVector(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length === EMBEDDING_DIMENSIONS &&
+    Array.from(value).every((entry) => typeof entry === "number" && Number.isFinite(entry)) &&
+    value.some((entry) => entry !== 0);
+}
+
+export async function embedSceneSummary(text: string, signal?: AbortSignal): Promise<{ vector: number[]; tokens: number | null }> {
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 8_000 });
+  const result = await client.embeddings.create({
+    model: EMBEDDING_MODEL_DEFAULT,
+    input: text,
+    dimensions: EMBEDDING_DIMENSIONS,
+    encoding_format: "float",
+  }, { signal });
+  const vector = result.data[0]?.embedding;
+  if (!isEmbeddingVector(vector)) throw new Error("invalid visual embedding");
+  const tokens = result.usage?.total_tokens;
+  return { vector, tokens: Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : null };
+}

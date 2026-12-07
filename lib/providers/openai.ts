@@ -32,6 +32,7 @@ export const openaiAdapter: GenerateAdapter = {
       Boolean(input.styleImage),
       input.sceneAnalysis,
       input.sceneFacing,
+      Boolean(input.compositionImage),
     );
     const openai = getClient(input.apiKey);
     const styleFile = input.styleImage
@@ -51,12 +52,22 @@ export const openaiAdapter: GenerateAdapter = {
       { type: input.poseRenderImage.mime },
     );
 
+    const images = [...refFiles, poseFile];
+    if (styleFile) images.push(styleFile);
+    if (input.compositionImage) {
+      images.push(await toFile(
+        input.compositionImage.buffer,
+        `composition.${guessExt(input.compositionImage.mime)}`,
+        { type: input.compositionImage.mime },
+      ));
+    }
+
     const result = await withRetry("OpenAI gpt-image-2", () =>
       openai.images.edit({
         model: MODEL,
         // 배열 순서가 프롬프트의 [IMAGE n] 번호다. 캐릭터들이 먼저(1..N),
-        // 합성 포즈 렌더(N+1), 스타일 참고 이미지가 있으면 마지막(N+2).
-        image: styleFile ? [...refFiles, poseFile, styleFile] : [...refFiles, poseFile],
+        // 합성 포즈 렌더(N+1), 선택적 스타일, 선택적 구도 참고 순서다.
+        image: images,
         prompt,
         size: pickPoseOpenAISize(input.size),
         quality: "high",

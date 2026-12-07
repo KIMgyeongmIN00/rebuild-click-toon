@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   REF_BUCKET,
   serverSupabase,
-  signedUrl,
 } from "@/lib/supabase/server";
+import { imageUrl } from "@/lib/storage/images";
 import { resultImages } from "@/lib/server/result-images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
@@ -34,9 +34,9 @@ export async function GET(
 
     const character = {
       ...charRes.data,
-      ref_url: await signedUrl(REF_BUCKET, charRes.data.ref_path),
+      ref_url: await imageUrl(REF_BUCKET, charRes.data.ref_path),
       thumb_url: charRes.data.thumb_path
-        ? await signedUrl(REF_BUCKET, charRes.data.thumb_path)
+        ? await imageUrl(REF_BUCKET, charRes.data.thumb_path)
         : null,
     };
 

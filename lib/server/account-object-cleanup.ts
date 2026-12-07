@@ -1,3 +1,4 @@
+import { mappedFolderPaths, removeImages } from "@/lib/storage/images";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // Bound cleanup subrequests so the same QStash tick can also recover stuck generations.
@@ -13,16 +14,17 @@ async function removeFolder(job: CleanupJob): Promise<boolean> {
   const path = job.object_path;
   // All account asset folders have one file level. Deleting from page one
   // preserves the next page after each successful batch.
-  const { data, error } = await storage.list(path, { limit: FOLDER_BATCH });
+  const [{ data, error }, mapped] = await Promise.all([
+    storage.list(path, { limit: FOLDER_BATCH }),
+    mappedFolderPaths(job.bucket, path, FOLDER_BATCH),
+  ]);
   if (error) throw error;
   const entries = data ?? [];
-  const keys = entries.filter((entry) => entry.id).map((entry) => `${path}/${entry.name}`);
-  if (keys.length) {
-    const removed = await storage.remove(keys);
-    if (removed.error) throw removed.error;
-  }
+  const keys = new Set([...entries.filter((entry) => entry.id).map((entry) => `${path}/${entry.name}`), ...mapped]);
+  const removed = await removeImages(job.bucket, [...keys].slice(0, FOLDER_BATCH));
+  if (removed.error) throw removed.error;
   if (entries.some((entry) => !entry.id)) throw new Error("Unexpected nested account asset folder");
-  return entries.length < FOLDER_BATCH;
+  return entries.length < FOLDER_BATCH && mapped.length < FOLDER_BATCH && keys.size <= FOLDER_BATCH;
 }
 
 export async function reapAccountObjects(): Promise<void> {
@@ -58,7 +60,7 @@ export async function reapAccountObjects(): Promise<void> {
   }
   for (const [bucket, jobs] of byBucket) {
     await process(jobs, async () => {
-      const removed = await sb.storage.from(bucket).remove(jobs.map((row) => row.object_path));
+      const removed = await removeImages(bucket, jobs.map((row) => row.object_path));
       if (removed.error) throw removed.error;
       return true;
     });

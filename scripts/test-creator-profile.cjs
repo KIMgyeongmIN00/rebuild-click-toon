@@ -184,7 +184,7 @@ test("GET /api/creators/{id}: public payload keys only, no email, user id, priva
   assert.equal(res.status, 200);
   assert.equal(asked.p_owner, OWNER, "the server resolves the owner itself");
   assert.deepEqual(Object.keys(res.body).sort(), ["creator", "items", "next"]);
-  assert.deepEqual(res.body.creator, { id: PUBLIC, name: "달빛", avatar: `https://storage.example/avatars/${PUBLIC}/0011223344556677.webp`, named: true });
+  assert.deepEqual(res.body.creator, { id: PUBLIC, name: "달빛", avatar: `/api/public-images/avatar/${PUBLIC}-0011223344556677.webp`, named: true });
   assert.equal(res.body.items.length, 2);
   for (const item of res.body.items) assert.deepEqual(Object.keys(item).sort(), [...creator.CREATOR_WORK_KEYS].sort());
   const text = JSON.stringify(res.body);
@@ -355,7 +355,7 @@ test("PUT/DELETE /api/profile/avatar store under the public id with a random nam
   assert.ok(!uploads[0].path.includes(OWNER));
   assert.ok(!Buffer.from(uploads[0].bytes).includes("GPS"));
   assert.deepEqual(removed, [`avatars:${PUBLIC}/aaaaaaaaaaaaaaaa.webp`]);
-  assert.equal(res.body.author.avatar, `https://storage.example/avatars/${uploads[0].path}`);
+  assert.equal(res.body.author.avatar, `/api/public-images/avatar/${uploads[0].path.replace("/", "-")}`);
 
   const bad = await avatarRoute({ json: async () => ({ image: "data:image/webp;base64,AAAA" }) });
   assert.equal(bad.status, 400);

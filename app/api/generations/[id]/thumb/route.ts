@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
+import { uploadImage } from "@/lib/storage/images";
 import { UUID } from "@/lib/server/feed";
 import { decodeResultThumb, resultThumbPath } from "@/lib/server/result-images";
 
@@ -28,7 +29,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   }
   if (!gen.data) return NextResponse.json({ error: "not found" }, { status: 404 });
 
-  const up = await sb.storage.from(RESULT_BUCKET).upload(resultThumbPath(user.id, id), bytes, {
+  const up = await uploadImage(RESULT_BUCKET, resultThumbPath(user.id, id), bytes, {
     contentType: "image/webp", upsert: false, cacheControl: "31536000",
   });
   // Already there (another tab got first) is fine.

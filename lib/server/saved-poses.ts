@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { savedPayload, savedSceneSchema, VISIBILITIES, type SavedScene } from "@/lib/pose/saved-scenes";
-import { RESULT_BUCKET, serverSupabase, signedUrl } from "@/lib/supabase/server";
+import { imageUrls, uploadImage } from "@/lib/storage/images";
 import { publicImageUrl } from "@/lib/feed/public-images";
 
 export const THUMB_BUCKET = "pose-thumbs";
@@ -43,21 +43,20 @@ export function decodeThumb(dataUrl: string): { bytes: Buffer; type: string } | 
 
 export async function uploadThumb(owner: string, id: string, thumb: { bytes: Buffer; type: string }): Promise<string | null> {
   const path = `${owner}/${id}.${thumb.type.split("/")[1]}`;
-  const { error } = await serverSupabase().storage.from(THUMB_BUCKET).upload(path, thumb.bytes, { contentType: thumb.type, upsert: true });
+  const { error } = await uploadImage(THUMB_BUCKET, path, thumb.bytes, { contentType: thumb.type, upsert: true });
   return error ? null : path;
 }
 
-/** Row to the client's SavedScene shape, with signed thumbnail (and result picture) URLs. */
-export async function toEntry(row: SavedPoseRow): Promise<SavedScene & { resultUrl?: string | null; description?: string | null }> {
-  const [thumbUrl, resultUrl] = await Promise.all([
-    row.thumb_path ? signedUrl(THUMB_BUCKET, row.thumb_path).catch(() => null) : null,
-    row.visibility === "with_image" && row.result_generation_id ? resultPicture(row.result_generation_id) : null,
-  ]);
-  return {
+/** Shape owned poses and resolve their private thumbnail links in one batch. */
+export async function toEntries(rows: SavedPoseRow[]): Promise<(SavedScene & { resultUrl?: string | null; description?: string | null })[]> {
+  const thumbs = await imageUrls(THUMB_BUCKET, rows.map((row) => row.thumb_path)).catch(() => new Map());
+  return rows.map((row) => ({
     ...(row.data as object), id: row.id, name: row.name, scope: row.scope, tags: row.tags ?? [], createdAt: Date.parse(row.created_at),
-    visibility: row.visibility, collectionId: row.collection_id, thumbUrl, resultGenerationId: row.result_generation_id, resultUrl,
+    visibility: row.visibility, collectionId: row.collection_id, thumbUrl: row.thumb_path ? thumbs.get(row.thumb_path) ?? null : null,
+    resultGenerationId: row.result_generation_id,
+    resultUrl: row.visibility === "with_image" && row.result_generation_id ? publicImageUrl("result", row.result_generation_id) : null,
     description: row.description ?? null,
-  } as SavedScene & { resultUrl?: string | null; description?: string | null };
+  }) as SavedScene & { resultUrl?: string | null; description?: string | null });
 }
 
 /**
@@ -65,7 +64,7 @@ export async function toEntry(row: SavedPoseRow): Promise<SavedScene & { resultU
  * Pictures point at /api/public-images instead of signed URLs, whose paths hold the
  * owner's auth id (`pose-thumbs/<user id>/…`) or a character id (`results/<character id>/…`).
  * No storage request: the image route checks visibility when the picture is fetched.
- * Owner-only views (gallery, workshop) keep using toEntry.
+ * Owner-only views (gallery, workshop) use toEntries.
  */
 export function toPublicEntry(row: SavedPoseRow): SavedScene & { resultUrl?: string | null; description?: string | null } {
   return {
@@ -76,11 +75,6 @@ export function toPublicEntry(row: SavedPoseRow): SavedScene & { resultUrl?: str
     resultUrl: row.visibility === "with_image" && row.result_generation_id ? publicImageUrl("result", row.result_generation_id) : null,
     description: row.description ?? null,
   } as SavedScene & { resultUrl?: string | null; description?: string | null };
-}
-
-async function resultPicture(generationId: string): Promise<string | null> {
-  const { data } = await serverSupabase().from("generations").select("result_path,status").eq("id", generationId).maybeSingle();
-  return data?.status === "done" && data.result_path ? signedUrl(RESULT_BUCKET, data.result_path).catch(() => null) : null;
 }
 
 /** Public reads hide which of the owner's characters were on the figures. */

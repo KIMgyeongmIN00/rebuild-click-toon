@@ -69,6 +69,7 @@ Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => client };
+  if (name === "@/lib/storage/images") return require("../lib/storage/images.ts");
   return load.call(this, name, ...args);
 };
 

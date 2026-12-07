@@ -217,6 +217,22 @@ test("/api/public-images streams public pictures with short cache and only safe 
   assert.equal(again.headers.get("etag"), '"v1"');
 });
 
+test("a public avatar routes through its version and a replaced version is refused", async () => {
+  reset();
+  const version = "0011223344556677.webp";
+  const id = `${PUBLIC}-${version}`;
+  tables.creator_profiles[0].avatar_path = `${PUBLIC}/${version}`;
+  const payload = await publicPayloads();
+  assert.equal(payload.creator.creator.avatar, `/api/public-images/avatar/${id}`);
+  const get = () => imageRoute(new Request(`https://app.example/api/public-images/avatar/${id}`), params({ kind: "avatar", id }));
+  assert.equal((await get()).status, 200);
+  assert.deepEqual(fetched.at(-1), { bucket: "avatars", path: `${PUBLIC}/${version}`, ifNoneMatch: null });
+  tables.creator_profiles[0].avatar_path = `${PUBLIC}/1111222233334444.webp`;
+  const previousReads = fetched.length;
+  assert.equal((await get()).status, 404);
+  assert.equal(fetched.length, previousReads);
+});
+
 test("/api/public-images: private, deleted, unfinished, unknown or malformed → 404 without touching Storage", async () => {
   reset();
   const get = (kind, id) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`), params({ kind, id }));

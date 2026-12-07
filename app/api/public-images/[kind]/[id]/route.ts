@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { storageObject } from "@/lib/supabase/server";
+import { readImage } from "@/lib/storage/images";
 import { publicImageSource } from "@/lib/server/public-images";
 import { PUBLIC_IMAGE_KINDS, PUBLIC_IMAGE_CACHE_CONTROL, PUBLIC_IMAGE_ERROR_CACHE_CONTROL, type PublicImageKind } from "@/lib/feed/public-images";
 
@@ -17,8 +17,8 @@ const notFound = () => NextResponse.json({ error: "not found" }, { status: 404, 
 
 /**
  * A public picture for the feed, popular chart, feed detail and creator profile:
- * `saved/<saved pose id>` (thumbnail) or `result/<generation id>`. Checks that the item is
- * public right now, then streams the file from Storage with the service role. Never
+ * A saved pose thumbnail, result, or versioned avatar. Checks that the item is
+ * public right now, then streams the file from R2 or legacy storage.
  * Cache: browser `max-age`; the edge (`caches.default`, key = this URL only) keeps a 200 for `s-maxage` and
  * serves it without the public check. 404 and 304 are never stored. Never
  * redirects to a signed URL: its address (and the Location header) holds the storage path,
@@ -38,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   }
   const source = await publicImageSource(kind as PublicImageKind, id).catch(() => null);
   if (!source) return notFound();
-  const upstream = await storageObject(source.bucket, source.path, req.headers.get("if-none-match")).catch(() => null);
+  const upstream = await readImage(source.bucket, source.path, req.headers.get("if-none-match")).catch(() => null);
   const etag = upstream?.headers.get("etag");
   if (upstream?.status === 304) return new Response(null, { status: 304, headers: { ...cacheHeaders, ...(etag ? { ETag: etag } : {}) } });
   const type = upstream?.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";

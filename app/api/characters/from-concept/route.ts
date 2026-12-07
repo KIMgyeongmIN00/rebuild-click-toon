@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { trackServer } from "@/lib/analytics/server";
 import { nanoid } from "nanoid";
 import { REF_BUCKET, serverSupabase } from "@/lib/supabase/server";
+import { removeImages, uploadImage } from "@/lib/storage/images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { adapters } from "@/lib/providers";
@@ -73,23 +74,19 @@ export async function POST(req: NextRequest) {
         ? "webp"
         : "jpg";
     const refPath = `${prefix}/rough.${ext}`;
-    const up = await sb.storage
-      .from(REF_BUCKET)
-      .upload(refPath, Buffer.from(await file.arrayBuffer()), {
-        contentType: file.type,
-        upsert: false,
-      });
+    const up = await uploadImage(REF_BUCKET, refPath, Buffer.from(await file.arrayBuffer()), {
+      contentType: file.type,
+      upsert: false,
+    });
     if (up.error) throw up.error;
 
     let thumbPath: string | null = null;
     if (thumb instanceof File && thumb.size > 0) {
       thumbPath = `${prefix}/thumb.png`;
-      const t = await sb.storage
-        .from(REF_BUCKET)
-        .upload(thumbPath, Buffer.from(await thumb.arrayBuffer()), {
-          contentType: thumb.type,
-          upsert: false,
-        });
+      const t = await uploadImage(REF_BUCKET, thumbPath, Buffer.from(await thumb.arrayBuffer()), {
+        contentType: thumb.type,
+        upsert: false,
+      });
       if (t.error) throw t.error;
     }
 
@@ -135,7 +132,7 @@ export async function POST(req: NextRequest) {
       const cleanup = await sb.from("characters").delete().eq("id", characterId).eq("owner", user.id).select("id");
       if (cleanup.error) console.error("[concept cleanup]", cleanup.error);
       else if (cleanup.data?.length) {
-        const removed = await sb.storage.from(REF_BUCKET).remove([refPath, ...(thumbPath ? [thumbPath] : [])]);
+        const removed = await removeImages(REF_BUCKET, [refPath, ...(thumbPath ? [thumbPath] : [])]);
         if (removed.error) console.error("[concept file cleanup]", removed.error);
       }
     }
