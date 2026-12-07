@@ -1,11 +1,14 @@
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
-# lib/storage/ — 이미지 저장소
+# lib/storage/ — 이미지 저장소(R2 전용)
 
-`presign.ts` — 결과 업로드용 presigned URL(예전 외부 워커 구조용). 현재 앱 코드에서 쓰는 곳이 없다 — 지우거나 다시 쓰기 전에 사용자 확인.
+이미지는 Supabase Storage를 쓰지 않는다. 읽기·쓰기·삭제·링크 모두 R2(`CLICKTOON_IMAGES`)와 DB의 `image_object_map`(0016)만 거친다. `scripts/test-no-supabase-storage.cjs`가 `app/`·`lib/`·`components/`·`proxy.ts`에서 `storage.from(`·`createSignedUrl`·`createSignedUploadUrl`·`/storage/v1/object`를 찾으면 실패시킨다. 예외는 기록용 이전 도구 `scripts/copy-image-storage-r2.mjs`뿐이다.
 
-- `images.ts`는 Worker `CLICKTOON_IMAGES`에 연결한다. 새 이미지는 무작위 UUID 키로 저장하고 0016 `image_object_map`에 논리 경로·MIME·크기·SHA-256을 기록한다. 매핑과 애플리케이션 경로는 서버에서만 취급한다.
-- 파일을 쓸 때 전용 함수를 사용한다(`uploadImage`, `copyImage`, `removeImages`). DB에 등록하지 못한 키와 교체·삭제가 실패한 R2 키는 운영 점검 대상이다. 삭제 마커를 먼저 저장해 이전 Supabase 객체가 폴백으로 다시 보이는 것을 막는다.
-- `readImage`·`downloadImage`는 권한을 이미 검증한 서버 경로에서 부른다. 매핑이 없거나 복사된 R2 객체를 읽을 수 없으면 원본 Supabase Storage를 읽을 수 있다. R2에서 새로 쓴 파일에는 같은 Supabase 버전이 없다.
-- 본인 목록은 `imageUrls`로 묶어 조회한다. 매핑된 주소는 본인 확인을 거치는 `/api/private-images/<매핑 UUID>`다. 이전 중 아직 매핑되지 않은 파일과 바인딩 없는 로컬 실행에서는 기존 서명 URL을 사용한다. 공개 주소는 `/api/public-images/…`만 사용한다.
-- 모의 읽기·쓰기·권한·삭제 테스트는 `scripts/test-image-storage.cjs`, DB 계약 검증은 `supabase/bootstrap/0016_image_object_map_verify.sql`.
+- `images.ts`가 유일한 진입점이다. 새 이미지는 무작위 UUID 키로 저장하고 `image_object_map`에 논리 경로·MIME·크기·SHA-256을 기록한다. 매핑과 애플리케이션 경로는 서버에서만 취급한다.
+- 파일을 쓸 때 전용 함수를 사용한다(`uploadImage`, `copyImage`, `removeImages`). DB에 등록하지 못한 키와 교체·삭제가 실패한 R2 키는 운영 점검 대상이다. 삭제는 먼저 `copy_state='deleted'` 마커를 남긴 뒤 R2 객체를 지우고 `r2_key`를 비운다. 마커가 있으면 객체가 남아 있어도 읽히지 않는다.
+- `readImage`·`downloadImage`는 권한을 이미 검증한 서버 경로에서 부른다. 매핑이 없거나 `deleted`이거나 R2에 객체가 없으면 404(`EMPTY_IMAGE`)이고, `downloadImage`는 오류를 돌려준다. 다른 저장소로 넘어가지 않는다.
+- `downloadCuratedImage`는 서비스 카탈로그의 `curated/<uuid>.<png|jpg|jpeg|webp>` 키만 R2에서 바로 읽는다.
+- 링크: 본인 목록은 `imageUrls`·`imageUrl`로 묶어 조회하고, 값은 `/api/private-images/<매핑 UUID>`다. 매핑이 없거나 `verified`가 아니면 null(`imageUrl`은 오류). 공개 주소는 `/api/public-images/…`만 사용한다. 서명 URL은 없다.
+- R2 바인딩이 없으면(`r2Bucket()`) 명확한 오류를 던지거나(읽기·업로드·삭제) 실패 결과를 돌려준다. 로컬 `next dev`는 `next.config.ts`의 `initOpenNextCloudflareForDev()`가 `wrangler.jsonc`의 로컬 R2 시뮬레이터(`.wrangler/state`)를 붙인다. 로컬 R2는 비어 있으므로 이미지는 앱에서 새로 올려야 보인다.
+- `mappedFolderPaths`는 계정 폴더(논리 경로 접두사)를 `image_object_map`에서 찾는다. R2 키는 불투명 UUID라 R2 접두사 목록으로는 계정 폴더를 찾을 수 없다.
+- 모의 읽기·쓰기·권한·삭제 테스트는 `scripts/test-image-storage.cjs`, 공용 인메모리 R2·매핑 가짜는 `scripts/fake-image-store.cjs`, DB 계약 검증은 `supabase/bootstrap/0016_image_object_map_verify.sql`.

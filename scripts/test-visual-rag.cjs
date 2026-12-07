@@ -103,7 +103,15 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
   };
   const oldEnv = Object.fromEntries(Object.keys(mockEnv).map((key) => [key, env[key]]));
   Object.assign(env, mockEnv);
+  // The CLICKTOON_IMAGES binding: lib/storage/images reads references from here, never from Supabase Storage.
+  const contextSymbol = Symbol.for("__cloudflare-context__");
+  const oldContext = globalThis[contextSymbol];
+  globalThis[contextSymbol] = { env: { CLICKTOON_IMAGES: {
+    get: async (key) => { active.r2.push(key); return { body: new Response(mockPng).body, size: mockPng.length, httpEtag: '"r2"' }; },
+  } } };
   t.after(() => {
+    if (oldContext === undefined) delete globalThis[contextSymbol];
+    else globalThis[contextSymbol] = oldContext;
     for (const [key, value] of Object.entries(oldEnv)) {
       if (value === undefined) delete env[key];
       else env[key] = value;
@@ -180,9 +188,13 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
       active.reads.add(key);
       return Response.json([{ source_bucket: "results" }]);
     }
-    if (url.host === "db.fixture" && url.pathname.startsWith("/storage/v1/object/") && url.pathname.includes("fixture-corpus/12.png")) {
-      active.calls.push("storage");
-      return new Response(mockPng, { headers: { "Content-Type": "image/png" } });
+    // Reference pictures resolve through image_object_map to R2 only; the fixture has no Supabase Storage endpoint.
+    if (url.host === "db.fixture" && url.pathname === "/rest/v1/image_object_map") {
+      assert.equal(url.searchParams.get("source_path"), "eq.fixture-corpus/12.png");
+      const row = { id: "20000000-0000-4000-8000-000000000012", source_bucket: "results", source_path: "fixture-corpus/12.png", r2_key: "results/fixture-12.png", content_type: "image/png", copy_state: "verified" };
+      active.calls.push("map");
+      const single = String(new Headers(init?.headers).get("accept")).includes("vnd.pgrst.object");
+      return Response.json(single ? row : [row]);
     }
     unexpectedRequests += 1;
     return Response.json({ error: "Unexpected mock request" }, { status: 400 });
@@ -219,7 +231,7 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
       const corpus = mode === "low" ? { owner: [{ ...owner, similarity: 0.79 }], shared: [{ ...shared, similarity: 0.79 }] }
         : mode === "owner-only" ? { owner: [owner], shared: [] }
         : mode === "off" || mode === "empty" ? { owner: [], shared: [] } : { owner: [owner], shared: [shared] };
-      active = { mode, corpus, reads: new Set(), calls: [], summary: scene.formatSceneSummary(query) };
+      active = { mode, corpus, reads: new Set(), calls: [], r2: [], summary: scene.formatSceneSummary(query) };
       const rag = await runtime.prepareVisualRag(server.serverSupabase(),
         { ownerId, generationId, pose, figures, excludedPaths: [] },
         runtime.visualRagFlags({
@@ -250,7 +262,8 @@ test("seven workshop fixtures compare flag configurations without external HTTP 
       assert.equal(active.calls.includes("owner-search"), Boolean(flags.analysis));
       assert.equal(active.calls.includes("shared-search"), Boolean(flags.analysis || flags.generation));
       assert.equal(active.calls.includes("embedding"), mode !== "off");
-      assert.equal(active.calls.includes("storage"), mode === "generation-on" || mode === "revoked");
+      assert.equal(active.calls.includes("map"), mode === "generation-on" || mode === "revoked");
+      assert.deepEqual(active.r2, active.calls.includes("map") ? ["results/fixture-12.png"] : [], "the reference picture is read from R2 only");
       const off = results.find((item) => item.caseId === caseId && item.mode === "off");
       const { images, background, quality, size: requestedSize } = active.request;
       const promptHash = sha256(generated.prompt);

@@ -8,7 +8,9 @@
 
 0016 이미지 R2 매핑과 본인 이미지 권한 RPC는 2026-12-07에 운영 적용하고 `VERIFY_OK`를 확인했다.
 
-대기: 0015 회원 탈퇴 파일 정리 큐(`delete_account_v2`, 계정 삭제와 작업 기록을 한 트랜잭션에서 처리). 새 탈퇴 API 배포 전에 적용한다. 0017 AI 호출 추적 원장(`ai_call_events` 및 service-role 전용 기간·작업·모델별 집계 RPC)은 관련 Worker 배포 전에 적용한다.
+참고(Supabase 원본 삭제 후): `0012_creator_profiles_verify.sql`은 `storage.buckets`를, 초기 마이그레이션(0001·0002·0015)은 `storage.objects`·`storage.buckets`를 참조한다. 이것들은 Supabase Storage가 있어야 의미가 있는 적용된 기록이므로 고치지 않고, 원본 삭제 뒤에는 새로 실행하지 않는다. 이미지 검증은 R2·`image_object_map` 기준(`scripts/test-image-storage.cjs`, 운영 R2 객체와 매핑 대조)으로 한다. `0016_image_object_map_verify.sql`은 가짜 행으로만 검증하므로 계속 실행할 수 있다.
+
+0015는 2026-12-07 운영에 적용했다. 대기: 0017 AI 호출 추적 원장(`ai_call_events` 및 service-role 전용 기간·작업·모델별 집계 RPC)은 관련 Worker 배포 전에 적용한다.
 
 ## 새 변경 절차
 1. 다음 번호로 `000N_<이름>.sql` + `000N_<이름>_verify.sql`.

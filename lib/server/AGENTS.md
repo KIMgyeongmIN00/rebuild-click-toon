@@ -10,7 +10,7 @@
 | `public-images.ts` | `/api/public-images/{saved\|result\|avatar}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |
 | `creators.ts` | 작가 프로필 조회(`ensure_creator_profiles`, 0012), 피드 항목 작가 붙이기, 버전이 붙은 아바타 공개 이미지 경로. 실패하면 작가 없이(링크 없는 "클릭툰 작가") |
 | `avatar-image.ts` | 프로필 사진 검사: WebP/JPEG 바이트만, 32~1024px, 100KB, 애니메이션 거부, EXIF·XMP·ICC·주석 제거(Worker는 디코딩하지 않는다) |
-| `account-object-cleanup.ts` | 탈퇴 트랜잭션(0015)이 남긴 파일 큐를 서명된 QStash reap에서 매핑·Supabase 파일을 처리. 저장소 오류면 다음 실행에서 재시도 |
+| `account-object-cleanup.ts` | 탈퇴 트랜잭션(0015)이 남긴 파일 큐를 서명된 QStash reap에서 처리. 폴더는 `image_object_map`의 논리 경로 접두사로 찾아 `removeImages`(삭제 마커 → R2 객체 삭제 → `r2_key` 비움)로 지운다. 실행당 폴더 8·객체 100·폴더 배치 100으로 제한하고, 오류면 큐에 남겨 다음 실행에서 재시도. Supabase Storage는 쓰지 않는다 |
 | `result-images.ts` | 생성 결과의 원본·목록 썸네일 주소(원본과 썸네일을 각각 일괄 조회), 썸네일 경로 `results/<owner>/<id>.thumb.webp`, 업로드 검증(WebP ≤120KB) |
 
 ## 결과 썸네일

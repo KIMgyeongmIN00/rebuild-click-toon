@@ -10,8 +10,9 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 
 const user = { id: "me" };
 const tables = { generations: [], characters: [] };
-const signCalls = [];
-const stored = new Set(["me/g2.thumb.webp"]);
+const { createImageStore } = require("./fake-image-store.cjs");
+const store = createImageStore();
+let mapQueries = 0;
 function from(table) {
   const q = { filters: [] };
   const chain = {
@@ -30,19 +31,16 @@ function from(table) {
   };
   return chain;
 }
+// Links are opaque private-image ids from image_object_map (R2); no signing exists.
 const server = {
   RESULT_BUCKET: "results",
-  serverSupabase: () => ({ from }),
-  // One call per list, whatever its length; a missing file maps to null.
-  signedUrls: async (_bucket, paths) => {
-    signCalls.push(paths.length);
-    return new Map(paths.filter(Boolean).map((p) => [p, p.endsWith(".thumb.webp") && !stored.has(p) ? null : `signed:${p}`]));
-  },
+  serverSupabase: () => ({ from: (table) => { if (table === "image_object_map") { mapQueries += 1; return store.from(); } return from(table); } }),
 };
 const root = path.join(__dirname, "..");
 const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
+  if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => store.cloudflare };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return server;
   if (name === "@/lib/storage/images") return require(path.join(root, "lib/storage/images.ts"));
@@ -55,29 +53,31 @@ const req = (query = "") => ({ nextUrl: new URL(`http://localhost/api/generation
 
 const at = (n) => new Date(Date.UTC(2026, 10, 1, 0, n)).toISOString();
 
-test("gallery pages by created_at and signs each page in two storage calls", async () => {
+test("gallery pages by created_at and links each page with two bounded map lookups", async () => {
   tables.generations = Array.from({ length: 30 }, (_, i) => ({
     id: `g${i}`, owner: "me", character_id: "c1", provider: "openai", model: "m", status: "done",
     result_path: `c1/${i}.png`, visibility: "private", extra_prompt: null, created_at: at(i),
   }));
   tables.generations.push({ ...tables.generations[0], id: "other", owner: "someone" });
   tables.characters = [{ id: "c1", owner: "me", name: "세라", deleted_at: null }];
-  signCalls.length = 0;
+  for (let i = 0; i < 30; i++) store.seed("results", `c1/${i}.png`);
+  store.seed("results", "me/g2.thumb.webp", new Uint8Array([1]), "image/webp");
+  mapQueries = 0;
 
   const first = (await GET(req())).body;
   assert.equal(first.items.length, 24);
   assert.equal(first.items[0].id, "g29", "newest first");
   assert.ok(first.nextBefore);
-  assert.deepEqual(signCalls, [24, 24], "originals and thumbnails, one request each");
+  assert.equal(mapQueries, 2 * 1, "originals and thumbnails, 24 paths each fit one bounded lookup apiece");
   assert.ok(!first.items.some((item) => "owner" in item || "result_path" in item), "storage paths stay on the server");
 
   const second = (await GET(req(`?before=${encodeURIComponent(first.nextBefore)}`))).body;
   assert.deepEqual(second.items.map((item) => item.id), ["g5", "g4", "g3", "g2", "g1", "g0"]);
   assert.equal(second.nextBefore, null);
   const g2 = second.items.find((item) => item.id === "g2");
-  assert.equal(g2.thumb_url, "signed:me/g2.thumb.webp");
+  assert.equal(g2.thumb_url, `/api/private-images/${store.row("results", "me/g2.thumb.webp").id}`);
   assert.equal(second.items.find((item) => item.id === "g1").thumb_url, null, "no thumbnail yet");
-  assert.equal(g2.result_url, "signed:c1/2.png");
+  assert.equal(g2.result_url, `/api/private-images/${store.row("results", "c1/2.png").id}`);
   assert.equal(g2.character_name, "세라");
 });
 

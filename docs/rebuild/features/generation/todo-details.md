@@ -37,7 +37,7 @@
 - [x] **원가표 표준 단가 반영:** `gpt-image-2`, `gpt-image-2.6-sunburst`, `gpt-6.1-terra`의 표준 단가를 기록했다. 관리자 화면에서 과거 `gpt-image-2` 작업의 추정액은 같은 토큰 수에서 두 배다. Terra의 공식 캐시 적중 단가는 $0.05/100만 토큰이다. 현재 기록의 토큰 필드에는 캐시 적중 수가 없어 추정액에는 표준 입력 단가를 적용한다. [분석 A/B 가격 근거](verification/2026-12-06-pre-analysis-ab/README.md)
 - [ ] **flare 원가표 반영:** `gpt-image-2.6-flare`의 표준 단가를 추가하고, 사용할 때의 크레딧 가격 마진을 계산한다.
 - [x] **결과 기록:** [verification/2026-12-06-image-model-2-6](verification/2026-12-06-image-model-2-6/README.md)에 `results.jsonl`, 모델별 PNG·jpg, 표와 판정을 남겼다. Claude 1차 판정은 **flare를 교체 후보 1순위**로 본다(품질 같음, 원가 1/3, 지연 1/8). 한 사례·한 장이라는 한계가 있다.
-- [x] **기본 모델 전환(코드, 미배포):** 사용자 승인으로 기본값을 `gpt-image-2.6-sunburst`로 바꾸고 투명 배경 선택지를 추가했다([상세](2026-12-06-sunburst-transparent-option.md)). `OPENAI_IMAGE_MODEL`을 따로 두었는지 Worker에서 확인하고 배포는 별도 승인.
+- [x] **기본 모델 전환:** 사용자 승인으로 기본값을 `gpt-image-2.6-sunburst`로 바꾸고 투명 배경 선택지를 추가했다. 2026-12-07 운영 완료 기록에서 Sunburst를 확인했다. [모델 전환과 운영 확인](2026-12-06-sunburst-transparent-option.md)
 - [ ] **(이전 항목) 채택 결정:** 결과를 본 뒤 기본 모델을 정하고 `OPENAI_IMAGE_MODEL`을 바꾼다. `gpt-image-2`가 deprecated이므로 현행 유지 여부도 함께 본다. 운영 배포는 별도로 승인받는다.
 
 **유료 호출 주의:** 크기 수락 확인과 두 모델 테스트는 모두 유료 생성 호출이다. 실행 전에 사용자 확인을 받는다.

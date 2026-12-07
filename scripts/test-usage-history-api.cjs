@@ -38,7 +38,7 @@ Module._load = function (name, ...args) {
     resultImages: async (rows) => new Map(rows.filter((row) => row.status === "done" && row.result_path)
       .map((row) => [row.id, { url: `signed:${row.result_path}`, thumb: row.id === "g1" ? `thumb:${row.owner}/${row.id}` : null }])),
   };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }), signedUrl: async (_b, path) => `signed:${path}`, signedUrls: async (_b, paths) => new Map(paths.filter(Boolean).map((path) => [path, `signed:${path}`])) };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }) };
   return load.call(this, name, ...args);
 };
 const { GET } = require("../app/api/usage/history/route.ts");

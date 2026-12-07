@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+// `next dev` has no Worker bindings; this gives it a local simulated R2 (CLICKTOON_IMAGES)
+// from wrangler.jsonc so image storage works without Supabase Storage.
+if (process.env.NODE_ENV === "development") void initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
   // Public ingestion configuration, not an API secret. Explicit env values override
