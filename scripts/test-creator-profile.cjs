@@ -12,6 +12,8 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 const OWNER = "5b0f7a52-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
 const EMAIL = "someone@example.com";
 const PUBLIC = "3f9a0c1d2e";
+const { createImageStore } = require("./fake-image-store.cjs");
+let store = createImageStore();
 
 // A small fake of the service-role client: tables for .from(), handlers for .rpc().
 let user = { id: OWNER, email: EMAIL };
@@ -23,6 +25,7 @@ let uploads = [];
 let removed = [];
 let afterUpload = async () => {};
 function from(table) {
+  if (table === "image_object_map") return store.from();
   const filters = [];
   let patch = null;
   const rows = () => (tables[table] ?? []).filter((row) => filters.every((keep) => keep(row)));
@@ -50,24 +53,7 @@ function from(table) {
 }
 const client = {
   from,
-  rpc: async (name, args) => (rpcs[name] ? rpcs[name](args) : { data: null, error: { message: `no ${name}` } }),
-  storage: {
-    from: (bucket) => ({
-      getPublicUrl: (p) => ({ data: { publicUrl: `https://storage.example/${bucket}/${p}` } }),
-      upload: async (p, bytes, options) => {
-        uploads.push({ bucket, path: p, bytes, options });
-        await afterUpload();
-        return { error: null };
-      },
-      remove: async (paths) => {
-        for (const path of paths) {
-          removed.push(`${bucket}:${path}`);
-          assert.ok(!tables.creator_profiles.some((row) => row.avatar_path === path), "never remove the current avatar");
-        }
-        return { error: null };
-      },
-    }),
-  },
+  rpc: (name, args) => store.rpc(name, args) ?? (rpcs[name] ? Promise.resolve(rpcs[name](args)) : Promise.resolve({ data: null, error: { message: `no ${name}` } })),
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
@@ -75,8 +61,9 @@ Module._load = function (name, ...args) {
     const json = (body, init) => ({ body, status: init?.status ?? 200, headers: init?.headers ?? {} });
     return { NextResponse: { json }, NextRequest: class {} };
   }
+  if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => store.cloudflare };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", signedUrl: async (_b, p) => `https://signed.example/${p}`, signedUrls: async () => new Map(), serverSupabase: () => client };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => client };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
   return load.call(this, name, ...args);
 };
@@ -97,6 +84,16 @@ function reset() {
   tables = { creator_profiles: [profileRow()] };
   updates = []; uploads = []; removed = []; updateError = null;
   afterUpload = async () => {};
+  // Avatars live only in R2: uploads and removals are observed on the map/R2 fake.
+  store = createImageStore();
+  store.beforePublish = async ({ bucket, path, bytes }) => {
+    uploads.push({ bucket, path, bytes });
+    await afterUpload();
+  };
+  store.onTombstone = (bucket, path) => {
+    removed.push(`${bucket}:${path}`);
+    assert.ok(!tables.creator_profiles.some((row) => row.avatar_path === path), "never remove the current avatar");
+  };
   rpcs = {
     ensure_creator_profiles: ({ p_users }) => ({ data: tables.creator_profiles.filter((row) => p_users.includes(row.user_id)).map((row) => ({ ...row })), error: null }),
   };
@@ -347,6 +344,7 @@ test("profile pictures: other files, animation, wrong sizes and big files are re
 test("PUT/DELETE /api/profile/avatar store under the public id with a random name and remove the old file", async () => {
   reset();
   tables.creator_profiles[0].avatar_path = `${PUBLIC}/aaaaaaaaaaaaaaaa.webp`;
+  const oldRow = store.seed("avatars", `${PUBLIC}/aaaaaaaaaaaaaaaa.webp`, new Uint8Array([9]), "image/webp");
   const res = await avatarRoute({ json: async () => ({ image: url("webp", webp({ extra: [chunk("EXIF", Buffer.from("GPS"))] })) }) });
   assert.equal(res.status, 200);
   assert.equal(uploads.length, 1);
@@ -355,6 +353,11 @@ test("PUT/DELETE /api/profile/avatar store under the public id with a random nam
   assert.ok(!uploads[0].path.includes(OWNER));
   assert.ok(!Buffer.from(uploads[0].bytes).includes("GPS"));
   assert.deepEqual(removed, [`avatars:${PUBLIC}/aaaaaaaaaaaaaaaa.webp`]);
+  // The replaced photo is gone from R2 and cannot be served again.
+  assert.equal(store.objects.has(oldRow.r2_key), false, "old avatar object deleted from R2");
+  assert.equal(oldRow.copy_state, "deleted");
+  assert.equal(store.row("avatars", uploads[0].path).copy_state, "verified");
+  assert.ok(store.objects.has(store.row("avatars", uploads[0].path).r2_key), "new avatar object is in R2");
   assert.equal(res.body.author.avatar, `/api/public-images/avatar/${uploads[0].path.replace("/", "-")}`);
 
   const bad = await avatarRoute({ json: async () => ({ image: "data:image/webp;base64,AAAA" }) });
@@ -365,6 +368,8 @@ test("PUT/DELETE /api/profile/avatar store under the public id with a random nam
   const cleared = await avatarDelete();
   assert.equal(cleared.body.author.avatar, null);
   assert.deepEqual(removed, [`avatars:${uploads[0].path}`]);
+  assert.deepEqual(store.live(), [], "deleting the avatar removes its R2 object");
+  assert.equal(store.objects.size, 0);
   user = null;
   assert.equal((await avatarDelete()).status, 401);
 });

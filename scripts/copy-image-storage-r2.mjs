@@ -1,4 +1,8 @@
-/** Copy the five legacy image buckets to private R2. Source deletion is a separate cutover. */
+/**
+ * HISTORICAL one-time migration tool. Copies the five legacy Supabase Storage buckets to private R2.
+ * The app no longer uses Supabase Storage at all; this is the only script that still reads it, and it
+ * cannot run after the Supabase originals are deleted. Source deletion is a separate cutover.
+ */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";

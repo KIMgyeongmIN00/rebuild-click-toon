@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// R2 binding, database and legacy Storage are in-memory fakes.
+// R2 binding and database are in-memory fakes. There is no Supabase Storage: every miss is a 404.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const Module = require("node:module");
@@ -21,14 +21,16 @@ let user;
 let mapped;
 let objects;
 let events;
-let failRemove;
+let failR2Delete;
+let binding = true;
 
 function reset() {
   user = { id: OWNER };
   mapped = null;
   objects = new Map();
   events = [];
-  failRemove = false;
+  failR2Delete = false;
+  binding = true;
 }
 
 const cloudflare = { env: { CLICKTOON_IMAGES: {
@@ -44,6 +46,7 @@ const cloudflare = { env: { CLICKTOON_IMAGES: {
   },
   delete: async (keys) => {
     events.push(["R2 delete", keys]);
+    if (failR2Delete) throw new Error("R2 temporarily unavailable");
     for (const key of [keys].flat()) objects.delete(key);
   },
 } } };
@@ -94,40 +97,30 @@ const sb = {
     mapped = { ...mapped, copy_state: "deleted" };
     return Promise.resolve({ data: [mapped.r2_key], error: null });
   },
-  storage: { from: (bucket) => ({
-    remove: async (paths) => {
-      events.push(["legacy delete", bucket, paths]);
-      return { error: failRemove ? new Error("Legacy temporarily unavailable") : null };
-    },
-  }) },
 };
 
 const load = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => cloudflare };
+  if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => {
+    if (!binding) throw new Error("no Worker bindings");
+    return cloudflare;
+  } };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
-  if (name === "@/lib/supabase/server") return {
-    serverSupabase: () => sb,
-    signedUrls: async (bucket, paths) => new Map(paths.map((p) => [p, `https://legacy.example/${bucket}/${p}`])),
-    storageObject: async (bucket, p, tag) => {
-      events.push(["legacy GET", bucket, p, tag]);
-      return new Response("old", { headers: { "content-type": "image/png", "x-path": p } });
-    },
-  };
+  if (name === "@/lib/supabase/server") return { serverSupabase: () => sb };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
   return load.call(this, name, ...args);
 };
 
-const { readImage, uploadImage, removeImages, imageUrls } = require("../lib/storage/images.ts");
+const { readImage, uploadImage, removeImages, imageUrls, imageUrl, downloadImage, downloadCuratedImage, copyImage } = require("../lib/storage/images.ts");
 const { GET } = require("../app/api/private-images/[id]/route.ts");
 
 const mapping = (extra) => ({
   id: MAP_ID, source_bucket: "results", source_path: LOGICAL, r2_key: KEY,
-  source_version: "legacy-v1", content_type: "image/png", copy_state: "verified", ...extra,
+  content_type: "image/png", copy_state: "verified", ...extra,
 });
 const request = () => GET(new Request(`https://clicktoon.example/api/private-images/${MAP_ID}`), { params: Promise.resolve({ id: MAP_ID }) });
 
-test("reads use R2 and preserve conditional responses, then fall back for a copied object's miss only", async () => {
+test("reads use R2 and preserve conditional responses; a miss is a 404, never a Supabase read", async () => {
   reset();
   mapped = mapping();
   objects.set(KEY, bytes);
@@ -135,13 +128,43 @@ test("reads use R2 and preserve conditional responses, then fall back for a copi
   assert.equal(response.headers.get("content-type"), "image/png");
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
   assert.equal((await readImage("results", LOGICAL, '"r2-v1"')).status, 304);
-  assert.equal(events.some(([call]) => call === "legacy GET"), false);
 
   objects.delete(KEY);
-  assert.equal(await (await readImage("results", LOGICAL)).text(), "old");
-  mapped = mapping({ source_version: null });
-  assert.equal((await readImage("results", LOGICAL)).status, 404);
-  assert.equal(events.filter(([call]) => call === "legacy GET").length, 1);
+  assert.equal((await readImage("results", LOGICAL)).status, 404, "mapped object missing from R2");
+  mapped = null;
+  assert.equal((await readImage("results", LOGICAL)).status, 404, "unmapped path");
+  assert.equal((await downloadImage("results", LOGICAL)).error?.message, "Image download failed");
+  mapped = mapping({ copy_state: "deleted" });
+  objects.set(KEY, bytes);
+  assert.equal((await readImage("results", LOGICAL)).status, 404, "deleted map row is never served");
+  assert.deepEqual(events.filter(([call]) => call === "R2 get").length, 3, "a deleted row does not even read R2");
+});
+
+test("upload then map then read returns the same bytes, and download/copy go through R2", async () => {
+  reset();
+  assert.equal((await uploadImage("results", LOGICAL, bytes, { contentType: "image/png", upsert: false })).error, null);
+  assert.equal(mapped.source_path, LOGICAL);
+  assert.deepEqual(new Uint8Array(await (await readImage("results", LOGICAL)).arrayBuffer()), bytes);
+  const download = await downloadImage("results", LOGICAL);
+  assert.deepEqual(new Uint8Array(await download.data.arrayBuffer()), bytes);
+  // copyImage reads the source through R2 and publishes a new object; mapped is a single-row fake,
+  // so only the source read and the publish are observed here.
+  events.length = 0;
+  await copyImage("results", LOGICAL, `${OWNER}/copy.png`);
+  assert.deepEqual(events.map(([name]) => name).filter((name) => name !== "authorize").slice(0, 3), ["R2 get", "R2 put", "publish"]);
+});
+
+test("without the R2 binding every storage helper fails clearly and none reaches Supabase Storage", async () => {
+  reset();
+  binding = false;
+  mapped = mapping();
+  await assert.rejects(readImage("results", LOGICAL), /CLICKTOON_IMAGES binding is missing/);
+  assert.ok((await downloadImage("results", LOGICAL)).error);
+  assert.ok((await uploadImage("results", LOGICAL, bytes, { contentType: "image/png", upsert: true })).error);
+  assert.ok((await removeImages("results", [LOGICAL])).error);
+  assert.equal(events.filter(([name]) => name !== "authorize").length, 0, "no R2 or DB call was made");
+  // Links are just /api/private-images ids from the map, so they need no binding.
+  assert.equal((await imageUrls("results", [LOGICAL])).get(LOGICAL), `/api/private-images/${MAP_ID}`);
 });
 
 test("uploads publish opaque keys and remove only the object replaced by a committed map update", async () => {
@@ -160,20 +183,20 @@ test("uploads publish opaque keys and remove only the object replaced by a commi
   assert.deepEqual([...objects.keys()], [mapped.r2_key]);
 });
 
-test("deletion tombstones first, blocks fallback, and retains cleanup keys after a partial failure", async () => {
+test("deletion tombstones first, blocks reads, and retains cleanup keys after a partial failure", async () => {
   reset();
   mapped = mapping();
   objects.set(KEY, bytes);
-  failRemove = true;
+  failR2Delete = true;
   assert.ok((await removeImages("results", [LOGICAL])).error);
-  assert.deepEqual(events.map(([name]) => name), ["tombstone", "R2 delete", "legacy delete"]);
-  assert.equal(mapped.r2_key, KEY);
+  assert.deepEqual(events.map(([name]) => name), ["tombstone", "R2 delete"]);
+  assert.equal(mapped.r2_key, KEY, "the key stays for the retry");
   assert.equal((await readImage("results", LOGICAL)).status, 404);
-  failRemove = false;
+  failR2Delete = false;
   assert.equal((await removeImages("results", [LOGICAL])).error, null);
   assert.equal(mapped.r2_key, null);
+  assert.equal(objects.size, 0, "the R2 object is deleted");
   assert.equal((await readImage("results", LOGICAL)).status, 404);
-  assert.equal(events.some(([name]) => name === "legacy GET"), false);
 });
 
 test("private mapped links are opaque, require the active owner and stream without shared caching", async () => {
@@ -195,14 +218,29 @@ test("private mapped links are opaque, require the active owner and stream witho
   assert.equal((await request()).status, 401);
 });
 
-test("large link lists use bounded lookups and sign only unmapped paths", async () => {
+test("large link lists use bounded lookups; unmapped paths have no link instead of a Supabase URL", async () => {
   reset();
   mapped = mapping();
-  const legacyPaths = Array.from({ length: 100 }, (_, index) => `${OWNER}/legacy-${index}.png`);
-  const links = await imageUrls("results", [...legacyPaths, LOGICAL, legacyPaths[0], null]);
+  const unmapped = Array.from({ length: 100 }, (_, index) => `${OWNER}/unmapped-${index}.png`);
+  const links = await imageUrls("results", [...unmapped, LOGICAL, unmapped[0], null]);
   const queries = events.filter(([name]) => name === "links query").map(([, paths]) => paths);
   assert.deepEqual(queries.map((paths) => paths.length), [40, 40, 21]);
   assert.equal(links.get(LOGICAL), `/api/private-images/${MAP_ID}`);
-  assert.equal(links.get(legacyPaths[0]), `https://legacy.example/results/${legacyPaths[0]}`);
+  assert.equal(links.get(unmapped[0]), null);
   assert.equal(links.size, 101);
+  await assert.rejects(imageUrl("results", unmapped[0]), /Image link unavailable/);
+  mapped = mapping({ copy_state: "deleted" });
+  assert.equal((await imageUrls("results", [LOGICAL])).get(LOGICAL), null);
+});
+
+test("curated reference keys read straight from R2 and only the catalog key shape is accepted", async () => {
+  reset();
+  const key = "curated/10000000-0000-4000-8000-000000000009.png";
+  objects.set(key, bytes);
+  const found = await downloadCuratedImage(key);
+  assert.deepEqual(new Uint8Array(await found.data.arrayBuffer()), bytes);
+  assert.ok((await downloadCuratedImage("curated/../results/x.png")).error);
+  assert.ok((await downloadCuratedImage(`results/${OWNER}.png`)).error, "user objects are not curated keys");
+  binding = false;
+  assert.ok((await downloadCuratedImage(key)).error, "no binding is an error, not a Supabase read");
 });
