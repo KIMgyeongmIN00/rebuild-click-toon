@@ -18,6 +18,12 @@
 - 프롬프트 BACKGROUND 문단: 투명은 "배경은 완전히 투명, 배경막·바닥·바닥 그림자 없음, 인물은 완전히 불투명"이라고 쓴다. 선화는 "on a transparent background"로 쓰고, 생성 전 분석의 배경 제안은 흰색과 같이 걸러 낸다. 자동·흰색 문장은 그대로다.
 - 원가표에 `gpt-image-2.6-sunburst`(표준 단가: 텍스트 입력 $5, 이미지 입력 $8, 이미지 출력 $30 / 1M)를 더하고 `RATE_VERSION`을 `public-standard-2026-12-06`으로 올렸다. **`gpt-image-2` 항목은 바꾸지 않았고 아직 절반(Batch) 단가다.**
 
+## 운영 확인 (2026-12-07)
+
+코드 기본값은 `gpt-image-2.6-sunburst`다. 운영 Worker의 바인딩 목록에 `OPENAI_IMAGE_MODEL`이 없었고, 모델이 기록된 최근 완료 작업 20건 중 최신 18건이 Sunburst였다. 나머지 두 건은 이전 `gpt-image-2` 기록이다. 최신 Sunburst 완료 작업의 생성 시각은 17:42 KST였다. [기본값](../../../../lib/providers/models.ts) · [모델 적용 코드](../../../../lib/providers/openai.ts)
+
+이 문서의 2026-12-06 원가표에 관한 기록 이후, 2026-12-07 후속 작업에서 `gpt-image-2` 가격을 표준 단가로 갱신했다. [후속 작업 기록](../feed/2026-12-07-small-followups.md)
+
 ## 이유
 
 - `gpt-image-2`는 공식 모델 페이지에서 Deprecated로 표시돼 있고, sunburst는 같은 요청의 이미지 출력 토큰이 약 1/4이라 장당 257원 → 88원이다.
@@ -34,4 +40,3 @@
 - 작업실에서 투명을 골라 실제로 생성한 유료 확인(알파가 살아 있는지, 바닥 그림자가 남는지, 가장자리 품질).
 - 3:4 외 비율(1:1, 4:3, 9:16, 16:9)의 크기 수락과 `opaque` 명시 후 자동·흰색 결과의 모습.
 - 투명 PNG가 갤러리·창작마당 어두운 배경 위에서 어떻게 보이는지(체커보드 없이 앱 배경색이 비친다).
-- Worker에 `OPENAI_IMAGE_MODEL` secret이 있는지: 이 환경에는 Cloudflare API 토큰이 없어 `wrangler secret list`를 못 돌렸다. `wrangler.jsonc`의 vars에는 없다. 배포 전에 확인해야 한다.

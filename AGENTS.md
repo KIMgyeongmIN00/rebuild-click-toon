@@ -39,7 +39,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 스택
 
-Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Tailwind v4 / OpenNext on Cloudflare Workers / Supabase(Postgres·RLS·Auth·Storage) / Upstash QStash / OpenAI `gpt-image-2` · Google GenAI / three · @react-three/fiber · MediaPipe / PayApp / Mixpanel / TanStack Query · zod · sonner.
+Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Tailwind v4 / OpenNext on Cloudflare Workers / Supabase(Postgres·RLS·Auth·Storage) / Upstash QStash / OpenAI `gpt-image-2.6-sunburst` / three · @react-three/fiber · MediaPipe / PayApp / Mixpanel / TanStack Query · zod · sonner.
 
 ## 공통 작업 절차
 
