@@ -30,7 +30,7 @@ Module._load = function (name, ...args) {
     return { NextResponse: { json }, NextRequest: class {} };
   }
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => null };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", signedUrl: async () => "https://signed.example/x", signedUrls: async () => new Map(), serverSupabase: () => client };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => client };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
   return load.call(this, name, ...args);
 };

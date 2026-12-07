@@ -24,7 +24,7 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 - [characters/](./characters/AGENTS.md) — 시작용 캐릭터
 - [analytics/](./analytics/AGENTS.md) — Mixpanel
 - [seo/](./seo/AGENTS.md) — 사이트 메타
-- [storage/](./storage/AGENTS.md) — R2 이미지 바인딩·Supabase 폴백
+- [storage/](./storage/AGENTS.md) — R2 이미지 바인딩(Supabase Storage 미사용)
 - [image/](./image/AGENTS.md) — 썸네일
 
 ## 이 문서가 직접 담당하는 파일

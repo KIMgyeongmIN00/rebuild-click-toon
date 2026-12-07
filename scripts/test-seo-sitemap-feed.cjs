@@ -26,7 +26,7 @@ function from(table) {
 }
 const load = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }), signedUrl: async () => null };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }) };
   if (name === "@/lib/server/saved-poses") return { toEntry: async () => ({}), withoutCharacters: (entry) => entry };
   if (name === "@/types/pose") return { figureSchema: {}, poseStateSchema: { shape: {} } };
   if (name.startsWith("@/")) return require(path.join(root, `${name.slice(2)}.ts`));

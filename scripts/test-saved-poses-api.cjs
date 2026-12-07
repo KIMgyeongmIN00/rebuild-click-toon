@@ -15,7 +15,7 @@ const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", signedUrl: async (_b, p) => `signed:${p}`, serverSupabase: () => ({ from: () => ({ insert: async (rows) => { inserted.push(...rows); return { error: null }; } }) }) };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from: () => ({ insert: async (rows) => { inserted.push(...rows); return { error: null }; } }) }) };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
   return load.call(this, name, ...args);
 };

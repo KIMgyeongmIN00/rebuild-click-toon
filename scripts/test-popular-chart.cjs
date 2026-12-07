@@ -26,7 +26,7 @@ const client = {
 const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, headers: init?.headers ?? {} }) }, NextRequest: class {} };
-  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => client, signedUrl: async (_b, p) => `https://signed.example/${p}`, signedUrls: async (_b, paths) => new Map(paths.filter(Boolean).map((p) => [p, `https://signed.example/${p}`])) };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => client };
   return load.call(this, name, ...args);
 };
 require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(

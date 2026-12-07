@@ -10,21 +10,13 @@ const RETRY_MS = 10 * 60 * 1000;
 type CleanupJob = { id: number; bucket: string; object_path: string };
 
 async function removeFolder(job: CleanupJob): Promise<boolean> {
-  const storage = serverSupabase().storage.from(job.bucket);
-  const path = job.object_path;
-  // All account asset folders have one file level. Deleting from page one
-  // preserves the next page after each successful batch.
-  const [{ data, error }, mapped] = await Promise.all([
-    storage.list(path, { limit: FOLDER_BATCH }),
-    mappedFolderPaths(job.bucket, path, FOLDER_BATCH),
-  ]);
-  if (error) throw error;
-  const entries = data ?? [];
-  const keys = new Set([...entries.filter((entry) => entry.id).map((entry) => `${path}/${entry.name}`), ...mapped]);
-  const removed = await removeImages(job.bucket, [...keys].slice(0, FOLDER_BATCH));
+  // R2 keys are opaque, so an account folder is found through image_object_map's
+  // logical paths. removeImages tombstones each row ('deleted'), deletes the R2
+  // object, then clears r2_key, so the next page starts again from the top.
+  const paths = await mappedFolderPaths(job.bucket, job.object_path, FOLDER_BATCH);
+  const removed = await removeImages(job.bucket, paths);
   if (removed.error) throw removed.error;
-  if (entries.some((entry) => !entry.id)) throw new Error("Unexpected nested account asset folder");
-  return entries.length < FOLDER_BATCH && mapped.length < FOLDER_BATCH && keys.size <= FOLDER_BATCH;
+  return paths.length < FOLDER_BATCH;
 }
 
 export async function reapAccountObjects(): Promise<void> {

@@ -26,9 +26,9 @@ const SECRETS = [OWNER, CHARACTER];
 
 let tables;
 let rpcs;
-let fetched;
+const { createImageStore } = require("./fake-image-store.cjs");
+let store = createImageStore();
 let user = null;
-let signCalls = 0;
 const afterTasks = [];
 const { createUltimateRigPose } = require("../lib/pose/ultimate-rig.ts");
 const figure = { id: "f1", characterId: CHARACTER, bones: {}, ultimateRigPose: createUltimateRigPose(), position: [0, 0, 0], rotationY: 0, scale: 1 };
@@ -44,7 +44,11 @@ const generation = (id, extra = {}) => ({
 
 function reset() {
   user = null;
-  fetched = [];
+  // R2 holds every picture; only the public checks decide what is served.
+  store = createImageStore();
+  store.etag = '"v1"';
+  for (const id of [POSE, POSE_WITH_IMAGE, PRIVATE_POSE, DELETED_POSE]) store.seed("pose-thumbs", `${OWNER}/${id}.webp`, new Uint8Array([1, 2, 3]), "image/webp");
+  for (const id of [RESULT, SHOWN_RESULT, PRIVATE_RESULT]) store.seed("results", `${CHARACTER}/${id}.png`, new Uint8Array([1, 2, 3]), "image/png");
   tables = {
     saved_poses: [
       pose(POSE),
@@ -95,13 +99,9 @@ function from(table) {
   return chain;
 }
 const client = {
-  from,
-  rpc: async (name, args) => (rpcs[name] ? rpcs[name](args) : { data: null, error: { code: "PGRST202", message: `no ${name}` } }),
-  storage: { from: (bucket) => ({ getPublicUrl: (p) => ({ data: { publicUrl: `https://storage.example/${bucket}/${p}` } }) }) },
+  from: (table) => (table === "image_object_map" ? store.from() : from(table)),
+  rpc: (name, args) => store.rpc(name, args) ?? Promise.resolve(rpcs[name] ? rpcs[name](args) : { data: null, error: { code: "PGRST202", message: `no ${name}` } }),
 };
-// Signing is how paths leaked: any signed URL here carries its path, so a public payload that
-// still signs fails the id checks below.
-const sign = (bucket, p) => `https://storage.example/sign/${bucket}/${p}?token=t`;
 const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") {
@@ -109,21 +109,8 @@ Module._load = function (name, ...args) {
     return { NextResponse: { json }, NextRequest: class {}, after: (fn) => { afterTasks.push(fn); } };
   }
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
-  if (name === "@/lib/supabase/server") {
-    return {
-      RESULT_BUCKET: "results", REF_BUCKET: "refs", serverSupabase: () => client,
-      signedUrl: async (bucket, p) => { signCalls += 1; return sign(bucket, p); },
-      signedUrls: async (bucket, paths) => { signCalls += 1; return new Map(paths.filter(Boolean).map((p) => [p, sign(bucket, p)])); },
-      storageObject: async (bucket, p, ifNoneMatch) => {
-        fetched.push({ bucket, path: p, ifNoneMatch });
-        if (ifNoneMatch === '"v1"') return new Response(null, { status: 304, headers: { etag: '"v1"' } });
-        return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: {
-          "content-type": p.endsWith(".png") ? "image/png" : p.endsWith(".svg") ? "image/svg+xml" : "image/webp", "content-length": "3", etag: '"v1"',
-          "x-storage-path": `${bucket}/${p}`, "content-disposition": `inline; filename="${p}"`,
-        } });
-      },
-    };
-  }
+  if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => store.cloudflare };
+  if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", REF_BUCKET: "refs", serverSupabase: () => client };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);
   return load.call(this, name, ...args);
 };
@@ -181,9 +168,8 @@ test("feed, popular, feed detail and creator profile carry no owner or character
 
 test("public payloads make no storage request (no per-row signing)", async () => {
   reset();
-  signCalls = 0;
   await publicPayloads();
-  assert.equal(signCalls, 0, "a 24-row page costs no signing subrequest");
+  assert.equal(store.r2Gets.length + store.reads.length, 0, "a 24-row page costs no R2 or image lookup");
   for (const file of ["lib/server/feed.ts", "app/api/compositions/popular/route.ts", "app/api/saved-poses/[id]/public/route.ts"]) {
     assert.doesNotMatch(fs.readFileSync(file, "utf8"), /signedUrls?\(/, `${file} signs`);
   }
@@ -194,7 +180,7 @@ test("/api/public-images streams public pictures with short cache and only safe 
   const get = (kind, id, headers = {}) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`, { headers }), params({ kind, id }));
   const thumb = await get("saved", POSE);
   assert.equal(thumb.status, 200);
-  assert.deepEqual(fetched.at(-1), { bucket: "pose-thumbs", path: `${OWNER}/${POSE}.webp`, ifNoneMatch: null });
+  assert.deepEqual(store.reads.at(-1), { bucket: "pose-thumbs", path: `${OWNER}/${POSE}.webp` });
   assert.equal(thumb.headers.get("content-type"), "image/webp");
   assert.equal(thumb.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
   assert.doesNotMatch(thumb.headers.get("cache-control"), /immutable/);
@@ -208,10 +194,10 @@ test("/api/public-images streams public pictures with short cache and only safe 
   const picture = await get("result", RESULT);
   assert.equal(picture.status, 200);
   assert.equal(picture.headers.get("content-type"), "image/png");
-  assert.equal(fetched.at(-1).path, `${CHARACTER}/${RESULT}.png`);
+  assert.equal(store.reads.at(-1).path, `${CHARACTER}/${RESULT}.png`);
   // A private result shown with a public pose ("결과 그림과 함께 공개") is served too.
   assert.equal((await get("result", SHOWN_RESULT)).status, 200);
-  // Revalidation: Storage's 304 is passed on.
+  // Revalidation: R2's ETag match answers 304.
   const again = await get("saved", POSE, { "if-none-match": '"v1"' });
   assert.equal(again.status, 304);
   assert.equal(again.headers.get("etag"), '"v1"');
@@ -225,15 +211,16 @@ test("a public avatar routes through its version and a replaced version is refus
   const payload = await publicPayloads();
   assert.equal(payload.creator.creator.avatar, `/api/public-images/avatar/${id}`);
   const get = () => imageRoute(new Request(`https://app.example/api/public-images/avatar/${id}`), params({ kind: "avatar", id }));
+  store.seed("avatars", `${PUBLIC}/${version}`, new Uint8Array([1, 2, 3]), "image/webp");
   assert.equal((await get()).status, 200);
-  assert.deepEqual(fetched.at(-1), { bucket: "avatars", path: `${PUBLIC}/${version}`, ifNoneMatch: null });
+  assert.deepEqual(store.reads.at(-1), { bucket: "avatars", path: `${PUBLIC}/${version}` });
   tables.creator_profiles[0].avatar_path = `${PUBLIC}/1111222233334444.webp`;
-  const previousReads = fetched.length;
+  const previousReads = store.reads.length;
   assert.equal((await get()).status, 404);
-  assert.equal(fetched.length, previousReads);
+  assert.equal(store.reads.length, previousReads);
 });
 
-test("/api/public-images: private, deleted, unfinished, unknown or malformed → 404 without touching Storage", async () => {
+test("/api/public-images: private, deleted, unfinished, unknown or malformed → 404 without touching R2", async () => {
   reset();
   const get = (kind, id) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`), params({ kind, id }));
   for (const [kind, id] of [
@@ -245,7 +232,7 @@ test("/api/public-images: private, deleted, unfinished, unknown or malformed →
     assert.equal(res.status, 404, `${kind}/${id}`);
     assert.equal(res.headers["Cache-Control"], "private, no-store");
   }
-  assert.equal(fetched.length, 0, "Storage is not asked for anything that is not public");
+  assert.equal(store.reads.length + store.r2Gets.length, 0, "R2 is not asked for anything that is not public");
   // Un-publishing takes effect on the next request (the browser keeps it at most max-age).
   tables.saved_poses[0].visibility = "private";
   assert.equal((await get("saved", POSE)).status, 404);
@@ -255,6 +242,7 @@ test("/api/public-images: private, deleted, unfinished, unknown or malformed →
   // Storage answering with something that is not a plain picture (SVG can run script) is not passed on.
   tables.saved_poses[0].visibility = "composition";
   tables.saved_poses[0].thumb_path = `${OWNER}/${POSE}.svg`;
+  store.seed("pose-thumbs", `${OWNER}/${POSE}.svg`, new Uint8Array([1, 2, 3]), "image/svg+xml");
   assert.equal((await get("saved", POSE)).status, 404);
 });
 
@@ -266,10 +254,10 @@ test("feed and profile cursors accept only the ISO times they hand out", () => {
 
 test("/api/public-images: edge copy is keyed by kind+id, filled only by a 200, and answers 304", async () => {
   reset();
-  const store = new Map();
+  const edgeStore = new Map();
   const edge = {
-    match: async (req) => store.get(req.url)?.clone(),
-    put: async (req, res) => { store.set(req.url, res); },
+    match: async (req) => edgeStore.get(req.url)?.clone(),
+    put: async (req, res) => { edgeStore.set(req.url, res); },
   };
   globalThis.caches = { default: edge };
   try {
@@ -281,13 +269,28 @@ test("/api/public-images: edge copy is keyed by kind+id, filled only by a 200, a
     assert.equal(afterTasks.length, 0, "a 304 is never stored");
     assert.equal((await get("saved", POSE)).status, 200);
     for (const task of afterTasks.splice(0)) await task();
-    assert.deepEqual([...store.keys()], [`https://app.example/api/public-images/saved/${POSE}`], "key is the path: no query, no user");
-    const calls = fetched.length;
+    assert.deepEqual([...edgeStore.keys()], [`https://app.example/api/public-images/saved/${POSE}`], "key is the path: no query, no user");
+    const calls = store.reads.length;
     const hit = await get("saved", POSE);
     assert.equal(hit.status, 200);
-    assert.equal(fetched.length, calls, "an edge hit does not reach Storage");
+    assert.equal(store.reads.length, calls, "an edge hit does not reach R2");
     assert.equal(hit.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
     assert.equal((await get("saved", POSE, { "if-none-match": '"v1"' })).status, 304);
-    assert.equal(fetched.length, calls);
+    assert.equal(store.reads.length, calls);
   } finally { delete globalThis.caches; }
+});
+
+test("/api/public-images: a public item whose picture is not in R2 is a 404 with no storage fallback", async () => {
+  reset();
+  const get = (kind, id) => imageRoute(new Request(`https://app.example/api/public-images/${kind}/${id}`), params({ kind, id }));
+  assert.equal((await get("saved", POSE)).status, 200);
+  // Map row removed: nothing else may answer for it.
+  store.rows.splice(store.rows.indexOf(store.row("pose-thumbs", `${OWNER}/${POSE}.webp`)), 1);
+  assert.equal((await get("saved", POSE)).status, 404);
+  // Map row deleted: the object is never served even if the bytes are still in R2.
+  store.row("results", `${CHARACTER}/${RESULT}.png`).copy_state = "deleted";
+  assert.equal((await get("result", RESULT)).status, 404);
+  // Object missing in R2 although the row says verified.
+  store.objects.delete(store.row("pose-thumbs", `${OWNER}/${POSE_WITH_IMAGE}.webp`).r2_key);
+  assert.equal((await get("saved", POSE_WITH_IMAGE)).status, 404);
 });
