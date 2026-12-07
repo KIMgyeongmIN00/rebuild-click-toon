@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { AVATAR_BUCKET, authorOf, myCreatorRow, randomHex } from "@/lib/server/creators";
+import { AVATAR_BUCKET, authorOf, myCreatorRow, randomHex, type CreatorRow } from "@/lib/server/creators";
 import { decodeAvatar } from "@/lib/server/avatar-image";
 import type { MyProfile } from "@/lib/feed/creator";
 
@@ -10,11 +10,46 @@ export const dynamic = "force-dynamic";
 
 const UNAVAILABLE = { error: "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요." };
 
-async function removeOld(path: string | null) {
+const PROFILE_FIELDS = "user_id,public_id,nickname,avatar_path";
+const MAX_SWAP_ATTEMPTS = 4;
+
+async function removeUnused(path: string | null) {
   if (!path) return;
-  const removed = await serverSupabase().storage.from(AVATAR_BUCKET).remove([path]);
-  // A leftover file is only unused storage: the profile no longer points at it.
-  if (removed.error) console.error("[profile avatar] remove", removed.error.message);
+  try {
+    const { error } = await serverSupabase().storage.from(AVATAR_BUCKET).remove([path]);
+    if (error) console.error("[profile avatar] object cleanup failed");
+  } catch {
+    console.error("[profile avatar] object cleanup failed");
+  }
+}
+
+/** Update only if the previous path still matches, then remove the exact object we replaced. */
+async function swapAvatar(row: CreatorRow, path: string | null): Promise<CreatorRow | null> {
+  const sb = serverSupabase();
+  let previous = row.avatar_path;
+  for (let attempt = 0; attempt < MAX_SWAP_ATTEMPTS; attempt++) {
+    const update = sb.from("creator_profiles").update({ avatar_path: path }).eq("user_id", row.user_id);
+    const compare = previous === null ? update.is("avatar_path", null) : update.eq("avatar_path", previous);
+    const { data, error } = await compare.select(PROFILE_FIELDS).maybeSingle();
+    if (error) {
+      console.error("[profile avatar] save failed", error.code);
+      // Constraint and permission errors reject the update before commit. Keep the object
+      // if the outcome is unknown, e.g. the connection failed after the update committed.
+      if (/^(?:22[0-9A-Z]{3}|23[0-9A-Z]{3}|42501)$/.test(error.code)) await removeUnused(path);
+      return null;
+    }
+    if (data) {
+      await removeUnused(previous);
+      return data;
+    }
+    if (attempt === MAX_SWAP_ATTEMPTS - 1) break;
+    const current = await sb.from("creator_profiles").select("avatar_path").eq("user_id", row.user_id).maybeSingle();
+    if (current.error || !current.data) break;
+    previous = current.data.avatar_path;
+  }
+
+  await removeUnused(path);
+  return null;
 }
 
 /**
@@ -32,21 +67,14 @@ export async function PUT(req: Request) {
   if (!row) return NextResponse.json(UNAVAILABLE, { status: 503 });
 
   const sb = serverSupabase();
-  const previous = row.avatar_path;
   const path = `${row.public_id}/${randomHex(8)}.${image.ext}`;
   const up = await sb.storage.from(AVATAR_BUCKET).upload(path, image.bytes, { contentType: image.type, upsert: false, cacheControl: "86400" });
   if (up.error) {
-    console.error("[profile avatar] upload", up.error.message);
+    console.error("[profile avatar] upload failed");
     return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });
   }
-  const { data, error } = await sb.from("creator_profiles").update({ avatar_path: path })
-    .eq("user_id", user.id).select("user_id,public_id,nickname,avatar_path").single();
-  if (error) {
-    console.error("[profile avatar] save", error.message);
-    await removeOld(path);
-    return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });
-  }
-  await removeOld(previous);
+  const data = await swapAvatar(row, path);
+  if (!data) return NextResponse.json({ error: "사진을 저장하지 못했어요." }, { status: 500 });
   const result: MyProfile = { author: authorOf(data), nickname: data.nickname };
   return NextResponse.json(result);
 }
@@ -57,14 +85,8 @@ export async function DELETE() {
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const row = await myCreatorRow(user.id);
   if (!row) return NextResponse.json(UNAVAILABLE, { status: 503 });
-  const previous = row.avatar_path;
-  const { data, error } = await serverSupabase().from("creator_profiles").update({ avatar_path: null })
-    .eq("user_id", user.id).select("user_id,public_id,nickname,avatar_path").single();
-  if (error) {
-    console.error("[profile avatar] clear", error.message);
-    return NextResponse.json({ error: "사진을 지우지 못했어요." }, { status: 500 });
-  }
-  await removeOld(previous);
+  const data = await swapAvatar(row, null);
+  if (!data) return NextResponse.json({ error: "사진을 지우지 못했어요." }, { status: 500 });
   const result: MyProfile = { author: authorOf(data), nickname: data.nickname };
   return NextResponse.json(result);
 }

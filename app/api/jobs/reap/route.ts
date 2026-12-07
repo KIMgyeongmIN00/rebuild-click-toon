@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { trackGenerationOutcome } from "@/lib/analytics/generation";
+import { reapAccountObjects } from "@/lib/server/account-object-cleanup";
 import { serverSupabase } from "@/lib/supabase/server";
 import { QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
 
@@ -33,6 +34,8 @@ export async function POST(req: NextRequest) {
       url: `${origin}${QSTASH_REAP_PATH}`,
     });
     if (!verified) return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+
+    after(reapAccountObjects);
 
     const sb = serverSupabase();
     const data: { id: string; owner: string; kind: string; provider: string; created_at: string; updated_at: string }[] = [];

@@ -7,3 +7,4 @@
 ## 규칙
 - 같은 데이터는 같은 키로. 쓰기 후에는 해당 키를 invalidate(`invalidateCharacters` 등).
 - API 응답 형태가 바뀌면 여기 타입을 함께 고친다.
+- `PopularEntry`의 순위 집계는 `likes`를 사용한다.

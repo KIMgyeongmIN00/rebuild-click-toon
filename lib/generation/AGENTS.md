@@ -20,6 +20,6 @@
 - 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.
 - 투명 배경 결과도 워커가 받은 PNG를 그대로 `image/png`로 저장하고 확장자는 MIME에서 정한다(`image-format.ts`). 다운로드·갤러리는 PNG 가정이다.
-- `gpt-image-2.6-sunburst` 원가 항목은 표준 단가다. `gpt-image-2` 항목은 아직 절반(Batch) 단가로 남아 있다.
+- `gpt-image-2`, `gpt-image-2.6-sunburst`, `gpt-6.1-terra`는 표준 단가로 추정한다. 관리자 화면은 저장된 토큰 수에 최신 `RATE_VERSION`을 적용한다.
 - 옛 생성 기록(스타일 ID, background 없음)도 다시 읽혀야 한다.
 - 실제 모델 호출 테스트는 비용이 든다 — 실행 전 사용자 확인, 결과는 `docs/rebuild/features/generation/verification/<날짜>-<주제>/`에 보관한다. 생성 품질 코드를 변경하면 [AI 품질 고도화](../../docs/rebuild/ai-refinement.md)와 [생성 검증 기록](../../docs/rebuild/features/generation/README.md)을 함께 갱신한다.

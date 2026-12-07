@@ -21,10 +21,20 @@ let updates = [];
 let updateError = null;
 let uploads = [];
 let removed = [];
+let afterUpload = async () => {};
 function from(table) {
   const filters = [];
   let patch = null;
   const rows = () => (tables[table] ?? []).filter((row) => filters.every((keep) => keep(row)));
+  const single = async () => {
+    const row = rows()[0];
+    if (patch) {
+      updates.push({ table, patch });
+      if (row && (!updateError || updateError.committed)) Object.assign(row, patch);
+      if (updateError) return { data: null, error: updateError };
+    }
+    return { data: row ? { ...row } : null, error: null };
+  };
   const chain = {
     select: () => chain,
     eq: (col, value) => { filters.push((row) => row[col] === value); return chain; },
@@ -32,17 +42,8 @@ function from(table) {
     is: (col, value) => { filters.push((row) => (row[col] ?? null) === value); return chain; },
     gt: () => chain, in: () => chain, order: () => chain,
     update: (values) => { patch = values; return chain; },
-    maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-    single: async () => {
-      if (patch) {
-        updates.push({ table, patch });
-        if (updateError) return { data: null, error: updateError };
-        const row = rows()[0];
-        Object.assign(row, patch);
-        return { data: row, error: null };
-      }
-      return { data: rows()[0] ?? null, error: null };
-    },
+    maybeSingle: single,
+    single,
     then: (resolve) => resolve({ data: rows(), error: null, count: rows().length }),
   };
   return chain;
@@ -53,8 +54,18 @@ const client = {
   storage: {
     from: (bucket) => ({
       getPublicUrl: (p) => ({ data: { publicUrl: `https://storage.example/${bucket}/${p}` } }),
-      upload: async (p, bytes, options) => { uploads.push({ bucket, path: p, bytes, options }); return { error: null }; },
-      remove: async (paths) => { removed.push(...paths.map((p) => `${bucket}:${p}`)); return { error: null }; },
+      upload: async (p, bytes, options) => {
+        uploads.push({ bucket, path: p, bytes, options });
+        await afterUpload();
+        return { error: null };
+      },
+      remove: async (paths) => {
+        for (const path of paths) {
+          removed.push(`${bucket}:${path}`);
+          assert.ok(!tables.creator_profiles.some((row) => row.avatar_path === path), "never remove the current avatar");
+        }
+        return { error: null };
+      },
     }),
   },
 };
@@ -85,8 +96,9 @@ function reset() {
   user = { id: OWNER, email: EMAIL };
   tables = { creator_profiles: [profileRow()] };
   updates = []; uploads = []; removed = []; updateError = null;
+  afterUpload = async () => {};
   rpcs = {
-    ensure_creator_profiles: ({ p_users }) => ({ data: tables.creator_profiles.filter((row) => p_users.includes(row.user_id)), error: null }),
+    ensure_creator_profiles: ({ p_users }) => ({ data: tables.creator_profiles.filter((row) => p_users.includes(row.user_id)).map((row) => ({ ...row })), error: null }),
   };
 }
 
@@ -158,7 +170,7 @@ test("GET /api/creators/{id}: public payload keys only, no email, user id, priva
   tables.creator_profiles[0].nickname = "달빛";
   tables.creator_profiles[0].avatar_path = `${PUBLIC}/0011223344556677.webp`;
   let asked = null;
-  rpcs.creator_works = (args) => {
+  rpcs.creator_works_page_v2 = (args) => {
     asked = args;
     return { data: [
       { kind: "result", id: "11111111-1111-4111-8111-111111111111", owner: OWNER, name: null, scope: "scene", data: { figures: [figure], extraPrompt: "hidden-prompt" },
@@ -185,11 +197,35 @@ test("GET /api/creators/{id}: public payload keys only, no email, user id, priva
 
   // The cursor is passed on as sent; nonsense is ignored.
   await creatorRoute(req("?before=2026-12-04T01%3A00%3A00.123456%2B00%3A00"), { params: Promise.resolve({ id: PUBLIC }) });
-  assert.equal(asked.p_before, "2026-12-04T01:00:00.123456+00:00");
+  assert.equal(asked.p_before_at, "2026-12-04T01:00:00.123456+00:00");
+  assert.equal(asked.p_before_id, null, "legacy cursor");
+  const tiedId = "11111111-1111-4111-8111-111111111111";
+  await creatorRoute(req("?before=2026-12-04T01%3A00%3A00.123456%2B00%3A00%7C" + tiedId), { params: Promise.resolve({ id: PUBLIC }) });
+  assert.equal(asked.p_before_at, "2026-12-04T01:00:00.123456+00:00");
+  assert.equal(asked.p_before_id, tiedId);
+  assert.equal(asked.p_limit, 25);
   await creatorRoute(req("?before=nope"), { params: Promise.resolve({ id: PUBLIC }) });
-  assert.equal(asked.p_before, null);
+  assert.equal(asked.p_before_at, null);
   await creatorRoute(req("?before=2026"), { params: Promise.resolve({ id: PUBLIC }) });
-  assert.equal(asked.p_before, null);
+  assert.equal(asked.p_before_at, null);
+});
+
+test("creator pages use the last displayed UUID and exact timestamp only when another row exists", async () => {
+  reset();
+  const createdAt = "2026-12-04T01:00:00.123456+00:00";
+  const rows = Array.from({ length: 25 }, (_, idx) => ({
+    id: `00000000-0000-4000-8000-${String(25 - idx).padStart(12, "0")}`,
+    kind: "result", owner: OWNER, data: {}, result_path: "verify/result.png",
+    visibility: "composition", created_at: createdAt, uses_7d: 0, likes: 0,
+  }));
+  rpcs.creator_works_page_v2 = () => ({ data: rows, error: null });
+  const req = { nextUrl: new URL("https://app.example/") };
+  const context = { params: Promise.resolve({ id: PUBLIC }) };
+  const full = await creatorRoute(req, context);
+  assert.equal(full.body.items.length, 24);
+  assert.equal(full.body.next, `${createdAt}|${rows[23].id}`);
+  rows.pop();
+  assert.equal((await creatorRoute(req, context)).body.next, null);
 });
 
 test("GET /api/creators/{id}: unknown, malformed or user-id lookups are 404", async () => {
@@ -331,6 +367,52 @@ test("PUT/DELETE /api/profile/avatar store under the public id with a random nam
   assert.deepEqual(removed, [`avatars:${uploads[0].path}`]);
   user = null;
   assert.equal((await avatarDelete()).status, 401);
+});
+
+test("concurrent avatar uploads both succeed and only the last committed file remains", async () => {
+  reset();
+  const old = `${PUBLIC}/aaaaaaaaaaaaaaaa.webp`;
+  tables.creator_profiles[0].avatar_path = old;
+  const barrier = Promise.withResolvers();
+  afterUpload = async () => {
+    if (uploads.length === 2) barrier.resolve();
+    await barrier.promise;
+  };
+  const request = () => ({ json: async () => ({ image: url("webp", webp()) }) });
+  const replies = await Promise.all([avatarRoute(request()), avatarRoute(request())]);
+  assert.deepEqual(replies.map((reply) => reply.status), [200, 200]);
+  assert.equal(updates.length, 3, "the request that loses the comparison retries from the current path");
+
+  const winner = tables.creator_profiles[0].avatar_path;
+  assert.equal(winner, updates.at(-1).patch.avatar_path);
+  const objects = [old, ...uploads.map((upload) => upload.path)];
+  assert.equal(new Set(objects).size, 3);
+  assert.deepEqual(objects.filter((path) => !removed.includes(`avatars:${path}`)), [winner]);
+});
+
+test("a rejected avatar update leaves the previous photo referenced and removes only the upload", async (t) => {
+  reset();
+  t.mock.method(console, "error", () => {});
+  const old = `${PUBLIC}/aaaaaaaaaaaaaaaa.webp`;
+  tables.creator_profiles[0].avatar_path = old;
+  updateError = { code: "23514" };
+  const reply = await avatarRoute({ json: async () => ({ image: url("webp", webp()) }) });
+  assert.equal(reply.status, 500);
+  assert.equal(tables.creator_profiles[0].avatar_path, old);
+  assert.deepEqual(removed, [`avatars:${uploads[0].path}`]);
+});
+
+test("an unknown avatar update outcome preserves both paths for safe recovery", async (t) => {
+  reset();
+  t.mock.method(console, "error", () => {});
+  const old = `${PUBLIC}/aaaaaaaaaaaaaaaa.webp`;
+  tables.creator_profiles[0].avatar_path = old;
+  updateError = { code: "", committed: true };
+  const reply = await avatarRoute({ json: async () => ({ image: url("webp", webp()) }) });
+  assert.equal(reply.status, 500);
+  assert.equal(uploads.length, 1);
+  assert.equal(tables.creator_profiles[0].avatar_path, uploads[0].path);
+  assert.deepEqual(removed, []);
 });
 
 test("the profile page is public, noindex and not in the sitemap", () => {

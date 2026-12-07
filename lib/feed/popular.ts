@@ -2,14 +2,8 @@ import { figureSchema } from "@/types/pose";
 import { ultimateRigPoseSchema } from "@/lib/pose/ultimate-rig";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 
-/**
- * One ranked place. `likes` is set when the ranking counts likes (popular_by_likes,
- * bootstrap/0011); `uses` only while the API falls back to the older "이 구도로 만들기"
- * ranking (popular_compositions_by_kind, 0016) because 0011 is not applied yet.
- */
-export type RankedEntry = { key: string; likes?: number; uses?: number; rank: number; previousRank: number | null };
-
-const score = (entry: RankedEntry) => entry.likes ?? entry.uses ?? 0;
+/** One ranked place in the likes chart (popular_by_likes, bootstrap/0011). */
+export type RankedEntry = { key: string; likes: number; rank: number; previousRank: number | null };
 
 /**
  * Ranks again after the API dropped entries it cannot show (a pose or result made
@@ -18,7 +12,8 @@ const score = (entry: RankedEntry) => entry.likes ?? entry.uses ?? 0;
  * popular_by_likes stay exactly the same.
  */
 export function rerank<T extends RankedEntry>(entries: T[]): T[] {
-  return entries.map((entry) => ({ ...entry, rank: 1 + new Set(entries.filter((other) => score(other) > score(entry)).map(score)).size }));
+  const scores = [...new Set(entries.map((entry) => entry.likes))].sort((a, b) => b - a);
+  return entries.map((entry) => ({ ...entry, rank: scores.indexOf(entry.likes) + 1 }));
 }
 
 /** The figures of a saved pose for the chart's silhouette; owner characters are not included. */

@@ -34,7 +34,8 @@
 - [x] **후보 2 `gpt-image-2.6-flare` 1회 테스트:** 같은 조건 1장. 기준선은 A/B의 `gpt-image-2` 결과(`back_full__full.jpg`, 같은 프롬프트)를 썼다. **결과: 모든 항목이 맞았고 흰 불투명 배경이다.** 토큰 텍스트 833 · 이미지 입력 2,240 · 이미지 출력 1,296, 지연 7.2초(기준선 61.4초).
 - [ ] **남은 사례로 추가 테스트:** 원래 계획한 QA-01·11 입력 세트(`half-after` 반신 크롭, `duo16-after` 2인 9:16, `flat-after` 선화·명암 없음)를 flare로, sunburst는 `background: "opaque"`를 보낸 뒤에만 돌린다. 9:16·4:3 커스텀 크기 수락도 이때 확인한다.
 - [x] **모델별 원가 정리(Batch 제외, 표준 단가):** 계산식 `텍스트 입력 × $5/M + 이미지 입력 × $8/M + 이미지 출력 × $30/M`, 1,450원/USD 가정. **장당 `gpt-image-2` $0.1772(257원), sunburst $0.0609(88원), flare $0.0610(88원).** 단가는 세 모델이 같고, 새 모델의 이미지 출력 토큰이 같은 864×1152 high에서 1/4(5,176 → 약 1,295)이라 원가가 약 66% 줄었다.
-- [ ] **원가표 코드 반영(sunburst 항목은 `feat/sunburst-transparent-option`에서 추가, `gpt-image-2`·flare는 남음):** `lib/generation/estimated-cost.ts`에 `gpt-image-2.6-sunburst`·`gpt-image-2.6-flare` 단가를 추가하고, `gpt-image-2`의 현재 값(Batch 단가와 같은 절반 값)을 표준 단가로 고친다. 크레딧 가격 마진도 다시 계산해 보고한다.
+- [x] **원가표 표준 단가 반영:** `gpt-image-2`, `gpt-image-2.6-sunburst`, `gpt-6.1-terra`의 표준 단가를 기록했다. 관리자 화면에서 과거 `gpt-image-2` 작업의 추정액은 같은 토큰 수에서 두 배다. Terra의 공식 캐시 적중 단가는 $0.05/100만 토큰이다. 현재 기록의 토큰 필드에는 캐시 적중 수가 없어 추정액에는 표준 입력 단가를 적용한다. [분석 A/B 가격 근거](verification/2026-12-06-pre-analysis-ab/README.md)
+- [ ] **flare 원가표 반영:** `gpt-image-2.6-flare`의 표준 단가를 추가하고, 사용할 때의 크레딧 가격 마진을 계산한다.
 - [x] **결과 기록:** [verification/2026-12-06-image-model-2-6](verification/2026-12-06-image-model-2-6/README.md)에 `results.jsonl`, 모델별 PNG·jpg, 표와 판정을 남겼다. Claude 1차 판정은 **flare를 교체 후보 1순위**로 본다(품질 같음, 원가 1/3, 지연 1/8). 한 사례·한 장이라는 한계가 있다.
 - [x] **기본 모델 전환(코드, 미배포):** 사용자 승인으로 기본값을 `gpt-image-2.6-sunburst`로 바꾸고 투명 배경 선택지를 추가했다([상세](2026-12-06-sunburst-transparent-option.md)). `OPENAI_IMAGE_MODEL`을 따로 두었는지 Worker에서 확인하고 배포는 별도 승인.
 - [ ] **(이전 항목) 채택 결정:** 결과를 본 뒤 기본 모델을 정하고 `OPENAI_IMAGE_MODEL`을 바꾼다. `gpt-image-2`가 deprecated이므로 현행 유지 여부도 함께 본다. 운영 배포는 별도로 승인받는다.

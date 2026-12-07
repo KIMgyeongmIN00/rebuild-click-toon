@@ -48,6 +48,7 @@ Module._load = function (name, ...args) {
     },
     "@/lib/generation/provider-audit": { recordProviderAudit: async (id, audit) => { calls.push(["audit", id, audit.provider]); } },
     "@/lib/generation/run": { runGeneration: async (id) => { calls.push(["run", id]); return runImpl(); } },
+    "@/lib/server/account-object-cleanup": { reapAccountObjects: async () => {} },
     "@/lib/analytics/generation": { trackGenerationOutcome: () => {} },
   };
   if (name === "@/lib/jobs/qstash") return require(path.join(__dirname, "../lib/jobs/qstash.ts"));

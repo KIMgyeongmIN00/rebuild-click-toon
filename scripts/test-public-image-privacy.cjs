@@ -67,7 +67,7 @@ function reset() {
       visibility: row.visibility, result_generation_id: row.id, result_path: row.result_path, created_at: row.created_at, uses_7d: 0, likes: 3 };
   rpcs = {
     feed_items: () => ({ data: [feedRow(tables.generations[0], "result"), feedRow(tables.saved_poses[0], "pose"), feedRow(tables.saved_poses[1], "pose")], error: null }),
-    creator_works: () => ({ data: [feedRow(tables.generations[0], "result"), feedRow(tables.saved_poses[0], "pose"), feedRow(tables.saved_poses[1], "pose")], error: null }),
+    creator_works_page_v2: () => ({ data: [feedRow(tables.generations[0], "result"), feedRow(tables.saved_poses[0], "pose"), feedRow(tables.saved_poses[1], "pose")], error: null }),
     ensure_creator_profiles: ({ p_users }) => ({ data: tables.creator_profiles.filter((row) => p_users.includes(row.user_id)), error: null }),
     popular_by_likes: ({ p_kind }) => ({ data: p_kind === "pose"
       ? [{ composition_key: `saved:${POSE}`, likes: 4, rank: 1, previous_rank: null }, { composition_key: `saved:${POSE_WITH_IMAGE}`, likes: 2, rank: 2, previous_rank: 1 }]

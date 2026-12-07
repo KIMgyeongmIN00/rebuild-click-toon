@@ -120,17 +120,27 @@ export async function feedDetail(id: string, viewer: string | null): Promise<Fee
 
 export const CREATOR_PAGE = 24;
 
+export function creatorWorksCursor(raw: string | null) {
+  const [time = "", id, ...extra] = (raw ?? "").split("|");
+  const at = cursorTime(time);
+  if (!at || extra.length || (id !== undefined && !UUID.test(id))) return { at: null, id: null };
+  return { at, id: id ?? null };
+}
+
 type WorkRow = SavedPoseRow & { kind: "pose" | "result"; result_path: string | null; uses_7d: number; likes: number };
 
 /**
- * One page of a creator's public works for /creators/{id}, newest first (creator_works, 0012).
+ * One page of a creator's public works for /creators/{id}, newest first (creator_works_page_v2, 0014).
  * Returns profile cards only (toCreatorWork): no owner, prompt or character fields.
  * null when the lookup failed, so the page can say so instead of showing an empty profile.
  */
-export async function creatorWorksPage(owner: string, before: string | null): Promise<{ items: CreatorWork[]; next: string | null } | null> {
-  const { data, error } = await serverSupabase().rpc("creator_works", { p_owner: owner, p_limit: CREATOR_PAGE, p_before: before });
+export async function creatorWorksPage(owner: string, before: ReturnType<typeof creatorWorksCursor>): Promise<{ items: CreatorWork[]; next: string | null } | null> {
+  const { data, error } = await serverSupabase().rpc("creator_works_page_v2", {
+    p_owner: owner, p_limit: CREATOR_PAGE + 1, p_before_at: before.at, p_before_id: before.id,
+  });
   if (error) { console.error("[creators] works", error.message); return null; }
-  const rows = (data ?? []) as WorkRow[];
+  const fetched = (data ?? []) as WorkRow[];
+  const rows = fetched.slice(0, CREATOR_PAGE);
   const items = await Promise.all(rows.map(async (row) => {
     const counts = { uses: Number(row.uses_7d), likes: Number(row.likes), liked: false, mine: false };
     const item = row.kind === "result"
@@ -138,5 +148,6 @@ export async function creatorWorksPage(owner: string, before: string | null): Pr
       : await toPoseItem(row, counts);
     return toCreatorWork(item);
   }));
-  return { items, next: rows.length === CREATOR_PAGE ? rows[rows.length - 1].created_at : null };
+  const last = rows.at(-1);
+  return { items, next: last && fetched.length > CREATOR_PAGE ? `${last.created_at}|${last.id}` : null };
 }
