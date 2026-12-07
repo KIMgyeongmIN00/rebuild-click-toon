@@ -20,12 +20,12 @@ type Kind = (typeof KINDS)[number]["id"];
 const silhouette = (figures: { ultimateRigPose?: unknown; position: [number, number, number]; rotationY: number }[]): SilhouetteFigure[] =>
   figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose as SilhouetteFigure["pose"], position: figure.position, rotationY: figure.rotationY }] : []);
 
-/** Likes in the window (heart + number), or the "N회" use count while the server falls back to the ranking before 0011. */
+/** Likes in the window (heart and number). */
 function Count({ row, className }: { row: ChartRow; className: string }) {
   if (row.likes !== null) {
     return <span className={`inline-flex items-center gap-0.5 tabular-nums ${className}`} aria-label={`좋아요 ${row.likes}개`}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
   }
-  return row.uses !== null ? <span className={`tabular-nums ${className}`}>{row.uses}회</span> : null;
+  return null;
 }
 
 function ChangeMark({ row }: { row: ChartRow }) {
@@ -138,7 +138,7 @@ export function PopularPoses() {
             </div>
             <div className="space-y-2 p-3">
               <p className="truncate text-sm font-semibold">{picture?.title ?? top.label}</p>
-              <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{(top.likes !== null || top.uses !== null) && <> · <Count row={top} className="align-middle" /></>}</p>
+              <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{top.likes !== null && <> · <Count row={top} className="align-middle" /></>}</p>
               <Link href={top.href} className="flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:opacity-90">이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></Link>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
-import { toResultItem, UUID, type ResultRow } from "@/lib/server/feed";
+import { resultScene, UUID } from "@/lib/server/feed";
 import { rerank, savedPoseFigures, type RankedEntry } from "@/lib/feed/popular";
 import { publicImageUrl } from "@/lib/feed/public-images";
 
@@ -10,33 +10,19 @@ export const dynamic = "force-dynamic";
 const WINDOWS = ["realtime", "today", "week"] as const;
 const KINDS = ["pose", "result"] as const;
 type SavedRow = { id: string; name: string; scope: string; data: unknown; thumb_path: string | null };
-type RankRow = { composition_key: string; likes?: number | string; uses?: number | string; rank: number; previous_rank: number | null };
-/** PostgREST / Postgres codes for "no such function": bootstrap/0011 is not applied yet. */
-const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
+type RankRow = { composition_key: string; likes: number | string; rank: number; previous_rank: number | null };
+type ResultRow = { id: string; pose: unknown };
 
-/**
- * The ranking rows: likes given in the window (popular_by_likes, bootstrap/0011). Until
- * 0011 is applied that function does not exist, and the older "이 구도로 만들기" count
- * (popular_compositions_by_kind, 0016) answers instead, so a deploy before the migration
- * still shows a chart. null on any other error.
- */
+/** Likes given in the window (bootstrap/0011). */
 async function rankRows(window: string, kind: string): Promise<RankedEntry[] | null> {
-  const sb = serverSupabase();
-  const args = { p_window: window, p_kind: kind };
-  const byLikes = await sb.rpc("popular_by_likes", args);
-  if (!byLikes.error) {
-    return ((byLikes.data ?? []) as RankRow[]).map((row) => ({ key: row.composition_key, likes: Number(row.likes), rank: row.rank, previousRank: row.previous_rank }));
-  }
-  if (!MISSING_FUNCTION.has(byLikes.error.code ?? "")) {
-    console.error("[compositions/popular]", byLikes.error.message);
+  const { data, error } = await serverSupabase().rpc("popular_by_likes", { p_window: window, p_kind: kind });
+  if (error) {
+    console.error("[compositions/popular]", error.message);
     return null;
   }
-  const byUses = await sb.rpc("popular_compositions_by_kind", args);
-  if (byUses.error) {
-    console.error("[compositions/popular] fallback", byUses.error.message);
-    return null;
-  }
-  return ((byUses.data ?? []) as RankRow[]).map((row) => ({ key: row.composition_key, uses: Number(row.uses), rank: row.rank, previousRank: row.previous_rank }));
+  return ((data ?? []) as RankRow[]).map((row) => ({
+    key: row.composition_key, likes: Number(row.likes), rank: row.rank, previousRank: row.previous_rank,
+  }));
 }
 
 /**
@@ -52,23 +38,21 @@ export async function GET(req: NextRequest) {
   const ranked = await rankRows(window, kind);
   if (!ranked) return NextResponse.json({ items: [] });
   let items = ranked;
-  // popular_by_likes counts only public items. The API checks again so a pose or result
-  // made private since, or the 0016 fallback (which counts private ones), never shows; it
-  // then ranks what is left so no place is empty.
+  // Recheck visibility after the ranking query, then close any gaps in the ranks.
   if (kind === "result" && items.length) {
     // Results carry their picture and figures; results made private since are dropped.
     const ids = items.map((item) => item.key.slice("result:".length)).filter((id) => UUID.test(id));
     const { data: rows } = ids.length
-      ? await serverSupabase().from("generations").select("id,owner,pose,result_path,visibility,created_at,published_at")
+      ? await serverSupabase().from("generations").select("id,pose")
         .in("id", ids).neq("visibility", "private").eq("status", "done").not("result_path", "is", null)
       : { data: [] };
     const byId = new Map((rows ?? []).map((row) => [row.id as string, row as ResultRow]));
-    const resolved = await Promise.all(items.map(async (item) => {
+    const resolved = items.map((item) => {
       const row = byId.get(item.key.slice("result:".length));
       if (!row) return null;
-      const result = await toResultItem(row, { uses: item.uses ?? 0, likes: item.likes ?? 0, liked: false, mine: false });
-      return { ...item, result: { id: result.id, image: result.image, figures: result.figures, settings: result.settings } };
-    }));
+      const { figures, settings } = resultScene(row.pose);
+      return { ...item, result: { id: row.id, image: publicImageUrl("result", row.id), figures, settings } };
+    });
     items = rerank(resolved.filter((item) => item !== null));
   } else if (items.some((item) => item.key.startsWith("saved:"))) {
     // Public saved poses: name, silhouette, thumbnail. Never the owner, tags or description.

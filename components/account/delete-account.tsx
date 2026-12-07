@@ -34,7 +34,7 @@ export function DeleteAccount() {
     <section aria-labelledby="delete-title" className="space-y-3 rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger)]/5 p-4 text-sm">
       <h3 id="delete-title" className="font-semibold">회원 탈퇴</h3>
       <ul className="space-y-1 text-xs leading-relaxed text-[var(--muted)]">
-        <li>· 계정, 캐릭터, 저장한 자세, 만든 그림과 공개한 결과물이 모두 바로 삭제되고 되돌릴 수 없어요.</li>
+        <li>· 탈퇴하면 계정과 저장한 작품 정보가 삭제돼요. 이미지 파일은 순차적으로 정리되며 복구할 수 없어요.</li>
         <li>· 남은 무료 · 유료 크레딧과 이용 중인 이용권은 사라져요. 환불을 원하면 탈퇴 전에 <Link href="/policy/refund" className="underline">환불 정책</Link>에 따라 요청해 주세요.</li>
         <li>· 결제 기록은 전자상거래법에 따라 5년간 계정과 분리해 보관한 뒤 파기해요.</li>
       </ul>

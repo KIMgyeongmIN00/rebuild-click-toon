@@ -17,11 +17,11 @@
 | `generations/` (`[id]`, `retry`, `visibility`, `like`, `thumb`, `scene`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
-| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011 전에는 함수가 없으면 `popular_compositions_by_kind`로 대체), 모음 |
+| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011), 모음 |
 | `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`). 지금 공개인지 확인하고 Storage에서 service role로 받아 그대로 흘려보낸다. `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=60`(`lib/feed/public-images.ts`), 200만 `caches.default`(키=경로)에 저장해 적중 시 공개 확인을 건너뛴다(비공개 노출 최대 약 1시간). ETag·304, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
-| `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works`, `?before=`). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
-| `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 공개 버킷 `avatars/<public_id>/`) |
-| `account/delete` | 회원 탈퇴(0008). 프로필 사진 폴더 `avatars/<public_id>/`도 지운다 |
+| `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
+| `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 공개 버킷 `avatars/<public_id>/`, DB 경로 비교로 실제 교체한 객체만 삭제) |
+| `account/delete` | 회원 탈퇴 RPC(0015). 0008의 결제 기록 분리와 파일 삭제 큐 기록을 한 트랜잭션에서 처리한다 |
 | `admin/demo`, `admin/payments/[orderId]/refund` | 시연 모드 토글, 관리자 환불(`isAdmin` 필수) |
 | `geo/` | 국외 접속 판단(쿠키 동의 배너) |
 | `dev/ultimate-rig` | 개발 전용 |
@@ -35,7 +35,7 @@
 6. 실패는 안정적인 코드(`INSUFFICIENT_CREDITS`, `GENERATION_IN_PROGRESS` 등)로 응답. 새 코드는 `lib/ui/friendly-error.ts`에 문구 추가.
 7. 응답 후 해도 되는 일(분석 이벤트)은 `after()`.
 8. 캐시되면 안 되는 라우트는 `export const dynamic = "force-dynamic"`.
-9. 탈퇴(`account/delete`)는 약관 제4조대로 결과물까지 지운다. 결과 원본·포즈 렌더는 `<character_id>/` 아래에 있으므로 `generations.result_path`·`render_path`로 지우고, 회원 폴더(`results`·`renders`·`pose-thumbs`)와 캐릭터 참조 폴더도 비운다. 파일 삭제나 목록 조회가 실패하면 계정을 지우지 않는다. 파일을 새 경로 규칙으로 저장하게 되면 여기도 함께 바꾼다(`scripts/test-account-delete.cjs`).
+9. 탈퇴(`account/delete`)는 계정·작품 DB 행 삭제와 파일 큐 기록을 함께 커밋한다. 서명된 `jobs/reap`이 원본 경로와 회원·캐릭터·프로필 폴더를 정리한다. 저장소 실패 시 큐를 남겨 재시도한다. 파일을 새 경로 규칙으로 저장하게 되면 파일 큐와 소비자를 함께 바꾼다(`scripts/test-account-delete.cjs`).
 
 ## 같이 바꿀 것
 - 응답 형태: 호출하는 `lib/data/queries.ts`·컴포넌트, `scripts/test-*`.

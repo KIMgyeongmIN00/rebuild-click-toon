@@ -5,7 +5,7 @@
 | 라우트 | 하는 일 |
 | --- | --- |
 | `run/` | QStash가 생성 1건을 실행하라고 호출 → `runGeneration`(`lib/generation/run.ts`) |
-| `reap/` | 10분마다 스케줄 호출. 시작 안 된 `queued` 작업은 20분, `queued`·`processing` 작업은 150분 지나면 실패 처리하고 크레딧 반환 |
+| `reap/` | 10분마다 스케줄 호출. 시작 안 된 `queued` 작업은 20분, `queued`·`processing` 작업은 150분 지나면 실패 처리하고 크레딧 반환. 회원 탈퇴 후 남은 파일 큐도 처리한다 |
 
 ## 규칙
 - 첫 줄에서 `verifyQstashRequest`(서명·본문·URL) 검증. 실패하면 401, 아무것도 쓰지 않는다.
