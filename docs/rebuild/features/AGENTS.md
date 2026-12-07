@@ -15,4 +15,5 @@
 - [payments](payments/AGENTS.md) — 결제 흐름·요금제·크레딧
 - [photo-pose](photo-pose/AGENTS.md) — 사진에서 자세와 카메라 구도를 가져오는 기능
 - [pose-editor](pose-editor/AGENTS.md) — 3D 포즈 편집기·리그와 자세 데이터
+- [rag](rag/AGENTS.md) — R2 이미지 이전과 pgvector RAG 계획
 - [seo](seo/AGENTS.md) — 검색 노출과 브랜드 도메인 설정

@@ -6,6 +6,7 @@
 
 ## 하위 문서
 - [rebuild/AGENTS.md](./rebuild/AGENTS.md) — 설계·결정·현황 문서와 상태표
+- [rebuild/features/rag/AGENTS.md](./rebuild/features/rag/AGENTS.md) — R2 이미지 이전과 pgvector RAG 계획
 
 ## 이 문서가 직접 담당하는 곳
 | 경로 | 다루는 법 |
