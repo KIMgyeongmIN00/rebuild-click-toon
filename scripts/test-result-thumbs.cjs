@@ -39,7 +39,7 @@ const server = {
 const root = path.join(__dirname, "..");
 const load = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
+  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log" || name === "@/lib/generation/title") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => store.cloudflare };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };

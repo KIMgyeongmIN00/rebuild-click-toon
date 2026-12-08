@@ -23,6 +23,7 @@ const SHOWN_RESULT = "66666666-6666-4666-8666-666666666666"; // private, but sho
 const PRIVATE_RESULT = "77777777-7777-4777-8777-777777777777";
 const UNFINISHED = "88888888-8888-4888-8888-888888888888";
 const SECRETS = [OWNER, CHARACTER];
+const PRIVATE_TITLE = "owner-only result title";
 
 let tables;
 let rpcs;
@@ -39,7 +40,7 @@ const pose = (id, extra = {}) => ({
 });
 const generation = (id, extra = {}) => ({
   id, owner: OWNER, character_id: CHARACTER, pose: { figures: [figure], style: "color_webtoon" }, status: "done",
-  result_path: `${CHARACTER}/${id}.png`, visibility: "composition", created_at: "2026-12-05T02:00:00+00:00", published_at: null, extra_prompt: "x", ...extra,
+  result_path: `${CHARACTER}/${id}.png`, visibility: "composition", created_at: "2026-12-05T02:00:00+00:00", published_at: null, extra_prompt: "x", title: PRIVATE_TITLE, ...extra,
 });
 
 function reset() {
@@ -149,6 +150,7 @@ test("feed, popular, feed detail and creator profile carry no owner or character
     const text = JSON.stringify(body);
     assert.ok(text.length > 20, `${name} answered`);
     for (const secret of SECRETS) assert.ok(!text.includes(secret), `${name} leaks ${secret === OWNER ? "the owner id" : "a character id"}`);
+    assert.ok(!text.includes(PRIVATE_TITLE), `${name} leaks the owner's result title`);
     // Every id left is a public item id (pose or result), never anything else.
     const items = new Set([POSE, POSE_WITH_IMAGE, RESULT, SHOWN_RESULT]);
     for (const id of text.match(UUIDS) ?? []) assert.ok(items.has(id), `${name}: unexpected id ${id}`);

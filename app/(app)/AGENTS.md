@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `page.tsx` (`/`) | 홈: 피드·인기 포즈·FAQ·JSON-LD | `components/home`, `lib/home`, `lib/pose` |
 | `characters/` (`new`, `[id]`) | 캐릭터 목록·등록·상세, AI 컨셉아트 | `components/characters`, `app/api/generate` |
-| `gallery/` | 내 결과물 | `lib/data` |
+| `gallery/` | 내 결과물. 상세에서 본인만 보는 제목 입력(0018 전 DB에서는 숨김) | `lib/data`, `components/result-title-form.tsx`, `lib/generation/title.ts` |
 | `me/` | 마이페이지: 플랜·크레딧·사용·결제 내역·공개 프로필(닉네임·사진)·탈퇴 | `components/account`, `components/profile` |
 | `feed/[id]/` | 공개 결과물·자세 공유 링크(noindex) | `lib/server` |
 | `creators/[id]/` | 작가 공개 프로필: 닉네임·사진·공개 작품(noindex, 비로그인 공개, `id`는 랜덤 `public_id`) | `components/profile`, `lib/server/creators.ts` |
