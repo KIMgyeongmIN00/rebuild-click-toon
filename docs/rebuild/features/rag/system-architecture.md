@@ -13,6 +13,8 @@
 
 두 플래그는 정확히 문자열 `true`일 때만 켜지며 기본값은 꺼짐이다. 플래그 설정은 [runtime.ts](../../../../lib/rag/runtime.ts), 실제 적용 조건은 [run.ts](../../../../lib/generation/run.ts)를 따른다.
 
+사진 포즈 분석에서 유사 포즈값을 검색해 추정 AI에 제공하는 경로도 전체 목적에 포함된다. 이 경로는 이 문서의 이미지 장면 벡터와 별도의 표·검색 함수(0020 `pose_examples`, `match_pose_examples`)와 플래그(`PHOTO_POSE_RAG`)를 쓰며 기본 꺼짐이다. [구현 계획](../photo-pose/2026-12-08-pose-example-rag-plan.md)
+
 ## 전체 흐름
 
 ```mermaid
