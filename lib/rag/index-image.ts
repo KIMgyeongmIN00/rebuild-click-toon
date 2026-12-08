@@ -7,7 +7,9 @@
 // chunks, JPEG APP1-APP15 and comments, WebP EXIF/XMP/ICCP). The model resizes the image.
 import { cleanJpeg, cleanWebp } from "@/lib/server/avatar-image";
 
-export const MAX_INDEX_IMAGE_BYTES = 20 * 1024 * 1024;
+// Result PNGs are at most ~6 MB (1536x1024 RGBA). The bound keeps the bytes, the hash copy and the
+// base64 request body well inside the Worker's 128 MB memory.
+export const MAX_INDEX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MIN_SIDE = 64;
 const MAX_SIDE = 4096;
 const MAX_PIXELS = 40_000_000;
