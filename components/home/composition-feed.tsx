@@ -13,6 +13,10 @@ import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedIt
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
 import { mergePages } from "@/lib/feed/pagination";
+import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggestions";
+import { FEATURED_DUO_IDS, RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
+import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
+import { ULTIMATE_RIG_PRESETS } from "@/lib/pose/ultimate-rig-presets";
 import { CARD_CAPTION_HEIGHT, CARD_GAP, DEFAULT_ASPECT, POSE_CARD_RATIO, cardBox, placeInColumns, safeRatio } from "@/lib/feed/card-box";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
@@ -27,8 +31,10 @@ type Filter = (typeof FILTERS)[number];
 
 type Card = {
   key: string;
-  kind: "example" | "result" | "pose";
-  target: DetailTarget;
+  /** "preset": a default composition without a picture, offered only as a suggestion. */
+  kind: "example" | "result" | "pose" | "preset";
+  /** null: no detail window, the picture opens the workroom. */
+  target: DetailTarget | null;
   title: string;
   image: string | null;
   imageSrcSet?: string;
@@ -84,6 +90,23 @@ function sharedCard(item: FeedItem): Card {
   };
 }
 
+/** Default compositions no example is drawn on (악수, …), editorial picks first. */
+const PRESET_KEYS = [...new Set([
+  ...FEATURED_DUO_IDS.map((id) => `duo:${id}`),
+  ...RECOMMENDED_POSE_IDS.map((id) => `preset:${id}`),
+  ...ULTIMATE_DUO_PRESETS.map((preset) => `duo:${preset.id}`),
+  ...ULTIMATE_RIG_PRESETS.map((preset) => `preset:${preset.id}`),
+])].filter((key) => !picturesFor(key).length);
+
+function presetCard(key: string): Card[] {
+  const info = compositionInfo(key);
+  if (!info) return [];
+  return [{
+    key, kind: "preset", target: null, title: info.label, image: null, ratio: POSE_CARD_RATIO, figures: info.figures, href: info.href, useKey: key,
+    byline: info.figures.length >= 2 ? "2인 구도" : `${info.group} · 1인 구도`, tags: [], search: [info.label], variants: [],
+  }];
+}
+
 const matches = (words: string[], texts: string[]) => !words.length || words.some((word) => texts.some((text) => text.toLowerCase().includes(word)));
 
 /**
@@ -91,7 +114,8 @@ const matches = (words: string[], texts: string[]) => !words.length || words.som
  * poses in one ranking (인기 = 7-day uses x 3 + likes, 급상승 = 24-hour uses,
  * 최신), then operator examples. Poses are smaller and quieter than results.
  * Hovering a card shows "이 구도로 만들기", likes and uses; the picture opens
- * the detail window at /feed/{id}.
+ * the detail window at /feed/{id}. A search that finds nothing offers other
+ * compositions under "이런 포즈는 어때요?" (lib/feed/suggestions.ts).
  */
 export function CompositionFeed({ query }: { query: string }) {
   const [sort, setSort] = useState<Sort>("popular");
@@ -115,10 +139,27 @@ export function CompositionFeed({ query }: { query: string }) {
   const examples = firstLoading || morePages || feed.isFetchingNextPage ? []
     : sort === "latest" ? EXAMPLE_CARDS
     : [...EXAMPLE_CARDS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
-  const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 1);
+  const words = searchWords(query);
   const visible = [...sharedCards, ...examples].filter((card) =>
     (filter === "전체" || (filter === "2인" ? card.figures.length >= 2 : card.tags.includes(filter)))
     && matches(words, card.search));
+  const noResults = visible.length === 0 && !firstLoading && !feed.isFetchingNextPage && !morePages;
+  const suggesting = shouldSuggest({ query, results: visible.length, loading: !noResults, error: feed.isError });
+  const presetCounts = useQuery(compositionCountsQuery(suggesting ? PRESET_KEYS : []));
+  const suggestions = suggesting && !presetCounts.isLoading
+    ? pickSuggestions(query, [...sharedCards, ...examples, ...PRESET_KEYS.flatMap(presetCard)].map((card) => {
+      const info = compositionInfo(card.useKey);
+      const used = card.shared?.uses ?? presetCounts.data?.[card.useKey] ?? counts[card.useKey] ?? 0;
+      return {
+        // The small "same composition" pictures are left out so a suggestion loads one picture.
+        card: { ...card, variants: [] }, uses: used,
+        key: card.useKey, texts: [...card.search, ...(info ? [info.label, info.group, info.hint ?? ""] : [])],
+        figureCount: card.figures.length, popularity: used * 3 + (card.shared?.likes ?? 0), fullSize: card.kind === "result" && !!card.image,
+      };
+    }))
+    : [];
+  // The detail window steps through whichever cards are on screen.
+  const browsable = (visible.length ? visible : suggestions.map((item) => item.card)).flatMap((card) => card.target ? [card.target] : []);
 
   // The detail window has its own address (/feed/{id}) so refresh and shared links open it too.
   const show = useCallback((target: DetailTarget, replace = false) => {
@@ -144,7 +185,7 @@ export function CompositionFeed({ query }: { query: string }) {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
   }, [open]);
-  const openIndex = open ? visible.findIndex((card) => detailPath(card.target) === detailPath(open)) : -1;
+  const openIndex = open ? browsable.findIndex((target) => detailPath(target) === detailPath(open)) : -1;
 
   async function toggleLike(item: FeedItem) {
     if (!signedIn) { toast.info("로그인하면 좋아요를 남길 수 있어요."); return; }
@@ -178,18 +219,27 @@ export function CompositionFeed({ query }: { query: string }) {
           ))}
         </div>
       </div>
-      {visible.length === 0 && !firstLoading && !feed.isFetchingNextPage && !morePages ? (
-        <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8 text-center">
-          <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
-          <Link href="/workshop" className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
-            <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
-          </Link>
+      {noResults ? (
+        <div className="space-y-6">
+          <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8">
+            <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
+            <Link href="/workshop" className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
+              <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
+            </Link>
+          </div>
+          {suggestions.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-base font-semibold">이런 포즈는 어때요?</h3>
+              <FeedColumns columns={columns} sentinel={null} skeletons={0}
+                cards={suggestions.map(({ card, uses: used }) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={used} eager={false} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))} />
+            </div>
+          )}
         </div>
       ) : (
         <div aria-busy={firstLoading || feed.isFetchingNextPage}>
           {hydrated ? (
             <FeedColumns columns={columns} sentinel={morePages ? sentinel : null}
-              cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => show(card.target)} onLike={toggleLike} /> }))}
+              cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))}
               skeletons={firstLoading ? FIRST_SKELETONS : feed.isFetchingNextPage ? NEXT_SKELETONS : 0} />
           ) : (
             // Before hydration the column count is unknown: equal-height placeholders in a CSS grid.
@@ -209,8 +259,8 @@ export function CompositionFeed({ query }: { query: string }) {
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onMouseDown={close}>
           <FeedDetailView target={open} variant="modal" onClose={close}
-            onPrev={openIndex > 0 ? () => show(visible[openIndex - 1].target, true) : undefined}
-            onNext={openIndex >= 0 && openIndex < visible.length - 1 ? () => show(visible[openIndex + 1].target, true) : undefined} />
+            onPrev={openIndex > 0 ? () => show(browsable[openIndex - 1], true) : undefined}
+            onNext={openIndex >= 0 && openIndex < browsable.length - 1 ? () => show(browsable[openIndex + 1], true) : undefined} />
         </div>
       )}
     </section>
@@ -273,6 +323,13 @@ function FeedCardSkeleton() {
   );
 }
 
+/** The picture opens the detail window, or the workroom for a card that has none. */
+function PictureAction({ card, onOpen, children }: { card: Card; onOpen: () => void; children: ReactNode }) {
+  return card.target
+    ? <button type="button" onClick={onOpen} aria-label={`${card.title} ${card.kind === "pose" ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">{children}</button>
+    : <Link href={card.href} aria-label={`${card.title} 작업실에서 열기`} className="block h-full w-full">{children}</Link>;
+}
+
 function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onLike: (item: FeedItem) => void }) {
   const pose = card.kind === "pose";
   const item = card.shared;
@@ -285,7 +342,7 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
   return (
     <li className={`group overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
       <div className={`relative bg-[var(--surface-2)] ${loaded || !card.image ? "" : "animate-pulse motion-reduce:animate-none"}`} style={{ aspectRatio: String(box.width / box.height) }}>
-        <button type="button" onClick={onOpen} aria-label={`${card.title} ${pose ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">
+        <PictureAction card={card} onOpen={onOpen}>
           {card.image && !pose
             // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
             ? <img ref={pictureRef} src={card.image} srcSet={card.imageSrcSet} sizes={card.imageSrcSet ? EXAMPLE_CARD_SIZES : undefined} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} onContextMenu={(event) => event.preventDefault()} className="absolute inset-0 h-full w-full object-cover" />
@@ -293,16 +350,19 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
               // eslint-disable-next-line @next/next/no-img-element -- public pose thumbnail
               ? <img ref={pictureRef} src={card.image} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} className="absolute inset-0 h-full w-full object-contain p-3" />
               : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
-        </button>
+        </PictureAction>
         {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[10px] text-white">운영 예시</span>}
         {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">자세</span>}
+        {card.kind === "preset" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">기본 구도</span>}
         {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/5 via-black/20 to-black/65 opacity-0 transition group-hover:opacity-100" />
+        {card.target && <>
         <button type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
           className="peer absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-white drop-shadow transition group-hover:block focus-visible:block">
           <Eye size={30} aria-hidden="true" />
         </button>
         <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
+        </>}
         <Link href={card.href} aria-label={`${card.title} 구도로 만들기`}
           className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-fg)] shadow transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 sm:px-3 sm:py-2 sm:text-xs">
           <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
