@@ -15,6 +15,7 @@ export const QSTASH_ATTEMPT_TIMEOUT = "15m";
 export const QSTASH_RUN_PATH = "/api/jobs/run";
 export const QSTASH_REAP_PATH = "/api/jobs/reap";
 export const QSTASH_INDEX_PATH = "/api/jobs/index";
+export const QSTASH_POSE_EXAMPLE_PATH = "/api/jobs/pose-example";
 /** One indexing attempt (image read, analysis, embedding, store) fits well inside this. */
 export const QSTASH_INDEX_TIMEOUT = "3m";
 
@@ -76,5 +77,19 @@ export async function publishVisualIndexJob(origin: string, jobId: string, stamp
     retries: 0,
     timeout: QSTASH_INDEX_TIMEOUT,
     deduplicationId: `visual-index-${jobId}-${stamp}`,
+  });
+}
+
+/**
+ * Publishes one pose example job (lib/rag/pose-example-index.ts), separately from the image index
+ * job of the same work so neither repeats the other's paid call. Same delivery rules as above.
+ */
+export async function publishPoseExampleJob(origin: string, jobId: string, stamp: number | string): Promise<void> {
+  await new Client().publishJSON({
+    url: `${origin}${QSTASH_POSE_EXAMPLE_PATH}`,
+    body: { jobId },
+    retries: 0,
+    timeout: QSTASH_INDEX_TIMEOUT,
+    deduplicationId: `pose-example-${jobId}-${stamp}`,
   });
 }

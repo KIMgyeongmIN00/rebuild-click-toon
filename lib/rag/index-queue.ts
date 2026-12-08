@@ -24,7 +24,7 @@ export const INDEX_LEASE_SECONDS = 300;
 export const INDEX_REPUBLISH_SECONDS = 900;
 const RECONCILE_LIMIT = 200;
 
-function bounded(value: string | undefined, fallback: number, min: number, max: number): number {
+export function bounded(value: string | undefined, fallback: number, min: number, max: number): number {
   const n = value?.trim() ? Number(value) : NaN;
   return Number.isSafeInteger(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
