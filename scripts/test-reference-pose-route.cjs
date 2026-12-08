@@ -59,6 +59,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/pose/reference-camera": require("../lib/pose/reference-camera.ts"),
     "@/lib/pose/reference-pose-examples": { referencePoseExamplesText: () => "preset-examples" },
     "./observation": require("../app/api/reference-pose/observation.ts"),
+    // Example retrieval is off here; scripts/test-photo-pose-rag-route.cjs covers it.
+    "@/lib/rag/pose-example-summary": require("../lib/rag/pose-example-summary.ts"),
+    "@/lib/rag/pose-example-search": { photoPoseRagEnabled: () => false, retrievePoseExamples: async () => { throw new Error("retrieval is off"); } },
     "@/lib/ui/friendly-error": require("../lib/ui/friendly-error.ts"),
     "@/lib/server/log": require("../lib/server/log.ts"),
   };

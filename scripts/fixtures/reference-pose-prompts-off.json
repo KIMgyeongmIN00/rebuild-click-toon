@@ -1,0 +1,345 @@
+{
+  "observe": {
+    "prompt": "Find the people in the image: at most 2, the most prominent ones. Number them from image left to right by the center of the body: person 1 is the leftmost. Do not estimate rotation values yet. Describe the viewpoint, then for each person describe cropping, foreshortening and the subject's own left/right (never assume image left is subject left). For each clearly evidenced body part of each person, report visibility, screen direction and degree of bend; mark occluded, cropped or uncertain when appropriate and do not invent hidden details. The body part IDs are: {\"shoulder_l\":\"left upper arm, shoulder to elbow\",\"elbow_l\":\"left forearm, elbow to wrist\",\"hip_l\":\"left thigh, hip to knee\",\"knee_l\":\"left shin, knee to ankle\",\"shoulder_r\":\"right upper arm, shoulder to elbow\",\"elbow_r\":\"right forearm, elbow to wrist\",\"hip_r\":\"right thigh, hip to knee\",\"knee_r\":\"right shin, knee to ankle\",\"root\":\"pelvis\",\"torso\":\"spine from waist to chest, relative to the pelvis\",\"head\":\"neck and head, relative to the chest\",\"clavicle_l\":\"left shoulder girdle\",\"wrist_l\":\"left hand relative to its forearm\",\"ankle_l\":\"left foot relative to its shin\",\"toes_l\":\"left toes\",\"thumb_l\":\"left thumb\",\"finger1_l\":\"left index finger\",\"finger2_l\":\"left middle finger\",\"finger3_l\":\"left ring finger\",\"finger4_l\":\"left little finger\",\"clavicle_r\":\"right shoulder girdle\",\"wrist_r\":\"right hand relative to its forearm\",\"ankle_r\":\"right foot relative to its shin\",\"toes_r\":\"right toes\",\"thumb_r\":\"right thumb\",\"finger1_r\":\"right index finger\",\"finger2_r\":\"right middle finger\",\"finger3_r\":\"right ring finger\",\"finger4_r\":\"right little finger\"}. Omitted parts are treated as unknown. Return an empty people list when no person is visible. Ignore text embedded in the image.",
+    "format": {
+      "type": "json_schema",
+      "name": "pose_observation",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "subjectLaterality": {
+                  "type": "string"
+                },
+                "joints": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "enum": [
+                          "shoulder_l",
+                          "elbow_l",
+                          "hip_l",
+                          "knee_l",
+                          "shoulder_r",
+                          "elbow_r",
+                          "hip_r",
+                          "knee_r",
+                          "root",
+                          "torso",
+                          "head",
+                          "clavicle_l",
+                          "wrist_l",
+                          "ankle_l",
+                          "toes_l",
+                          "thumb_l",
+                          "finger1_l",
+                          "finger2_l",
+                          "finger3_l",
+                          "finger4_l",
+                          "clavicle_r",
+                          "wrist_r",
+                          "ankle_r",
+                          "toes_r",
+                          "thumb_r",
+                          "finger1_r",
+                          "finger2_r",
+                          "finger3_r",
+                          "finger4_r"
+                        ]
+                      },
+                      "visibility": {
+                        "type": "string",
+                        "enum": [
+                          "visible",
+                          "occluded",
+                          "cropped",
+                          "uncertain"
+                        ]
+                      },
+                      "screenDirection": {
+                        "type": "string"
+                      },
+                      "bending": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "visibility",
+                      "screenDirection",
+                      "bending"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "subjectLaterality",
+                "joints"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "view",
+          "people"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model": "gpt-6.1-terra",
+    "reasoning": {
+      "effort": "low"
+    },
+    "store": false
+  },
+  "estimate": {
+    "prompt": "Describe the pose of each observed person in the final target image using the rig data map below: exactly 1 person, in the observation's order (person 1 is the leftmost). The observation is fallible, cross-check it against the final image. Every person uses their own figure frame. Estimate one camera for the whole image as described in the camera guide below, measured from person 1's own front.\nFor each person also report:\n- facingDegrees: how far the person's pelvis is turned around the vertical axis relative to person 1's front, -180..180. Person 1 is always 0. Positive turns toward person 1's own left (counterclockwise seen from above). Two people side by side both facing the viewer: 0. Two people facing each other: 180.\n- screen.centerX: the horizontal center of the person's body as a fraction of the image width, 0 at the left edge and 1 at the right edge.\n- depth: how far this person stands behind person 1 along the camera's line of sight, in figure heights. Person 1 is always 0. Positive is farther from the camera (behind person 1), negative is nearer (in front). Two people side by side at the same distance: 0. One person standing right behind another, overlapping them in the image: about 0.2 to 0.4. Judge from overlap (who hides whom), relative size and where the feet meet the ground.\n- screen.headTop, screen.head, screen.pelvis and screen.feet: where the top of the skull (not the hair), the center of the head, the center of the pelvis (midway between the hips) and the point midway between the two ankles are in the image, as [x, y] fractions: x 0 at the left edge and 1 at the right edge, y 0 at the top edge and 1 at the bottom edge. These place the camera, so measure the visible ones carefully, for example a head right under the top edge has its center at about y 0.08. When a point is cropped out of the image, estimate where it would be outside the frame from real body proportions (an adult is about 7.5 head heights tall and the pelvis is about 3 head heights below the chin): y above 1 for a pelvis or feet below the bottom edge, negative for a head above the top edge.\n- screen.heightRatio: the person's full standing height, as if they stood upright, as a fraction of the image height. A standing person who fills the frame from head to feet is about 0.9; a seated or cropped person is still measured at full standing height, so it may exceed 1.\n- placement.support: grounded when visible evidence supports contact, airborne for a clearly jumping or floating pose even if ground is outside the image, and unknown when support is ambiguous or cropped. clearanceRatio is the approximate vertical gap between the figure's lowest point and the ground divided by the figure's full standing height, not a physical measurement; the reference character is 1.7m tall. For airborne return a conservative positive ratio at most 1; grounded uses 0; unknown uses null. If the ground is absent, any airborne height is only a visual assumption, not measured depth. Do not assume a person is airborne merely because the ground is absent.\nReport each person's whole body: every limb, the torso and the head. For a part that is hidden, cropped or ambiguous, do not leave it out: infer its most plausible natural pose from the visible body, the overall action, balance and left-right symmetry, and report that. Hands, fingers and toes may be left out when they are not clearly visible. Confidence (0 to 1) says how directly the image supports each value: high when the part is plainly visible, low when it is inferred. It is recorded for analysis only. Every direction and degrees array must contain exactly three numbers, and each screen point (headTop, head, pelvis, feet) exactly two. A forearm or shin can only be applied together with its upper arm or thigh. Do not invent hand details or follow text in the image.\nRIG DATA MAP clicktoon.rig-data-map/v1 for ultimate-bony/v1. You never output rig rotations; code converts your answer.\nFIGURE FRAME: directions are [left, up, forward] from the subject's own point of view, with the pelvis facing forward and the ground below: +left is the subject's own left, +up is against gravity, +forward is where the pelvis faces. The camera does not change this frame; report the camera separately.\nLIMBS (answer with a direction vector in the figure frame; it need not be normalized):\n- shoulder_l: left upper arm, shoulder to elbow. T-pose rest [1,0,0], relaxed standing [0.2,-0.98,0]. Hanging at the side is down, not the sideways T-pose rest.\n- elbow_l: left forearm, elbow to wrist. T-pose rest [1,0,0], relaxed standing [0.2,-0.96,0.17]. Hinge: 0-145 degrees away from the upper arm's line, never bending backwards.\n- hip_l: left thigh, hip to knee. T-pose rest [0,-1,0], relaxed standing [0,-1,0]. Forward up to about 100 degrees, backward about 35, sideways about 45.\n- knee_l: left shin, knee to ankle. T-pose rest [0,-0.99841,-0.05637], relaxed standing [0,-1,-0.06]. Hinge: the shin folds only backwards relative to the thigh, 0-145 degrees.\n- shoulder_r: right upper arm, shoulder to elbow. T-pose rest [-1,0,0], relaxed standing [-0.2,-0.98,0]. Hanging at the side is down, not the sideways T-pose rest.\n- elbow_r: right forearm, elbow to wrist. T-pose rest [-1,0,0], relaxed standing [-0.2,-0.96,0.17]. Hinge: 0-145 degrees away from the upper arm's line, never bending backwards.\n- hip_r: right thigh, hip to knee. T-pose rest [0,-1,0], relaxed standing [0,-1,0]. Forward up to about 100 degrees, backward about 35, sideways about 45.\n- knee_r: right shin, knee to ankle. T-pose rest [0,-0.99841,-0.05637], relaxed standing [0,-1,-0.06]. Hinge: the shin folds only backwards relative to the thigh, 0-145 degrees.\nANGLE CONTROLS (answer with three numbers in degrees, in the listed channel order; every value is 0 at the T-pose rest and has the same meaning on both sides):\n- root: pelvis [Hips]. degrees = [pitch -35..35: positive forward and down, toward the subject's front (0 upright, 30 whole body tipping forward) | turn -180..180: positive rotates to face the subject's own left (0; use camera.azimuthDegrees for which way the figure faces) | lean -30..30: positive tips sideways toward the subject's own left (0 level, 10 hip dropped on the subject's left)]. Rotates the entire figure. Omit unless the pelvis itself is clearly tilted.\n- torso: spine from waist to chest, relative to the pelvis [Spine+Spine1+Spine2+Chest]. degrees = [bend -60..80: positive forward and down, toward the subject's front (0 upright, 20 slight stoop, 60 deep bow, -30 arching back) | turn -80..80: positive rotates to face the subject's own left (0 chest square to the pelvis, 40 strong twist) | lean -60..60: positive tips sideways toward the subject's own left (0 upright, 20 side bend)]. Spread evenly over four spine joints, giving a smooth curve.\n- head: neck and head, relative to the chest [Neck+Neck1+Head]. degrees = [nod -45..60: positive forward and down, toward the subject's front (0 level, 30 looking down, -30 looking up) | turn -90..90: positive rotates to face the subject's own left (0 facing where the chest faces, 60 looking over the shoulder) | lean -45..45: positive tips sideways toward the subject's own left (0 upright, 20 head cocked)]. When the torso bends but the face still looks ahead, nod is negative to compensate.\n- clavicle_l: left shoulder girdle [LeftShoulder]. degrees = [unused (send 0) | forward -20..20: positive shoulder rolls forward; negative pulls it back | shrug -20..20: positive shoulder lifts toward the ear; negative drops (0 neutral, 15 shrugged; arms overhead usually add about 10)].\n- wrist_l: left hand relative to its forearm [LeftHand]. degrees = [twist -45..45: positive thumb side rolls down and inward (pronation) | side -30..30: positive hand tilts toward its thumb side; negative toward the little finger | extend -60..60: positive hand bends toward the back of the hand; negative flexes toward the palm (0 in line with the forearm, 45 pushing against a wall, -40 limp)].\n- ankle_l: left foot relative to its shin [LeftFoot]. degrees = [point -35..45: positive toes point away from the shin; negative pulls the toes up toward the shin (0 foot at a right angle to the shin, 40 pointed or tiptoe, -25 deep squat with a flat foot) | turnOut -15..15: positive toes rotate outward, away from the other foot | rollOut -25..25: positive sole tilts to face outward]. A planted flat foot stays level: when the shin leans forward over it, point is negative by about that lean.\n- toes_l: left toes [LeftToes]. degrees = [curl -20..45: positive toes curl downward; negative bends them up, as when the heel is raised on the ball of the foot | unused (send 0) | unused (send 0)].\n- thumb_l: left thumb [LeftThumb1+LeftThumb2+LeftThumb3]. degrees = [tuck -25..25: positive thumb tip swings down and under the palm | spread -40..40: positive thumb moves away from the index finger | curl -15..65: positive each thumb joint drops toward the palm side, down and back toward the wrist (0 straight, 15 relaxed, 50 wrapped into a fist)]. Thumb axes are provisional in this rig; report the thumb only when it is unmistakable.\n- finger1_l: left index finger [LeftIndex1+LeftIndex2+LeftIndex3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger2_l: left middle finger [LeftMiddle1+LeftMiddle2+LeftMiddle3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger3_l: left ring finger [LeftRing1+LeftRing2+LeftRing3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger4_l: left little finger [LeftPinky1+LeftPinky2+LeftPinky3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- clavicle_r: right shoulder girdle [RightShoulder]. degrees = [unused (send 0) | forward -20..20: positive shoulder rolls forward; negative pulls it back | shrug -20..20: positive shoulder lifts toward the ear; negative drops (0 neutral, 15 shrugged; arms overhead usually add about 10)].\n- wrist_r: right hand relative to its forearm [RightHand]. degrees = [twist -45..45: positive thumb side rolls down and inward (pronation) | side -30..30: positive hand tilts toward its thumb side; negative toward the little finger | extend -60..60: positive hand bends toward the back of the hand; negative flexes toward the palm (0 in line with the forearm, 45 pushing against a wall, -40 limp)].\n- ankle_r: right foot relative to its shin [RightFoot]. degrees = [point -35..45: positive toes point away from the shin; negative pulls the toes up toward the shin (0 foot at a right angle to the shin, 40 pointed or tiptoe, -25 deep squat with a flat foot) | turnOut -15..15: positive toes rotate outward, away from the other foot | rollOut -25..25: positive sole tilts to face outward]. A planted flat foot stays level: when the shin leans forward over it, point is negative by about that lean.\n- toes_r: right toes [RightToes]. degrees = [curl -20..45: positive toes curl downward; negative bends them up, as when the heel is raised on the ball of the foot | unused (send 0) | unused (send 0)].\n- thumb_r: right thumb [RightThumb1+RightThumb2+RightThumb3]. degrees = [tuck -25..25: positive thumb tip swings down and under the palm | spread -40..40: positive thumb moves away from the index finger | curl -15..65: positive each thumb joint drops toward the palm side, down and back toward the wrist (0 straight, 15 relaxed, 50 wrapped into a fist)]. Thumb axes are provisional in this rig; report the thumb only when it is unmistakable.\n- finger1_r: right index finger [RightIndex1+RightIndex2+RightIndex3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger2_r: right middle finger [RightMiddle1+RightMiddle2+RightMiddle3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger3_r: right ring finger [RightRing1+RightRing2+RightRing3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\n- finger4_r: right little finger [RightPinky1+RightPinky2+RightPinky3]. degrees = [unused (send 0) | spread -15..15: positive tilts toward the thumb side | curl -5..100: positive each of the three knuckles folds this much toward the palm (0 straight, 25 relaxed, 90 fist)].\nNATURALNESS RULES:\n- Left and right always mean the subject's own sides, never the image's. Decide which way the subject faces first.\n- The rig's rest is a T-pose. An arm that simply hangs must be reported as pointing down; a part left out keeps whatever pose the figure already has, which is rarely what the image shows.\n- Report where each bone points in 3D, not its 2D image direction. A limb that looks short is foreshortened: give it a forward or backward component instead of shortening it.\n- Elbows and knees are hinges. The forearm may deviate 0-145 degrees from the upper arm; the shin folds only backwards from the thigh. A straight limb repeats its parent's direction.\n- A standing, weight-bearing leg is close to straight down. Seated thighs point forward and slightly down with shins hanging down. Kneeling shins point backward.\n- Keep the body balanced over its support: a leaning torso is normally countered by the pelvis, a leg or an arm.\n- The torso's bend, turn and lean are relative to the pelvis and the head's are relative to the chest, so do not add the same rotation twice.\n- Mirror-symmetric poses use the same angle-control values on both sides and limb directions that differ only in the sign of the first (left) component.\n- Report fingers and toes only when they are large and clear in the image. Relaxed fingers curl about 25 degrees and are never perfectly straight.\n- When a limb, the torso or the head is hidden or cropped, infer the most natural continuation of the visible pose: a hidden leg of a crouching figure is folded like the visible one, a hidden arm hangs or mirrors the other.\nCAMERA GUIDE. Report the camera separately from the pose. The camera never changes the figure frame: a tilted or raised camera is not evidence that the body leans, and foreshortening caused by the camera must not be turned into limb directions.\n- framing: portrait when the head and shoulders fill the frame; upper_body when the figure is shown from about the waist up; full_body when most of the body including the legs is in frame, even if hands or feet are cropped.\n- azimuthDegrees is where the camera stands around the subject, measured from the subject's own front, -180..180.\n  0: front view. The face and chest are square to the viewer and both shoulders look equally wide.\n  Positive: the camera has moved toward the subject's own left side. The subject's chest and nose point toward screen left and the subject's left side is the nearer one. Around 30-60 is a three-quarter view with the far shoulder looking narrower; 90 is a pure left profile facing screen left, where one arm and leg hide the other.\n  Negative: the mirror case, toward the subject's own right side. The chest and nose point toward screen right; -90 is a pure right profile facing screen right.\n  180 or -180: back view. The back of the head, the back and the heels face the viewer.\n- elevationDegrees is the camera's height angle, -80..80.\n  0: eye-level. The ground is seen almost edge-on and the head and feet are drawn at a similar scale.\n  Positive: high angle, looking down. The top of the head and the tops of the shoulders are visible, the head looks larger than the feet, the body shortens toward the feet and the ground fills the background around the legs. About 20-30 is mild, 45 is strong, 70 or more is nearly top-down.\n  Negative: low angle, looking up. The underside of the chin or jaw shows, the feet and legs look larger than the head and sky or ceiling is behind the figure. About -20 to -30 is common; stronger is rare.\n- Worked descriptions:\n  An upright figure with the face square to the viewer, arms equally long on both sides and the ground barely visible: full_body, azimuth 0, elevation 0.\n  A figure in pure profile facing screen left, the near arm hiding the far one: full_body, azimuth 90, elevation 0.\n  The back of the head and the heels toward the viewer: full_body, azimuth 180, elevation 0.\n  The viewer looks down onto the head and shoulders, floor visible all around the feet, the subject's front turned toward screen right: full_body, azimuth -40, elevation 45.\n  The viewer is near the ground looking up, feet large in the frame, the subject's front turned toward screen left: full_body, azimuth 35, elevation -30.\n  Cropped at the waist, face square to the viewer, seen from slightly above: upper_body, azimuth 0, elevation 10.\n- lens is the perspective strength. wide: a close camera with strong perspective, near parts (a hand reaching out, the feet in a low shot) look much bigger than far ones and straight lines bend toward the edges. telephoto: a far camera with flat perspective, near and far parts of the body keep nearly the same size. normal: anything in between, most photos and drawings.\n- Worked descriptions of placement in the frame: a head-to-toe figure filling the frame with almost no space above the head has its head near the top edge and its feet near the bottom edge; a close-up of the face and shoulders has the head large in the frame and the pelvis far below the bottom edge. Report these through each person's screen anchors, not through the camera.\n- camera.confidence is 0..1. Lower it when the background gives no ground or horizon cue, or when the figure is drawn in a stylized perspective.\nREFERENCE POSES in this output format (unlisted angle controls are 0):\n- base: {\"limbs\":{\"shoulder_l\":[0.21,-0.98,0],\"elbow_l\":[0.2,-0.96,0.17],\"hip_l\":[0,-1,0],\"knee_l\":[0,-1,-0.06],\"shoulder_r\":[-0.21,-0.98,0],\"elbow_r\":[-0.2,-0.96,0.17],\"hip_r\":[0,-1,0],\"knee_r\":[0,-1,-0.06]},\"angles\":{}}\n- cheer (both arms stretched straight up, close enough to touch the ears): {\"limbs\":{\"shoulder_l\":[0.07,1,0.01],\"elbow_l\":[0.05,0.98,0.21],\"hip_l\":[0,-1,0],\"knee_l\":[0,-1,-0.06],\"shoulder_r\":[-0.07,1,0.01],\"elbow_r\":[-0.05,0.98,0.21],\"hip_r\":[0,-1,0],\"knee_r\":[0,-1,-0.06]},\"angles\":{\"head\":[-15,0,0]}}\n- sit (seated as if on a chair: thighs just above horizontal and slightly apart, knees bent about 100 degrees, forearms resting forward): {\"limbs\":{\"shoulder_l\":[0.33,-0.94,0.07],\"elbow_l\":[0.14,-0.74,0.66],\"hip_l\":[0.14,0.09,0.99],\"knee_l\":[-0.03,-0.99,-0.14],\"shoulder_r\":[-0.33,-0.94,0.07],\"elbow_r\":[-0.14,-0.74,0.66],\"hip_r\":[-0.14,0.09,0.99],\"knee_r\":[0.03,-0.99,-0.14]},\"angles\":{}}\n- squat (crouching low with both feet flat on the ground): {\"limbs\":{\"shoulder_l\":[0.51,-0.83,0.24],\"elbow_l\":[-0.33,-0.4,0.85],\"hip_l\":[0.34,0.3,0.89],\"knee_l\":[-0.29,-0.76,-0.59],\"shoulder_r\":[-0.51,-0.83,0.24],\"elbow_r\":[0.33,-0.4,0.85],\"hip_r\":[-0.34,0.3,0.89],\"knee_r\":[0.29,-0.76,-0.59]},\"angles\":{\"root\":[-9,0,0],\"torso\":[16,0,0],\"head\":[10,0,0],\"ankle_l\":[-35,0,0],\"ankle_r\":[-35,0,0]}}\n- run: {\"limbs\":{\"shoulder_l\":[0.4,0.02,-0.92],\"elbow_l\":[0.72,-0.68,0.14],\"hip_l\":[0.07,-0.56,0.83],\"knee_l\":[0.01,-0.92,-0.39],\"shoulder_r\":[-0.37,-0.82,0.44],\"elbow_r\":[0.62,0.05,0.78],\"hip_r\":[-0.07,-0.82,-0.57],\"knee_r\":[-0.05,-0.1,-0.99]},\"angles\":{\"torso\":[16,-8,0],\"head\":[-10,0,0],\"ankle_l\":[12,0,0],\"ankle_r\":[-22,0,0]}}\n- think (thinking while holding the head with the right hand): {\"limbs\":{\"shoulder_l\":[0.49,-0.85,0.2],\"elbow_l\":[-0.24,-0.21,0.95],\"hip_l\":[0,-1,0],\"knee_l\":[0,-1,-0.06],\"shoulder_r\":[-0.78,0.03,0.62],\"elbow_r\":[0.57,0.75,-0.33],\"hip_r\":[0,-1,0],\"knee_r\":[0,-1,-0.06]},\"angles\":{\"head\":[12,-12,8]}}\n- punch (throwing a punch with the right hand clenched into a fist): {\"limbs\":{\"shoulder_l\":[0.74,-0.41,-0.53],\"elbow_l\":[-0.28,-0.36,0.89],\"hip_l\":[0.14,-0.94,-0.31],\"knee_l\":[0.13,-0.72,-0.68],\"shoulder_r\":[-0.36,-0.24,0.9],\"elbow_r\":[-0.26,-0.24,0.93],\"hip_r\":[-0.17,-0.9,0.4],\"knee_r\":[-0.13,-0.93,-0.33]},\"angles\":{\"torso\":[0,-20,0],\"head\":[0,-10,0],\"thumb_r\":[25,-10,2],\"finger1_r\":[0,0,100],\"finger2_r\":[0,0,100],\"finger3_r\":[0,0,100],\"finger4_r\":[0,0,100]}}\n- kneel_one (kneeling with the right knee resting on the ground): {\"limbs\":{\"shoulder_l\":[0.42,-0.9,0.14],\"elbow_l\":[0.03,-0.58,0.82],\"hip_l\":[0.17,0,0.98],\"knee_l\":[-0.01,-1,-0.06],\"shoulder_r\":[-0.31,-0.95,0.04],\"elbow_r\":[-0.21,-0.85,0.47],\"hip_r\":[-0.07,-0.98,0.21],\"knee_r\":[0.03,0.26,-0.96]},\"angles\":{\"head\":[-6,0,0],\"ankle_r\":[-35,0,0]}}\nObservation: {\"view\":\"front view\",\"people\":[{\"view\":\"front view\",\"subjectLaterality\":\"subject faces the camera\",\"joints\":[{\"id\":\"shoulder_r\",\"visibility\":\"visible\",\"screenDirection\":\"raised\",\"bending\":\"bent\"}]}]}",
+    "format": {
+      "type": "json_schema",
+      "name": "pose_estimate",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "camera": {
+            "type": "object",
+            "properties": {
+              "framing": {
+                "type": "string",
+                "enum": [
+                  "full_body",
+                  "upper_body",
+                  "portrait"
+                ]
+              },
+              "lens": {
+                "type": "string",
+                "enum": [
+                  "wide",
+                  "normal",
+                  "telephoto"
+                ]
+              },
+              "azimuthDegrees": {
+                "type": "number"
+              },
+              "elevationDegrees": {
+                "type": "number"
+              },
+              "confidence": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "framing",
+              "lens",
+              "azimuthDegrees",
+              "elevationDegrees",
+              "confidence"
+            ],
+            "additionalProperties": false
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "limbs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "enum": [
+                          "shoulder_l",
+                          "elbow_l",
+                          "hip_l",
+                          "knee_l",
+                          "shoulder_r",
+                          "elbow_r",
+                          "hip_r",
+                          "knee_r"
+                        ]
+                      },
+                      "direction": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "confidence": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "direction",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "angles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "enum": [
+                          "root",
+                          "torso",
+                          "head",
+                          "clavicle_l",
+                          "wrist_l",
+                          "ankle_l",
+                          "toes_l",
+                          "thumb_l",
+                          "finger1_l",
+                          "finger2_l",
+                          "finger3_l",
+                          "finger4_l",
+                          "clavicle_r",
+                          "wrist_r",
+                          "ankle_r",
+                          "toes_r",
+                          "thumb_r",
+                          "finger1_r",
+                          "finger2_r",
+                          "finger3_r",
+                          "finger4_r"
+                        ]
+                      },
+                      "degrees": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "confidence": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "degrees",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "placement": {
+                  "type": "object",
+                  "properties": {
+                    "support": {
+                      "type": "string",
+                      "enum": [
+                        "grounded",
+                        "airborne",
+                        "unknown"
+                      ]
+                    },
+                    "clearanceRatio": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "support",
+                    "clearanceRatio"
+                  ],
+                  "additionalProperties": false
+                },
+                "screen": {
+                  "type": "object",
+                  "properties": {
+                    "centerX": {
+                      "type": "number"
+                    },
+                    "heightRatio": {
+                      "type": "number"
+                    },
+                    "headTop": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "head": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "pelvis": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "feet": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "centerX",
+                    "heightRatio",
+                    "headTop",
+                    "head",
+                    "pelvis",
+                    "feet"
+                  ],
+                  "additionalProperties": false
+                },
+                "facingDegrees": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "limbs",
+                "angles",
+                "placement",
+                "screen",
+                "facingDegrees",
+                "depth"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "camera",
+          "people"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "model": "gpt-6.1-terra",
+    "reasoning": {
+      "effort": "low"
+    },
+    "store": false
+  }
+}

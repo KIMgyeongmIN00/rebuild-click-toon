@@ -27,6 +27,7 @@ Module._load = function (name, ...args) {
     "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} },
     "@/lib/server/account-object-cleanup": { reapAccountObjects: async () => {} },
     "@/lib/rag/index-queue": { dispatchVisualIndexJobs: async () => ({ skipped: "disabled" }) },
+    "@/lib/rag/pose-example-index": { dispatchPoseExampleJobs: async () => ({ skipped: "disabled" }) },
     "@/lib/analytics/generation": { trackGenerationOutcome: () => {} },
     // Signature checks themselves are covered in test-qstash-jobs.cjs.
     "@/lib/jobs/qstash": { QSTASH_REAP_PATH: "/api/jobs/reap", qstashConfigured: () => true, verifyQstashRequest: async () => signed },

@@ -2,8 +2,9 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { trackGenerationOutcome } from "@/lib/analytics/generation";
 import { reapAccountObjects } from "@/lib/server/account-object-cleanup";
 import { serverSupabase } from "@/lib/supabase/server";
-import { publishVisualIndexJob, QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { publishPoseExampleJob, publishVisualIndexJob, QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
 import { dispatchVisualIndexJobs } from "@/lib/rag/index-queue";
+import { dispatchPoseExampleJobs } from "@/lib/rag/pose-example-index";
 import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
@@ -42,6 +43,10 @@ export async function POST(req: NextRequest) {
     // vector visibility. Off unless RAG_AUTO_INDEX=true; independent of the generation reap below.
     after(() => dispatchVisualIndexJobs({
       sb: serverSupabase(), publish: (jobId, stamp) => publishVisualIndexJob(origin, jobId, stamp),
+    }));
+    // The pose half of the same works: its own jobs, publishes and failures (0020).
+    after(() => dispatchPoseExampleJobs({
+      sb: serverSupabase(), publish: (jobId, stamp) => publishPoseExampleJob(origin, jobId, stamp),
     }));
 
     const sb = serverSupabase();
