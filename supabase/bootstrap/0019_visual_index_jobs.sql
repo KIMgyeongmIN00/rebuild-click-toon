@@ -48,7 +48,7 @@ create table public.visual_index_daily_usage (
 
 alter table public.visual_index_jobs enable row level security;
 alter table public.visual_index_daily_usage enable row level security;
-revoke all on table public.visual_index_jobs, public.visual_index_daily_usage from public, anon, authenticated;
+revoke all on table public.visual_index_jobs, public.visual_index_daily_usage from public, anon, authenticated, service_role;
 grant select on table public.visual_index_jobs, public.visual_index_daily_usage to service_role;
 
 -- Outbox: the job row commits with the done transition. The model and analysis version are the

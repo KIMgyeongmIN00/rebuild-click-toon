@@ -104,8 +104,10 @@ begin
   then raise exception 'a foreign lease changed the job'; end if;
 
   -- Retry returns the job to pending; an expired lease can be reclaimed as the next attempt.
+  -- A check must be a separate statement: a query in the same expression as the call keeps the old snapshot.
   if not public.finish_visual_index_job(pose_job, claim.claim_lease, 'retry', 'model_error', 0, 3)
-    or (select status from public.visual_index_jobs where id = pose_job) <> 'pending'
+  then raise exception 'retry was rejected'; end if;
+  if (select status from public.visual_index_jobs where id = pose_job) <> 'pending'
   then raise exception 'retry did not release the job'; end if;
   select * into claim from public.claim_visual_index_job(pose_job, 300, 3, base_claims + 10, 1);
   update public.visual_index_jobs set lease_expires_at = now() - interval '1 second' where id = pose_job;
@@ -131,14 +133,16 @@ begin
   -- Visibility removed after indexing: reconcile moves the vector to the owner corpus without reanalysis.
   update public.generations set visibility = 'private' where id = pose_done;
   if public.reconcile_visual_result_embeddings('text-embedding-3-small', 1, 1000) < 1
-    or (select visibility from public.visual_embeddings where source_kind = 'result' and source_id = pose_done
+  then raise exception 'reconcile changed nothing'; end if;
+  if (select visibility from public.visual_embeddings where source_kind = 'result' and source_id = pose_done
         and embedding_model = 'text-embedding-3-small') <> 'private'
   then raise exception 'reconcile did not follow the visibility change'; end if;
 
   -- Replaced file: the second job holds a lease but the revision no longer matches.
   select * into claim from public.claim_visual_index_job(second_job, 300, 3, base_claims + 10, 2);
-  if claim.claim_outcome <> 'claimed'
-    or public.store_visual_index_result(second_job, claim.claim_lease, 'verify/index-b.png', member, revision, 1, '{}', 'text-embedding-3-small', vector) <> 'stale'
+  if claim.claim_outcome <> 'claimed' then raise exception 'second job was not claimed'; end if;
+  outcome := public.store_visual_index_result(second_job, claim.claim_lease, 'verify/index-b.png', member, revision, 1, '{}', 'text-embedding-3-small', vector);
+  if outcome <> 'stale'
     or (select status || ':' || last_error from public.visual_index_jobs where id = second_job) <> 'skipped:source_changed'
     or exists (select 1 from public.visual_embeddings where source_id = second_done)
   then raise exception 'a stale source was stored'; end if;
@@ -147,7 +151,8 @@ begin
   update public.visual_index_jobs set status = 'pending', attempts = 2, completed_at = null, last_error = null where id = second_job;
   select * into claim from public.claim_visual_index_job(second_job, 300, 3, base_claims + 10, 2);
   if not public.finish_visual_index_job(second_job, claim.claim_lease, 'retry', 'model_error', 0, 3)
-    or (select status from public.visual_index_jobs where id = second_job) <> 'failed'
+  then raise exception 'final retry was rejected'; end if;
+  if (select status from public.visual_index_jobs where id = second_job) <> 'failed'
   then raise exception 'retry cap not enforced'; end if;
 
   begin

@@ -533,7 +533,7 @@ test("completion paths are untouched: the outbox is a DB trigger that can never 
     assert.match(sql, new RegExp(`revoke all on function ${name.replace(".", "\\.")}\\([^)]*\\) from public, anon, authenticated;`), name);
   }
   assert.equal((sql.match(/security definer set search_path = ''/g) ?? []).length, 7);
-  assert.match(sql, /revoke all on table public\.visual_index_jobs, public\.visual_index_daily_usage from public, anon, authenticated;/);
+  assert.match(sql, /revoke all on table public\.visual_index_jobs, public\.visual_index_daily_usage from public, anon, authenticated, service_role;/);
 });
 
 test("the backfill uses the shared analysis contract instead of its own copy", () => {
