@@ -19,7 +19,7 @@ type ChoiceProps = { rating: ResultRating | null; onChoose: (rating: ResultRatin
 /** Two toggle buttons; the pressed one uses the shared selected look (DESIGN.md). */
 function PanelChoice({ rating, onChoose, question }: ChoiceProps & { question: string }) {
   return (
-    <section aria-label="결과 평가" className="space-y-2 rounded-lg bg-[var(--background)] p-3 text-sm">
+    <section aria-label="결과 평가" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm">
       <p className="font-semibold">{question}</p>
       <div role="group" aria-label={question} className="flex flex-wrap gap-2">
         {RESULT_RATINGS.map((value) => {
