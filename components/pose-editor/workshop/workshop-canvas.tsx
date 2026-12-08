@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
-import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
+import { CanvasToolbar } from "./canvas-toolbar";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
 import { CANVAS_SIZES, type FigureMode, type PoseState, type Selection } from "@/types/pose";
@@ -49,15 +49,13 @@ type Props = {
   /** Opens the photo pose flow, with a file when one was dropped. */
   onPhotoRequest: (file?: File) => void;
   result: WorkshopResultView;
-  /** Short scene summary in the corner: characters, aspect, render mode. */
-  sceneLabel: string;
 };
 
 /** The workroom's center: 3D scene, output frame, result overlay and the canvas toolbar. */
 export function WorkshopCanvas({
   pose, selection, figureMode, boneEditing, onSelect, onRotateBone, onTransformFigure, registerCapture, registerCamera,
   figureLabels, pickedFigureId, onPickFigure, showPoints, ikDragging, limitJoints, onShowPointsChange, onIkDraggingChange,
-  onLimitJointsChange, history, onPhotoRequest, result, sceneLabel,
+  onLimitJointsChange, history, onPhotoRequest, result,
 }: Props) {
   const [rigHint, setRigHint] = useState<string | null>(null);
   const aspect = pose.aspect;
@@ -115,10 +113,9 @@ export function WorkshopCanvas({
           >
             {resultVisible && result.url && <ResultCompare key={result.url} url={result.url} frameRatio={arNum} />}
           </div>
-          <RigCanvasHelp leading={<>
+          <CanvasToolbar leading={<>
             <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
             <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
-            <span aria-hidden="true" className=" h-6 w-px self-center bg-white/80" />
             <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => onPhotoRequest()} />
           </>} trailing={
             <ToolbarButton data-result-ui label={!result.url ? "결과 없음" : !result.matchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
@@ -127,9 +124,6 @@ export function WorkshopCanvas({
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
           } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
           {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
-          <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] backdrop-blur">
-            {resultVisible ? "결과 보기" : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
-          </div>
           {resultVisible && result.url && result.toolbar}
         </div>
       </div>

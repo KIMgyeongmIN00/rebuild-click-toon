@@ -11,6 +11,13 @@
   --canvas-surround: #eeeaf0;
   --accent-fg: #ffffff;
   --danger: #a83245;
+  /* Pose editor: joint sides on the body map (the character's own left/right) and rotation axes. */
+  --joint-center: #c98a12;
+  --joint-left: #1a8ba8;
+  --joint-right: #d9573f;
+  --axis-x: #d64545;
+  --axis-y: #3b9a4b;
+  --axis-z: #3d6fd6;
 }
 
 @theme inline {

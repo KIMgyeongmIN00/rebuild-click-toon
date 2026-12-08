@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { HelpCircle, Maximize2, Minimize2, SlidersHorizontal, X } from "lucide-react";
-import { useWorkspaceDisplay } from "@/components/workspace-layout";
+import { HelpCircle, SlidersHorizontal, X } from "lucide-react";
 import { ToolbarButton } from "./toolbar-button";
 
 type RigCanvasHelpProps = {
@@ -25,7 +24,6 @@ export function RigCanvasHelp({
   onShowPointsChange, onIkDraggingChange, onLimitJointsChange,
 }: RigCanvasHelpProps) {
   const [panel, setPanel] = useState<"help" | "settings" | null>(null);
-  const display = useWorkspaceDisplay();
 
   return (
     <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 text-[#403a43] sm:inset-x-4 sm:top-4">
@@ -33,7 +31,6 @@ export function RigCanvasHelp({
         {leading}
         {controlsVisible && <ToolbarButton label="조작 안내" icon={<HelpCircle size={16} aria-hidden="true" />} aria-expanded={panel === "help"} onClick={() => setPanel(panel === "help" ? null : "help")} />}
         {controlsVisible && <ToolbarButton label="간편 설정" icon={<SlidersHorizontal size={16} aria-hidden="true" />} aria-expanded={panel === "settings"} onClick={() => setPanel(panel === "settings" ? null : "settings")} />}
-        {display && <ToolbarButton label={display.expanded ? "화면 복원" : "화면 확장"} icon={display.expanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />} aria-pressed={display.expanded} onClick={display.toggle} />}
         {trailing}
       </div>
       {controlsVisible && panel && <section aria-label={panel === "help" ? "캔버스 조작 안내" : "캔버스 간편 설정"} className="pointer-events-auto max-h-[min(55vh,380px)] w-[min(290px,100%)] overflow-y-auto rounded-2xl border border-white/80 bg-[#fffcfa]/95 p-4 shadow-[0_12px_35px_rgba(69,54,72,0.14)] backdrop-blur-sm">

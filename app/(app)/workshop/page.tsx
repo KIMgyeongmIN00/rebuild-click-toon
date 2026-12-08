@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { CreditCard, Camera, Save } from "lucide-react";
+import { ChevronLeft, ChevronRight, CreditCard, Camera, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
 import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
@@ -169,6 +169,19 @@ function PoseGenerator() {
   const [showPoints, setShowPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
+  const changeLimitJoints = useCallback((enabled: boolean) => {
+    setLimitJoints(enabled);
+    if (!enabled) toast.info("관절 회전 제한을 껐어요", { description: "관절이 부자연스럽게 꺾일 수 있어요. 지금 자세는 그대로예요." });
+  }, []);
+  // PC only: the panel folds into a 52px bar so the canvas gets the width. Not saved.
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const collapseButton = useRef<HTMLButtonElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const togglePanel = (collapsed: boolean) => {
+    setPanelCollapsed(collapsed);
+    // Keep the keyboard on the button that undoes it.
+    requestAnimationFrame(() => (collapsed ? expandButton : collapseButton).current?.focus());
+  };
   const [extraPrompt, setExtraPrompt] = useState("");
   // The request itself (capture, upload, enqueue) is local; the job after it
   // is followed by the global GenerationProvider, so leaving the page or
@@ -900,18 +913,6 @@ function PoseGenerator() {
   const figureLabels = useMemo(() => Object.fromEntries(pose.figures.map((figure, index) => [figure.id,
     `피규어 ${index + 1} · ${figure.characterId ? (characterById.get(figure.characterId)?.name ?? "미배정") : "미배정"}`])), [pose.figures, characterById]);
 
-  const sceneLabel = useMemo(
-    () =>
-      pose.figures
-        .map((f) =>
-          f.characterId
-            ? (characterById.get(f.characterId)?.name ?? "삭제됨")
-            : "미배정",
-        )
-        .join(" · "),
-    [pose.figures, characterById],
-  );
-
   // Capture raw canvas → apply lens distortion → final dataURL + 화면 배치.
   async function captureFinal(): Promise<CaptureResult> {
     const raw = captureRef.current(pose.figures);
@@ -1103,7 +1104,7 @@ function PoseGenerator() {
 
   return (
     <main
-      className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]"
+      className={`grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-rows-[minmax(0,1fr)] ${panelCollapsed ? "lg:grid-cols-[minmax(0,1fr)_52px]" : "lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"}`}
     >
       {/* Center — 포즈 에디터. 결과는 출력 영역 위에 겹쳐 보이고 눈 아이콘으로 켜고 끈다. */}
       <WorkshopCanvas
@@ -1124,10 +1125,9 @@ function PoseGenerator() {
         limitJoints={limitJoints}
         onShowPointsChange={setShowPoints}
         onIkDraggingChange={setIkDragging}
-        onLimitJointsChange={setLimitJoints}
+        onLimitJointsChange={changeLimitJoints}
         history={history}
         onPhotoRequest={(file) => setPhotoRequest({ id: crypto.randomUUID(), ...(file ? { file } : {}) })}
-        sceneLabel={sceneLabel}
         result={{
           url: resultUrl,
           matchesAspect: resultMatchesAspect,
@@ -1150,8 +1150,23 @@ function PoseGenerator() {
 
       {/* Sidebar */}
       <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
+        {panelCollapsed && <div className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
+          <button ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)]/50">
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => togglePanel(false)} tabIndex={-1} aria-hidden="true"
+            className="text-sm font-semibold tracking-tight text-[var(--muted)] [writing-mode:vertical-rl] hover:text-[var(--foreground)]">포즈 작업실</button>
+        </div>}
+        <div className={panelCollapsed ? "contents lg:hidden" : "contents"}>
         <div className="shrink-0 space-y-3 border-b border-[var(--border)] px-4 pb-3 pt-4">
-          <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
+            <button ref={collapseButton} type="button" aria-label="포즈 작업실 접기" aria-expanded={true} title="접어서 화면 넓게 보기" onClick={() => togglePanel(true)}
+              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)]/50 lg:flex">
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          </div>
           <div role="tablist" aria-label="작업실 메뉴" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
             {WORKSHOP_TABS.map(({ id, label }) => (
               <button key={id} type="button" role="tab" id={`workshop-tab-${id}`} aria-selected={tab === id} aria-controls={`workshop-panel-${id}`} onClick={() => setTab(id)}
@@ -1241,6 +1256,7 @@ function PoseGenerator() {
           onGenerate={() => void generate()}
           onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }}
         />
+        </div>
       </aside>
       {(requesting || requestFailure || (generation.active && !generation.active.hidden)) && (
         <BusyOverlay
