@@ -15,7 +15,7 @@
 - [profile/AGENTS.md](./profile/AGENTS.md) — 작가 공개 프로필·아바타·프로필 설정
 
 ## 이 문서가 직접 담당하는 파일
-`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일"), `result-title-form`(내 작품 상세의 제목 입력).
+`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일"), `result-detail-dialog`(내 작품 상세 창 하나: 머리말·닫기, PC는 그림|정보 2단·모바일은 1단 내부 스크롤. 정보 열은 행동(작업실에서 이어하기·원본 내려받기·캐릭터 보기) → 제목 → 평가 → 공개 범위 블록을 구분선으로 나눈다. 저장 로직은 `app/(app)/gallery/page.tsx`), `result-title-form`(내 작품 상세의 제목 입력. 테두리 없이 상세 창 구획에 들어간다), `result-feedback`(결과 평가 "마음에 들어요 / 아쉬워요": 사진 분석 팝업, 작업실 결과 툴바, 내 작품 상세. 누르면 바로 저장, 다시 누르면 취소, 실패하면 이전 값으로 되돌리고 토스트. 서버가 허용한 결과에만 보인다. 기본은 테두리 카드, 상세 창처럼 구분선을 직접 그리는 곳은 `className`으로 구획 모양을 넘긴다).
 
 - 내 결과물을 목록에 보여 줄 때는 `<img src={result_url}>` 대신 `ResultThumb`를 쓴다. 원본은 크게 보기에서만.
 

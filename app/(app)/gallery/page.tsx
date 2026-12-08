@@ -1,27 +1,17 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { galleryQuery, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
-import { ResultTitleForm } from "@/components/result-title-form";
-import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
+import { ResultDetailDialog, providerLabel } from "@/components/result-detail-dialog";
+import { VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
-import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
-import { Download, Globe, Images, Lock, PencilRuler, Plus } from "lucide-react";
+import { Download, Globe, Images, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadBaseName, downloadGenerationResult, nextDownloadFileName } from "@/lib/ui/download-image";
-
-const VISIBILITY_HINTS: Record<Visibility, string> = {
-  private: "나만 볼 수 있어요.",
-  composition: "홈 피드에 그림과 생성 설정이 공개돼요. 추가 지시(프롬프트)는 숨겨요.",
-  with_image: "홈 피드에 그림, 생성 설정, 추가 지시(프롬프트)까지 모두 공개돼요.",
-};
-
-const providerLabel = (p: string) => PROVIDER_LABELS[p as Provider] ?? p;
 
 const DOWNLOAD_ERRORS = {
   missing: "원본 이미지를 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.",
@@ -52,14 +42,7 @@ export default function GalleryPage() {
   const client = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const zoomRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(zoomRef, !!zoom);
-  useEffect(() => {
-    if (!zoom) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setZoomId(null); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [zoom]);
+  const closeZoom = useCallback(() => setZoomId(null), []);
 
   // /gallery?g=<id> (the workshop's "갤러리에서 보기") opens that result.
   useEffect(() => {
@@ -196,73 +179,16 @@ export default function GalleryPage() {
       )}
 
       {zoom && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-6"
-          onClick={() => setZoomId(null)}
-        >
-          <div
-            ref={zoomRef} role="dialog" aria-modal="true" aria-label="작품 크게 보기"
-            className="flex max-h-full max-w-3xl flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={zoom.result_url ?? zoom.thumb_url ?? undefined}
-              alt={zoom.character_name}
-              className="max-h-[58vh] rounded-lg object-contain"
-            />
-            <div className="flex items-center justify-between text-sm text-[var(--muted)]">
-              <span>
-                {zoom.character_name} · {providerLabel(zoom.provider)} (
-                {zoom.model})
-              </span>
-              <Link
-                href={`/characters/${zoom.character_id}`}
-                className="text-[var(--accent)] hover:underline"
-              >
-                캐릭터 보기 →
-              </Link>
-            </div>
-            {zoom.title !== undefined && (
-              <ResultTitleForm key={zoom.id} id={zoom.id} title={zoom.title} onSaved={(title) => patchItem(zoom.id, { title })} />
-            )}
-            <div className="flex flex-wrap gap-2">
-              {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
-              <Link
-                href={`/workshop?resume=${zoom.id}`}
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-[var(--accent)] ps-3 pe-4 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90"
-              >
-                <PencilRuler size={16} aria-hidden="true" />
-                작업실에서 이어하기
-              </Link>
-              <Button
-                type="button" variant="secondary" size="lg"
-                disabled={downloadingId === zoom.id}
-                onClick={() => void downloadOriginal(zoom)}
-                className="rounded-md ps-3 pe-4"
-              >
-                <Download aria-hidden="true" />
-                {downloadingId === zoom.id ? "내려받는 중…" : "원본 내려받기"}
-              </Button>
-            </div>
-            <section aria-label="공개 범위" className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1 font-semibold">{(zoom.visibility ?? "private") === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위</p>
-                {(zoom.visibility ?? "private") !== "private" && <Link href={`/feed/${zoom.id}`} className="text-xs text-[var(--accent)] hover:underline">공개 화면 보기 →</Link>}
-              </div>
-              <div role="radiogroup" aria-label="공개 범위" className="grid grid-cols-3 gap-1">
-                {VISIBILITIES.map((visibility) => (
-                  <button key={visibility} type="button" role="radio" aria-checked={(zoom.visibility ?? "private") === visibility} disabled={saving}
-                    onClick={() => void changeVisibility(zoom, visibility)}
-                    className={`rounded-lg px-2 py-2 text-xs transition disabled:opacity-60 ${(zoom.visibility ?? "private") === visibility ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
-                    {VISIBILITY_LABELS[visibility]}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-[var(--muted)]">{VISIBILITY_HINTS[zoom.visibility ?? "private"]}</p>
-            </section>
-          </div>
-        </div>
+        <ResultDetailDialog
+          key={zoom.id}
+          item={zoom}
+          onClose={closeZoom}
+          onTitleSaved={(title) => patchItem(zoom.id, { title })}
+          visibilitySaving={saving}
+          onVisibility={(visibility) => void changeVisibility(zoom, visibility)}
+          downloading={downloadingId === zoom.id}
+          onDownload={() => void downloadOriginal(zoom)}
+        />
       )}
     </main>
   );

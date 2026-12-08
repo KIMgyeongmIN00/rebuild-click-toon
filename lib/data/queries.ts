@@ -22,6 +22,8 @@ export const queryKeys = {
   gallery: ["generations", "list"] as const,
   hourlyUsage: ["hourly-usage"] as const,
   generation: (id: string) => ["generations", "item", id] as const,
+  /** My rating of a pose result; the workshop result view and 내 작품 share it. */
+  generationFeedback: (id: string) => ["generations", "feedback", id] as const,
   wallet: ["wallet"] as const,
   ledger: ["wallet", "ledger"] as const,
   payments: ["payments", "history"] as const,

@@ -18,6 +18,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
   const usageRows = [];
   const aiCalls = [];
   const sdkOptions = [];
+  const feedbackRows = [];
   let reservations = 0;
   const responses = [
     observe("front", "left is image right", [
@@ -64,6 +65,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/rag/pose-example-search": { photoPoseRagEnabled: () => false, retrievePoseExamples: async () => { throw new Error("retrieval is off"); } },
     "@/lib/ui/friendly-error": require("../lib/ui/friendly-error.ts"),
     "@/lib/server/log": require("../lib/server/log.ts"),
+    // bootstrap/0021: a successful analysis gets a feedback row; scripts/test-photo-pose-rag-route.cjs covers its values.
+    "@/lib/ui/result-feedback": require("../lib/ui/result-feedback.ts"),
+    "@/lib/server/result-feedback": { createPhotoPoseFeedback: async (...args) => { feedbackRows.push(args); return "f0000000-0000-4000-8000-000000000021"; } },
   };
   const routePath = require.resolve("../app/api/reference-pose/route.ts");
   const compiled = ts.transpileModule(readFileSync(routePath, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -90,6 +94,9 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     assert.equal(response.headers.get("cache-control"), "no-store");
     const highBody = await response.json();
     assert.equal(highBody.people.length, 1);
+    assert.equal(response.headers.get("x-result-feedback-id"), "f0000000-0000-4000-8000-000000000021");
+    assert.equal("feedbackId" in highBody, false);
+    assert.deepEqual(feedbackRows, [["test-user", false, null]]);
     const high = highBody.people[0];
     // Neither confidence nor observed visibility filters the answer: the 0.5-confidence
     // forearm is applied. The shin is dropped only because its thigh was not reported.

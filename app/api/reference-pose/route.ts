@@ -18,6 +18,8 @@ import { observationSchema, observedVisibleIds } from "./observation";
 import { recordReferencePoseUsage, type ReferencePoseCall } from "@/lib/pose/reference-pose-usage";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { createPhotoPoseFeedback } from "@/lib/server/result-feedback";
+import { FEEDBACK_ID_HEADER } from "@/lib/ui/result-feedback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -226,9 +228,15 @@ Observation: ${JSON.stringify(observation)}`, { format: { type: "json_schema", n
     // People with nothing solvable are dropped; the rest keep left-to-right order.
     const people = solvedPeople.filter((item) => item.diagnostics.joints > 0).map((item) => item.person).sort((a, b) => a.screen.centerX - b.screen.centerX);
     const diagnostics = { observed: observation.people.length, estimated: result.people.length, people: solvedPeople.map((item) => item.diagnostics) };
-    await record(people.length ? "ok" : "no_pose", people.length);
+    // A successful analysis gets a feedback row (bootstrap/0021); only its id leaves the server, in a
+    // header so the body keeps its strict shape (pages loaded before this change still parse it).
+    // Without it (no 0021, a DB failure) the answer is the same and no feedback buttons show.
+    const [, feedbackId] = await Promise.all([
+      record(people.length ? "ok" : "no_pose", people.length),
+      people.length ? createPhotoPoseFeedback(user.id, poseRag, retrieved?.summary ?? null) : null,
+    ]);
     if (!people.length) return NextResponse.json({ error: FRIENDLY.poseNoPose, diagnostics }, { status: 422, headers: { "Cache-Control": "no-store" } });
-    return NextResponse.json({ camera: result.camera, people }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ camera: result.camera, people }, { headers: { "Cache-Control": "no-store", ...(feedbackId ? { [FEEDBACK_ID_HEADER]: feedbackId } : {}) } });
   } catch (error) {
     logFailure("reference-pose analysis failed", error, { traceId, model, stage: estimated ? "solve" : observed ? "estimate" : "observe" });
     await record("error", null);

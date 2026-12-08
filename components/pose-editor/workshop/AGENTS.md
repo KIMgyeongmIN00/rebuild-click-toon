@@ -9,7 +9,7 @@
 | `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음) |
 | `style-picker.tsx` | 01·02 그림 카드, `styleSample()`(옛 스타일 예시 포함) |
 | `light-presets.tsx` | 조명 프리셋 |
-| `result-toolbar.tsx` | 결과 다운로드·공개·재시도 |
+| `result-toolbar.tsx` | 결과 다운로드·공개·재시도, 결과 평가(`components/result-feedback.tsx`, 내 작품과 같은 값) |
 | `save-scene-dialog.tsx` | 장면·자세 저장 창(태그, 공개) |
 | `resume-generation-dialog.tsx` | 로그인 전 생성 요청을 로그인 후 이어서 생성할지 묻는 창(자동 생성 금지) |
 

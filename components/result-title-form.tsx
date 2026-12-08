@@ -8,7 +8,7 @@ import { RESULT_TITLE_MAX, resultTitleSchema } from "@/lib/generation/title";
 import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 /** Title of one of my results in 내 작품. Saving an empty field removes it. Mount with `key={id}`. */
-export function ResultTitleForm({ id, title, onSaved }: { id: string; title: string | null; onSaved: (title: string | null) => void }) {
+export function ResultTitleForm({ id, title, onSaved, className = "space-y-2 text-sm" }: { id: string; title: string | null; onSaved: (title: string | null) => void; className?: string }) {
   const [draft, setDraft] = useState(title ?? "");
   const [saving, setSaving] = useState(false);
   const parsed = resultTitleSchema.safeParse(draft);
@@ -30,7 +30,7 @@ export function ResultTitleForm({ id, title, onSaved }: { id: string; title: str
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-xl bg-[var(--background)] p-3 text-sm">
+    <form onSubmit={submit} className={className}>
       <label htmlFor="result-title" className="block font-semibold">제목</label>
       <div className="flex gap-2">
         <Input

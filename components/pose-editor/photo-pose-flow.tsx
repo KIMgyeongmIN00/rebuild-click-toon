@@ -13,6 +13,7 @@ import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from 
 import type { CharacterWithUrls } from "@/types/character";
 import { HourlyUsage } from "./hourly-usage";
 import { PhotoPoseReview } from "./photo-pose-review";
+import { FEEDBACK_ID_HEADER } from "@/lib/ui/result-feedback";
 import { BusyOverlay } from "./busy-overlay";
 
 /** What the review dialog hands back for the parent to build the scene. */
@@ -105,7 +106,8 @@ type PhotoPoseFlowProps = {
   onApply: (result: PhotoPoseApply) => boolean;
 };
 
-type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number };
+/** `feedbackId`: the server's record of this analysis for 마음에 들어요/아쉬워요, when it kept one. */
+type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number; feedbackId: string | null };
 
 /**
  * The photo flow: 1-1 upload popup, then the 1-2 person and character review.
@@ -188,10 +190,10 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       if (request !== generation.current) return;
       const form = new FormData();
       form.append("image", upload.blob, "reference.jpg");
-      const { response, data } = await withTimeout(ANALYSIS_TIMEOUT_MS, FRIENDLY.poseTimedOut, async (signal) => {
+      const { response, data, feedbackId } = await withTimeout(ANALYSIS_TIMEOUT_MS, FRIENDLY.poseTimedOut, async (signal) => {
         const response = await fetch("/api/reference-pose", { method: "POST", body: form, signal });
         window.dispatchEvent(new Event("clicktoon:hourly-usage"));
-        return { response, data: await response.json().catch(() => ({})) };
+        return { response, data: await response.json().catch(() => ({})), feedbackId: response.headers.get(FEEDBACK_ID_HEADER) };
       });
       if (!response.ok) throw new FriendlyError(friendlyResponseError("pose", response.status));
       if (request !== generation.current) return;
@@ -201,7 +203,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       } catch {
         throw new FriendlyError(FRIENDLY.poseApplyFailed);
       }
-      setReady({ analysis, photoUrl: URL.createObjectURL(upload.blob), imageAspect: upload.aspect });
+      setReady({ analysis, photoUrl: URL.createObjectURL(upload.blob), imageAspect: upload.aspect, feedbackId });
     } catch (error) {
       // Errors, including "no person found", lead back to the upload popup.
       if (request === generation.current) setFailure(friendlyMessage(error, FRIENDLY.poseBusy));
@@ -383,6 +385,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       {review && (
         <PhotoPoseReview
           analysis={review.analysis}
+          feedbackId={review.feedbackId}
           photoUrl={review.photoUrl}
           imageAspect={review.imageAspect}
           characters={characters}

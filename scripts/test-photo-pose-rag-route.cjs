@@ -25,10 +25,20 @@ Module._load = function (name, parent, ...rest) {
   return load.call(this, name, parent, ...rest);
 };
 
+const FEEDBACK_ID = "f0000000-0000-4000-8000-000000000021";
+/** Arguments of the feedback row the route created (bootstrap/0021), without the owner. */
+const feedbackArgs = () => {
+  const found = state.rpc.filter(([name]) => name === "create_photo_pose_feedback");
+  assert.equal(found.length, 1);
+  assert.equal(found[0][1].p_owner, "owner-fixture");
+  const { p_owner: _owner, ...rest } = found[0][1];
+  void _owner;
+  return rest;
+};
 const VECTOR = Array.from({ length: 1536 }, (_, i) => (i === 0 ? 1 : 0));
 let state;
 function reset() {
-  state = { responses: [], calls: [], aiCalls: [], embeddings: [], rpc: [], usage: [], logs: [], infos: [], matchRows: () => [], matchError: null, embedError: null, embedDelayMs: 0 };
+  state = { responses: [], calls: [], aiCalls: [], embeddings: [], rpc: [], usage: [], logs: [], infos: [], matchRows: () => [], matchError: null, embedError: null, embedDelayMs: 0, feedbackError: null };
 }
 reset();
 console.info = (...args) => state.infos.push(args);
@@ -62,6 +72,7 @@ const sb = {
     const run = async () => {
       if (name === "reserve_reference_pose_analysis") return { error: null };
       if (name === "match_pose_examples") return state.matchError ? { data: null, error: state.matchError, status: 404 } : { data: state.matchRows(args), error: null };
+      if (name === "create_photo_pose_feedback") return state.feedbackError ? { data: null, error: state.feedbackError } : { data: FEEDBACK_ID, error: null };
       throw new Error(`unexpected rpc ${name}`);
     };
     const promise = run();
@@ -110,7 +121,7 @@ function request() {
 async function analyze({ people = [observedPerson(waveKey)], estimate = [estimatePerson] } = {}) {
   state.responses.push({ view: "front view", people }, { camera, people: estimate });
   const response = await route.POST(request());
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: await response.json(), feedbackId: response.headers.get("x-result-feedback-id") };
 }
 
 function withEnv(values, run) {
@@ -134,7 +145,11 @@ test("off: both model requests are byte-for-byte the pre-feature ones and nothin
   }
   assert.deepEqual(captured, JSON.parse(fs.readFileSync(fixture, "utf8")));
   assert.equal(state.embeddings.length, 0);
-  assert.deepEqual(state.rpc.map(([name]) => name), ["reserve_reference_pose_analysis"]);
+  // Nothing but the reservation and the result's feedback row (bootstrap/0021).
+  assert.deepEqual(state.rpc.map(([name]) => name), ["reserve_reference_pose_analysis", "create_photo_pose_feedback"]);
+  assert.deepEqual(feedbackArgs(), { p_enabled: false, p_outcome: "off", p_pose_examples: 0 });
+  assert.equal(result.feedbackId, FEEDBACK_ID);
+  assert.equal("feedbackId" in result.body, false);
   assert.deepEqual(state.aiCalls.map((call) => call.operation), ["reference_pose_observe", "reference_pose_estimate"]);
   assert.equal(state.infos.length, 0);
   // Anything but exactly "true" is off.
@@ -204,6 +219,9 @@ test("on: the observer names the pose in index words, and close examples replace
   assert.equal(state.usage.length, 1);
   assert.equal(state.usage[0].outcome, "ok");
   assert.equal(result.body.people.length, 1);
+  // The feedback row says, from the server's own retrieval, that two examples were used.
+  assert.deepEqual(feedbackArgs(), { p_enabled: true, p_outcome: "adopted", p_pose_examples: 2 });
+  assert.equal(result.feedbackId, FEEDBACK_ID);
 }));
 
 test("on: no usable key, nothing close, an error or a missing migration keep the fixed examples", () => withEnv(ON, async () => {
@@ -228,6 +246,7 @@ test("on: no usable key, nothing close, an error or a missing migration keep the
     const line = state.infos.find(([label]) => label === "[rag] pose examples")[1];
     assert.equal(line.outcome, item.name);
     assert.equal(state.usage[0].outcome, "ok", item.name);
+    assert.deepEqual(feedbackArgs(), { p_enabled: true, p_outcome: item.name, p_pose_examples: 0 }, item.name);
     assert.ok(!JSON.stringify(state.logs).includes("10.0.0.1") && !JSON.stringify(state.logs).includes("private"), item.name);
   }
 }));
@@ -262,4 +281,30 @@ test("on: two people each get their own close examples, labelled by person, at m
   assert.doesNotMatch(prompt, /close to person 1 \(seated|close to person 2 \(waving/);
   assert.equal(state.embeddings.length, 2);
   assert.ok((prompt.match(/^- close to person/gm) ?? []).length <= 4);
+}));
+
+test("feedback: a failed or missing feedback record leaves the analysis answer as it was, without an id", () => withEnv({ ...ENV, PHOTO_POSE_RAG: undefined }, async () => {
+  reset();
+  const baseline = await analyze({ people: [observedPerson()] });
+  const expected = baseline.body;
+  for (const error of [{ code: "PGRST202", message: "function not found" }, { code: "08006", message: "connection to 10.0.0.1 lost" }]) {
+    reset();
+    state.feedbackError = error;
+    const result = await analyze({ people: [observedPerson()] });
+    assert.equal(result.status, 200, error.code);
+    assert.deepEqual(result.body, expected, error.code);
+    assert.equal(result.feedbackId, null, error.code);
+    assert.equal(state.usage[0].outcome, "ok");
+    // A missing migration is silent; other failures log the code only.
+    assert.equal(state.logs.length, error.code === "PGRST202" ? 0 : 1, error.code);
+    assert.ok(!JSON.stringify(state.logs).includes("10.0.0.1") && !JSON.stringify(state.logs).includes("owner-fixture"));
+  }
+}));
+
+test("feedback: an analysis that finds no person creates no feedback row", () => withEnv({ ...ENV, PHOTO_POSE_RAG: undefined }, async () => {
+  reset();
+  const result = await analyze({ people: [] });
+  assert.equal(result.status, 422);
+  assert.equal(state.rpc.some(([name]) => name === "create_photo_pose_feedback"), false);
+  assert.equal(result.feedbackId, null);
 }));
