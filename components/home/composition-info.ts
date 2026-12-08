@@ -3,7 +3,7 @@ import { ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } from "@/lib/pose/ultimate
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { compositionHref } from "@/lib/pose/home-compositions";
 
-export type CompositionInfo = { key: string; label: string; group: string; href: string; figures: SilhouetteFigure[] };
+export type CompositionInfo = { key: string; label: string; group: string; href: string; figures: SilhouetteFigure[]; hint?: string };
 
 const cache = new Map<string, CompositionInfo | null>();
 
@@ -17,7 +17,7 @@ export function compositionInfo(key: string): CompositionInfo | null {
     if (preset) info = { key, label: preset.label, group: preset.group, href: compositionHref({ preset: id }), figures: [{ pose: ultimatePoseForPreset(preset) }] };
   } else if (kind === "duo") {
     const preset = ULTIMATE_DUO_PRESETS.find((item) => item.id === id);
-    if (preset) info = { key, label: preset.label, group: "2인", href: compositionHref({ duo: id }), figures: [preset.left, preset.right] };
+    if (preset) info = { key, label: preset.label, group: "2인", href: compositionHref({ duo: id }), figures: [preset.left, preset.right], hint: `${preset.group} ${preset.hint}` };
   }
   cache.set(key, info);
   return info;
