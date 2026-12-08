@@ -66,6 +66,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     "@/lib/ui/friendly-error": require("../lib/ui/friendly-error.ts"),
     "@/lib/server/log": require("../lib/server/log.ts"),
     // bootstrap/0021: a successful analysis gets a feedback row; scripts/test-photo-pose-rag-route.cjs covers its values.
+    "@/lib/ui/result-feedback": require("../lib/ui/result-feedback.ts"),
     "@/lib/server/result-feedback": { createPhotoPoseFeedback: async (...args) => { feedbackRows.push(args); return "f0000000-0000-4000-8000-000000000021"; } },
   };
   const routePath = require.resolve("../app/api/reference-pose/route.ts");
@@ -93,7 +94,8 @@ test("route observes once, then estimates once, and omits non-visible joints", a
     assert.equal(response.headers.get("cache-control"), "no-store");
     const highBody = await response.json();
     assert.equal(highBody.people.length, 1);
-    assert.equal(highBody.feedbackId, "f0000000-0000-4000-8000-000000000021");
+    assert.equal(response.headers.get("x-result-feedback-id"), "f0000000-0000-4000-8000-000000000021");
+    assert.equal("feedbackId" in highBody, false);
     assert.deepEqual(feedbackRows, [["test-user", false, null]]);
     const high = highBody.people[0];
     // Neither confidence nor observed visibility filters the answer: the 0.5-confidence

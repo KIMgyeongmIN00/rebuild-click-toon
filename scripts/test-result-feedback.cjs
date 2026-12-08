@@ -217,3 +217,13 @@ test("photo record: the adopted count from the server's retrieval, null on failu
   const odd = { rpc: () => ({ abortSignal: async () => ({ data: "not-a-uuid", error: null }) }) };
   assert.equal(await feedback.createPhotoPoseFeedback(OWNER, true, summary, { sb: odd }), null);
 });
+
+test("screens send the rating only, and the admin summary is admin-only and reads no member data", () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  const screen = read("components/result-feedback.tsx");
+  assert.deepEqual(screen.match(/JSON\.stringify\([^)]*\)/g), ["JSON.stringify({ rating: next })"]);
+  const admin = read("app/(app)/admin/feedback/page.tsx");
+  assert.match(admin, /if \(!isAdmin\(await getSessionUser\(\)\)\) notFound\(\);/);
+  assert.match(admin, /rpc\("result_feedback_summary"/);
+  assert.doesNotMatch(admin, /\.from\(|owner|email/);
+});

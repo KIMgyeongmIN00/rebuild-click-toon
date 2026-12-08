@@ -1239,6 +1239,7 @@ function PoseGenerator() {
                 onRetry={() => void retryQuality()}
                 onDownload={() => void downloadAsPng(resultUrl, resultFileName())}
                 galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
+                generationId={resultGenerationId}
               />
             )}
           </div>

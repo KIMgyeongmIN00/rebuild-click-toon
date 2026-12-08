@@ -8,6 +8,9 @@ export type ResultRating = (typeof RESULT_RATINGS)[number];
 
 export const RATING_LABELS: Record<ResultRating, string> = { good: "마음에 들어요", bad: "아쉬워요" };
 
+/** The photo analysis answer carries its feedback id here, outside the strict body. */
+export const FEEDBACK_ID_HEADER = "x-result-feedback-id";
+
 /** null cancels the rating. */
 export const feedbackBodySchema = z.object({ rating: z.enum(RESULT_RATINGS).nullable() }).strict();
 

@@ -13,6 +13,7 @@ import { BADGE_GAP, poseTopHeight } from "@/lib/pose/pose-silhouette";
 import { FIGURE_COLORS } from "@/lib/pose/figure-colors";
 import { photoCameraState, type PhotoCameraState } from "@/lib/pose/photo-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
+import { PhotoPoseFeedback } from "@/components/result-feedback";
 
 /** Person 1 blue, person 2 teal (shared figure colors); a person left out is grey. */
 export const PERSON_COLORS = FIGURE_COLORS.map((color) => color.hex);
@@ -23,6 +24,8 @@ const PREVIEW_FOV = 35;
 
 type Props = {
   analysis: PhotoAnalysis;
+  /** The server's record of this analysis; without it no feedback buttons are shown. */
+  feedbackId?: string | null;
   /** Object URL of the uploaded copy; owned and revoked by the caller. */
   photoUrl: string;
   imageAspect: number;
@@ -39,7 +42,7 @@ type Props = {
  * the estimated camera, instead of a separate 2D skeleton. Applying replaces
  * the scene's figures directly; there is no separate preview step.
  */
-export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, currentCharacterIds, onApply, onClose }: Props) {
+export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, characters, currentCharacterIds, onApply, onClose }: Props) {
   const known = useMemo(() => new Set(characters.map((character) => character.id)), [characters]);
   const [choices, setChoices] = useState<PhotoSceneChoice[]>(() => {
     const used = new Set<string>();
@@ -120,6 +123,8 @@ export function PhotoPoseReview({ analysis, photoUrl, imageAspect, characters, c
               <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-white/80 px-2 py-1 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
             </div>
           </div>
+          {/* Optional: rating never gates applying or closing. */}
+          <PhotoPoseFeedback feedbackId={feedbackId} />
 
           <ul className="space-y-2">
             {analysis.people.map((_, index) => {

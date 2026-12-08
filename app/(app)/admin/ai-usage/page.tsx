@@ -154,6 +154,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
     <main className="mx-auto min-w-0 max-w-6xl space-y-8 px-4 py-6 sm:px-6">
       <header className="space-y-2">
         <Link href="/admin/generations" prefetch={false} className={`inline-block rounded text-sm underline underline-offset-4 ${focus}`}>생성 작업 현황</Link>
+        <Link href="/admin/feedback" prefetch={false} className={`ms-4 inline-block rounded text-sm underline underline-offset-4 ${focus}`}>결과 피드백</Link>
         <h1 className="text-2xl font-semibold tracking-tight">AI 사용량</h1>
         <p className="text-sm text-[var(--muted)]">공급자가 반환한 토큰 기준 추정치입니다. 실제 청구액과 다를 수 있습니다.</p>
       </header>

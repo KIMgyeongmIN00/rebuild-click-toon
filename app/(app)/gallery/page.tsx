@@ -8,6 +8,7 @@ import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { galleryQuery, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
 import { ResultTitleForm } from "@/components/result-title-form";
+import { GenerationFeedback } from "@/components/result-feedback";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
@@ -226,6 +227,7 @@ export default function GalleryPage() {
             {zoom.title !== undefined && (
               <ResultTitleForm key={zoom.id} id={zoom.id} title={zoom.title} onSaved={(title) => patchItem(zoom.id, { title })} />
             )}
+            <GenerationFeedback key={`feedback-${zoom.id}`} id={zoom.id} variant="panel" />
             <div className="flex flex-wrap gap-2">
               {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
               <Link

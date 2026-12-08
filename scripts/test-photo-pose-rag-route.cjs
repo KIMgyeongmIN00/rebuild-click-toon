@@ -121,7 +121,7 @@ function request() {
 async function analyze({ people = [observedPerson(waveKey)], estimate = [estimatePerson] } = {}) {
   state.responses.push({ view: "front view", people }, { camera, people: estimate });
   const response = await route.POST(request());
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: await response.json(), feedbackId: response.headers.get("x-result-feedback-id") };
 }
 
 function withEnv(values, run) {
@@ -148,7 +148,8 @@ test("off: both model requests are byte-for-byte the pre-feature ones and nothin
   // Nothing but the reservation and the result's feedback row (bootstrap/0021).
   assert.deepEqual(state.rpc.map(([name]) => name), ["reserve_reference_pose_analysis", "create_photo_pose_feedback"]);
   assert.deepEqual(feedbackArgs(), { p_enabled: false, p_outcome: "off", p_pose_examples: 0 });
-  assert.equal(result.body.feedbackId, FEEDBACK_ID);
+  assert.equal(result.feedbackId, FEEDBACK_ID);
+  assert.equal("feedbackId" in result.body, false);
   assert.deepEqual(state.aiCalls.map((call) => call.operation), ["reference_pose_observe", "reference_pose_estimate"]);
   assert.equal(state.infos.length, 0);
   // Anything but exactly "true" is off.
@@ -220,7 +221,7 @@ test("on: the observer names the pose in index words, and close examples replace
   assert.equal(result.body.people.length, 1);
   // The feedback row says, from the server's own retrieval, that two examples were used.
   assert.deepEqual(feedbackArgs(), { p_enabled: true, p_outcome: "adopted", p_pose_examples: 2 });
-  assert.equal(result.body.feedbackId, FEEDBACK_ID);
+  assert.equal(result.feedbackId, FEEDBACK_ID);
 }));
 
 test("on: no usable key, nothing close, an error or a missing migration keep the fixed examples", () => withEnv(ON, async () => {
@@ -285,14 +286,14 @@ test("on: two people each get their own close examples, labelled by person, at m
 test("feedback: a failed or missing feedback record leaves the analysis answer as it was, without an id", () => withEnv({ ...ENV, PHOTO_POSE_RAG: undefined }, async () => {
   reset();
   const baseline = await analyze({ people: [observedPerson()] });
-  const { feedbackId: _id, ...expected } = baseline.body;
-  void _id;
+  const expected = baseline.body;
   for (const error of [{ code: "PGRST202", message: "function not found" }, { code: "08006", message: "connection to 10.0.0.1 lost" }]) {
     reset();
     state.feedbackError = error;
     const result = await analyze({ people: [observedPerson()] });
     assert.equal(result.status, 200, error.code);
     assert.deepEqual(result.body, expected, error.code);
+    assert.equal(result.feedbackId, null, error.code);
     assert.equal(state.usage[0].outcome, "ok");
     // A missing migration is silent; other failures log the code only.
     assert.equal(state.logs.length, error.code === "PGRST202" ? 0 : 1, error.code);
@@ -305,5 +306,5 @@ test("feedback: an analysis that finds no person creates no feedback row", () =>
   const result = await analyze({ people: [] });
   assert.equal(result.status, 422);
   assert.equal(state.rpc.some(([name]) => name === "create_photo_pose_feedback"), false);
-  assert.equal("feedbackId" in result.body, false);
+  assert.equal(result.feedbackId, null);
 }));
