@@ -166,7 +166,9 @@ function PoseGenerator() {
   const registerCamera = useCallback((access: CameraAccess) => { cameraAccess.current = access; cameraQueue.register(access); }, [cameraQueue]);
   const [selection, setSelection] = useState<Selection | null>({ figureId: DEFAULT_POSE.figures[0].id, bone: null });
   const [editMode, setEditMode] = useState<EditMode>("bone");
-  const [showPoints, setShowPoints] = useState(false);
+  // Joint points are on by default (2026-12-09); knuckles only on request or for the selected hand.
+  const [showPoints, setShowPoints] = useState(true);
+  const [showFingerPoints, setShowFingerPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
   const changeLimitJoints = useCallback((enabled: boolean) => {
@@ -1137,9 +1139,11 @@ function PoseGenerator() {
         pickedFigureId={pickedFigureId}
         onPickFigure={setPickedFigureId}
         showPoints={showPoints}
+        showFingerPoints={showFingerPoints}
         ikDragging={ikDragging}
         limitJoints={limitJoints}
         onShowPointsChange={setShowPoints}
+        onShowFingerPointsChange={setShowFingerPoints}
         onIkDraggingChange={setIkDragging}
         onLimitJointsChange={changeLimitJoints}
         history={history}

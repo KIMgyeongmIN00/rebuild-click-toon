@@ -12,9 +12,11 @@ type Props = {
   /** View options, the joint limit and help only make sense for a new-rig figure on screen. */
   controlsVisible: boolean;
   showPoints: boolean;
+  showFingerPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
   onShowPointsChange: (value: boolean) => void;
+  onShowFingerPointsChange: (value: boolean) => void;
   onIkDraggingChange: (value: boolean) => void;
   onLimitJointsChange: (value: boolean) => void;
 };
@@ -34,8 +36,8 @@ function Tip({ label, align = "center" }: { label: string; align?: "center" | "e
  * Place inside the position-relative canvas container; the overlay passes pointer events through.
  */
 export function CanvasToolbar({
-  leading, trailing, controlsVisible, showPoints, ikDragging, limitJoints,
-  onShowPointsChange, onIkDraggingChange, onLimitJointsChange,
+  leading, trailing, controlsVisible, showPoints, showFingerPoints, ikDragging, limitJoints,
+  onShowPointsChange, onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange,
 }: Props) {
   const [open, setOpen] = useState<"view" | "help" | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -73,7 +75,8 @@ export function CanvasToolbar({
               <Eye size={16} aria-hidden="true" /><span className="hidden text-xs font-semibold sm:inline">보기</span><ChevronDown size={14} aria-hidden="true" className="text-[var(--muted)]" />
             </button>
             {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" className="absolute left-0 top-full z-20 mt-2 w-56 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
-              <ViewOption label="관절 점 상시 표시" checked={showPoints} onChange={onShowPointsChange} />
+              <ViewOption label="관절 점 상시 표시" note="끄면 주요 관절 13개와 고른 부위만 보여요" checked={showPoints} onChange={onShowPointsChange} />
+              <ViewOption label="손가락 점" note="끄면 손목·손가락을 고른 손만 보여요" checked={showFingerPoints} onChange={onShowFingerPointsChange} />
               <ViewOption label="손·발 점 드래그" note="끄면 손·발도 링으로만 돌려요" checked={ikDragging} onChange={onIkDraggingChange} />
             </div>}
           </span>

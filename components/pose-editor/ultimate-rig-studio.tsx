@@ -39,7 +39,16 @@ function worldRotationAxis(bone: THREE.Object3D, axis: Axis) {
   return direction.normalize();
 }
 
-export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, selectedJoint = null, hasLockedJoint = false, onSelect, onHoverJoint, onRotate, onDragging, onTargetDrag, onHint, tint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; selectedJoint?: UltimateJointId | null; hasLockedJoint?: boolean; onSelect: (index: number, joint: UltimateJointId) => void; onHoverJoint?: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void; /** Recolors the body, e.g. to tell people apart in a preview. */ tint?: string }) {
+/** Rotation ring radius and grab thickness, in model meters: knuckles and toes get small rings. */
+function ringSize(id: UltimateJointId): [number, number] {
+  if (/^(thumb|finger)/.test(id)) return [0.06, 0.012];
+  if (id.startsWith("toes_")) return [0.1, 0.018];
+  return [0.18, 0.025];
+}
+
+export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1, isDragging, showPoints, ikDragging, limitJoints, interactive = true, selectedJoint = null, hasLockedJoint = false, handles: handleMode = "points", onSelect, onHoverJoint, onRotate, onDragging, onTargetDrag, onHint, tint }: { pose: UltimateRigPose; x: number; index: number; figureScale: number; groundScale?: number; isDragging: boolean; showPoints: boolean; ikDragging: boolean; limitJoints: boolean; interactive?: boolean; selectedJoint?: UltimateJointId | null; hasLockedJoint?: boolean; /** "points": 3D points for the main joints (default). "selected-rings": only the selected joint's rotation rings, any joint; the page draws its own points. */ handles?: "points" | "selected-rings"; onSelect: (index: number, joint: UltimateJointId) => void; onHoverJoint?: (index: number, joint: UltimateJointId) => void; onRotate: (index: number, joint: UltimateJointId, rotation: [number, number, number]) => void; onDragging: (dragging: boolean) => void; onTargetDrag?: TargetDrag; onHint: (hint: string | null) => void; /** Recolors the body, e.g. to tell people apart in a preview. */ tint?: string }) {
+  const ringsOnly = handleMode === "selected-rings";
+  const handleIds = ringsOnly ? (selectedJoint ? [selectedJoint] : []) : interactiveIds;
   const gltf = useGLTF("/models/ultimate-bony.glb");
   const handles = useRef(new Map<UltimateJointId, THREE.Group>());
   const rings = useRef(new Map<string, THREE.Mesh>());
@@ -236,24 +245,24 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     <group ref={content} scale={figureScale}><group position={offset} scale={scale}><primitive object={scene} /></group></group>
     <group ref={handleGroup} visible={interactive} userData={{ captureHide: true }}>
       {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? "#705c9b" : "#d86c59"} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? "#705c9b" : "#d86c59"} depthTest={false} /></mesh></>}
-      {interactiveIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}
+      {handleIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {/* Keep the joint active while the pointer moves between its center and rotation rings. */}
-      <mesh onPointerOver={() => { if (!isDragging && !drag.current && (!hasLockedJoint || selectedJoint === id)) { setHovered(id); onHint(jointHint(id)); } }} onPointerOut={() => { if (!isDragging && !drag.current) { setHovered((previous) => previous === id ? null : previous); setHoveredAxis(null); onHint(null); } }}>
+      {!ringsOnly && <><mesh onPointerOver={() => { if (!isDragging && !drag.current && (!hasLockedJoint || selectedJoint === id)) { setHovered(id); onHint(jointHint(id)); } }} onPointerOut={() => { if (!isDragging && !drag.current) { setHovered((previous) => previous === id ? null : previous); setHoveredAxis(null); onHint(null); } }}>
         <sphereGeometry args={[0.23, 16, 12]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <mesh visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === null)} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHovered(id); onHoverJoint?.(index, id); setHoveredAxis(null); onHint(jointHint(id)); } }} onPointerDown={(event) => begin(event, id)}>
         <sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color="#705c9b" transparent opacity={effectors.includes(id) && ikDragging ? (hovered === id || selectedJoint === id ? 0.8 : showPoints ? 0.45 : 0) : 0} depthWrite={false} depthTest={false} />
         {(!effectors.includes(id) || !ikDragging) && <Billboard><mesh raycast={() => null}><ringGeometry args={[0.045, 0.062, 24]} /><meshBasicMaterial color="#705c9b" transparent opacity={hovered === id || selectedJoint === id ? 0.9 : showPoints ? 0.5 : 0} depthWrite={false} depthTest={false} /></mesh></Billboard>}
-      </mesh>
+      </mesh></>}
       {(hovered === id || selectedJoint === id) && axisVectors.map((_, axisIndex) => {
         const axis = axisIndex as Axis;
         const [min, max] = ULTIMATE_JOINT_LIMITS[id][axis];
         if (limitJoints && min === max) return null;
         const highlighted = activeHandle?.id === id ? activeHandle.axis === axis : hoveredAxis === axis;
         return <mesh key={axis} visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === axis)} ref={(mesh) => { if (mesh) rings.current.set(`${id}:${axis}`, mesh); else rings.current.delete(`${id}:${axis}`); }} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHoveredAxis(axis); onHint(jointHint(id)); } }} onPointerOut={() => { if (!drag.current) setHoveredAxis((previous) => previous === axis ? null : previous); }} onPointerDown={(event) => begin(event, id, axis)}>
-          <torusGeometry args={[0.18, 0.025, 8, 48]} /><meshBasicMaterial transparent opacity={0} depthTest={false} depthWrite={false} />
-          <mesh raycast={() => null}><torusGeometry args={[0.18, 0.008, 8, 48]} /><meshBasicMaterial color={axisColors[axis]} transparent opacity={highlighted ? 1 : 0.4} depthTest={false} depthWrite={false} /></mesh>
+          <torusGeometry args={[ringSize(id)[0], ringSize(id)[1], 8, 48]} /><meshBasicMaterial transparent opacity={0} depthTest={false} depthWrite={false} />
+          <mesh raycast={() => null}><torusGeometry args={[ringSize(id)[0], 0.008, 8, 48]} /><meshBasicMaterial color={axisColors[axis]} transparent opacity={highlighted ? 1 : 0.4} depthTest={false} depthWrite={false} /></mesh>
         </mesh>;
       })}
     </group>)}</group>

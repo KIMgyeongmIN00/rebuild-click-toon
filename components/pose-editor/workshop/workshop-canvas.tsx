@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { CanvasToolbar } from "./canvas-toolbar";
+import { createOverlayLink, JointOverlay } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
 import { CANVAS_SIZES, type FigureMode, type PoseState, type Selection } from "@/types/pose";
@@ -40,9 +41,12 @@ type Props = {
   pickedFigureId: string | null;
   onPickFigure: (figureId: string | null) => void;
   showPoints: boolean;
+  /** 손가락 점: every knuckle point on both hands (otherwise only the selected hand's). */
+  showFingerPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
   onShowPointsChange: (value: boolean) => void;
+  onShowFingerPointsChange: (value: boolean) => void;
   onIkDraggingChange: (value: boolean) => void;
   onLimitJointsChange: (value: boolean) => void;
   history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean };
@@ -54,10 +58,11 @@ type Props = {
 /** The workroom's center: 3D scene, output frame, result overlay and the canvas toolbar. */
 export function WorkshopCanvas({
   pose, selection, figureMode, boneEditing, onSelect, onRotateBone, onTransformFigure, registerCapture, registerCamera,
-  figureLabels, pickedFigureId, onPickFigure, showPoints, ikDragging, limitJoints, onShowPointsChange, onIkDraggingChange,
-  onLimitJointsChange, history, onPhotoRequest, result,
+  figureLabels, pickedFigureId, onPickFigure, showPoints, showFingerPoints, ikDragging, limitJoints, onShowPointsChange,
+  onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange, history, onPhotoRequest, result,
 }: Props) {
   const [rigHint, setRigHint] = useState<string | null>(null);
+  const [overlay] = useState(createOverlayLink);
   const aspect = pose.aspect;
   const dims = CANVAS_SIZES[aspect];
   const arNum = dims.w / dims.h;
@@ -88,24 +93,29 @@ export function WorkshopCanvas({
         }}
       >
         <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
-          <PoseScene
-            pose={pose}
-            selection={selection}
-            figureMode={figureMode}
-            boneEditing={boneEditing}
-            onSelect={onSelect}
-            onRotateBone={onRotateBone}
-            onTransformFigure={onTransformFigure}
-            registerCapture={registerCapture}
-            showPoints={showPoints}
-            ikDragging={ikDragging}
-            limitJoints={limitJoints}
-            onHint={setRigHint}
-            figureLabels={resultVisible ? undefined : figureLabels}
-            pickedFigureId={pickedFigureId}
-            registerCamera={registerCamera}
-            onPickFigure={onPickFigure}
-          />
+          <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} active={!resultVisible}
+            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onHint={setRigHint} link={overlay}>
+            <PoseScene
+              pose={pose}
+              selection={selection}
+              figureMode={figureMode}
+              boneEditing={boneEditing}
+              onSelect={onSelect}
+              onRotateBone={onRotateBone}
+              onTransformFigure={onTransformFigure}
+              registerCapture={registerCapture}
+              showPoints={showPoints}
+              ikDragging={ikDragging}
+              limitJoints={limitJoints}
+              onHint={setRigHint}
+              figureLabels={resultVisible ? undefined : figureLabels}
+              pickedFigureId={pickedFigureId}
+              registerCamera={registerCamera}
+              onPickFigure={onPickFigure}
+              onFrame={overlay.onFrame}
+              pointerBlocked={overlay.pointerBlocked}
+            />
+          </JointOverlay>
           <div
             aria-label={`출력 프레임 ${aspect}`}
             className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
@@ -122,7 +132,7 @@ export function WorkshopCanvas({
               icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
               aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
-          } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
+          } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
           {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
           {resultVisible && result.url && result.toolbar}
         </div>

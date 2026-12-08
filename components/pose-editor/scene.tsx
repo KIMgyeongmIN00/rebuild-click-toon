@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, TransformControls, Grid, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { FigureMannequin } from "./figure-mannequin";
@@ -66,7 +66,16 @@ type Props = {
   onPickFigure?: (figureId: string | null) => void;
   /** Lets the page read the live camera (to save it) and restore one. */
   registerCamera?: (access: CameraAccess) => void;
+  /**
+   * Called after every rendered frame, for DOM overlays that follow the joints
+   * (the workroom's joint points and bone lines). Read positions here, never set state.
+   */
+  onFrame?: (frame: SceneFrame) => void;
+  /** True while a DOM overlay owns the pointer: 3D handles (rings) then ignore it. */
+  pointerBlocked?: () => boolean;
 };
+/** The rendered view: its camera, the canvas element and each figure's root object (by figure id). */
+export type SceneFrame = { camera: THREE.Camera; canvas: HTMLCanvasElement; figureRoot: (figureId: string) => THREE.Object3D | null };
 export type CameraAccess = { read: () => CameraState | null; restore: (state: CameraState) => void; /** The canvas's width / height. */ viewAspect: () => number | null };
 
 export function PoseScene({
@@ -86,6 +95,8 @@ export function PoseScene({
   pickedFigureId = null,
   onPickFigure,
   registerCamera,
+  onFrame,
+  pointerBlocked,
 }: Props) {
   const [dragging, setDragging] = useState(false);
   const movingFigure = pickedFigureId && selection?.figureId === pickedFigureId && !selection.bone
@@ -212,9 +223,10 @@ export function PoseScene({
               pose={figure.ultimateRigPose!} x={0} index={index} figureScale={1} groundScale={figure.scale}
               tint={pose.figures.length > 1 ? figureColor(pose.figures.indexOf(figure))?.hex : undefined}
               isDragging={dragging} interactive={boneEditing} showPoints={showPoints}
+              // The workroom draws its own joint points (workshop/joint-overlay.tsx); the 3D layer keeps the selected joint's rings.
+              handles="selected-rings"
               selectedJoint={selection?.figureId === figure.id ? selection.bone as UltimateJointId | null : null}
               hasLockedJoint={!!selection?.bone}
-              onHoverJoint={(_, joint) => { if (selection?.bone && (selection.figureId !== figure.id || selection.bone !== joint)) onSelect({ ...selection, bone: null }); }}
               ikDragging={ikDragging} limitJoints={limitJoints}
               onSelect={(_, joint) => onSelect({ figureId: figure.id, bone: joint })}
               onRotate={(_, joint, rotation) => onRotateBone(figure.id, joint, rotation)}
@@ -265,6 +277,8 @@ export function PoseScene({
 
       <OrbitControls makeDefault enableDamping enabled={!dragging} target={pose.camera.target} />
       {registerCamera && <CameraBridge register={registerCamera} />}
+      {onFrame && <FrameReporter onFrame={onFrame} figureRefs={figureRefs} />}
+      {pointerBlocked && <PointerFilter blocked={pointerBlocked} />}
     </Canvas>
   );
 }
@@ -329,6 +343,28 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
       </mesh>
     </group>
   );
+}
+
+/** Hands the overlay the view after each render, when every matrix (grounding included) is current. */
+function FrameReporter({ onFrame, figureRefs }: { onFrame: (frame: SceneFrame) => void; figureRefs: React.RefObject<Map<string, THREE.Object3D>> }) {
+  const { camera, gl } = useThree();
+  const latest = useRef(onFrame);
+  useEffect(() => { latest.current = onFrame; }, [onFrame]);
+  useEffect(() => {
+    const frame: SceneFrame = { camera, canvas: gl.domElement, figureRoot: (id) => figureRefs.current?.get(id) ?? null };
+    return addAfterEffect(() => latest.current(frame));
+  }, [camera, gl, figureRefs]);
+  return null;
+}
+
+/** While `blocked()` holds, pointer rays hit nothing in 3D (a DOM point is on top). */
+function PointerFilter({ blocked }: { blocked: () => boolean }) {
+  const setEvents = useThree((state) => state.setEvents);
+  useEffect(() => {
+    setEvents({ filter: (hits) => blocked() ? [] : hits });
+    return () => setEvents({ filter: undefined });
+  }, [blocked, setEvents]);
+  return null;
 }
 
 type Orbit = { target: THREE.Vector3; update: () => void };
