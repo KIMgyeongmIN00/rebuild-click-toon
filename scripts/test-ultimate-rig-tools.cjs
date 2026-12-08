@@ -20,7 +20,6 @@ const {
 } = require("../lib/pose/ultimate-rig-tools.ts");
 
 const ids = Object.keys(ULTIMATE_JOINTS);
-const rad = (degrees) => degrees * Math.PI / 180;
 const deg = (radians) => Math.round(radians * 180 / Math.PI * 1000) / 1000;
 // -0 and 0 are the same angle (stored JSON cannot tell them apart).
 const norm = (value) => JSON.parse(JSON.stringify(value));
