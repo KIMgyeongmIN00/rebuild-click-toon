@@ -87,6 +87,7 @@ export const FRIENDLY = {
   // Gallery, feed and profile
   titleInvalid: "제목은 줄바꿈 없이 40자까지 쓸 수 있어요.",
   titleSave: "제목을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  feedbackSave: "평가를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   visibilityFailed: "공개 범위를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.",
   likeFailed: "좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.",
   thumbSave: "미리보기 그림을 저장하지 못했어요.",

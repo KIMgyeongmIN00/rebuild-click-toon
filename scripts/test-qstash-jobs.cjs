@@ -48,6 +48,7 @@ Module._load = function (name, ...args) {
       markFailed: async (id, message) => { calls.push(["failed", id, message]); },
     },
     "@/lib/generation/provider-audit": { recordProviderAudit: async (id, audit) => { calls.push(["audit", id, audit.provider]); } },
+    "@/lib/server/result-feedback": { recordGenerationRag: async (id, audit) => { calls.push(["rag", id, audit.provider]); } },
     "@/lib/generation/run": { runGeneration: async (id) => { calls.push(["run", id]); return runImpl(); } },
     "@/lib/server/account-object-cleanup": { reapAccountObjects: async () => {} },
     "@/lib/rag/index-queue": { dispatchVisualIndexJobs: async () => ({ skipped: "disabled" }) },
@@ -110,10 +111,10 @@ test("without QStash configured the route refuses to run", async () => {
   assert.equal(response.status, 503);
 });
 
-test("a claimed job runs once, is marked done and records the provider audit", async () => {
+test("a claimed job runs once, is marked done and records the provider audit and its retrieval use", async () => {
   const response = await deliver({ "upstash-retried": "0" });
   assert.equal(response.status, 200);
-  assert.deepEqual(calls, ["claim", ["run", generationId], ["done", generationId, "c/x.png"], ["audit", generationId, "openai"]]);
+  assert.deepEqual(calls, ["claim", ["run", generationId], ["done", generationId, "c/x.png"], ["audit", generationId, "openai"], ["rag", generationId, "openai"]]);
 });
 
 test("a duplicate first delivery of an already claimed or finished job does nothing", async () => {

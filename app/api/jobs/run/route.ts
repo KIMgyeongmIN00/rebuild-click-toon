@@ -6,6 +6,7 @@ import { recordProviderAudit } from "@/lib/generation/provider-audit";
 import { runGeneration } from "@/lib/generation/run";
 import { QSTASH_MAX_RETRIES, QSTASH_RUN_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
 import { logFailure } from "@/lib/server/log";
+import { recordGenerationRag } from "@/lib/server/result-feedback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,5 +94,7 @@ export async function POST(req: NextRequest) {
   } catch {
     console.error("[generation provider audit] write failed", { generationId });
   }
+  // Which retrieval fed this result, for result feedback (0021). Never throws.
+  await recordGenerationRag(generationId, result.audit);
   return NextResponse.json({ ok: true });
 }
