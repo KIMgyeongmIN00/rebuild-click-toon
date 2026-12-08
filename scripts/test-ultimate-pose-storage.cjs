@@ -45,9 +45,9 @@ async function main() {
       assert.ok(saved.current.figures.every((figure) => figure.ultimateRigPose));
       assert.equal(saved.current.figures[0].position[0], mode === "ultimate" ? 0.37 : 0);
       if (mode === "three") assert.equal(saved.current.figures.length, 1);
-      assert.equal(await page.getByRole("button", { name: "간편 설정" }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: "보기 옵션" }).count(), 1);
       await page.reload();
-      await page.getByRole("button", { name: "간편 설정" }).waitFor();
+      await page.getByRole("button", { name: "보기 옵션" }).waitFor();
       assert.equal(await page.getByRole("button", { name: "선택 인물을 새 모델로 전환" }).count(), 0);
       await page.close();
     }

@@ -5,7 +5,7 @@
 작업실과 `/studio/new-rig`가 쓰는 3D 캔버스·조작 패널. 수학·변환은 `lib/pose`.
 
 ## 하위 문서
-- [workshop/AGENTS.md](./workshop/AGENTS.md) — 작업실 탭·생성 드로어
+- [workshop/AGENTS.md](./workshop/AGENTS.md) — 작업실 캔버스·툴바·탭(세부조정 마네킹/카메라)·생성 드로어
 
 ## 두 리그
 | 리그 | 파일 | 상태 |
@@ -24,7 +24,8 @@
 | `photo-pose-flow.tsx`, `photo-pose-review.tsx` | 사진 업로드 → 확인 창 → `/api/reference-pose` → 인물 선택·검토. 응답 헤더의 피드백 ID가 있으면 검토 창에 결과 평가를 보여 준다(적용·닫기와 무관) |
 | `light-pad.tsx`, `canvas-size.tsx`, `distortion-panel.tsx`, `render-mode.tsx` | 조명·비율·렌즈 왜곡·렌더 모드 |
 | `busy-overlay.tsx`, `click-runner.tsx`, `runner-physics.ts` | 생성·사진 분석 대기 화면(미니 게임). 취소 버튼이 없으므로 여기서 기다리는 요청은 `lib/ui/with-timeout.ts`로 제한 시간을 둔다. 점프·충돌 수치를 바꾸면 `scripts/test-runner-physics.cjs` |
-| `hourly-usage.tsx`, `toolbar-button.tsx`, `accordion.tsx`, `rig-canvas-help.tsx` | 공통 조각 |
+| `hourly-usage.tsx`, `toolbar-button.tsx`, `accordion.tsx` | 공통 조각 |
+| `rig-canvas-help.tsx` | `/studio/new-rig`의 조작 안내·간편 설정. 작업실은 `workshop/canvas-toolbar.tsx`를 쓴다 |
 | `pose-inspector.tsx`, `pose-debug-panel.tsx`, `ultimate-rig-lab.tsx` | 개발용 |
 
 ## 규칙

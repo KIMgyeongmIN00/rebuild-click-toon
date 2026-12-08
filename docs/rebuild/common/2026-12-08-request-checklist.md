@@ -9,7 +9,7 @@
 - [ ] 로딩 게임 점프 상승·하강 0.357초 → 0.286초: 구현. 조작감 확인 필요
 - [x] 검색 결과가 없을 때 "이런 포즈는 어때요?" 제안: PC·390px 확인
 - [x] 내 작품 제목 설정: 0018 운영 적용(VERIFY_OK). 저장·표시·41자 차단·삭제를 PC·390px에서 확인
-- [ ] 3D 조작 개선: [분석 완료](../features/pose-editor/2026-12-08-pose-manipulation-analysis.md). 범위·설계 결정 대기. 원본은 `docs/request-dev/12-08-pose-manipulation/`
+- [ ] 3D 조작 개선: [분석](../features/pose-editor/2026-12-08-pose-manipulation-analysis.md) 결정(권장안 + 약지·소지 독립 등) 후 1차 0~4단계(툴바·패널 접기·마네킹/카메라 탭·바디맵·관절 카드·손 모양·포즈 도구)를 `feat/pose-ux-phase1`에 구현(2026-12-09). 병합·배포와 5~10단계가 남았다. 원본은 `docs/request-dev/12-08-pose-manipulation/`
 
 ## 기획 구체화 후 진행
 - [ ] 캐릭터 체형 다양화 (Notion에 "미정", 본문 없음)
