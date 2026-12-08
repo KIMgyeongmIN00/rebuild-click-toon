@@ -17,7 +17,7 @@ const ICONS: Record<ResultRating, typeof ThumbsUp> = { good: ThumbsUp, bad: Thum
 type ChoiceProps = { rating: ResultRating | null; onChoose: (rating: ResultRating) => void };
 
 /** Two toggle buttons; the pressed one uses the shared selected look (DESIGN.md). */
-function PanelChoice({ rating, onChoose, question }: ChoiceProps & { question: string }) {
+function PanelChoice({ rating, onChoose, question, hint }: ChoiceProps & { question: string; hint?: string }) {
   return (
     <section aria-label="결과 평가" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm">
       <p className="font-semibold">{question}</p>
@@ -36,7 +36,7 @@ function PanelChoice({ rating, onChoose, question }: ChoiceProps & { question: s
           );
         })}
       </div>
-      <p className="text-xs text-[var(--muted)]">AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요.</p>
+      {hint && <p className="text-xs text-[var(--muted)]">{hint}</p>}
     </section>
   );
 }
@@ -115,7 +115,7 @@ export function GenerationFeedback({ id, variant, buttonClass = "", tip = (_labe
     (next) => client.setQueryData<GenerationFeedbackData>(key, (data) => data && { ...data, rating: next }));
   if (!query.data?.available) return null;
   return variant === "panel"
-    ? <PanelChoice rating={rating} onChoose={choose} question="이 결과가 마음에 드세요?" />
+    ? <PanelChoice rating={rating} onChoose={choose} question="이 결과가 마음에 드세요?" hint="AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요." />
     : <ToolbarChoice rating={rating} onChoose={choose} buttonClass={buttonClass} tip={tip} />;
 }
 
@@ -124,5 +124,5 @@ export function PhotoPoseFeedback({ feedbackId }: { feedbackId: string | null | 
   const [rating, setRating] = useState<ResultRating | null>(null);
   const choose = useRatingWriter(feedbackId ? `/api/reference-pose/${feedbackId}/feedback` : null, rating, setRating);
   if (!feedbackId) return null;
-  return <PanelChoice rating={rating} onChoose={choose} question="AI가 찾은 자세가 마음에 드세요?" />;
+  return <PanelChoice rating={rating} onChoose={choose} question="이미지의 자세를 잘 가져왔나요?" />;
 }
