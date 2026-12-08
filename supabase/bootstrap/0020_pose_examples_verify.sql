@@ -71,7 +71,7 @@ begin
   insert into public.characters(id, owner, name, ref_path) values (member_character, member, 'pose fixture', 'verify/pose-ref.png');
   insert into public.generations(id, owner, character_id, provider, status, kind, model, pose, result_path, visibility) values
     (pose_done, member, member_character, 'openai', 'processing', 'pose', null, '{}', null, 'private'),
-    (public_done, member, member_character, 'openai', 'processing', 'pose', null, '{}', null, 'private'),
+    (public_done, member, member_character, 'openai', 'failed', 'pose', null, '{}', null, 'private'),
     (concept_done, member, member_character, 'openai', 'failed', 'concept', null, '{}', null, 'private'),
     (demo_done, member, member_character, 'openai', 'failed', 'pose', null, '{}', null, 'private');
 
