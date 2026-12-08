@@ -11,6 +11,8 @@
 --               to the browser; the photo, the observation and the pose are not stored.
 -- The retrieval fields are written only by these functions, never from a client value.
 -- Deleting the result or the account deletes the row (foreign keys cascade).
+begin;
+
 create table public.result_feedback (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null references auth.users(id) on delete cascade,
@@ -205,3 +207,5 @@ grant execute on function public.set_generation_feedback(uuid, uuid, text) to se
 grant execute on function public.create_photo_pose_feedback(uuid, boolean, text, integer) to service_role;
 grant execute on function public.set_photo_pose_feedback(uuid, uuid, text) to service_role;
 grant execute on function public.result_feedback_summary(timestamptz, timestamptz) to service_role;
+
+commit;
