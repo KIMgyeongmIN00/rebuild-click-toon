@@ -11,7 +11,9 @@ type Point = readonly [number, number];
  * Body map coordinates are in a 200 × 300 box, hand maps in 110 × 130.
  */
 const BODY: Partial<Record<UltimateJointId, Point>> = {
-  head: [100, 28], neck: [100, 57], chest: [100, 84], spine: [100, 117], root: [100, 146],
+  // The trunk joints in the model's order and spacing: head and two neck joints, then chest, three waist joints, hips.
+  head: [100, 40], neck1: [100, 50], neck: [100, 60], chest: [100, 84],
+  spine2: [100, 99.5], spine1: [100, 115], spine: [100, 130.5], root: [100, 146],
   clavicle_r: [87, 66], clavicle_l: [113, 66], shoulder_r: [70, 73], shoulder_l: [130, 73],
   elbow_r: [60, 113], elbow_l: [140, 113], wrist_r: [53, 152], wrist_l: [147, 152],
   hip_r: [86, 160], hip_l: [114, 160], knee_r: [84, 214], knee_l: [116, 214],
@@ -73,7 +75,7 @@ function Dot({ id, at, r, selected, onSelect }: { id: UltimateJointId; at: Point
 function dotRadius(id: UltimateJointId) {
   const kind = controlJoint(id)?.kind;
   if (kind === "root" || kind === "end") return 7;
-  if (id.startsWith("clavicle_") || id.startsWith("toes_")) return 4.5;
+  if (id.startsWith("clavicle_") || id.startsWith("toes_") || id.startsWith("neck") || id.startsWith("spine")) return 4.5;
   return 5.5;
 }
 

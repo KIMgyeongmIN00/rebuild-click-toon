@@ -2,7 +2,7 @@
 
 import type { UltimateJointId, UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { ULTIMATE_JOINT_LIMITS } from "@/lib/pose/ultimate-rig-limits";
-import { controlJoint, groupJoints, jointDisplayName, withObjectParticle, type JointKind } from "@/lib/pose/ultimate-rig-controls-map";
+import { bendDirection, controlJoint, groupJoints, jointDisplayName, withObjectParticle, type JointKind } from "@/lib/pose/ultimate-rig-controls-map";
 import { resetJoints } from "@/lib/pose/ultimate-rig-tools";
 
 const AXES = [
@@ -23,6 +23,7 @@ const KIND_LABEL: Record<JointKind, string> = {
 function axisMeaning(id: UltimateJointId, axis: number): string | null {
   if (id.startsWith("elbow_")) return axis === 1 ? "굽힘" : axis === 0 ? "비틀기" : null;
   if (id.startsWith("knee_")) return axis === 0 ? "굽힘" : null;
+  if (controlJoint(id)?.kind === "finger" && axis === 2) return "굽힘";
   if (id === "root" && axis === 1) return "방향";
   return null;
 }
@@ -64,8 +65,13 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange }: {
           if (limitJoints && min === max) return null;
           const rotation = pose.joints[joint] ?? [0, 0, 0];
           const degrees = toDegrees(rotation[axis]);
-          const low = limitJoints ? Math.min(min, degrees) : Math.min(-180, degrees);
-          const high = limitJoints ? Math.max(max, degrees) : Math.max(180, degrees);
+          // A bend slider always starts straight at its left end: the left elbow and left
+          // knuckles bend toward negative degrees, so they show the value turned around.
+          const direction = bendDirection(joint, axis);
+          const shown = direction * degrees || 0;
+          const [shownMin, shownMax] = direction === 1 ? [min, max] : [-max || 0, -min || 0];
+          const low = limitJoints ? Math.min(shownMin, shown) : Math.min(-180, shown);
+          const high = limitJoints ? Math.max(shownMax, shown) : Math.max(180, shown);
           const meaning = axisMeaning(joint, axis);
           const label = `${name}축 회전${meaning ? ` (${meaning})` : ""}`;
           return <label key={name} className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs">
@@ -73,14 +79,14 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange }: {
               <span aria-hidden="true" className="flex size-5 items-center justify-center rounded font-mono text-[11px] font-semibold text-white" style={{ background: color }}>{name}</span>
               {meaning && <span className="text-[var(--muted)]">{meaning}</span>}
             </span>
-            <input type="range" aria-label={label} aria-valuetext={`${degrees}°`} className="w-full accent-[var(--accent)]" min={low} max={high} step={1} value={degrees}
+            <input type="range" aria-label={label} aria-valuetext={`${shown}°`} className="w-full accent-[var(--accent)]" min={low} max={high} step={1} value={shown}
               onChange={(event) => {
                 const next: [number, number, number] = [...rotation];
-                const value = Number(event.target.value);
+                const value = direction * Number(event.target.value);
                 next[axis] = (limitJoints ? Math.max(min, Math.min(max, value)) : value) * Math.PI / 180;
                 onChange({ ...pose, joints: { ...pose.joints, [joint]: next } });
               }} />
-            <output className="text-right font-mono tabular-nums text-[var(--muted)]">{degrees}°</output>
+            <output className="text-right font-mono tabular-nums text-[var(--muted)]">{shown}°</output>
           </label>;
         })}
         {limitJoints && hingeNote(joint) && <p className="text-[11px] text-[var(--muted)]">{hingeNote(joint)}</p>}

@@ -39,8 +39,8 @@ async function main() {
       const saved = JSON.parse(await page.evaluate(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2")));
       return (saved.figures[0].ultimateRigPose.joints[id] ?? [0, 0, 0]).map((value) => Math.round(value * 180 / Math.PI));
     };
-    // Body map: 21 body points and 15 knuckles per hand (ring and little fingers included), select only.
-    assert.equal(await page.locator("[data-joint]").count(), 51);
+    // Body map: 24 body points (every waist and neck joint) and 15 knuckles per hand, select only.
+    assert.equal(await page.locator("[data-joint]").count(), 54);
     const elbowDot = page.getByRole("button", { name: "왼팔 · 팔꿈치", exact: true });
     await elbowDot.click();
     assert.equal(await elbowDot.getAttribute("aria-pressed"), "true");
@@ -50,9 +50,12 @@ async function main() {
     assert.equal(await card.getByRole("slider").count(), 2);
     const bend = card.getByRole("slider", { name: "Y축 회전 (굽힘)" });
     const bentBefore = await joint("elbow_l");
+    // Every bend slider starts straight at its left end: the left elbow shows its -Y bend as positive.
+    assert.equal(Number(await bend.getAttribute("min")), 0);
+    assert.equal(Number(await bend.inputValue()), -bentBefore[1]);
     await bend.focus();
-    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft");
-    assert.equal((await joint("elbow_l"))[1], bentBefore[1] - 5, "the slider writes the elbow's Y channel");
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+    assert.equal((await joint("elbow_l"))[1], bentBefore[1] - 5, "bending further writes the elbow's Y channel, sign kept");
     // Reset goes to the standing pose's elbow, not to the T pose.
     await card.getByRole("button", { name: "관절 초기화" }).click();
     assert.deepEqual(await joint("elbow_l"), [0, -10, 0]);

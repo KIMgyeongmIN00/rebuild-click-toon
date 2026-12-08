@@ -13,7 +13,7 @@ require.extensions[".ts"] = (module, filename) => {
 const { ULTIMATE_JOINTS, createUltimateRigPose, ultimateRigPoseSchema } = require("../lib/pose/ultimate-rig.ts");
 const { ULTIMATE_JOINT_LIMITS } = require("../lib/pose/ultimate-rig-limits.ts");
 const { ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } = require("../lib/pose/ultimate-rig-presets.ts");
-const { CONTROL_JOINTS, HIDDEN_JOINTS, controlJoint, groupJoints, handSideOf, jointDisplayName } = require("../lib/pose/ultimate-rig-controls-map.ts");
+const { CONTROL_JOINTS, controlJoint, groupJoints, handSideOf, jointDisplayName } = require("../lib/pose/ultimate-rig-controls-map.ts");
 const {
   mirrorJointId, mirrorRotation, copySide, flipPose, basePose, resetJoints,
   HAND_SHAPES, applyHandShape, gripShape, handGrip,
@@ -29,11 +29,11 @@ const withinLimits = (id, rotation) => rotation.every((value, axis) => {
   return deg(value) >= min - 1e-6 && deg(value) <= max + 1e-6;
 });
 
-test("the panel lists every rig joint except the three hidden helpers, ring and little fingers included", () => {
+test("the panel lists every rig joint, the waist and neck joints and ring and little fingers included", () => {
   const listed = CONTROL_JOINTS.map((joint) => joint.id);
   assert.equal(new Set(listed).size, listed.length, "no joint twice");
-  assert.deepEqual([...listed, ...HIDDEN_JOINTS].sort(), [...ids].sort());
-  assert.equal(listed.length, 51);
+  assert.deepEqual([...listed].sort(), [...ids].sort());
+  assert.equal(listed.length, 54);
   for (const finger of ["finger3", "finger4"]) for (const side of ["l", "r"]) for (const knuckle of [1, 2, 3]) {
     assert.equal(controlJoint(`${finger}_${side}${knuckle}`)?.kind, "finger");
   }
@@ -42,7 +42,9 @@ test("the panel lists every rig joint except the three hidden helpers, ring and 
   assert.equal(new Set(names).size, names.length);
   assert.equal(jointDisplayName("elbow_l"), "왼팔 · 팔꿈치");
   assert.equal(jointDisplayName("finger4_r2"), "오른손 · 새끼 2");
-  // Sides are the character's own; the trunk group resets its hidden helpers too.
+  assert.equal(jointDisplayName("spine1"), "몸통 · 허리 2");
+  assert.equal(jointDisplayName("neck1"), "몸통 · 목 2");
+  // Sides are the character's own; the trunk group resets every waist and neck joint.
   assert.ok(CONTROL_JOINTS.every((joint) => joint.side === "c" ? !/_[lr]\d?$/.test(joint.id) : joint.id.includes(`_${joint.side}`)));
   assert.deepEqual(groupJoints("몸통").sort(), ["chest", "head", "neck", "neck1", "root", "spine", "spine1", "spine2"]);
   assert.equal(groupJoints("왼손").length, 15);

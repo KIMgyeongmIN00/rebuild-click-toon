@@ -1,19 +1,17 @@
 import { ULTIMATE_JOINTS, type UltimateJointId } from "./ultimate-rig";
 
 /**
- * The joints the workroom offers for direct editing (개발 전달 v1.1 §6), with the
- * artist-facing names. `spine1`, `spine2` and `neck1` stay hidden: they only take
- * a share of the waist/neck turn. Unlike the brief, the ring and little fingers are
- * listed: every finger knuckle is independent (decision 2026-12-08), so 51 of 54.
- * Sides are the character's own left (`_l`) and right (`_r`).
+ * The joints the workroom offers for direct editing, with the artist-facing names.
+ * Every rig joint is listed (54 of 54): the mannequin bends at each of them, so the
+ * list matches the model (2026-12-09; the brief hid `spine1`, `spine2` and `neck1`).
+ * Every finger knuckle is independent (decision 2026-12-08). Sides are the
+ * character's own left (`_l`) and right (`_r`).
  */
 export type JointSide = "l" | "r" | "c";
 export type JointGroup = "몸통" | "왼팔" | "오른팔" | "왼손" | "오른손" | "왼다리" | "오른다리";
 /** root: the body's center; hinge: elbow and knee; end: wrist and ankle (hand and foot drag targets). */
 export type JointKind = "root" | "rotate" | "hinge" | "end" | "finger";
 export type ControlJoint = { id: UltimateJointId; label: string; group: JointGroup; side: JointSide; kind: JointKind };
-
-export const HIDDEN_JOINTS = ["spine1", "spine2", "neck1"] as const satisfies readonly UltimateJointId[];
 
 const FINGERS = [["thumb", "엄지"], ["finger1", "검지"], ["finger2", "중지"], ["finger3", "약지"], ["finger4", "새끼"]] as const;
 
@@ -39,9 +37,13 @@ function sided(side: "l" | "r"): ControlJoint[] {
 
 export const CONTROL_JOINTS: readonly ControlJoint[] = [
   { id: "root", label: "엉덩이", group: "몸통", side: "c", kind: "root" },
-  { id: "spine", label: "허리", group: "몸통", side: "c", kind: "rotate" },
+  // Bottom to top as the trunk pieces stack: three waist joints, the chest, two neck joints.
+  { id: "spine", label: "허리 1", group: "몸통", side: "c", kind: "rotate" },
+  { id: "spine1", label: "허리 2", group: "몸통", side: "c", kind: "rotate" },
+  { id: "spine2", label: "허리 3", group: "몸통", side: "c", kind: "rotate" },
   { id: "chest", label: "가슴", group: "몸통", side: "c", kind: "rotate" },
-  { id: "neck", label: "목", group: "몸통", side: "c", kind: "rotate" },
+  { id: "neck", label: "목 1", group: "몸통", side: "c", kind: "rotate" },
+  { id: "neck1", label: "목 2", group: "몸통", side: "c", kind: "rotate" },
   { id: "head", label: "머리", group: "몸통", side: "c", kind: "rotate" },
   ...sided("l"),
   ...sided("r"),
@@ -53,16 +55,41 @@ export function controlJoint(id: string | null | undefined): ControlJoint | null
   return id ? byId.get(id as UltimateJointId) ?? null : null;
 }
 
-/** "왼팔 · 팔꿈치". Hidden joints fall back to the rig's own label. */
+/** "왼팔 · 팔꿈치"; an unknown ID falls back to the rig's own label. */
 export function jointDisplayName(id: UltimateJointId): string {
   const joint = byId.get(id);
   return joint ? `${joint.group} · ${joint.label}` : ULTIMATE_JOINTS[id].label;
 }
 
-/** Every joint "부위 초기화" resets with this group, hidden helpers included. */
+/** Every joint "부위 초기화" resets with this group. */
 export function groupJoints(group: JointGroup): UltimateJointId[] {
-  const ids = CONTROL_JOINTS.filter((joint) => joint.group === group).map((joint) => joint.id);
-  return group === "몸통" ? [...ids, ...HIDDEN_JOINTS] : ids;
+  return CONTROL_JOINTS.filter((joint) => joint.group === group).map((joint) => joint.id);
+}
+
+/**
+ * How big a joint's point is on the canvas (개발 전달 v1.1 §4): `end` for the hand and foot
+ * drag targets and the body's center, `main` for head, chest, shoulders, elbows and knees,
+ * `aux` for the waist, neck, collarbones, hips and toes, `finger` for knuckles.
+ */
+export type DotTier = "end" | "main" | "aux" | "finger";
+export function dotTier(id: UltimateJointId): DotTier {
+  const kind = byId.get(id)?.kind;
+  if (kind === "finger") return "finger";
+  if (kind === "root" || kind === "end") return "end";
+  if (kind === "hinge" || id === "head" || id === "chest" || id.startsWith("shoulder_")) return "main";
+  return "aux";
+}
+
+/**
+ * Display direction of a bend slider: -1 when the stored value bends the joint toward
+ * negative degrees (the left elbow and left knuckles), so every bend slider starts
+ * straight (0°) at its left end. Stored values keep their sign.
+ */
+export function bendDirection(id: UltimateJointId, axis: number): 1 | -1 {
+  const left = /_l\d?$/.test(id);
+  if (id === "elbow_l" && axis === 1) return -1;
+  if (left && axis === 2 && byId.get(id)?.kind === "finger") return -1;
+  return 1;
 }
 
 /** "어깨를", "골반을": the object particle that fits the word's last syllable. */
