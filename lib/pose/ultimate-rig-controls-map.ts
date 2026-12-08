@@ -65,6 +65,13 @@ export function groupJoints(group: JointGroup): UltimateJointId[] {
   return group === "몸통" ? [...ids, ...HIDDEN_JOINTS] : ids;
 }
 
+/** "어깨를", "골반을": the object particle that fits the word's last syllable. */
+export function withObjectParticle(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const final = code >= 0 && code <= 11171 && code % 28 !== 0;
+  return `${word}${final ? "을" : "를"}`;
+}
+
 /** The hand a joint belongs to, for the hand shape tools: arm and hand joints pick their side. */
 export function handSideOf(id: string | null | undefined): "l" | "r" | null {
   const joint = controlJoint(id);

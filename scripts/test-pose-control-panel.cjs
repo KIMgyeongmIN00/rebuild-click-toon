@@ -29,13 +29,59 @@ async function main() {
     await page.getByRole("button", { name: "되돌리기" }).waitFor();
     assert.equal(await page.getByRole("button", { name: "되돌리기" }).isDisabled(), false);
 
-    // Adjust tab: figure picker on top, placement sliders, then lens distortion,
-    // aspect and light, all open (no sub-tabs, no whole-pose section).
+    // Adjust tab: figure picker on top, then the 마네킹 and 카메라 inner tabs.
     await tab("세부조정").click();
     assert.equal(await page.getByRole("radio", { name: /피규어 1/ }).getAttribute("aria-checked"), "true");
+    assert.equal(await tab("마네킹").getAttribute("aria-selected"), "true");
+    // The scene is saved 300ms after each change; read one joint in degrees.
+    const joint = async (id) => {
+      await page.waitForTimeout(800);
+      const saved = JSON.parse(await page.evaluate(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2")));
+      return (saved.figures[0].ultimateRigPose.joints[id] ?? [0, 0, 0]).map((value) => Math.round(value * 180 / Math.PI));
+    };
+    // Body map: 21 body points and 15 knuckles per hand (ring and little fingers included), select only.
+    assert.equal(await page.locator("[data-joint]").count(), 51);
+    const elbowDot = page.getByRole("button", { name: "왼팔 · 팔꿈치", exact: true });
+    await elbowDot.click();
+    assert.equal(await elbowDot.getAttribute("aria-pressed"), "true");
+    const card = page.getByRole("region", { name: "선택한 관절" });
+    await card.getByText("왼팔 · 팔꿈치").waitFor();
+    // The elbow is a hinge: bend (Y) and forearm twist (X) only while limits are on.
+    assert.equal(await card.getByRole("slider").count(), 2);
+    const bend = card.getByRole("slider", { name: "Y축 회전 (굽힘)" });
+    const bentBefore = await joint("elbow_l");
+    await bend.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft");
+    assert.equal((await joint("elbow_l"))[1], bentBefore[1] - 5, "the slider writes the elbow's Y channel");
+    // Reset goes to the standing pose's elbow, not to the T pose.
+    await card.getByRole("button", { name: "관절 초기화" }).click();
+    assert.deepEqual(await joint("elbow_l"), [0, -10, 0]);
+    // The joint limit toggle on the toolbar shows every axis when off.
+    const limit = page.getByRole("button", { name: "관절 회전 제한" });
+    assert.equal(await limit.getAttribute("aria-pressed"), "true");
+    await limit.click();
+    assert.equal(await limit.getAttribute("aria-pressed"), "false");
+    assert.equal(await card.getByRole("slider").count(), 3);
+    await limit.click();
+    // Esc clears the selection on the map too.
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.querySelector('[data-joint="elbow_l"]')?.getAttribute("aria-pressed") === "false");
+    await card.getByText("캔버스나 바디맵에서 관절을 고르세요.").waitFor();
+    // A joint picked on the canvas lights up on the map: walk up the body's centre line until one is picked.
+    const bounds = await page.locator("canvas").first().boundingBox();
+    let picked = null;
+    for (let dy = 0; dy >= -200 && !picked; dy -= 10) {
+      await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2 + dy);
+      picked = await page.evaluate(() => document.querySelector('[data-joint][aria-pressed="true"]')?.getAttribute("data-joint") ?? null);
+    }
+    assert.ok(picked, "a canvas joint selects its body map point");
+    await page.keyboard.press("Escape");
+
+    // 카메라: placement sliders, then lens distortion, aspect and light.
+    await tab("카메라").click();
     for (const label of ["인물 배치", "렌즈 왜곡", "비율", "조명"]) assert.equal(await page.getByRole("region", { name: label }).count(), 1, label);
-    assert.equal(await page.getByRole("button", { name: "관절 세부 조정", exact: true }).count(), 0);
     assert.equal(await page.getByRole("slider", { name: "좌우 위치" }).count(), 1);
+    await tab("마네킹").click();
 
     // Character tab: a second figure fills the scene and disables adding more.
     await tab("캐릭터").click();

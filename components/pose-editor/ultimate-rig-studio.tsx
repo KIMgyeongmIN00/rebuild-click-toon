@@ -8,6 +8,7 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { createUltimateRigPose, ultimateRigPoseSchema, ULTIMATE_JOINTS, type UltimateJointId, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { clampUltimateRotation, ULTIMATE_JOINT_LIMITS } from "@/lib/pose/ultimate-rig-limits";
 import { chainFor, distributeChainRotation } from "@/lib/pose/head-chain";
+import { jointDisplayName } from "@/lib/pose/ultimate-rig-controls-map";
 import { applySquat, clampFigureScale, groundRootOffset } from "@/lib/pose/ultimate-rig-commands";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { z } from "zod";
@@ -51,7 +52,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
   const [hoveredAxis, setHoveredAxis] = useState<Axis | null>(null);
   const [activeHandle, setActiveHandle] = useState<{ id: UltimateJointId; axis: Axis | null } | null>(null);
   const [targetLine, setTargetLine] = useState<{ start: [number, number, number]; end: [number, number, number]; reached: boolean } | null>(null);
-  const jointHint = (id: UltimateJointId) => `${ULTIMATE_JOINTS[id].label} · ${effectors.includes(id) && ikDragging ? "드래그하여 이동 · 링으로 회전" : "클릭하여 선택 · 링으로 회전"}`;
+  const jointHint = (id: UltimateJointId) => `${jointDisplayName(id)} · ${effectors.includes(id) && ikDragging ? "드래그하여 이동 · 링으로 회전" : "클릭하여 선택 · 링으로 회전"}`;
   useEffect(() => () => removeNativeDrag.current?.(), []);
   const { scene, scale, offset } = useMemo(() => {
     const scene = cloneSkinned(gltf.scene);

@@ -763,6 +763,20 @@ function PoseGenerator() {
     updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
   }, [selectedFigureId, notePoseEdit, updateFigure]);
 
+  // 세부조정 › 마네킹: the body map picks the same joint the canvas does.
+  const selectJoint = useCallback((bone: string | null) => {
+    if (!selectedFigureId) return;
+    setSelection({ figureId: selectedFigureId, bone });
+  }, [selectedFigureId]);
+
+  // Joint card, hand shapes and pose tools hand back a whole new pose for the selected figure.
+  const changeSelectedRigPose = useCallback((next: UltimateRigPose, message?: string) => {
+    if (!selectedFigureId) return;
+    notePoseEdit();
+    updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
+    if (message) toast.success(message);
+  }, [selectedFigureId, notePoseEdit, updateFigure]);
+
   const applyDuoCard = useCallback((id: string) => {
     if (pose.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) {
       toast.info("2인 자세는 새 모델 인물에만 적용할 수 있어요.");
@@ -1201,7 +1215,7 @@ function PoseGenerator() {
             />
             <Button variant="secondary" type="button" className="mt-4 w-full" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
           </section>
-          <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"} className="space-y-5">
+          <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"}>
             <AdjustTab
               pose={pose}
               selectedFigure={selectedFigure}
@@ -1216,6 +1230,13 @@ function PoseGenerator() {
               onConvertFigure={convertSelectedFigure}
               onSceneChange={(patch) => setPose((p) => ({ ...p, ...patch }))}
               capture={rawCapture}
+              mannequin={{
+                joint: selection?.bone ?? null,
+                onSelectJoint: selectJoint,
+                limitJoints,
+                ikDragging,
+                onChange: changeSelectedRigPose,
+              }}
               debug={process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
                 <PoseDebugPanel
                   pose={pose}
