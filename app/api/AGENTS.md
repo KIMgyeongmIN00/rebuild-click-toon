@@ -15,7 +15,7 @@
 | 라우트 | 하는 일 |
 | --- | --- |
 | `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept` | 캐릭터 CRUD(`soft_delete_character`), 컨셉아트 채택·생성(생성 규칙은 `generate/AGENTS.md`) |
-| `generations/` (`[id]`, `retry`, `visibility`, `like`, `thumb`, `scene`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP) |
+| `generations/` (`[id]`, `retry`, `visibility`, `title`, `like`, `thumb`, `scene`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 내 작품 제목(`PATCH [id]/title`, 본인·완료 기록만, 빈 값은 삭제. `title`은 본인 응답에만 넣고 공개 응답에는 넣지 않는다), 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011), 모음 |

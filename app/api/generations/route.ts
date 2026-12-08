@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { resultImages } from "@/lib/server/result-images";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { isMissingTitleColumn } from "@/lib/generation/title";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,9 +13,15 @@ const GALLERY_PAGE = 24;
 const MAX_PAGE = 60;
 const COLUMNS = "id,owner,character_id,provider,model,created_at,result_path,visibility,extra_prompt";
 
+type GenerationRow = {
+  id: string; owner: string; character_id: string; provider: string; model: string; created_at: string;
+  result_path: string | null; visibility: string; extra_prompt: string | null; title?: string | null;
+};
+
 /**
  * 본인의 완료된 생성물, 최신순 한 페이지. `?before=<created_at>`로 다음 페이지.
  * 목록은 `thumb_url`(없으면 null — 브라우저가 만들어 올린다), 크게 보기는 `result_url`.
+ * `title`은 본인에게만. 0018 적용 전 DB에서는 응답에서 빠지고, 화면은 제목 입력을 숨긴다.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -28,15 +35,19 @@ export async function GET(req: NextRequest) {
     const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_PAGE) : GALLERY_PAGE;
 
     const sb = serverSupabase();
-    let query = sb
-      .from("generations")
-      .select(COLUMNS)
-      .eq("owner", user.id)
-      .eq("status", "done")
-      .order("created_at", { ascending: false })
-      .limit(limit + 1);
-    if (before) query = query.lt("created_at", before);
-    const gens = await query;
+    const page = (columns: string) => {
+      let query = sb
+        .from("generations")
+        .select(columns)
+        .eq("owner", user.id)
+        .eq("status", "done")
+        .order("created_at", { ascending: false })
+        .limit(limit + 1);
+      if (before) query = query.lt("created_at", before);
+      return query as unknown as PromiseLike<{ data: GenerationRow[] | null; error: { code?: string; message: string } | null }>;
+    };
+    let gens = await page(`${COLUMNS},title`);
+    if (isMissingTitleColumn(gens.error)) gens = await page(COLUMNS);
     if (gens.error) throw gens.error;
     const rows = (gens.data ?? []).slice(0, limit);
 
@@ -59,6 +70,7 @@ export async function GET(req: NextRequest) {
       created_at: g.created_at,
       visibility: g.visibility,
       extra_prompt: g.extra_prompt,
+      title: g.title,
       result_url: images.get(g.id)?.url ?? null,
       thumb_url: images.get(g.id)?.thumb ?? null,
       character_name: names.get(g.character_id) ?? "(삭제됨)",

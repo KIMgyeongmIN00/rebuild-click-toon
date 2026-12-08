@@ -7,6 +7,7 @@ import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/r
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { galleryQuery, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
+import { ResultTitleForm } from "@/components/result-title-form";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { PROVIDER_LABELS, Provider } from "@/lib/providers/types";
@@ -66,6 +67,13 @@ export default function GalleryPage() {
     if (id) setZoomId(id);
   }, []);
 
+  function patchItem(id: string, patch: Partial<GalleryItem>) {
+    client.setQueryData<InfiniteData<GalleryPage, string | null>>(queryKeys.gallery, (data) => data && {
+      ...data,
+      pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) })),
+    });
+  }
+
   async function changeVisibility(item: GalleryItem, visibility: Visibility) {
     if (saving || (item.visibility ?? "private") === visibility) return;
     setSaving(true);
@@ -74,10 +82,7 @@ export default function GalleryPage() {
     }).catch(() => null);
     setSaving(false);
     if (!response?.ok) { toast.error(FRIENDLY.visibilityFailed); return; }
-    client.setQueryData<InfiniteData<GalleryPage, string | null>>(queryKeys.gallery, (data) => data && {
-      ...data,
-      pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === item.id ? { ...entry, visibility } : entry) })),
-    });
+    patchItem(item.id, { visibility });
     void client.invalidateQueries({ queryKey: ["feed"] });
     toast.success(`${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
   }
@@ -153,6 +158,7 @@ export default function GalleryPage() {
                     className="h-full w-full object-contain"
                   />
                 </div>
+                {g.title && <p className="truncate px-3 pt-2 text-xs font-semibold">{g.title}</p>}
                 <div className="flex items-center justify-between px-3 py-2 text-xs">
                   <span className="truncate">{g.character_name}</span>
                   <span className="text-[var(--muted)]">
@@ -217,6 +223,9 @@ export default function GalleryPage() {
                 캐릭터 보기 →
               </Link>
             </div>
+            {zoom.title !== undefined && (
+              <ResultTitleForm key={zoom.id} id={zoom.id} title={zoom.title} onSaved={(title) => patchItem(zoom.id, { title })} />
+            )}
             <div className="flex flex-wrap gap-2">
               {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
               <Link
