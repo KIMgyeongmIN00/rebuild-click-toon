@@ -16,6 +16,7 @@
 - 몸이 향한 방향은 `camera.azimuthDegrees`·`facingDegrees`로만 전한다. 골반(`root`) yaw는 버린다 — 남기면 방향이 두 번 들어가 뒷모습이 정면으로 바뀐다.
 - 구도용 `screen.headTop`·`head`·`pelvis`·`feet`(이미지 비율 좌표, 잘린 점은 프레임 밖 추정값)와 `camera.lens`를 받는다. 형식이 틀린 좌표는 빼고 자세는 그대로 돌려준다.
 - 사진 저장 범위는 `/policy/photo`와 일치.
+- 유사 포즈 예시 검색(`PHOTO_POSE_RAG`, 정확히 `"true"`일 때만, 기본 꺼짐): 관찰 단계가 인물별 `poseKey`(고정 어휘)를 더 내고, `lib/rag/pose-example-search.ts`가 4초 예산 안에서 예시를 골라 추정 프롬프트의 고정 예시 자리에 넣는다. `poseKey`는 추정 관찰 JSON에서 뺀다. 검색은 실패·시간 초과·0020 미적용이면 고정 예시 전체로 돌아가고 분석 성공·횟수 예약에 영향을 주지 않는다. 꺼짐이면 프롬프트가 바이트 단위로 기존과 같고 추가 호출이 없다(`scripts/fixtures/reference-pose-prompts-off.json`). 사진·관찰 원문은 저장·색인하지 않는다.
 - 테스트: `scripts/test-reference-pose-*.cjs`(사용량 기록 모듈은 스텁).
 
 ## 같이 바꿀 것

@@ -12,6 +12,8 @@
 
 2026-12-08 운영 적용: 0019 자동 색인 작업(`visual_index_jobs`·일일 사용량, 포즈 완료 트리거, claim·종료·저장·발행·공개 범위 갱신·집계 RPC, service-role 전용). 롤백 드라이런과 적용 후 검증이 `VERIFY_OK`. 앱은 0019가 없어도 동작한다.
 
+미적용: 0020 사진 포즈 예시(`pose_examples`·`pose_example_jobs`·일일 사용량, 포즈 완료 트리거, claim·종료·저장·발행·시드 저장/비활성화·검색 RPC, service-role 전용). `0020_pose_examples_verify.sql`은 아직 실행하지 않았다. 앱은 0020이 없어도 기존과 같이 동작한다.
+
 0015는 2026-12-07 운영에 적용했다. 0017 AI 호출 추적 원장(`ai_call_events` 및 service-role 전용 기간·작업·모델별 집계 RPC)과 0018 내 작품 제목(`generations.title`, nullable·본인 전용)은 2026-12-08 운영에 적용했다.
 
 ## 새 변경 절차
