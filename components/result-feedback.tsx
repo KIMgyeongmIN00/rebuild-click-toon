@@ -16,10 +16,13 @@ const ICONS: Record<ResultRating, typeof ThumbsUp> = { good: ThumbsUp, bad: Thum
 
 type ChoiceProps = { rating: ResultRating | null; onChoose: (rating: ResultRating) => void };
 
+/** Default look: an outlined card on a popup background. A host that draws its own dividers passes its own class. */
+const PANEL_CARD = "space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm";
+
 /** Two toggle buttons; the pressed one uses the shared selected look (DESIGN.md). */
-function PanelChoice({ rating, onChoose, question, hint }: ChoiceProps & { question: string; hint?: string }) {
+function PanelChoice({ rating, onChoose, question, hint, className = PANEL_CARD }: ChoiceProps & { question: string; hint?: string; className?: string }) {
   return (
-    <section aria-label="결과 평가" className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm">
+    <section aria-label="결과 평가" className={className}>
       <p className="font-semibold">{question}</p>
       <div role="group" aria-label={question} className="flex flex-wrap gap-2">
         {RESULT_RATINGS.map((value) => {
@@ -91,9 +94,11 @@ type GenerationFeedbackData = { available: boolean; rating: ResultRating | null 
  * My rating of one of my pose results. Hidden until the server says it can be rated
  * (not concept art, demo or unfinished, and bootstrap/0021 applied) and on any error.
  */
-export function GenerationFeedback({ id, variant, buttonClass = "", tip = (_label, child) => child }: {
+export function GenerationFeedback({ id, variant, className, buttonClass = "", tip = (_label, child) => child }: {
   id: string;
   variant: "panel" | "toolbar";
+  /** Panel only: replaces the card look (e.g. a section inside a divided column). */
+  className?: string;
   buttonClass?: string;
   tip?: (label: string, child: ReactNode) => ReactNode;
 }) {
@@ -115,7 +120,7 @@ export function GenerationFeedback({ id, variant, buttonClass = "", tip = (_labe
     (next) => client.setQueryData<GenerationFeedbackData>(key, (data) => data && { ...data, rating: next }));
   if (!query.data?.available) return null;
   return variant === "panel"
-    ? <PanelChoice rating={rating} onChoose={choose} question="이 결과가 마음에 드세요?" hint="AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요." />
+    ? <PanelChoice rating={rating} onChoose={choose} question="이 결과가 마음에 드세요?" hint="AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요." className={className} />
     : <ToolbarChoice rating={rating} onChoose={choose} buttonClass={buttonClass} tip={tip} />;
 }
 
