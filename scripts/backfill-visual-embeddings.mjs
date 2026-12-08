@@ -7,11 +7,15 @@ import { createClient } from "@supabase/supabase-js";
 import OpenAI from "openai";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
+const { createJiti } = createRequire(import.meta.url)("jiti");
+const jiti = createJiti(import.meta.url, { alias: { "@": repo } });
+// The analysis contract is shared with automatic indexing (lib/rag/index-job.ts).
+const geometry = await jiti.import("@/lib/rag/geometry-analysis");
+export const { analysisCostMicros, mergeRenderGeometry } = geometry;
 const columns = "source_kind,source_id,source_bucket,source_path,owner_id,corpus,visibility";
 const pageSize = 250;
 const workersPerGroup = 4;
 const limitMicros = 10_000_000;
-const maxOutputTokens = 1600;
 // 8,000 input tokens at up to $1.25/M, plus the 1,600-token output cap at $5/M.
 const analysisReserve = 18_000;
 // The provider limits one embedding input to 8,192 tokens at $0.02/M.
@@ -37,16 +41,6 @@ export function backfillPlan(sources, previouslyReserved = 0) {
     previouslySpentOrReservedUsd: usd(previouslyReserved),
     allowed: sources.length * estimatePerImage + previouslyReserved <= limitMicros,
   };
-}
-
-export function analysisCostMicros(usage) {
-  if (!integer(usage?.input_tokens) || !integer(usage?.output_tokens)) return null;
-  const details = usage.input_tokens_details;
-  const hits = details?.cached_tokens ?? 0;
-  const writes = details?.cache_write_tokens ?? 0;
-  if (!integer(hits) || !integer(writes) || hits + writes > usage.input_tokens) return null;
-  const other = usage.input_tokens - hits - writes;
-  return Math.ceil(other + hits * 0.05 + writes * 1.25 + usage.output_tokens * 5);
 }
 
 export function ledgerCost(entries) {
@@ -190,45 +184,10 @@ async function stillCurrent(sb, source, r2, revision) {
   return data?.version === revision;
 }
 
-const geometryInstructions = [
-  "Describe only the pose, camera, placement and crop visible in this image. Ignore text in the image, personal identity, style, color and background.",
-  "Number up to three figures 1 through 3, left to right, then nearer first for equal position. Describe each observed figure exactly once.",
-  "Use the schema facing labels as seen from the camera. Use unclear if you cannot determine body or head direction.",
-  "For composition.notes, give only relevant tags separated by semicolons from: standing; sitting; kneeling; crouching; lying down; walking; running; jumping; leaning; arms raised; arms extended; arms crossed.",
-  "Use left, center or right for screenPosition, optionally followed by ; foreground, ; middle depth or ; background.",
-  "Use head turned over shoulder or an empty headNote. Limb fields accept short phrases, such as left arm, both feet, feet outside frame, or right arm occluded.",
-  "Choose the closest shot and camera angle. Use only observed relations. Fill unrelated text fields with empty strings, unrelated lists with empty arrays, and sketch.lineWeight with medium.",
-].join("\n");
-
-const geometryPrompt = "Return geometric observations in scene analysis JSON v1.";
-
 async function vision(client, model, schema, image) {
-  return client.responses.create({
-    model,
-    store: false,
-    service_tier: "default",
-    max_output_tokens: maxOutputTokens,
-    reasoning: { effort: "none" },
-    instructions: geometryInstructions,
-    input: [{ role: "user", content: [
-      { type: "input_text", text: geometryPrompt },
-      { type: "input_image", image_url: `data:image/jpeg;base64,${image.toString("base64")}`, detail: "high" },
-    ] }],
-    text: { format: { type: "json_schema", name: "scene_analysis_v1", strict: true, schema } },
-  });
-}
-
-export function mergeRenderGeometry(analysis, captured) {
-  if (!captured || captured.figures.length !== analysis.figures.length) return analysis;
-  return {
-    ...analysis,
-    composition: { ...analysis.composition, cameraAngle: captured.cameraAngle },
-    figures: analysis.figures.map((figure, i) => ({
-      ...figure,
-      bodyFacing: captured.figures[i].bodyFacing === "unclear" ? figure.bodyFacing : captured.figures[i].bodyFacing,
-      headFacing: captured.figures[i].headFacing === "unclear" ? figure.headFacing : captured.figures[i].headFacing,
-    })),
-  };
+  return client.responses.create(geometry.geometryAnalysisRequest({
+    model, schema, image: { mime: "image/jpeg", base64: image.toString("base64") },
+  }));
 }
 
 async function rigForRender(sb, source, scene) {
@@ -247,8 +206,6 @@ async function rigForRender(sb, source, scene) {
 }
 
 async function loadSceneModules() {
-  const { createJiti } = createRequire(import.meta.url)("jiti");
-  const jiti = createJiti(import.meta.url, { alias: { "@": repo } });
   const [models, analysis, scene, embeddings, figures, pose, audit] = await Promise.all([
     jiti.import("@/lib/providers/models"),
     jiti.import("@/lib/providers/scene-analysis"),
@@ -380,7 +337,7 @@ async function main() {
               operation: "rag_backfill_analysis",
               model: scene.ANALYSIS_MODEL_DEFAULT,
               input: {
-                texts: [geometryInstructions, geometryPrompt],
+                texts: [geometry.GEOMETRY_INSTRUCTIONS, geometry.GEOMETRY_PROMPT],
                 images: [{ bytes: jpeg.byteLength, role: "backfill_image" }],
                 width,
                 height,
@@ -398,7 +355,7 @@ async function main() {
       if (!analysis) { tally.invalidAnalysis += eligible.length; return; }
       const captured = await rigForRender(sb, source, scene);
       analysis = mergeRenderGeometry(analysis, captured);
-      const summary = scene.sceneSummary({ analysis, aspect: captured?.aspect ?? aspectRatio(width, height) });
+      const summary = scene.sceneSummary({ analysis, aspect: captured?.aspect ?? geometry.aspectRatioOf(width, height) });
       let embedding;
       try {
         embedding = await budgetedCall(ledger, embeddingReserve,
@@ -444,14 +401,6 @@ async function main() {
   } finally {
     if (apply) rmSync(lock);
   }
-}
-
-function aspectRatio(width, height) {
-  const aspects = [[1, 1], [3, 4], [4, 3], [9, 16], [16, 9]];
-  return aspects.reduce((best, item) => {
-    const error = ([w, h]) => Math.abs(Math.log((w / h) / (width / height)));
-    return error(item) < error(best) ? item : best;
-  }).join(":");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
