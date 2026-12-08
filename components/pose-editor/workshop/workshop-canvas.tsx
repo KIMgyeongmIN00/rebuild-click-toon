@@ -1,0 +1,189 @@
+"use client";
+
+import { useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
+import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
+import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
+import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
+import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
+import { CANVAS_SIZES, type FigureMode, type PoseState, type Selection } from "@/types/pose";
+
+const PoseScene = dynamic(
+  () => import("@/components/pose-editor/scene").then((m) => m.PoseScene),
+  { ssr: false },
+);
+
+export type WorkshopResultView = {
+  url: string | null;
+  /** The latest result was made for the current aspect, so it can be laid over the frame. */
+  matchesAspect: boolean;
+  visible: boolean;
+  onToggle: () => void;
+  /** Canvas input while the result shows: the user went back to the scene. */
+  onHide: () => void;
+  /** Result actions (retry, download, rate), shown while the result is visible. */
+  toolbar: ReactNode;
+};
+
+type Props = {
+  pose: PoseState;
+  selection: Selection | null;
+  figureMode: FigureMode;
+  boneEditing: boolean;
+  onSelect: (selection: Selection | null) => void;
+  onRotateBone: (figureId: string, bone: string, rotation: [number, number, number]) => void;
+  onTransformFigure: (figureId: string, patch: FigureTransformPatch) => void;
+  registerCapture: (fn: CaptureScene) => void;
+  registerCamera: (access: CameraAccess) => void;
+  figureLabels: Record<string, string>;
+  pickedFigureId: string | null;
+  onPickFigure: (figureId: string | null) => void;
+  showPoints: boolean;
+  ikDragging: boolean;
+  limitJoints: boolean;
+  onShowPointsChange: (value: boolean) => void;
+  onIkDraggingChange: (value: boolean) => void;
+  onLimitJointsChange: (value: boolean) => void;
+  history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean };
+  /** Opens the photo pose flow, with a file when one was dropped. */
+  onPhotoRequest: (file?: File) => void;
+  result: WorkshopResultView;
+  /** Short scene summary in the corner: characters, aspect, render mode. */
+  sceneLabel: string;
+};
+
+/** The workroom's center: 3D scene, output frame, result overlay and the canvas toolbar. */
+export function WorkshopCanvas({
+  pose, selection, figureMode, boneEditing, onSelect, onRotateBone, onTransformFigure, registerCapture, registerCamera,
+  figureLabels, pickedFigureId, onPickFigure, showPoints, ikDragging, limitJoints, onShowPointsChange, onIkDraggingChange,
+  onLimitJointsChange, history, onPhotoRequest, result, sceneLabel,
+}: Props) {
+  const [rigHint, setRigHint] = useState<string | null>(null);
+  const aspect = pose.aspect;
+  const dims = CANVAS_SIZES[aspect];
+  const arNum = dims.w / dims.h;
+  const resultVisible = result.visible;
+
+  // Pointer or wheel on the canvas (outside the result buttons) means the user is
+  // moving the mannequin or the camera: hide the result.
+  function hideResultOnCanvasInput(event: React.SyntheticEvent) {
+    if (!resultVisible) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, [data-result-ui]")) return;
+    result.onHide();
+  }
+
+  return (
+    <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)]">
+      <div
+        className="relative flex flex-1 items-center justify-center overflow-hidden p-4"
+        style={{ containerType: "size" }}
+        onPointerDownCapture={hideResultOnCanvasInput}
+        onWheelCapture={hideResultOnCanvasInput}
+        onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+        onDrop={(event) => {
+          const file = imageFileFrom(event.dataTransfer);
+          if (!file) return;
+          event.preventDefault();
+          onPhotoRequest(file);
+        }}
+      >
+        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
+          <PoseScene
+            pose={pose}
+            selection={selection}
+            figureMode={figureMode}
+            boneEditing={boneEditing}
+            onSelect={onSelect}
+            onRotateBone={onRotateBone}
+            onTransformFigure={onTransformFigure}
+            registerCapture={registerCapture}
+            showPoints={showPoints}
+            ikDragging={ikDragging}
+            limitJoints={limitJoints}
+            onHint={setRigHint}
+            figureLabels={resultVisible ? undefined : figureLabels}
+            pickedFigureId={pickedFigureId}
+            registerCamera={registerCamera}
+            onPickFigure={onPickFigure}
+          />
+          <div
+            aria-label={`출력 프레임 ${aspect}`}
+            className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
+            style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
+          >
+            {resultVisible && result.url && <ResultCompare key={result.url} url={result.url} frameRatio={arNum} />}
+          </div>
+          <RigCanvasHelp leading={<>
+            <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
+            <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
+            <span aria-hidden="true" className=" h-6 w-px self-center bg-white/80" />
+            <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => onPhotoRequest()} />
+          </>} trailing={
+            <ToolbarButton data-result-ui label={!result.url ? "결과 없음" : !result.matchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
+              icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+              aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
+              className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
+          } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
+          {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
+          <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] backdrop-blur">
+            {resultVisible ? "결과 보기" : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
+          </div>
+          {resultVisible && result.url && result.toolbar}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The result laid over the output frame with a compare handle: the pose shows left of it,
+ * the result right of it (0 = whole result). Keyed by the result, so a new one starts over.
+ */
+function ResultCompare({ url, frameRatio }: { url: string; frameRatio: number }) {
+  const [comparePercent, setComparePercent] = useState(0);
+  const compareRef = useRef<HTMLDivElement>(null);
+  const comparing = useRef(false);
+  // width / height of the result picture; it can differ a little from the output frame.
+  const [resultRatio, setResultRatio] = useState<number | null>(null);
+  function moveCompare(clientX: number) {
+    const rect = compareRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    setComparePercent(Math.round(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100))));
+  }
+  // The compare area is the picture itself (fitted inside the frame), so the handle sits on the
+  // picture's edge. Pressing anywhere on it moves the split; it never reaches the 3D canvas.
+  const frameW = `min(100cqw, 100cqh * ${frameRatio})`, frameH = `min(100cqh, 100cqw / ${frameRatio})`;
+  const ratio = resultRatio ?? frameRatio;
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <div ref={compareRef} data-result-ui className="pointer-events-auto relative cursor-ew-resize touch-none select-none"
+        style={{ width: `min(${frameW}, ${frameH} * ${ratio})`, height: `min(${frameH}, ${frameW} / ${ratio})` }}
+        onPointerDown={(event) => { comparing.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveCompare(event.clientX); }}
+        onPointerMove={(event) => { if (comparing.current) moveCompare(event.clientX); }}
+        onPointerUp={() => { comparing.current = false; }}
+        onPointerCancel={() => { comparing.current = false; }}
+        onWheel={(event) => event.stopPropagation()}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
+        <img src={url} alt="생성 결과" draggable={false} className="h-full w-full object-cover"
+          onLoad={(event) => { const image = event.currentTarget; if (image.naturalWidth && image.naturalHeight) setResultRatio(image.naturalWidth / image.naturalHeight); }}
+          style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
+        {/* Compare handle: the pose shows left of it, the result right of it. */}
+        <div role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
+          aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
+          className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-white"
+          style={{ left: `${comparePercent}%` }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
+            else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
+          }}>
+          <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
+          <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
+            <ChevronsLeftRight size={16} />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

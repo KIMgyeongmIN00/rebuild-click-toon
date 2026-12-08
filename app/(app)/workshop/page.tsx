@@ -12,20 +12,19 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
-import { ChevronsLeftRight, CreditCard, Camera, Eye, EyeOff, Frame, ImagePlus, Lightbulb, Redo2, Save, Undo2 } from "lucide-react";
+import { CreditCard, Camera, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
 import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
-import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
 import { charactersQuery, galleryQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { generationsLeft } from "@/lib/quota";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
-import { UltimateFigureControls } from "@/components/pose-editor/ultimate-figure-controls";
-import { RigCanvasHelp } from "@/components/pose-editor/rig-canvas-help";
+import { WorkshopCanvas } from "@/components/pose-editor/workshop/workshop-canvas";
+import { AdjustTab } from "@/components/pose-editor/workshop/adjust-tab";
 import { createUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
@@ -39,11 +38,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useUnloadGuard } from "@/lib/ui/use-unload-guard";
 import { sceneWithComposition } from "@/lib/pose/home-compositions";
 import { createFromExample, type ExampleCharacter } from "@/lib/characters/examples";
-import { LightPad2D } from "@/components/pose-editor/light-pad";
-import { CanvasSizeSelector } from "@/components/pose-editor/canvas-size";
 import { CharacterTab } from "@/components/pose-editor/workshop/character-tab";
 import { PoseTab } from "@/components/pose-editor/workshop/pose-tab";
-import { LightPresets } from "@/components/pose-editor/workshop/light-presets";
 import { ResumeGenerationDialog } from "@/components/pose-editor/workshop/resume-generation-dialog";
 import { SaveSceneDialog, type SaveSceneRequest } from "@/components/pose-editor/workshop/save-scene-dialog";
 import type { SavedScene, SavedSceneInput } from "@/lib/pose/saved-scenes";
@@ -51,11 +47,7 @@ import { thumbnailFromCapture, useSavedPoses } from "@/lib/pose/use-saved-poses"
 import { PAINT_STYLE_IDS, DEFAULT_STYLE, currentStyleOf, renderModeForStyle, type PaintStyle } from "@/lib/pose/paint-styles";
 import type { FeedDetail } from "@/lib/feed/types";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
-import {
-  FigureControls,
-  type EditMode,
-} from "@/components/pose-editor/figure-controls";
-import { DistortionPanel } from "@/components/pose-editor/distortion-panel";
+import type { EditMode } from "@/components/pose-editor/figure-controls";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
 import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
@@ -80,7 +72,6 @@ import { syncLocalCharactersToServer } from "@/lib/local/sync";
 import { isDemoUi } from "@/lib/demo-client";
 import {
   CANVAS_SIZES,
-  CanvasAspect,
   DEFAULT_POSE,
   Figure,
   FIGURE_SPACING,
@@ -96,11 +87,6 @@ import { generationConfirm } from "@/lib/ui/generation-confirm";
 import { withTimeout } from "@/lib/ui/with-timeout";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
-
-const PoseScene = dynamic(
-  () => import("@/components/pose-editor/scene").then((m) => m.PoseScene),
-  { ssr: false },
-);
 
 const CAPTURE_NOT_READY = "3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.";
 /** The wait screen cannot be closed while a request is on its way, so it gives up after this. */
@@ -183,7 +169,6 @@ function PoseGenerator() {
   const [showPoints, setShowPoints] = useState(false);
   const [ikDragging, setIkDragging] = useState(true);
   const [limitJoints, setLimitJoints] = useState(true);
-  const [rigHint, setRigHint] = useState<string | null>(null);
   const [extraPrompt, setExtraPrompt] = useState("");
   // The request itself (capture, upload, enqueue) is local; the job after it
   // is followed by the global GenerationProvider, so leaving the page or
@@ -211,12 +196,6 @@ function PoseGenerator() {
   const [resultShown, setResultShown] = useState(false);
   const [resultAspect, setResultAspect] = useState<string | null>(null);
   const shownPoseRef = useRef<unknown>(null);
-  // Compare handle: the pose shows left of it, the result right of it (0 = whole result).
-  const [comparePercent, setComparePercent] = useState(0);
-  const compareRef = useRef<HTMLDivElement>(null);
-  const comparing = useRef(false);
-  // width / height of the result picture; it can differ a little from the output frame.
-  const [resultRatio, setResultRatio] = useState<number | null>(null);
   const requestedAspectRef = useRef<string | null>(null);
   const [retryRootId, setRetryRootId] = useState<string | null>(null);
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
@@ -499,11 +478,6 @@ function PoseGenerator() {
     shownPoseRef.current = pose;
     setResultShown((shown) => !shown);
   }
-  function moveCompare(clientX: number) {
-    const rect = compareRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0) return;
-    setComparePercent(Math.round(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100))));
-  }
   // Downloads are named after the characters with a running number: 카일-1.png, 카일-2.png …
   function resultFileName() {
     const names = [...new Set(pose.figures.flatMap((figure) => {
@@ -515,15 +489,6 @@ function PoseGenerator() {
     let next = 1;
     try { next = (Number(window.localStorage.getItem(key)) || 0) + 1; window.localStorage.setItem(key, String(next)); } catch { /* storage blocked: start from 1 */ }
     return `${base}-${next}.png`;
-  }
-
-  // Pointer or wheel on the canvas (outside the result buttons) means the user is
-  // moving the mannequin or the camera: hide the result.
-  function hideResultOnCanvasInput(event: React.SyntheticEvent) {
-    if (!resultVisible) return;
-    const target = event.target as HTMLElement | null;
-    if (target?.closest("button, a, [data-result-ui]")) return;
-    setResultShown(false);
   }
 
   // Undo can remove the selected figure; fall back to the first one.
@@ -910,6 +875,13 @@ function PoseGenerator() {
     if (next !== "bone") setSelection((s) => (s ? { ...s, bone: null } : s));
   }, []);
 
+  const convertSelectedFigure = useCallback(() => {
+    if (!selectedFigure || selectedFigure.ultimateRigPose) return;
+    updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() }));
+    setSelection({ figureId: selectedFigure.id, bone: null });
+    toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다.");
+  }, [selectedFigure, updateFigure]);
+
   const registerCapture = useCallback((fn: CaptureScene) => {
     captureRef.current = fn;
   }, []);
@@ -940,11 +912,6 @@ function PoseGenerator() {
     [pose.figures, characterById],
   );
 
-
-  const aspect = pose.aspect;
-  const dims = CANVAS_SIZES[aspect];
-  const arNum = dims.w / dims.h;
-
   // Capture raw canvas → apply lens distortion → final dataURL + 화면 배치.
   async function captureFinal(): Promise<CaptureResult> {
     const raw = captureRef.current(pose.figures);
@@ -968,8 +935,6 @@ function PoseGenerator() {
     const aspectAtRequest = requestedAspectRef.current ?? pose.aspect;
     setResultAspect(aspectAtRequest);
     shownPoseRef.current = pose;
-    setComparePercent(0);
-    setResultRatio(null);
     setResultShown(aspectAtRequest === pose.aspect);
     setResultGenerationId(result.generationId);
     setRetryRootId(result.retryRootId);
@@ -1141,110 +1106,47 @@ function PoseGenerator() {
       className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]"
     >
       {/* Center — 포즈 에디터. 결과는 출력 영역 위에 겹쳐 보이고 눈 아이콘으로 켜고 끈다. */}
-      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)]">
-        <div
-          className="relative flex flex-1 items-center justify-center overflow-hidden p-4"
-          style={{ containerType: "size" }}
-          onPointerDownCapture={hideResultOnCanvasInput}
-          onWheelCapture={hideResultOnCanvasInput}
-          onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
-          onDrop={(event) => {
-            const file = imageFileFrom(event.dataTransfer);
-            if (!file) return;
-            event.preventDefault();
-            setPhotoRequest({ id: crypto.randomUUID(), file });
-          }}
-        >
-          <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
-            <PoseScene
-              pose={pose}
-              selection={selection}
-              figureMode={editMode === "rotate" ? "rotate" : "translate"}
-              boneEditing={!!selectedFigure?.ultimateRigPose || editMode === "bone"}
-              onSelect={setSelection}
-              onRotateBone={onRotateBone}
-              onTransformFigure={onTransformFigure}
-              registerCapture={registerCapture}
-              showPoints={showPoints}
-              ikDragging={ikDragging}
-              limitJoints={limitJoints}
-              onHint={setRigHint}
-              figureLabels={resultVisible ? undefined : figureLabels}
-              pickedFigureId={pickedFigureId}
-              registerCamera={registerCamera}
-              onPickFigure={setPickedFigureId}
+      <WorkshopCanvas
+        pose={pose}
+        selection={selection}
+        figureMode={editMode === "rotate" ? "rotate" : "translate"}
+        boneEditing={!!selectedFigure?.ultimateRigPose || editMode === "bone"}
+        onSelect={setSelection}
+        onRotateBone={onRotateBone}
+        onTransformFigure={onTransformFigure}
+        registerCapture={registerCapture}
+        registerCamera={registerCamera}
+        figureLabels={figureLabels}
+        pickedFigureId={pickedFigureId}
+        onPickFigure={setPickedFigureId}
+        showPoints={showPoints}
+        ikDragging={ikDragging}
+        limitJoints={limitJoints}
+        onShowPointsChange={setShowPoints}
+        onIkDraggingChange={setIkDragging}
+        onLimitJointsChange={setLimitJoints}
+        history={history}
+        onPhotoRequest={(file) => setPhotoRequest({ id: crypto.randomUUID(), ...(file ? { file } : {}) })}
+        sceneLabel={sceneLabel}
+        result={{
+          url: resultUrl,
+          matchesAspect: resultMatchesAspect,
+          visible: resultVisible,
+          onToggle: toggleResult,
+          onHide: () => setResultShown(false),
+          toolbar: (
+            <ResultToolbar
+              retryRemaining={retryRemaining}
+              retrying={busy}
+              canRetry={!!retryRootId && (retryKeyHeld || (retryRemaining !== null && retryRemaining > 0))}
+              onRetry={() => void retryQuality()}
+              onDownload={() => { if (resultUrl) void downloadAsPng(resultUrl, resultFileName()); }}
+              galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
+              generationId={resultGenerationId}
             />
-            <div
-              aria-label={`출력 프레임 ${aspect}`}
-              className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
-              style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
-            >
-              {resultVisible && resultUrl && (() => {
-                // The compare area is the picture itself (fitted inside the frame), so the handle sits on the
-                // picture's edge. Pressing anywhere on it moves the split; it never reaches the 3D canvas.
-                const frameW = `min(100cqw, 100cqh * ${arNum})`, frameH = `min(100cqh, 100cqw / ${arNum})`;
-                const ratio = resultRatio ?? arNum;
-                return (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div ref={compareRef} data-result-ui className="pointer-events-auto relative cursor-ew-resize touch-none select-none"
-                      style={{ width: `min(${frameW}, ${frameH} * ${ratio})`, height: `min(${frameH}, ${frameW} / ${ratio})` }}
-                      onPointerDown={(event) => { comparing.current = true; event.currentTarget.setPointerCapture(event.pointerId); moveCompare(event.clientX); }}
-                      onPointerMove={(event) => { if (comparing.current) moveCompare(event.clientX); }}
-                      onPointerUp={() => { comparing.current = false; }}
-                      onPointerCancel={() => { comparing.current = false; }}
-                      onWheel={(event) => event.stopPropagation()}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
-                      <img src={resultUrl} alt="생성 결과" draggable={false} className="h-full w-full object-cover"
-                        onLoad={(event) => { const image = event.currentTarget; if (image.naturalWidth && image.naturalHeight) setResultRatio(image.naturalWidth / image.naturalHeight); }}
-                        style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
-                      {/* Compare handle: the pose shows left of it, the result right of it. */}
-                      <div role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
-                        aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
-                        className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-white"
-                        style={{ left: `${comparePercent}%` }}
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
-                          else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
-                        }}>
-                        <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
-                        <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
-                          <ChevronsLeftRight size={16} />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-            <RigCanvasHelp leading={<>
-              <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
-              <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
-              <span aria-hidden="true" className=" h-6 w-px self-center bg-white/80" />
-              <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => setPhotoRequest({ id: crypto.randomUUID() })} />
-            </>} trailing={
-              <ToolbarButton data-result-ui label={!resultUrl ? "결과 없음" : !resultMatchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
-                icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
-                aria-pressed={resultVisible} disabled={!resultMatchesAspect} onClick={toggleResult}
-                className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
-            } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={setLimitJoints} />
-            {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
-            <div className="pointer-events-none absolute right-2 top-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] backdrop-blur">
-              {resultVisible ? "결과 보기" : `${sceneLabel} · ${aspect} · ${pose.renderMode === "sketch" ? "스케치" : "채색"}${pose.distortion.type !== "none" ? " · 왜곡" : ""}`}
-            </div>
-            {resultVisible && resultUrl && (
-              <ResultToolbar
-                retryRemaining={retryRemaining}
-                retrying={busy}
-                canRetry={!!retryRootId && (retryKeyHeld || (retryRemaining !== null && retryRemaining > 0))}
-                onRetry={() => void retryQuality()}
-                onDownload={() => void downloadAsPng(resultUrl, resultFileName())}
-                galleryHref={resultGenerationId ? `/gallery?g=${resultGenerationId}` : "/gallery"}
-                generationId={resultGenerationId}
-              />
-            )}
-          </div>
-        </div>
-      </div>
+          ),
+        }}
+      />
 
       {/* Sidebar */}
       <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
@@ -1285,59 +1187,31 @@ function PoseGenerator() {
             <Button variant="secondary" type="button" className="mt-4 w-full" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
           </section>
           <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"} className="space-y-5">
-            {process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
-              <PoseDebugPanel
-                pose={pose}
-                disabled={busy}
-                onApply={(figures) => {
-                  setPose((current) => ({ ...current, figures }));
-                  setSelection({ figureId: figures[0].id, bone: null });
-                }}
-              />
-            )}
-            <section aria-label="인물 배치" className="space-y-3">
-              <h2 className="text-sm font-semibold">인물 배치</h2>
-              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="배치할 피규어">
-                {pose.figures.map((figure, index) => (
-                  <button key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => selectFigure(figure.id)}
-                    className={`rounded-full px-3 py-2 text-xs transition ${figure.id === selectedFigureId ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
-                    {figureLabels[figure.id] ?? `피규어 ${index + 1}`}
-                  </button>
-                ))}
-              </div>
-              {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
-                figure={selectedFigure}
-                onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
-                onScaleChange={setFigureScale}
-                onReset={resetPlacement}
-              /> : <FigureControls
-                figure={selectedFigure}
-                mode={editMode}
-                onModeChange={changeEditMode}
-                onScaleChange={setFigureScale}
-                onHeightChange={setFigureHeight}
-                onResetPlacement={resetPlacement}
-              />}
-              {selectedFigure && !selectedFigure.ultimateRigPose && <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs hover:bg-[var(--accent)]/15" onClick={() => { updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() })); setSelection({ figureId: selectedFigure.id, bone: null }); toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."); }}>선택 인물을 새 모델로 전환</button>}
-            </section>
-            <section aria-label="렌즈 왜곡" className="space-y-2">
-              <h2 className="flex items-center gap-1 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 렌즈 왜곡</h2>
-              <DistortionPanel value={pose.distortion} onChange={(d) => setPose((p) => ({ ...p, distortion: d }))} capture={rawCapture} />
-            </section>
-            <section aria-label="비율" className="space-y-2">
-              <h2 className="flex items-center gap-1 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
-              <CanvasSizeSelector value={aspect} onChange={(a: CanvasAspect) => setPose((p) => ({ ...p, aspect: a }))} />
-            </section>
-            <section aria-label="조명" className="space-y-2">
-              <h2 className="flex items-center gap-1 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> 조명</h2>
-              <LightPresets light={pose.light2d} disabled={pose.renderMode === "sketch"} onChange={(l) => setPose((p) => ({ ...p, light2d: l }))} />
-              <LightPad2D
-                light={pose.light2d}
-                onChange={(l) => setPose((p) => ({ ...p, light2d: l }))}
-                disabled={pose.renderMode === "sketch"}
-                disabledNote="선화에서는 조명이 결과물에 적용되지 않아요. 아래 이미지 생성 설정에서 흑백이나 컬러를 고르면 적용돼요."
-              />
-            </section>
+            <AdjustTab
+              pose={pose}
+              selectedFigure={selectedFigure}
+              figureLabels={figureLabels}
+              onSelectFigure={selectFigure}
+              onTransformFigure={onTransformFigure}
+              onScaleChange={setFigureScale}
+              onHeightChange={setFigureHeight}
+              onResetPlacement={resetPlacement}
+              editMode={editMode}
+              onEditModeChange={changeEditMode}
+              onConvertFigure={convertSelectedFigure}
+              onSceneChange={(patch) => setPose((p) => ({ ...p, ...patch }))}
+              capture={rawCapture}
+              debug={process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
+                <PoseDebugPanel
+                  pose={pose}
+                  disabled={busy}
+                  onApply={(figures) => {
+                    setPose((current) => ({ ...current, figures }));
+                    setSelection({ figureId: figures[0].id, bone: null });
+                  }}
+                />
+              )}
+            />
           </section>
         </div>
 
