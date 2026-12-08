@@ -8,6 +8,7 @@
 
 - [머리와 목의 추가 회전 QA](../../common/2026-12-05-ai-qa-backlog.md#qa-07-고개-들기와-머리목의-추가-회전) — 요구사항과 검수 기준
 - [QA-07 머리 회전의 목 연동](2026-12-05-qa-07-neck-chain.md) — 한계를 넘는 회전을 목 관절에 나눠 좌우 ±30° → ±90°
+- [3D 마네킹 조작 개선 분석](2026-12-08-pose-manipulation-analysis.md) — 개발 전달 v1.1의 코드 대조, 리그 차이, 단계별 계획과 결정 필요 항목(구현 전)
 - [신규 리그 이미지·포즈 데이터셋 검증 원칙](pose-dataset-quality-policy.md)
 - [신규 리그 조작 명령과 한계](ultimate-rig-interaction-commands.md)
 - [Ultimate Bony 리그 관절 제한 초안](ultimate-rig-joint-limits.md)

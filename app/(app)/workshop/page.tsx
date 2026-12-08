@@ -92,6 +92,8 @@ import { CharacterWithUrls } from "@/types/character";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { applyDistortion } from "@/lib/distortion";
+import { generationConfirm } from "@/lib/ui/generation-confirm";
+import { withTimeout } from "@/lib/ui/with-timeout";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
 
@@ -101,6 +103,8 @@ const PoseScene = dynamic(
 );
 
 const CAPTURE_NOT_READY = "3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.";
+/** The wait screen cannot be closed while a request is on its way, so it gives up after this. */
+const REQUEST_TIMEOUT_MS = 90_000;
 
 const PoseDebugPanel = dynamic(() =>
   import("@/components/pose-editor/pose-debug-panel").then((m) => m.PoseDebugPanel),
@@ -188,7 +192,7 @@ function PoseGenerator() {
   const queryClient = useQueryClient();
   const [requesting, setRequesting] = useState(false);
   // From the press until the request is sent or dropped; capture and the
-  // out-of-frame question come before `requesting`.
+  // confirmation come before `requesting`.
   const startingRef = useRef(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
   // While a request is on its way and no job id has come back, closing or
@@ -972,7 +976,8 @@ function PoseGenerator() {
     setRetryRemaining(result.retryRemaining);
   }
 
-  async function generate() {
+  /** `confirmed`: the user has just agreed to spend a generation (the resume window). */
+  async function generate({ confirmed = false } = {}) {
     if (busy) return;
     if (authed === null) {
       toast.info("로그인 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
@@ -999,13 +1004,13 @@ function PoseGenerator() {
     if (startingRef.current) return;
     startingRef.current = true;
     try {
-      await requestGeneration();
+      await requestGeneration(confirmed);
     } finally {
       startingRef.current = false;
     }
   }
 
-  async function requestGeneration() {
+  async function requestGeneration(confirmed: boolean) {
     let capture: CaptureResult;
     try {
       capture = await captureFinal();
@@ -1019,18 +1024,9 @@ function PoseGenerator() {
     const { dataUrl, layout, camera } = capture;
     // Asked before anything is sent: cancelling leaves no request, no charge
     // and the last result on screen. A waist-down crop (head and chest in the
-    // frame) is deliberate and not asked about.
+    // frame) is deliberate and not mentioned.
     const outside = figuresOutOfFrame(layout);
-    if (outside.length) {
-      const who = layout.length > 1 ? `${outside.map((i) => `${i + 1}번`).join(", ")} 인물` : "인물";
-      const ok = await confirm({
-        title: `${who}이 출력 프레임 밖에 있어요`,
-        description: "프레임 밖에 있는 인물은 이미지에 나오지 않거나 일부만 나올 수 있어요. 이대로 생성할까요?",
-        confirmLabel: "이대로 생성",
-        cancelLabel: "구도 다시 잡기",
-      });
-      if (!ok) return;
-    }
+    if ((!confirmed || outside.length) && !(await confirm(generationConfirm(outside, layout.length)))) return;
     setRequesting(true);
     setRequestFailure(null);
     track("generation_requested", { kind: "pose", provider: GENERATION_PROVIDER, figure_count: pose.figures.length, aspect: pose.aspect, render_mode: pose.renderMode });
@@ -1043,20 +1039,23 @@ function PoseGenerator() {
     holdRetryKey(null);
     setGenError(null);
     try {
-      const r = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: GENERATION_PROVIDER,
-          poseRenderDataUrl: dataUrl,
-          // The camera the PNG was rendered from, not the stale pose.camera.
-          pose: generationPose(pose, camera),
-          // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
-          layout,
-          extraPrompt,
-        }),
+      const { r, json } = await withTimeout(REQUEST_TIMEOUT_MS, FRIENDLY.requestTimedOut, async (signal) => {
+        const r = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            provider: GENERATION_PROVIDER,
+            poseRenderDataUrl: dataUrl,
+            // The camera the PNG was rendered from, not the stale pose.camera.
+            pose: generationPose(pose, camera),
+            // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
+            layout,
+            extraPrompt,
+          }),
+          signal,
+        });
+        return { r, json: await r.json() };
       });
-      const json = await r.json();
       window.dispatchEvent(new Event("clicktoon:hourly-usage"));
       if (!r.ok) {
         track("generation_request_failed", { kind: "pose", stage: "http", status: r.status });
@@ -1093,12 +1092,15 @@ function PoseGenerator() {
     try {
       const idempotencyKey = retryRequestKeyRef.current ?? crypto.randomUUID();
       holdRetryKey(idempotencyKey);
-      const r = await fetch(`/api/generations/${resultGenerationId}/retry`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey }),
+      const { r, json } = await withTimeout(REQUEST_TIMEOUT_MS, FRIENDLY.requestTimedOut, async (signal) => {
+        const r = await fetch(`/api/generations/${resultGenerationId}/retry`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idempotencyKey }),
+          signal,
+        });
+        return { r, json: await r.json() };
       });
-      const json = await r.json();
       if (!r.ok) {
         // Only a definite client rejection establishes that no job was queued.
         if (r.status >= 400 && r.status < 500) holdRetryKey(null);
@@ -1110,7 +1112,7 @@ function PoseGenerator() {
       setRequestFailure(friendlyMessage(e, FRIENDLY.busy));
       // A request can fail after consuming an attempt.
       try {
-        const r = await fetch(`/api/generations/${retryRootId}`);
+        const r = await fetch(`/api/generations/${retryRootId}`, { signal: AbortSignal.timeout(10_000) });
         const json = await r.json();
         setRetryRemaining(r.ok && typeof json.retryRemaining === "number" ? json.retryRemaining : null);
       } catch {
@@ -1397,7 +1399,7 @@ function PoseGenerator() {
       <ResumeGenerationDialog
         open={resumeOffer}
         usage={demo ? "시연 모드라 크레딧이 차감되지 않아요." : quotaUnlimited ? null : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 1회가 쓰여요 · 지금 ${quota.free}회 남음` : quota ? `1회 ${quota.cost}크레딧이 쓰여요 · 남은 생성 ${quotaLeft}회` : "생성하면 이용 횟수 1회가 쓰여요."}
-        onConfirm={() => { setResumeOffer(false); void generate(); }}
+        onConfirm={() => { setResumeOffer(false); void generate({ confirmed: true }); }}
         onClose={() => setResumeOffer(false)}
       />
       {confirmDialog}

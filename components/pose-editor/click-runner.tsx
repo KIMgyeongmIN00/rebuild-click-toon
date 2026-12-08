@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CURSOR_X, GROUND, hits, JUMP, MAX_SPEED, minGap, STAND_Y, START_SPEED, stepJump } from "./runner-physics";
 
 /**
  * ClickToon's wait game, in the spirit of the offline dinosaur: the pixel
@@ -8,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * pencils and erasers. Before the first jump it idles as a clicking cursor,
  * which doubles as the brand spinner. Space, ↑, click or tap to jump.
  */
-const W = 160, H = 60, GROUND = 52;
+const W = 160, H = 60;
 const COLORS: Record<string, string> = { B: "#1a1523", W: "#9348ff", Y: "#ffd24a", P: "#ff8fb1", S: "#f2e6d8", G: "#6b6475", K: "#ffffff" };
 // Same drawing as app/icon.svg (scripts/generate-favicon.mjs).
 const CURSOR = [
@@ -18,7 +19,6 @@ const CURSOR = [
 const PENCIL = ["..B..", ".BGB.", ".SGS.", "BSSSB", "BYYYB", "BYYYB", "BYYYB", "BYYYB", "BYYYB", "BPPPB", "BPPPB", "BBBBB"];
 const ERASER = ["BBBBBBBB", "BPPPPKKB", "BPPPPKKB", "BPPPPKKB", "BBBBBBBB"];
 const SPRITES = [PENCIL, ERASER];
-const GRAVITY = 560, JUMP = -200, START_SPEED = 72, MAX_SPEED = 170;
 const BEST_KEY = "clicktoon:runner-best";
 
 type Obstacle = { x: number; sprite: string[] };
@@ -43,7 +43,7 @@ export function ClickRunner() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
-  const game = useRef({ phase: "idle" as Phase, y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [] as Obstacle[], nextGap: 90, sinceSpawn: 0, time: 0 });
+  const game = useRef({ phase: "idle" as Phase, y: STAND_Y, vy: 0, speed: START_SPEED, distance: 0, obstacles: [] as Obstacle[], nextGap: 90, sinceSpawn: 0, time: 0 });
 
   useEffect(() => { setBest(readBest()); }, []);
 
@@ -51,10 +51,10 @@ export function ClickRunner() {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     const g = game.current;
-    const reset = () => Object.assign(g, { y: GROUND - CURSOR.length, vy: 0, speed: START_SPEED, distance: 0, obstacles: [], nextGap: 90, sinceSpawn: 0 });
+    const reset = () => Object.assign(g, { y: STAND_Y, vy: 0, speed: START_SPEED, distance: 0, obstacles: [], nextGap: 90, sinceSpawn: 0 });
     const jump = () => {
       if (g.phase !== "play") { reset(); g.phase = "play"; setPhase("play"); setScore(0); }
-      if (g.y >= GROUND - CURSOR.length - 0.5) g.vy = JUMP;
+      if (g.y >= STAND_Y - 0.5) g.vy = JUMP;
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === " " || event.key === "ArrowUp") { event.preventDefault(); jump(); }
@@ -65,7 +65,6 @@ export function ClickRunner() {
     element.addEventListener("pointerdown", onPointer);
 
     let frame = 0, last = performance.now(), shown = -1;
-    const cursorX = 24;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -98,9 +97,7 @@ export function ClickRunner() {
         if (g.phase === "play") {
           g.speed = Math.min(MAX_SPEED, g.speed + dt * 3);
           g.distance += g.speed * dt;
-          g.vy += GRAVITY * dt;
-          g.y = Math.min(GROUND - CURSOR.length, g.y + g.vy * dt);
-          if (g.y >= GROUND - CURSOR.length) g.vy = 0;
+          Object.assign(g, stepJump(g.y, g.vy, dt));
           for (const obstacle of g.obstacles) obstacle.x -= g.speed * dt;
           g.obstacles = g.obstacles.filter((obstacle) => obstacle.x > -12);
           // Spawn by distance run since the last obstacle. Measuring from the
@@ -110,12 +107,10 @@ export function ClickRunner() {
           if (g.sinceSpawn >= g.nextGap) {
             g.obstacles.push({ x: W + 2, sprite: SPRITES[Math.random() < 0.55 ? 0 : 1] });
             g.sinceSpawn = 0;
-            g.nextGap = 60 + Math.random() * 70 + g.speed * 0.2;
+            g.nextGap = minGap(g.speed) + Math.random() * 70;
           }
-          // Collide on the cursor's body, not its empty corners.
           for (const { x, sprite } of g.obstacles) {
-            const top = GROUND - sprite.length;
-            if (cursorX + 1 < x + sprite[0].length - 1 && cursorX + 7 > x + 1 && g.y + CURSOR.length - 1 > top + 1) {
+            if (hits(g.y, x, sprite[0].length, sprite.length)) {
               g.phase = "over";
               setPhase("over");
               const final = Math.floor(g.distance / 5);
@@ -125,8 +120,8 @@ export function ClickRunner() {
         }
         for (const { x, sprite } of g.obstacles) drawSprite(ctx, sprite, x, GROUND - sprite.length);
         // Legs: the cursor tip taps the ground while running.
-        const step = g.phase === "play" && g.y >= GROUND - CURSOR.length - 0.5 && Math.floor(g.distance / 6) % 2 === 0;
-        drawSprite(ctx, CURSOR, cursorX, g.y - (step ? 1 : 0));
+        const step = g.phase === "play" && g.y >= STAND_Y - 0.5 && Math.floor(g.distance / 6) % 2 === 0;
+        drawSprite(ctx, CURSOR, CURSOR_X, g.y - (step ? 1 : 0));
       }
       const current = Math.floor(g.distance / 5);
       if (current !== shown && frame % 4 === 0) { shown = current; setScore(current); }

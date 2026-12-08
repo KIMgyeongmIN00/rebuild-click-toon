@@ -15,7 +15,7 @@
 - [profile/AGENTS.md](./profile/AGENTS.md) — 작가 공개 프로필·아바타·프로필 설정
 
 ## 이 문서가 직접 담당하는 파일
-`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일").
+`nav`, `footer`, `profile-menu`, `workspace-layout`, `generation-provider`(생성 진행 전역 상태, `useGeneration()`), `query-provider`, `analytics-provider`, `cookie-consent`, `result-thumb`(내 결과물 목록 이미지 — 썸네일이 없으면 원본에서 만들어 저장, `lib/server/AGENTS.md` "결과 썸네일"), `result-title-form`(내 작품 상세의 제목 입력).
 
 - 내 결과물을 목록에 보여 줄 때는 `<img src={result_url}>` 대신 `ResultThumb`를 쓴다. 원본은 크게 보기에서만.
 

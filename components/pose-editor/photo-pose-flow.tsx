@@ -6,6 +6,8 @@ import { ImagePlus } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { withTimeout } from "@/lib/ui/with-timeout";
 import { parsePhotoAnalysis, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import type { CharacterWithUrls } from "@/types/character";
@@ -23,6 +25,8 @@ const MAX_SIDE = 4096;
 const UPLOAD_SIDE = 2048;
 /** Must match the server limit in app/api/reference-pose/route.ts. */
 const SERVER_MAX_BYTES = 4 * 1024 * 1024;
+/** The wait screen has no cancel button, so the analysis gives up after this (usually 20~30s). */
+const ANALYSIS_TIMEOUT_MS = 120_000;
 const SUPPORTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 async function hasValidSignature(file: File): Promise<boolean> {
@@ -126,6 +130,9 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   const [ready, setReady] = useState<Review | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const generation = useRef(0);
+  // From the press until the analysis ends or the question is declined: one at a time.
+  const startingRef = useRef(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const autoOpened = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -149,24 +156,30 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   }, [open, authenticated, photoConsent]);
 
   const analyze = useCallback(async (file: File) => {
-    const request = ++generation.current;
+    if (startingRef.current) return;
     setMessage("");
-    if (photoConsent === false) {
-      if (!consentChecked) { setMessage(FRIENDLY.photoConsentCheck); return; }
-      const supabase = browserSupabase();
-      const { data } = await supabase.auth.getUser();
-      const agreements = { ...(data.user?.user_metadata?.agreements ?? {}), photo: true };
-      const saved = await supabase.auth.updateUser({ data: { agreements, photo_agreed_at: new Date().toISOString() } });
-      if (saved.error) { setMessage(FRIENDLY.consentSave); return; }
-      await supabase.auth.refreshSession();
-      setPhotoConsent(true);
-    }
+    if (photoConsent === false && !consentChecked) { setMessage(FRIENDLY.photoConsentCheck); return; }
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
       setMessage(FRIENDLY.poseFileType);
       return;
     }
-    setBusy(true);
+    startingRef.current = true;
+    const request = ++generation.current;
     try {
+      // Asked before anything is sent or saved: cancelling leaves no request.
+      if (!(await confirm({ title: "사진을 분석하시겠습니까?", description: "AI가 사진에서 인물의 자세를 찾아요.", confirmLabel: "분석하기" }))) return;
+      if (photoConsent === false) {
+        const supabase = browserSupabase();
+        const { data } = await supabase.auth.getUser();
+        const agreements = { ...(data.user?.user_metadata?.agreements ?? {}), photo: true };
+        const saved = await supabase.auth.updateUser({ data: { agreements, photo_agreed_at: new Date().toISOString() } });
+        if (saved.error) { setMessage(FRIENDLY.consentSave); return; }
+        await supabase.auth.refreshSession();
+        setPhotoConsent(true);
+      }
+      // The popup may have been closed meanwhile; no wait screen then.
+      if (request !== generation.current) return;
+      setBusy(true);
       if (!(await hasValidSignature(file))) throw new FriendlyError(FRIENDLY.poseUnreadable);
       // A browser that cannot decode the file throws a DOMException here.
       const upload = await prepareUpload(file).catch((error: unknown) => {
@@ -175,9 +188,11 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       if (request !== generation.current) return;
       const form = new FormData();
       form.append("image", upload.blob, "reference.jpg");
-      const response = await fetch("/api/reference-pose", { method: "POST", body: form });
-      window.dispatchEvent(new Event("clicktoon:hourly-usage"));
-      const data = await response.json().catch(() => ({}));
+      const { response, data } = await withTimeout(ANALYSIS_TIMEOUT_MS, FRIENDLY.poseTimedOut, async (signal) => {
+        const response = await fetch("/api/reference-pose", { method: "POST", body: form, signal });
+        window.dispatchEvent(new Event("clicktoon:hourly-usage"));
+        return { response, data: await response.json().catch(() => ({})) };
+      });
       if (!response.ok) throw new FriendlyError(friendlyResponseError("pose", response.status));
       if (request !== generation.current) return;
       let analysis: PhotoAnalysis;
@@ -191,13 +206,16 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       // Errors, including "no person found", lead back to the upload popup.
       if (request === generation.current) setFailure(friendlyMessage(error, FRIENDLY.poseBusy));
     } finally {
+      startingRef.current = false;
       if (request === generation.current) setBusy(false);
     }
-  }, [photoConsent, consentChecked]);
+  }, [photoConsent, consentChecked, confirm]);
 
   // Without consent a file waits; checking the box starts it.
   // A new photo is only staged: the user checks the preview, then starts the analysis.
   const take = useCallback((file: File) => {
+    // The photo being asked about or analyzed is not swapped underneath.
+    if (startingRef.current) return;
     setOpen(true);
     setReview(null);
     if (!SUPPORTED_TYPES.has(file.type) || file.size > MAX_BYTES || file.size === 0) {
@@ -252,10 +270,15 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   useEffect(() => {
     if (!open) return;
     dialog.current?.focus();
+  }, [open]);
+  // Behind the wait screen Escape does nothing: an analysis cannot be cancelled.
+  const waiting = busy || !!ready || !!failure;
+  useEffect(() => {
+    if (!open || waiting) return;
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, close]);
+  }, [open, waiting, close]);
 
   return (
     <>
@@ -339,7 +362,8 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
           </div>
         </div>
       )}
-      {(busy || ready || failure) && (
+      {confirmDialog}
+      {waiting && (
         <BusyOverlay
           title="사진에서 자세를 찾고 있어요"
           detail="인물과 관절을 살펴보고 있어요"
@@ -354,7 +378,6 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
             message: failure,
             action: <Button type="button" variant="secondary" onClick={() => { setMessage(failure); setFailure(null); }}>다른 사진 올리기</Button>,
           } : null}
-          actions={<Button type="button" variant="secondary" size="sm" onClick={() => { generation.current += 1; setBusy(false); setMessage("분석을 취소했어요. 다른 사진을 올려 주세요."); }}>분석 취소</Button>}
         />
       )}
       {review && (

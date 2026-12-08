@@ -66,8 +66,11 @@ export const quotaQuery = queryOptions({
   },
 });
 
-/** `thumb_url` is the small list picture (null until the browser has made one); `result_url` the original. */
-export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string | null; thumb_url: string | null; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null };
+/**
+ * `thumb_url` is the small list picture (null until the browser has made one); `result_url` the original.
+ * `title` is absent while the database has no title column (bootstrap/0018); null means untitled.
+ */
+export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string | null; thumb_url: string | null; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null; title?: string | null };
 export type GalleryPage = { items: GalleryItem[]; nextBefore: string | null };
 /** Pages of my finished results, newest first (24 a page). */
 export const galleryQuery = infiniteQueryOptions({

@@ -25,14 +25,12 @@ export type BusyFinish = { tone: "done" | "failed"; title: string; message?: str
  * game in progress is never cut off. It is modal, which also turns off the
  * editor's shortcuts.
  */
-export function BusyOverlay({ title, detail, expected, actions, finish }: {
+export function BusyOverlay({ title, detail, expected, finish }: {
   title: string;
   /** Current stage, e.g. "순서를 기다리고 있어요". */
   detail?: string;
   /** How long it usually takes, e.g. "보통 1~2분". */
   expected: string;
-  /** Shown while working, e.g. a cancel button. */
-  actions?: ReactNode;
   finish?: BusyFinish | null;
 }) {
   const seconds = useElapsedSeconds();
@@ -72,10 +70,7 @@ export function BusyOverlay({ title, detail, expected, actions, finish }: {
         {finish ? (
           <div ref={finishBox} className="flex flex-wrap justify-center gap-2">{finish.action}</div>
         ) : (
-          <>
-            <p className="text-[11px] text-[var(--muted)]">끝날 때까지 장면을 편집할 수 없어요. 창을 닫지 말고 잠시만 기다려 주세요.</p>
-            {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
-          </>
+          <p className="text-[11px] text-[var(--muted)]">끝날 때까지 장면을 편집할 수 없어요. 창을 닫지 말고 잠시만 기다려 주세요.</p>
         )}
       </div>
     </div>
