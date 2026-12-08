@@ -89,6 +89,29 @@ export async function downloadImage(bucket: string, path: string): Promise<{ dat
   return { data: null, error: new Error("Image download failed") };
 }
 
+/**
+ * The current bytes of a mapped image with its revision (the opaque R2 key, which changes on
+ * every replacement) and recorded SHA-256, for jobs that must later prove the file is unchanged.
+ * Null when the image is missing, deleted or larger than maxBytes. Throws when the lookup fails.
+ */
+export async function readImageRevision(bucket: string, path: string, maxBytes: number): Promise<{
+  bytes: Uint8Array; contentType: string | null; revision: string; sha256: string | null;
+} | null> {
+  const { data, error } = await serverSupabase().from("image_object_map").select(`${MAP_FIELDS},sha256,byte_size`)
+    .eq("source_bucket", bucket).eq("source_path", path).maybeSingle();
+  if (error) throw new Error("Image mapping lookup failed");
+  const map = data as (Mapping & { sha256: string | null; byte_size: number | null }) | null;
+  if (!map || map.copy_state !== "verified" || !map.r2_key || (map.byte_size ?? 0) > maxBytes) return null;
+  const object = await r2Bucket().get(map.r2_key);
+  if (!object) return null;
+  if (object.size > maxBytes) {
+    void object.body.cancel().catch(() => {});
+    return null;
+  }
+  const bytes = new Uint8Array(await new Response(object.body).arrayBuffer());
+  return { bytes, contentType: map.content_type, revision: map.r2_key, sha256: map.sha256 };
+}
+
 /** Curated keys come from the service-only catalog, and cannot name user objects. */
 export async function downloadCuratedImage(key: string): Promise<{ data: Blob | null; error: Error | null }> {
   let r2: ImageR2Bucket | undefined;

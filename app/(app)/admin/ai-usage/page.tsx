@@ -31,6 +31,8 @@ const operationNames: Record<string, string> = {
   rag_query_embedding: "RAG 검색 임베딩",
   rag_backfill_analysis: "백필 이미지 분석",
   rag_backfill_embedding: "백필 텍스트 임베딩",
+  rag_index_analysis: "자동 색인 이미지 분석",
+  rag_index_embedding: "자동 색인 텍스트 임베딩",
   reference_pose_observe: "참고 사진 인물 관찰",
   reference_pose_estimate: "참고 사진 자세 추정",
 };
