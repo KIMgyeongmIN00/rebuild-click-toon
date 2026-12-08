@@ -1,12 +1,12 @@
 # 생성 결과 자동 색인 계획
 
-작성일: 2026-12-08 · 상태: **제안, 미구현**
+작성일: 2026-12-08 · 상태: **1차 구현(브랜치 `feat/rag-auto-indexing`), 0019 미적용·배포 전·스위치 꺼짐.** 구현 내용은 [1차 구현](#1차-구현-2026-12-08), 남은 결정은 [사용자 확인 필요](#사용자-확인-필요)를 본다.
 
 ## 목표와 현재 상태
 
 사용자가 새 작품을 생성하면 별도의 수동 백필 없이 해당 결과를 시각 RAG 검색 대상으로 반영한다. 작품 생성 성공과 색인 성공은 독립적으로 취급한다. 자동 색인은 검색 품질 개선을 보장하지 않으며, 기존 `PRE_ANALYSIS_RAG`와 `GENERATION_RAG` 검색 플래그를 자동으로 켜는 것도 아니다.
 
-현재 생성 작업은 결과를 R2에 저장한 뒤 `markDone`으로 `generations`를 완료 처리한다. 새 결과에 대한 자동 임베딩 쓰기 경로는 확인되지 않았다. 기존 벡터 쓰기는 수동 [백필 스크립트](../../../../scripts/backfill-visual-embeddings.mjs)가 담당한다. 현재 검색·권한 동작은 [시스템 기술 문서](system-architecture.md)를 따른다.
+생성 작업은 결과를 R2에 저장한 뒤 `markDone`으로 `generations`를 완료 처리한다. 계획 작성 시점에는 새 결과의 자동 임베딩 경로가 없었고 수동 [백필 스크립트](../../../../scripts/backfill-visual-embeddings.mjs)만 벡터를 썼다. 1차 구현은 아래 [1차 구현](#1차-구현-2026-12-08)에 있다. 현재 검색·권한 동작은 [시스템 기술 문서](system-architecture.md)를 따른다.
 
 ## 제안 범위
 
@@ -65,3 +65,79 @@ flowchart LR
 - 이미지 교체, 공개 해제, 삭제, 계정 탈퇴가 처리 중 발생해도 오래된 이미지나 타인의 비공개 이미지가 공용 검색에 노출되지 않는다.
 - 색인 장애와 중지 상태에서 이미지 생성 완료, 사용자 크레딧 및 기존 검색 폴백이 정상 동작한다.
 - 자동 색인 및 공개 범위 변경의 단위·통합 테스트, DB 권한·트랜잭션 검증, 기존 RAG 회귀 테스트를 통과한다. 실제 유료 호출과 운영 적용은 별도 승인 후 검증한다.
+
+## 1차 구현 (2026-12-08)
+
+"설계 제안" 1~4를 아래처럼 구현했다. "구현 전 결정 사항"은 보수적 기본값으로 정했고, [사용자 확인 필요](#사용자-확인-필요)에 남겼다. SQL은 로컬 DB가 없어 **실행해 보지 못했다**. 운영 적용·배포·스위치 켜기는 하지 않았다.
+
+| 항목 | 위치 |
+| --- | --- |
+| 작업 표·트리거·RPC | [0019 SQL](../../../../supabase/bootstrap/0019_visual_index_jobs.sql) · [검증 SQL](../../../../supabase/bootstrap/0019_visual_index_jobs_verify.sql) |
+| 공유 분석 계약(백필과 같은 코드) | [geometry-analysis.ts](../../../../lib/rag/geometry-analysis.ts) |
+| 작업 1건 처리 | [index-job.ts](../../../../lib/rag/index-job.ts) · [index-image.ts](../../../../lib/rag/index-image.ts) |
+| 설정·발행·공개 범위 갱신 | [index-queue.ts](../../../../lib/rag/index-queue.ts) |
+| 엔드포인트 | `POST /api/jobs/index`(QStash 서명) · 기존 `POST /api/jobs/reap`에 발행 추가 |
+| 테스트 | `node --test scripts/test-rag-auto-index.cjs` |
+
+### 범위와 스위치
+
+- 대상은 **완료된 새 포즈 생성 결과(`source_kind='result'`)만**이다. 컨셉(`kind='concept'`)·시연(`model='demo'`) 결과, 포즈 렌더·캐릭터 참조·자세 썸네일, 0019 적용 이전 작품은 대상이 아니다(이전 작품은 기존 백필).
+- 공개 규칙은 `visual_embedding_sources`를 그대로 따른다. 공개 결과는 공용 코퍼스, 비공개 결과는 소유자 코퍼스에 들어간다. 즉 **비공개 작품도 외부 비전 분석을 거친다**(기존 백필과 같음).
+- `RAG_AUTO_INDEX="true"`일 때만 유료 호출이 일어난다. 기본은 꺼짐이고 `PRE_ANALYSIS_RAG`·`GENERATION_RAG`와 독립이다. 꺼져 있어도 DB는 작업을 `pending`으로 기록해 둔다. 발행·처리는 하지 않으며, 켜면 생성 순서대로(일일 상한 안에서) 이어서 처리한다.
+- 설정값(Worker vars, 미설정 시 기본값): `RAG_AUTO_INDEX_DAILY_LIMIT` 50(0~1000, 서울 날짜 기준 하루 claim 수), `RAG_AUTO_INDEX_CONCURRENCY` 1(1~2), `RAG_AUTO_INDEX_MAX_ATTEMPTS` 3(1~5). claim 1회는 분석 1회 + 임베딩 1회까지만 허용한다.
+
+### 상태 전이
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending: generations가 done으로 바뀌는 같은 트랜잭션(트리거)
+  pending --> processing: claim(리스 5분, 동시 처리·일일 상한 검사)
+  processing --> done: store(리스·원본·리비전·소유자 재확인 후 벡터 저장)
+  processing --> skipped: 대상 아님·원본 없음/변경·이미 색인됨·계약 불일치
+  processing --> pending: 재시도(10분·20분·40분…최대 6시간 뒤)
+  processing --> failed: 재시도 상한 도달·이미지 형식 거부
+  processing --> processing: 리스 만료 후 재claim(시도 수 +1)
+  pending --> failed: 시도 수 상한에서 claim
+```
+
+1. **완료와 작업 기록(outbox)**: `generations`의 `status`가 `done`으로 바뀌는 UPDATE에 AFTER 트리거를 걸어 `visual_index_jobs`에 한 행(생성 ID·분석 버전 1·`text-embedding-3-small`, 유일 키)을 같은 트랜잭션에서 넣는다. `markDone`·시연 큐·`jobs/run`·`dispatch` 코드는 **바꾸지 않았다**. 마이그레이션 전 DB에서는 트리거가 없으니 생성 완료는 지금과 같다. 트리거 본문은 예외를 잡아 경고만 남기므로 기록에 실패해도 완료 UPDATE는 성공한다(이 경우 해당 작품은 자동 색인에서 빠진다).
+2. **claim/lease**: `claim_visual_index_job`이 advisory lock으로 claim을 직렬화하고, 행 잠금 아래에서 상태·리스·시도 수·동시 처리 수·일일 상한을 한 번에 판정한다. 중복 전달은 `busy`·`finished`로 끝나고 유료 호출이 없다. 결과 저장(`store_visual_index_result`)과 종료 기록(`finish_visual_index_job`)은 리스 토큰이 맞을 때만 반영된다.
+3. **복구**: 기존 10분 reap 스케줄이 `after()`에서 `take_visual_index_dispatch`로 기한이 된 작업(대기 중 또는 리스 만료)을 비어 있는 동시 처리 칸만큼 골라 QStash로 보낸다. 새 스케줄 등록은 필요 없다. 발행 실패·메시지 유실·스위치 꺼짐으로 claim되지 않은 작업은 15분 뒤 다시 발행된다. 작업이 끝나면 같은 엔드포인트가 다음 작업을 이어서 발행한다. QStash 재시도는 0회다(재시도는 DB 상태가 관리).
+4. **처리 순서**(`index-job.ts`): claim → 생성 행(done·pose·비시연·결과 경로) → 현재 원본 뷰 행(경로·소유자 일치) → 같은 파일이 이미 같은 계약으로 색인됐으면 유료 호출 없이 `skipped/already_indexed` → `ai_call_events` 접근 확인(백필과 같은 사전 점검. 실패하면 유료 호출 없이 재시도) → R2 매핑에서 바이트·리비전(R2 키)·SHA-256 읽기와 해시 대조 → 메타데이터 제거 → 비전 분석(`rag_index_analysis`) → 정제(`parseVisualAnalysis`) → 고정 영어 요약 → 임베딩(`rag_index_embedding`, 같은 추적 ID·생성 ID) → `store_visual_index_result`.
+5. **저장 직전 재확인**: `store_visual_index_result`는 한 트랜잭션에서 리스를 확인하고, 생성 행을 `for share`로 잠근 뒤 현재 원본 뷰의 corpus·visibility와 `image_object_map`의 리비전을 확인해 저장한다. 처리 도중 공개 범위가 바뀌면 **저장 시점의 현재 범위**로 저장한다. 삭제·경로 변경·파일 교체면 저장하지 않고 `skipped/source_changed`가 된다. 같은 모델의 기존 벡터는 덮어쓰되, 더 높은 분석 버전 벡터는 덮어쓰지 않는다.
+6. **공개 범위 갱신**: 발행 전에 `reconcile_visual_result_embeddings`가 같은 결과 파일의 벡터 corpus·visibility를 현재 뷰와 맞춘다(재분석 없음, 실행당 200건). 그 사이에도 검색 RPC는 뷰와 맞지 않는 벡터를 제외한다. 삭제·탈퇴 처리는 기존 원본 뷰와 FK 연쇄 삭제를 그대로 따른다(작업 행은 생성 삭제 시 함께 삭제).
+7. **감사 기록**: 두 호출 모두 `trackOpenAICall`로 `ai_call_events`에 남는다. 기록 쓰기 실패는 백필과 같이 호출을 멈추지 않는다. 운영 로그에는 작업 ID·결과·사유 코드만 남기고 사용자 ID·경로·프롬프트·분석 JSON은 남기지 않는다. 상태별 집계는 `visual_index_job_summary()`, 비용은 관리자 AI 사용량 화면(`자동 색인 …` 항목)으로 본다.
+
+### Worker에서의 이미지 처리
+
+백필은 `sharp`(libvips 네이티브)로 1024px JPEG로 줄이고 흰 배경을 합성한다. **`sharp`는 Cloudflare Worker에서 동작하지 않고**, 이 저장소는 Worker에서 이미지를 디코딩하지 않는다(CPU 한도). 그래서 자동 색인은 다시 인코딩하지 않는다. 파일 서명으로 형식을 정하고 헤더에서 크기를 읽으며, 컨테이너 수준에서 메타데이터를 지운다(PNG `tEXt`·`zTXt`·`iTXt`·`eXIf`·`iCCP`·`caBX` 등, JPEG APP1~15·주석, WebP EXIF·XMP·ICCP). 애니메이션과 알 수 없는 필수 청크는 거부한다. 원본 PNG를 그대로 `detail: "high"`로 보내고 축소는 모델이 한다. 상한은 8 MiB, 64~4096px, 4천만 화소다.
+
+위험: (1) 백필과 입력 이미지가 같지 않다(크기·형식·투명 배경 미합성). 지시문·스키마·정제·요약·임베딩 계약은 같지만 분석 분포가 조금 다를 수 있다. 특히 투명 배경 결과는 흰 배경 합성 없이 전달된다. (2) 이미지 토큰 수가 백필보다 조금 많을 수 있다. 대안은 Cloudflare Images 바인딩으로 축소하는 것이다. 이 경우 wrangler 설정 변경과 별도 비용이 들어 1차에서는 하지 않았다.
+
+### 비용
+
+백필 산식(`backfillPlan`)으로 작품당 예상 약 **$0.003**(분석 $0.003 + 임베딩 약 $0.000001, 1,450원/$ 기준 약 4~5원)이다. 응답 유실까지 고려한 보수 상한은 약 $0.018이다. 기본 일일 상한 50건이면 하루 예상 약 $0.15, 보수 상한은 약 $0.91이다. 재시도와 리스 만료 뒤 재claim도 상한 안의 claim으로 센다. 실제 토큰은 유료 검증 전까지 추정이다.
+
+### 정확히 한 번을 보장하지 못하는 경우
+
+- 모델 호출이 끝난 뒤 응답이 유실되거나 워커가 죽으면 리스 만료 후 같은 작업을 다시 claim해 유료 호출이 반복될 수 있다(시도 수 상한 3, 일일 상한 안).
+- 같은 작업의 리스가 만료된 뒤 이전 실행이 늦게 끝나면 그 저장은 `lease_lost`로 버려지고, 새 실행의 호출은 그대로 과금된다.
+- 트리거 기록이 예외로 빠진 작품, 이미지 경로가 바뀐 작품은 자동으로 다시 잡히지 않는다(백필 대상).
+
+### 적용 순서
+
+1. 운영 DB에 0019 적용 → 0019 검증 SQL로 `VERIFY_OK` 확인(사용자 승인).
+2. 배포(사용자 승인). 스위치가 꺼져 있어 동작 변화는 없고, 새 완료 작품만 `pending`으로 쌓인다.
+3. 필요하면 `RAG_AUTO_INDEX_DAILY_LIMIT` 등을 정하고 `RAG_AUTO_INDEX=true`를 켠다(사용자 승인, 유료 호출 시작). 처음에는 일일 상한을 낮게 두고 `visual_index_job_summary()`와 AI 사용량 화면을 확인한다.
+
+끄려면 `RAG_AUTO_INDEX`를 지운다. 진행 중인 작업은 끝까지 가고, 이후에는 발행·처리를 멈춘다. 쌓인 `pending`은 다시 켰을 때 이어서 처리된다. 영구 실패 행은 운영자가 확인한 뒤 SQL로 `pending`·`attempts=0`으로 되돌려 재처리할 수 있다.
+
+### 사용자 확인 필요
+
+- 비공개 작품을 외부 비전 분석(OpenAI)에 보내는 것의 제품·개인정보 근거. 기존 백필도 같다.
+- 컨셉·시연 결과, 0019 이전 작품을 대상에 넣을지 여부(현재 제외).
+- 스위치 기본값(꺼짐)과 일일 상한 50·동시 처리 1·시도 3, 재시도 간격(10분 배수, 최대 6시간)의 적정성. 월 상한은 따로 두지 않았다(일일 상한 × 일수).
+- 스위치가 오래 꺼져 있다가 켜질 때 쌓인 작업을 모두 처리할지, 오래된 작업을 버릴지(현재는 모두 처리).
+- Worker에서 축소하지 않은 원본을 보내는 방식 대 Cloudflare Images 도입.
+- 분석 버전·모델을 바꿀 때 트리거 상수(0019의 1·`text-embedding-3-small`) 교체와 재색인 정책(현재: 새 마이그레이션에서 함수 교체, 버전이 다른 작업은 `contract_mismatch`로 건너뜀).
+- 삭제된 생성의 낡은 벡터 행 정리(현재는 뷰로만 검색에서 제외하고 행은 남김. 백필과 같음).

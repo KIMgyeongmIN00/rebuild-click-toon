@@ -6,4 +6,6 @@
 - `embedding.ts`는 `EMBEDDING_MODEL_DEFAULT`에 텍스트 한 건을 보내고 1,536차원 유한 벡터를 검증한다. 응답을 벡터로 줄이기 전에 모델 사용량과 입출력 메타데이터를 `ai_call_events`에 기록한다. 실시간 질의는 생성 ID, 백필은 같은 입력 그룹의 추적 ID로 연결한다.
 - `runtime.ts`는 기본 off인 `PRE_ANALYSIS_RAG`, `GENERATION_RAG`를 각각 읽는다. 둘 다 off면 검색에 쓰는 API나 DB 호출이 없다. 켜진 경로는 4초 예산을 공유한다.
 - `matches.ts`에서 분석 예시는 본인과 공용 범위를 합쳐 최대 두 건(0.80 이상)을 고른다. 생성 참고는 공용 결과 또는 운영자 자산에서 한 장(0.85 이상)을 고른다. DB 조회로 원본 자격과 경로를 재검증하고 후보 메타는 내부에서만 사용한다.
-- 테스트는 `node --test scripts/test-visual-rag.cjs`. DB 검증은 `supabase/bootstrap/0013_visual_embeddings_verify.sql`.
+- 자동 색인(새 포즈 결과만): 0019 트리거가 완료와 같은 트랜잭션에서 `visual_index_jobs`를 기록한다. `index-queue.ts`는 설정(`RAG_AUTO_INDEX="true"`일 때만 유료 호출, 검색 플래그와 독립, 일일·동시·시도 상한)과 reap에서 부르는 발행·공개 범위 갱신, `index-job.ts`는 claim/lease → 원본 재확인 → 분석·요약·임베딩 → DB 함수로 저장한다. 생성 행·크레딧은 건드리지 않는다. `index-image.ts`는 디코딩 없이 형식·크기 확인과 메타데이터 제거만 한다(Worker에서 `sharp` 불가). 설계·위험은 [자동 색인 계획](../../docs/rebuild/features/rag/automatic-indexing-plan.md).
+- `geometry-analysis.ts`는 백필과 자동 색인이 함께 쓰는 분석 지시문·요청 형식·비용 산식이다. 바꾸면 분석 버전과 재색인을 같이 정한다.
+- 테스트는 `node --test scripts/test-visual-rag.cjs scripts/test-rag-auto-index.cjs`. DB 검증은 `supabase/bootstrap/0013_visual_embeddings_verify.sql`.
