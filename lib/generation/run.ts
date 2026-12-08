@@ -13,7 +13,7 @@ import { z } from "zod";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import { preAnalysisMode, runPreAnalysis, type PreAnalysisRecord } from "@/lib/generation/pre-analysis";
 
-import { prepareVisualRag, visualRagFlags } from "@/lib/rag/runtime";
+import { inactiveVisualRag, prepareVisualRag, visualRagFlags, type RagSummary } from "@/lib/rag/runtime";
 import { downloadImage, uploadImage } from "@/lib/storage/images";
 import { logFailure, redact } from "@/lib/server/log";
 
@@ -58,6 +58,8 @@ export type GenerationRunResult = {
     provider: Provider; model: string; requestId: string | null; durationMs: number; usage: GenerationUsage | null;
     /** Pre-generation analysis result for operational logs. */
     preAnalysis?: PreAnalysisRecord;
+    /** Visual retrieval result, present only while a RAG flag is on. */
+    rag?: RagSummary;
   };
 };
 
@@ -79,6 +81,8 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
 
   let result;
   let preAnalysis: PreAnalysisRecord | undefined;
+  const ragEnabled = visualRagFlags();
+  let ragSummary: RagSummary | undefined;
   // Measures only the provider call, not storage downloads, as the worker does.
   let providerStartedAt = 0;
   if (gen.kind === "concept") {
@@ -87,6 +91,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const meta = characterMetaSchema.parse(character.meta);
     const dims = CANVAS_SIZES["3:4"];
     const referenceImage = await downloadRef(character.ref_path);
+    ragSummary = inactiveVisualRag({ generationId, traceId }, ragEnabled);
     providerStartedAt = Date.now();
     result = await adapter.generateConcept({
       generationId,
@@ -134,7 +139,6 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       layout.success ? layout.data : null,
     );
     const mode = preAnalysisMode();
-    const flags = visualRagFlags();
     const rag = await prepareVisualRag(sb, {
       ownerId: gen.owner,
       generationId,
@@ -142,7 +146,8 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       pose,
       figures,
       excludedPaths: [gen.render_path, ...characters.map((character) => character.ref_path)],
-    }, { analysis: flags.analysis && mode === "full", generation: flags.generation && provider === "openai" });
+    }, { analysis: ragEnabled.analysis && mode === "full", generation: ragEnabled.generation && provider === "openai" }, ragEnabled);
+    ragSummary = rag.summary;
 
     // QA-02: optional block before the image call (PRE_ANALYSIS_MODE off|facing|full).
     // It never throws. off: the prompt is the usual one. facing: the rig facing
@@ -200,6 +205,6 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     resultPath,
     model: result.model,
     prompt: result.prompt,
-    audit: { provider, model: result.model, requestId: result.requestId ?? null, durationMs, usage: result.usage ?? null, ...(preAnalysis ? { preAnalysis } : {}) },
+    audit: { provider, model: result.model, requestId: result.requestId ?? null, durationMs, usage: result.usage ?? null, ...(preAnalysis ? { preAnalysis } : {}), ...(ragSummary ? { rag: ragSummary } : {}) },
   };
 }

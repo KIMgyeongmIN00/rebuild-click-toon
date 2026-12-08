@@ -8,4 +8,6 @@
 - `matches.ts`에서 분석 예시는 본인과 공용 범위를 합쳐 최대 두 건(0.80 이상)을 고른다. 생성 참고는 공용 결과 또는 운영자 자산에서 한 장(0.85 이상)을 고른다. DB 조회로 원본 자격과 경로를 재검증하고 후보 메타는 내부에서만 사용한다.
 - 자동 색인(새 포즈 결과만): 0019 트리거가 완료와 같은 트랜잭션에서 `visual_index_jobs`를 기록한다. `index-queue.ts`는 설정(`RAG_AUTO_INDEX="true"`일 때만 유료 호출, 검색 플래그와 독립, 일일·동시·시도 상한)과 reap에서 부르는 발행·공개 범위 갱신, `index-job.ts`는 claim/lease → 원본 재확인 → 분석·요약·임베딩 → DB 함수로 저장한다. 생성 행·크레딧은 건드리지 않는다. `index-image.ts`는 디코딩 없이 형식·크기 확인과 메타데이터 제거만 한다(Worker에서 `sharp` 불가). 설계·위험은 [자동 색인 계획](../../docs/rebuild/features/rag/automatic-indexing-plan.md).
 - `geometry-analysis.ts`는 백필과 자동 색인이 함께 쓰는 분석 지시문·요청 형식·비용 산식이다. 바꾸면 분석 버전과 재색인을 같이 정한다.
-- 테스트는 `node --test scripts/test-visual-rag.cjs scripts/test-rag-auto-index.cjs`. DB 검증은 `supabase/bootstrap/0013_visual_embeddings_verify.sql`.
+- 플래그가 하나라도 켜진 생성은 `[rag] retrieval` 한 줄을 남기고 같은 요약을 `audit.rag`에 담는다. 단계 실패와 시간 초과는 `[rag retrieval failed]`에 단계와 오류 코드만 남긴다. 로그에 원본·소유자 ID, 경로, URL, 프롬프트, 분석 JSON, 오류 메시지를 넣지 않는다. 항목과 판정은 [운영 로그](../../docs/rebuild/features/rag/measurement-plan.md#운영-로그).
+- 검색 RPC에는 `p_min_similarity=-1`을 보내고 임계값은 `matches.ts`가 적용한다. 채택 결과는 같고, 임계값 아래의 최고 점수를 기록할 수 있다.
+- 테스트는 `node --test scripts/test-visual-rag.cjs scripts/test-rag-logging.cjs scripts/test-rag-auto-index.cjs`. DB 검증은 `supabase/bootstrap/0013_visual_embeddings_verify.sql`.

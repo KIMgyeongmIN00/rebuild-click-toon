@@ -37,3 +37,32 @@
 | 본인 범위에만 후보 존재 | 7/7에서 분석 요청에 본인 예시 1개를 추가했다. 생성 입력에 추가한 이미지는 0장 |
 
 `VISUAL_RAG_AB_OUTPUT_DIR=artifacts/rag/ab node --test scripts/test-visual-rag.cjs`로 재현할 수 있다. `runs.jsonl`에는 장면, 조건, 해시, 입력 이미지 순서, 예시 개수와 검증 결과를 기록한다. 합성 점수로 폴백과 입력 구성을 검증했으며, 실제 코사인 점수 분포·적중률·품질 개선·추가 토큰·공급자 지연·PNG 알파는 미확인이다. 두 플래그는 기본 off다.
+
+## 운영 로그
+
+`PRE_ANALYSIS_RAG`나 `GENERATION_RAG`가 켜져 있으면 생성 실행마다 Workers Logs에 `[rag] retrieval` 한 건이 남는다. 둘 다 꺼져 있으면 남지 않는다. QStash 재시도는 같은 `generationId`에 새 `traceId`로 남는다.
+
+| 항목 | 뜻 |
+| --- | --- |
+| `generationId`, `traceId` | `ai_call_events`의 `generation_id`, `trace_id`와 같은 값 |
+| `paths` | 환경에서 켠 경로(`analysis`, `generation`) |
+| `outcome` | 켠 경로의 결과 중 아래 표에서 가장 위의 값 |
+| `failedStages` | `scene_query`, `embedding`, `owner_search`, `shared_search`, `source_check`, `image_download`, `unknown` |
+| `ownerCandidates`, `sharedCandidates` | 검색 임계값(분석을 켜면 0.80, 생성만이면 0.85) 이상인 행 수. 검색하지 않았거나 실패하면 `null`. 조회 상한은 본인 2, 공용 2~3 |
+| `analysisExamples`, `referenceImage` | 분석 호출에 붙인 예시 수, 이미지 호출에 붙인 참고 여부 |
+| `analysis`, `generation` | 경로별 `outcome`, `threshold`, `topSimilarity`(임계값 아래 포함), 채택한 `similarities`와 `scopes`(`owner`/`shared`). 점수는 소수 4자리 |
+| `durationMs` | 검색에 쓴 시간. 상한 4초 |
+
+| `outcome` | 뜻 |
+| --- | --- |
+| `adopted` | 예시 또는 참고를 하나 이상 채택. 다른 경로의 실패는 경로별 `outcome`과 `failedStages`로 본다 |
+| `timeout` | 4초 예산 초과. `failedStages`는 그때 진행 중이던 단계 |
+| `error` | 단계 실패. `[rag retrieval failed]`에 같은 ID와 단계, 오류 코드가 남는다 |
+| `source_rejected` | 후보는 골랐지만 자격 재확인에서 제외 |
+| `filtered` | 임계값 이상이지만 구도·방향 충돌, 중복, 입력 자체 제외, 분석 JSON 검증으로 제외 |
+| `below_threshold` | 검색 결과가 모두 임계값 미만 |
+| `no_candidates` | 검색 결과 0건(같은 모델·분석 버전의 자격 있는 벡터 없음) |
+| `no_query` | 캡처에서 검색어를 만들 수 없음 |
+| `inactive` | 켠 경로를 이 생성에서 쓸 수 없음(컨셉 생성, 분석 모드가 `full`이 아님, OpenAI 외 제공자). 호출 0건 |
+
+모델 호출이 받은 입력은 `ai_call_events`로 대조한다. 같은 `generation_id`·`trace_id`에서 `scene_analysis`의 `input_meta.example_count`는 `analysisExamples`와, `image_generation`의 `input_meta.images`에 `role="rag_reference"`가 있는지는 `referenceImage`와 일치해야 한다. 분석 응답이 검증에 실패해 `facing`으로 대체돼도 `example_count`는 보낸 값 그대로다.
