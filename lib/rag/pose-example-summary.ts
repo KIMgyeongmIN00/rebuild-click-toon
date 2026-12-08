@@ -6,9 +6,9 @@
 // Left and right are always the subject's own sides: the figure frame's +X is the subject's left
 // (lib/pose/ultimate-rig-data-map.ts FIGURE FRAME), and the observer is asked for the same.
 import { createHash } from "node:crypto";
-import { ULTIMATE_RIG_VERSION, type UltimateRigPose } from "@/lib/pose/ultimate-rig";
-import { ANGLE_CONTROL_IDS, LIMB_IDS, RIG_DATA_MAP_SCHEMA, type LimbId, type Vec3 } from "@/lib/pose/ultimate-rig-data-map";
-import { describeUltimatePose, type SemanticPose } from "@/lib/pose/ultimate-rig-semantic-pose";
+import { ULTIMATE_RIG_VERSION, type UltimateRigPose } from "../pose/ultimate-rig";
+import { ANGLE_CONTROL_IDS, LIMB_IDS, RIG_DATA_MAP_SCHEMA, type LimbId, type Vec3 } from "../pose/ultimate-rig-data-map";
+import { describeUltimatePose, type SemanticPose } from "../pose/ultimate-rig-semantic-pose";
 
 /** Bump when a word, threshold or the text template changes; vectors of different versions never mix. */
 export const POSE_SUMMARY_VERSION = 1;

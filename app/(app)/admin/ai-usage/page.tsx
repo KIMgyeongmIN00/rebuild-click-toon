@@ -35,6 +35,9 @@ const operationNames: Record<string, string> = {
   rag_index_embedding: "자동 색인 텍스트 임베딩",
   reference_pose_observe: "참고 사진 인물 관찰",
   reference_pose_estimate: "참고 사진 자세 추정",
+  photo_pose_query_embedding: "사진 자세 예시 검색 임베딩",
+  pose_example_index_embedding: "작품 자세 예시 임베딩",
+  pose_example_seed_embedding: "검수 자세 예시 임베딩",
 };
 const eventFields = "id,trace_id,generation_id,operation,provider,model,status,occurred_at,duration_ms,provider_request_id,input_tokens,output_tokens,cached_input_tokens,cache_write_input_tokens,reasoning_tokens,input_text_tokens,input_image_tokens,output_text_tokens,output_image_tokens,total_tokens,cost_usd,rate_version,input_meta,output_meta,error_code";
 

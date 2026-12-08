@@ -12,7 +12,8 @@ export function isEmbeddingVector(value: unknown): value is number[] {
 }
 
 type EmbeddingAuditContext = Pick<Parameters<typeof trackOpenAICall>[0], "generationId" | "traceId" | "writeEvent"> & {
-  operation: "rag_query_embedding" | "rag_backfill_embedding" | "rag_index_embedding";
+  operation: "rag_query_embedding" | "rag_backfill_embedding" | "rag_index_embedding"
+    | "photo_pose_query_embedding" | "pose_example_index_embedding" | "pose_example_seed_embedding";
   sourceKind?: string;
 };
 

@@ -6,7 +6,8 @@ export type AiOperation =
   | "image_generation" | "concept_generation" | "scene_analysis"
   | "rag_query_embedding" | "rag_backfill_analysis" | "rag_backfill_embedding"
   | "rag_index_analysis" | "rag_index_embedding"
-  | "reference_pose_observe" | "reference_pose_estimate";
+  | "reference_pose_observe" | "reference_pose_estimate"
+  | "photo_pose_query_embedding" | "pose_example_index_embedding" | "pose_example_seed_embedding";
 type Input = {
   texts?: string[];
   images?: { bytes: number; role: string }[];
@@ -96,7 +97,7 @@ function inputMeta(input: Input = {}) {
     height: count(input.height),
     quality: allowed(input.quality, ["low", "medium", "high", "xhigh", "max", "auto"]),
     background: allowed(input.background, ["auto", "opaque", "transparent", "white"]),
-    source_kind: allowed(input.sourceKind, ["result", "ref", "render", "saved", "pose", "pose_thumb", "pose-thumb", "production", "experiment", "demo"]),
+    source_kind: allowed(input.sourceKind, ["result", "ref", "render", "saved", "pose", "pose_thumb", "pose-thumb", "production", "experiment", "demo", "pose_example", "seed"]),
   };
 }
 
