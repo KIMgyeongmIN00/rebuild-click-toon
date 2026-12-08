@@ -51,6 +51,7 @@ Module._load = function (name, ...args) {
     "@/lib/generation/run": { runGeneration: async (id) => { calls.push(["run", id]); return runImpl(); } },
     "@/lib/server/account-object-cleanup": { reapAccountObjects: async () => {} },
     "@/lib/rag/index-queue": { dispatchVisualIndexJobs: async () => ({ skipped: "disabled" }) },
+    "@/lib/rag/pose-example-index": { dispatchPoseExampleJobs: async () => ({ skipped: "disabled" }) },
     "@/lib/analytics/generation": { trackGenerationOutcome: () => {} },
   };
   if (name === "@/lib/jobs/qstash") return require(path.join(__dirname, "../lib/jobs/qstash.ts"));
