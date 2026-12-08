@@ -17,7 +17,7 @@
 요청 `app/api/generate` → `enqueue_metered_generation` → QStash(`lib/jobs`) → `app/api/jobs/run` → `runGeneration` → finalize. 멈춘 작업은 `app/api/jobs/reap`. 품질 재시도 `enqueue_quality_retry`(한도 `docs/rebuild/features/generation/generation-limits.md`).
 
 ## 규칙
-- `PRE_ANALYSIS_RAG=true`이면 full 분석에 검증된 근접 JSON을 최대 두 건 붙인다. `GENERATION_RAG=true`이면 포즈 생성의 공용 구도 참고를 최대 한 장 붙인다. 두 플래그 기본값은 off다. [검색 규칙](../rag/AGENTS.md)
+- `PRE_ANALYSIS_RAG=true`이면 full 분석에 검증된 근접 JSON을 최대 두 건 붙인다. `GENERATION_RAG=true`이면 포즈 생성의 공용 구도 참고를 최대 한 장 붙인다. 두 플래그 기본값은 off다. 켜져 있으면 `[rag] retrieval` 로그와 `audit.rag`에 결과를 남긴다. `audit.rag`·`audit.preAnalysis`는 실행 결과로만 전달되고 DB에는 저장되지 않는다(`recordProviderAudit`이 제외). [검색 규칙](../rag/AGENTS.md)
 - 생성 전 분석은 생성 실패의 원인이 되면 안 된다. 분석이 실패하면 분석 없는 프롬프트로 생성하고, 크레딧은 이미지 생성 기준 한 번만 처리된다. 검증 상태는 `audit.preAnalysis`와 `[generation] pre-analysis` 로그에 남는다. 분석 요청별 사용량과 입출력 메타데이터는 이미지 생성과 같은 서버 AI 호출 장부에 작업 ID로 연결한다. 테스트 `scripts/test-pre-analysis.cjs`.
 - 원가 감각: gpt-image-2 high 1회 ≈ 143원, 포즈 생성 1회 매출(20크레딧)은 약 540~710원. `estimated-cost.ts` 단가는 공개 표준 요금 기준 추정치이며 청구서가 아니다. 단가를 바꾸면 날짜와 출처를 주석에 적는다.
 - 워커는 `generationId`만 받고, 입력은 `generations` 행에 저장된 값으로만 실행한다.
