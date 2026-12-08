@@ -763,6 +763,8 @@ function PoseGenerator() {
     updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
   }, [selectedFigureId, notePoseEdit, updateFigure]);
 
+  // 포즈 복사: editor state only, never saved with the scene.
+  const [poseClipboard, setPoseClipboard] = useState<UltimateRigPose | null>(null);
   // 세부조정 › 마네킹: the body map picks the same joint the canvas does.
   const selectJoint = useCallback((bone: string | null) => {
     if (!selectedFigureId) return;
@@ -1236,6 +1238,8 @@ function PoseGenerator() {
                 limitJoints,
                 ikDragging,
                 onChange: changeSelectedRigPose,
+                clipboard: poseClipboard,
+                onCopy: (copied) => { setPoseClipboard(copied); toast.success("포즈를 복사했어요", { description: "다른 인물을 골라 붙여넣을 수 있어요." }); },
               }}
               debug={process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
                 <PoseDebugPanel

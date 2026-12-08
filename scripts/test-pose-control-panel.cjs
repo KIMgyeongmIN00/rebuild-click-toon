@@ -77,6 +77,22 @@ async function main() {
     assert.ok(picked, "a canvas joint selects its body map point");
     await page.keyboard.press("Escape");
 
+    // Hand shapes: with a right-hand joint picked, 주먹 curls that hand only (every finger on its own).
+    await page.getByRole("button", { name: "오른손 · 약지 2", exact: true }).click();
+    await page.getByRole("region", { name: "손 모양" }).getByText("대상: 오른손").waitFor();
+    await page.getByRole("button", { name: "주먹", exact: true }).click();
+    assert.deepEqual(await joint("finger3_r2"), [0, 0, 95]);
+    assert.deepEqual(await joint("finger3_l2"), [0, 0, 0]);
+    // Pose tools: flipping moves the fist to the left hand, flipping again brings it back.
+    await page.getByRole("button", { name: "좌우 뒤집기", exact: true }).click();
+    assert.deepEqual(await joint("finger3_l2"), [0, 0, -95]);
+    await page.getByRole("button", { name: "좌우 뒤집기", exact: true }).click();
+    assert.deepEqual(await joint("finger3_r2"), [0, 0, 95]);
+    await page.getByRole("button", { name: "전체 초기화", exact: true }).click();
+    assert.deepEqual(await joint("finger3_r2"), [0, 0, 0]);
+    assert.deepEqual(await joint("shoulder_l"), [0, 0, -78], "reset is the standing pose");
+    await page.keyboard.press("Escape");
+
     // 카메라: placement sliders, then lens distortion, aspect and light.
     await tab("카메라").click();
     for (const label of ["인물 배치", "렌즈 왜곡", "비율", "조명"]) assert.equal(await page.getByRole("region", { name: label }).count(), 1, label);
