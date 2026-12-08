@@ -5,6 +5,7 @@ import { logFailure } from "./log";
 export type AiOperation =
   | "image_generation" | "concept_generation" | "scene_analysis"
   | "rag_query_embedding" | "rag_backfill_analysis" | "rag_backfill_embedding"
+  | "rag_index_analysis" | "rag_index_embedding"
   | "reference_pose_observe" | "reference_pose_estimate";
 type Input = {
   texts?: string[];
@@ -43,7 +44,7 @@ const IMAGE_MODEL = /^gpt-image-2(?:\.[56]-(?:sunburst|flare))?(?:-\d{4}-\d{2}-\
 const TERRA_MODEL = /^gpt-6\.1-terra(?:-\d{4}-\d{2}-\d{2})?$/;
 const IMAGE_ROLES = [
   "character_reference", "pose_render", "style_reference", "rag_reference",
-  "reference_photo", "reference_image", "pose_photo", "source_image", "backfill_image", "backfill_source",
+  "reference_photo", "reference_image", "pose_photo", "source_image", "backfill_image", "backfill_source", "index_image",
 ];
 
 type Fields = Record<string, unknown>;

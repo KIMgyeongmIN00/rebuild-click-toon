@@ -10,6 +10,8 @@
 
 참고(Supabase 원본 삭제 후): `0012_creator_profiles_verify.sql`은 `storage.buckets`를, 초기 마이그레이션(0001·0002·0015)은 `storage.objects`·`storage.buckets`를 참조한다. 이것들은 Supabase Storage가 있어야 의미가 있는 적용된 기록이므로 고치지 않고, 원본 삭제 뒤에는 새로 실행하지 않는다. 이미지 검증은 R2·`image_object_map` 기준(`scripts/test-image-storage.cjs`, 운영 R2 객체와 매핑 대조)으로 한다. `0016_image_object_map_verify.sql`은 가짜 행으로만 검증하므로 계속 실행할 수 있다.
 
+2026-12-08 운영 적용: 0019 자동 색인 작업(`visual_index_jobs`·일일 사용량, 포즈 완료 트리거, claim·종료·저장·발행·공개 범위 갱신·집계 RPC, service-role 전용). 롤백 드라이런과 적용 후 검증이 `VERIFY_OK`. 앱은 0019가 없어도 동작한다.
+
 0015는 2026-12-07 운영에 적용했다. 0017 AI 호출 추적 원장(`ai_call_events` 및 service-role 전용 기간·작업·모델별 집계 RPC)과 0018 내 작품 제목(`generations.title`, nullable·본인 전용)은 2026-12-08 운영에 적용했다.
 
 ## 새 변경 절차

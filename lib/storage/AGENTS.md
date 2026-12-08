@@ -6,7 +6,7 @@
 
 - `images.ts`가 유일한 진입점이다. 새 이미지는 무작위 UUID 키로 저장하고 `image_object_map`에 논리 경로·MIME·크기·SHA-256을 기록한다. 매핑과 애플리케이션 경로는 서버에서만 취급한다.
 - 파일을 쓸 때 전용 함수를 사용한다(`uploadImage`, `copyImage`, `removeImages`). DB에 등록하지 못한 키와 교체·삭제가 실패한 R2 키는 운영 점검 대상이다. 삭제는 먼저 `copy_state='deleted'` 마커를 남긴 뒤 R2 객체를 지우고 `r2_key`를 비운다. 마커가 있으면 객체가 남아 있어도 읽히지 않는다.
-- `readImage`·`downloadImage`는 권한을 이미 검증한 서버 경로에서 부른다. 매핑이 없거나 `deleted`이거나 R2에 객체가 없으면 404(`EMPTY_IMAGE`)이고, `downloadImage`는 오류를 돌려준다. 다른 저장소로 넘어가지 않는다.
+- `readImage`·`downloadImage`는 권한을 이미 검증한 서버 경로에서 부른다. 매핑이 없거나 `deleted`이거나 R2에 객체가 없으면 404(`EMPTY_IMAGE`)이고, `downloadImage`는 오류를 돌려준다. 다른 저장소로 넘어가지 않는다. `readImageRevision`은 같은 조건에서 바이트와 리비전(R2 키)·SHA-256을 함께 돌려준다(자동 색인이 저장 직전 파일 교체를 확인하는 데 쓴다).
 - `downloadCuratedImage`는 서비스 카탈로그의 `curated/<uuid>.<png|jpg|jpeg|webp>` 키만 R2에서 바로 읽는다.
 - 링크: 본인 목록은 `imageUrls`·`imageUrl`로 묶어 조회하고, 값은 `/api/private-images/<매핑 UUID>`다. 매핑이 없거나 `verified`가 아니면 null(`imageUrl`은 오류). 공개 주소는 `/api/public-images/…`만 사용한다. 서명 URL은 없다.
 - R2 바인딩이 없으면(`r2Bucket()`) 명확한 오류를 던지거나(읽기·업로드·삭제) 실패 결과를 돌려준다. 로컬 `next dev`는 `next.config.ts`의 `initOpenNextCloudflareForDev()`가 `wrangler.jsonc`의 로컬 R2 시뮬레이터(`.wrangler/state`)를 붙인다. 로컬 R2는 비어 있으므로 이미지는 앱에서 새로 올려야 보인다.

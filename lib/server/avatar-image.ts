@@ -37,7 +37,7 @@ export function decodeAvatar(dataUrl: unknown): AvatarImage | null {
 const WEBP_DROP = new Set(["EXIF", "XMP ", "ICCP"]);
 
 /** WebP: walk the RIFF chunks, keep the image chunks, drop metadata, reject animation. */
-export function cleanWebp(bytes: Uint8Array): AvatarImage | null {
+export function cleanWebp(bytes: Uint8Array, accept: (width: number, height: number) => boolean = sizeOk): AvatarImage | null {
   const riffEnd = 8 + u32le(bytes, 4);
   if (riffEnd > bytes.length || riffEnd < 20) return null;
   const kept: Uint8Array[] = [];
@@ -79,7 +79,7 @@ export function cleanWebp(bytes: Uint8Array): AvatarImage | null {
     }
     at = end;
   }
-  if (!image || !sizeOk(width, height)) return null;
+  if (!image || !accept(width, height)) return null;
   const out = new Uint8Array(12 + keptLength);
   out.set(bytes.subarray(0, 12));
   let at = 12;
@@ -91,7 +91,7 @@ export function cleanWebp(bytes: Uint8Array): AvatarImage | null {
 }
 
 /** JPEG: copy segments up to the scan, dropping APP1-APP15 (EXIF, XMP, ICC…) and comments. */
-export function cleanJpeg(bytes: Uint8Array): AvatarImage | null {
+export function cleanJpeg(bytes: Uint8Array, accept: (width: number, height: number) => boolean = sizeOk): AvatarImage | null {
   const parts: Uint8Array[] = [bytes.subarray(0, 2)];
   let width = 0;
   let height = 0;
@@ -114,7 +114,7 @@ export function cleanJpeg(bytes: Uint8Array): AvatarImage | null {
     at += 2 + length;
     if (marker === 0xda) break; // start of scan: the image data follows
   }
-  if (!sizeOk(width, height)) return null;
+  if (!accept(width, height)) return null;
   const rest = bytes.subarray(at);
   // Scan data never holds FF D9 (stuffed as FF 00), so the first one is EOI; bytes appended after it are not kept.
   let eoi = -1;

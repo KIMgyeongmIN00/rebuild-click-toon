@@ -2,7 +2,8 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { trackGenerationOutcome } from "@/lib/analytics/generation";
 import { reapAccountObjects } from "@/lib/server/account-object-cleanup";
 import { serverSupabase } from "@/lib/supabase/server";
-import { QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { publishVisualIndexJob, QSTASH_REAP_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { dispatchVisualIndexJobs } from "@/lib/rag/index-queue";
 import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
@@ -37,6 +38,11 @@ export async function POST(req: NextRequest) {
     if (!verified) return NextResponse.json({ error: "invalid signature" }, { status: 401 });
 
     after(reapAccountObjects);
+    // Automatic visual indexing rides on this schedule: publish due index jobs and refresh
+    // vector visibility. Off unless RAG_AUTO_INDEX=true; independent of the generation reap below.
+    after(() => dispatchVisualIndexJobs({
+      sb: serverSupabase(), publish: (jobId, stamp) => publishVisualIndexJob(origin, jobId, stamp),
+    }));
 
     const sb = serverSupabase();
     const data: { id: string; owner: string; kind: string; provider: string; created_at: string; updated_at: string }[] = [];

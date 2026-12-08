@@ -14,6 +14,9 @@ export const QSTASH_MAX_RETRIES = 1;
 export const QSTASH_ATTEMPT_TIMEOUT = "15m";
 export const QSTASH_RUN_PATH = "/api/jobs/run";
 export const QSTASH_REAP_PATH = "/api/jobs/reap";
+export const QSTASH_INDEX_PATH = "/api/jobs/index";
+/** One indexing attempt (image read, analysis, embedding, store) fits well inside this. */
+export const QSTASH_INDEX_TIMEOUT = "3m";
 
 type Env = Record<string, string | undefined>;
 
@@ -59,4 +62,19 @@ export async function verifyQstashRequest(input: { signature: string | null; bod
   } catch {
     return false;
   }
+}
+
+/**
+ * Publishes one visual index job (lib/rag/index-queue.ts). QStash does not retry: the job row
+ * keeps its own attempts, backoff and lease, and the reaper republishes jobs that were never
+ * claimed. The stamp is the DB publish time, so a republish is not deduplicated away.
+ */
+export async function publishVisualIndexJob(origin: string, jobId: string, stamp: number | string): Promise<void> {
+  await new Client().publishJSON({
+    url: `${origin}${QSTASH_INDEX_PATH}`,
+    body: { jobId },
+    retries: 0,
+    timeout: QSTASH_INDEX_TIMEOUT,
+    deduplicationId: `visual-index-${jobId}-${stamp}`,
+  });
 }
