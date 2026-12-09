@@ -54,8 +54,14 @@ export function useUndoHistory<T>(value: T, setValue: (next: T) => void, same: (
   const hold = useCallback((on: boolean) => {
     if (held.current === on) return;
     held.current = on;
-    // At the start, edits made before the gesture become their own step; at the end, the gesture does.
-    flush();
+    // At the start, edits made before the gesture become their own step now. At the end, the gesture
+    // does, on the next task: its last edit (often in the same event as the release) reaches
+    // `latest` only after React renders it.
+    if (on) flush();
+    else {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 0);
+    }
   }, [flush]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
