@@ -20,7 +20,8 @@ export type MannequinPanelProps = {
   /** IK (the gizmo bar's chip): pins act and hands and feet drag their limb. */
   ikDragging: boolean;
   /** A complete new pose for the selected figure; `message` is shown as a toast. */
-  onChange: (pose: UltimateRigPose, message?: string) => void;
+  /** A new pose, or an update of the latest one (a slider changes one joint without undoing edits made since this render). */
+  onChange: (pose: UltimateRigPose | ((current: UltimateRigPose) => UltimateRigPose), message?: string) => void;
   /** 포즈 복사 / 붙여넣기: editor state only, never saved with the scene. */
   clipboard: UltimateRigPose | null;
   onCopy: (pose: UltimateRigPose) => void;

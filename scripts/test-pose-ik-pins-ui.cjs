@@ -170,6 +170,8 @@ async function desktop(browser) {
   const squat = await scene();
   assert.ok(squat.ultimateRigPose.joints.knee_l?.[0] > 0.2 && squat.ultimateRigPose.joints.knee_r?.[0] > 0.2, `both knees bend (cursor mid-drag ${grab}, pressed at ${JSON.stringify(rootAt)}, now ${JSON.stringify(await dot("root"))}, selected ${await page.$eval("[data-joint-dot][data-selected]", (el) => el.getAttribute("data-joint-dot")).catch(() => "none")}, scene ${JSON.stringify(squat.position)} ${JSON.stringify(squat.ultimateRigPose.joints)}, pins ${await page.locator('[data-joint-dot="ankle_r"]').getAttribute("data-pinned")})`);
   assert.ok(near(await center("ankle_l"), feet[0], 4) && near(await center("ankle_r"), feet[1], 4), "the pinned feet stay put");
+  // With joint limits on, the hips stop at the deepest squat whose feet stay flat: nothing settles after the release.
+  assert.deepEqual((await scene()).ultimateRigPose.joints, squat.ultimateRigPose.joints, "the squat holds after the release");
   if (shots) await page.screenshot({ path: path.join(shots, "pc-1440-pinned-squat.png") });
   await undo();
   const unsquatted = await scene();

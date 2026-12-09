@@ -98,7 +98,7 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
   joint: UltimateJointId | null;
   limitJoints: boolean;
   ikDragging: boolean;
-  onChange: (pose: UltimateRigPose, message?: string) => void;
+  onChange: (pose: UltimateRigPose | ((current: UltimateRigPose) => UltimateRigPose), message?: string) => void;
   gizmo: GizmoMode;
   link: OverlayLink;
   /** The hands and feet pinned on this figure. */
@@ -149,7 +149,9 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
                 const next: [number, number, number] = [...rotation];
                 const value = direction * Number(event.target.value);
                 next[axis] = (limitJoints ? Math.max(min, Math.min(max, value)) : value) * Math.PI / 180;
-                onChange({ ...pose, joints: { ...pose.joints, [joint]: next } });
+                // Only this joint, on the latest pose: a pinned limb re-solved since this render (the
+                // chest turning under a pinned hand) keeps its new angles instead of snapping back.
+                onChange((current) => ({ ...current, joints: { ...current.joints, [joint]: next } }));
               }} />
             <output className="text-right font-mono tabular-nums text-[var(--muted)]">{shown}°</output>
           </label>;

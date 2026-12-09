@@ -77,21 +77,28 @@ export function chainKey(root: Object3D, effector: UltimateEffector): string {
   }).join("|");
 }
 
+/** How far (radians) a solved hand or foot may turn from its pin before it counts as not held. */
+export const PIN_TURN_TOLERANCE = 0.002;
+
 /**
  * Re-solves pinned limbs on `root` (mutating its bones) so each hand or foot is back on its pin,
  * position and rotation. `world` overrides a pin's target (a hips drag keeps pins in the world while
- * the root moves). Returns the changed joint angles and the limbs that could not reach.
+ * the root moves). Returns the changed joint angles, the limbs that could not reach (`missed`) and
+ * the hands or feet that reached but could not keep the pin's rotation because a wrist or ankle
+ * limit stopped them (`turned`: a foot tipped onto its toes, which the grounding then lifts).
  */
 export function solvePins(root: Object3D, pins: FigurePins, options: { enforceLimits: boolean; world?: Partial<Record<UltimateEffector, { position: Vector3; quaternion: Quaternion }>> }) {
   const rotations: Partial<Record<UltimateJointId, Euler3>> = {};
   const missed: UltimateEffector[] = [];
+  const turned: UltimateEffector[] = [];
   for (const [effector, pin] of Object.entries(pins) as [UltimateEffector, LimbPin][]) {
     const target = options.world?.[effector] ?? pinWorld(root, pin);
     const result = solveLimbIkAnalytic(root, effector, target.position, { enforceLimits: options.enforceLimits, endWorldQuaternion: target.quaternion });
     Object.assign(rotations, result.rotations);
     if (!result.reached) missed.push(effector);
+    else if ((bone(root, effector)?.getWorldQuaternion(new Quaternion()).angleTo(target.quaternion) ?? 0) > PIN_TURN_TOLERANCE) turned.push(effector);
   }
-  return { rotations, missed };
+  return { rotations, missed, turned };
 }
 
 /** The map without the given figures' pins (their pose was replaced: a preset, a saved scene, a photo). */

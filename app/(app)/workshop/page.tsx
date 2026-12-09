@@ -818,10 +818,10 @@ function PoseGenerator() {
   const changePins = useCallback((figureId: string, next: FigurePins) => setPins((current) => ({ ...current, [figureId]: next })), []);
 
   // Joint card, hand shapes and pose tools hand back a whole new pose for the selected figure.
-  const changeSelectedRigPose = useCallback((next: UltimateRigPose, message?: string) => {
+  const changeSelectedRigPose = useCallback((next: UltimateRigPose | ((current: UltimateRigPose) => UltimateRigPose), message?: string) => {
     if (!selectedFigureId) return;
     notePoseEdit();
-    updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
+    updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: typeof next === "function" ? next(figure.ultimateRigPose) : next } : figure);
     if (message) toast.success(message);
   }, [selectedFigureId, notePoseEdit, updateFigure]);
 

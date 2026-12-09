@@ -47,6 +47,8 @@ type Drag = {
   endQuaternion: THREE.Quaternion | null;
   /** Hips: pins stay put in the world while the root moves under them. */
   pinsWorld: Partial<Record<UltimateEffector, WorldPin>>;
+  /** Hips: where the hips last stood with every pin held (world). */
+  hips: THREE.Vector3;
   /** Hips: the lowest the root may go (the floor, or the figure's own height if it was placed lower). */
   floor: number;
   touched: Set<UltimateJointId>;
@@ -239,17 +241,35 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
     } else {
       const hips = bone(root, "root");
       if (!hips) return;
-      root.updateWorldMatrix(true, true);
-      const placed = rootForHips(root.position.toArray() as Vec3, hips.getWorldPosition(new THREE.Vector3()).toArray() as Vec3, point.toArray() as Vec3);
-      root.position.set(...placed);
-      root.updateMatrixWorld(true);
-      drag.rootMoved = true;
-      drag.missed = null;
-      if (ikOn && currentPins && Object.keys(currentPins).length) {
-        const { rotations, missed } = solvePins(root, currentPins, { enforceLimits, world: drag.pinsWorld });
-        (Object.keys(rotations) as UltimateJointId[]).forEach((joint) => drag.touched.add(joint));
-        drag.missed = missed[0] ?? null;
+      const pinned = ikOn && currentPins && Object.keys(currentPins).length ? currentPins : null;
+      /** Puts the hips at `goal` (the whole body follows) and solves the pinned limbs under them. */
+      const place = (goal: THREE.Vector3) => {
+        root.updateWorldMatrix(true, true);
+        root.position.set(...rootForHips(root.position.toArray() as Vec3, hips.getWorldPosition(new THREE.Vector3()).toArray() as Vec3, goal.toArray() as Vec3));
+        root.updateMatrixWorld(true);
+        return pinned ? solvePins(root, pinned, { enforceLimits, world: drag.pinsWorld }) : null;
+      };
+      let goal = point.clone();
+      let solved = place(goal);
+      const turned = solved?.turned[0] ?? null;
+      if (turned && !place(drag.hips)?.turned.length) {
+        // A wrist or ankle limit keeps a pinned hand or foot from holding its rotation (lowering the
+        // hips past the ankle's bend tips the feet onto their toes, and the grounding would lift the
+        // body off the pins after the drag). The hips go only as far as every pin still holds: the
+        // furthest point between where they last held and the pointer.
+        let held = 0;
+        let over = 1;
+        for (let i = 0; i < 12; i++) {
+          const t = (held + over) / 2;
+          if (place(drag.hips.clone().lerp(point, t))?.turned.length) over = t; else held = t;
+        }
+        goal = drag.hips.clone().lerp(point, held);
+        solved = place(goal);
       }
+      drag.hips.copy(goal);
+      drag.rootMoved = true;
+      drag.missed = solved ? (solved.missed[0] ?? turned) : null;
+      if (solved) (Object.keys(solved.rotations) as UltimateJointId[]).forEach((joint) => drag.touched.add(joint));
       // 접지 역산: the root's height is where the solved pose's lowest point is now, never under the floor.
       if (body) {
         root.updateMatrixWorld(true);
@@ -304,7 +324,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       offset: new THREE.Vector3(),
       axis: null,
       endQuaternion: id === "root" ? null : node.getWorldQuaternion(new THREE.Quaternion()),
-      pinsWorld, floor: Math.min(0, y), touched: new Set(), rootMoved: false, missed: null, pending: null, frame: 0,
+      pinsWorld, hips: origin.clone(), floor: Math.min(0, y), touched: new Set(), rootMoved: false, missed: null, pending: null, frame: 0,
     };
   }, []);
 

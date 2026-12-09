@@ -91,6 +91,21 @@ test("lowering the hips with both feet pinned bends the knees; a pin out of reac
   assert.deepEqual(solvePins(root, pins, { enforceLimits: true, world }).missed.sort(), ["ankle_l", "ankle_r"]);
 });
 
+test("lowering the hips past the ankle's bend reports the feet that cannot stay flat", () => {
+  const root = makeFigure();
+  const pins = { ankle_l: capturePin(root, "ankle_l"), ankle_r: capturePin(root, "ankle_r") };
+  const world = { ankle_l: pinWorld(root, pins.ankle_l), ankle_r: pinWorld(root, pins.ankle_r) };
+  root.position.y -= 0.05;
+  root.updateMatrixWorld(true);
+  assert.deepEqual(solvePins(root, pins, { enforceLimits: true, world }).turned, [], "a shallow squat keeps the feet flat");
+  root.position.y -= 0.35;
+  root.updateMatrixWorld(true);
+  const deep = solvePins(root, pins, { enforceLimits: true, world });
+  assert.deepEqual(deep.missed, []);
+  assert.deepEqual(deep.turned.sort(), ["ankle_l", "ankle_r"], "the ankle limit tips the feet");
+  assert.deepEqual(solvePins(root, pins, { enforceLimits: false, world }).turned, [], "without limits the feet stay flat");
+});
+
 test("withoutPins drops only the named figures and keeps the same map when nothing changes", () => {
   const map = { a: { wrist_l: { position: [0, 0, 0], quaternion: [0, 0, 0, 1] } }, b: {} };
   assert.equal(withoutPins(map, ["c"]), map);
