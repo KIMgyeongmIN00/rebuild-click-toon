@@ -13,7 +13,8 @@ const neck = range([-15, 20], [-30, 30], [-15, 15]);
 const wrist = range([-45, 45], [-30, 30], [-60, 60]);
 const hip = range([-100, 35], [-35, 35], [-45, 45]);
 const ankle = range([-35, 45], [-15, 15], [-25, 25]);
-const toe = range([-20, 45], locked, locked);
+// Toes: lift up to 60 (−X), curl down to 30 (+X) (분석 문서 5장 질문 3).
+const toe = range([-60, 30], locked, locked);
 
 // From the asset: upper limbs extend along ±X, lower limbs along -Y, toes +Z.
 // Elbow bends toward +Z, knee toward -Z; mirrored hand curl is a provisional
@@ -22,7 +23,8 @@ function limitsFor(id: UltimateJointId): JointLimits {
   if (id === "root") return range([-35, 35], [-180, 180], [-30, 30]);
   if (["spine", "spine1", "spine2", "chest"].includes(id)) return torso;
   if (["neck", "neck1", "head"].includes(id)) return neck;
-  if (id.startsWith("clavicle_")) return range([-15, 15], [-20, 20], [-20, 20]);
+  // Clavicles: shrug and reach about ±30 (Y, Z); the twist about the bone stays small (분석 문서 5장 질문 3).
+  if (id.startsWith("clavicle_")) return range([-20, 20], [-30, 30], [-30, 30]);
   if (id.startsWith("shoulder_")) return range([-90, 90], [-120, 120], [-120, 120]);
   if (id === "elbow_l") return range([-70, 70], [-145, 0], locked);
   if (id === "elbow_r") return range([-70, 70], [0, 145], locked);

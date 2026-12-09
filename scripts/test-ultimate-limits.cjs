@@ -29,3 +29,14 @@ test("clamp uses radians and blocks reverse knees and elbows", () => {
   assert.equal(clampUltimateRotation("knee_r", [10, 0, 0])[0], 145 * Math.PI / 180);
   assert.throws(() => clampUltimateRotation("head", [NaN, 0, 0]));
 });
+
+test("toes lift 60 and curl 30 on X only; clavicles reach about ±30", () => {
+  const rad = (deg) => deg * Math.PI / 180;
+  for (const id of ["toes_l", "toes_r"]) {
+    assert.deepEqual(clampUltimateRotation(id, [-2, 1, 1]), [rad(-60), 0, 0]);
+    assert.equal(clampUltimateRotation(id, [2, 0, 0])[0], rad(30));
+  }
+  for (const id of ["clavicle_l", "clavicle_r"]) {
+    assert.deepEqual(clampUltimateRotation(id, [1, 1, -1]), [rad(20), rad(30), rad(-30)]);
+  }
+});
