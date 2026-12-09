@@ -4,7 +4,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
-import { galleryQuery, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
+import { galleryQuery, invalidatePublicTitles, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
 import { ResultDetailDialog, providerLabel } from "@/components/result-detail-dialog";
 import { VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
@@ -183,7 +183,7 @@ export default function GalleryPage() {
           key={zoom.id}
           item={zoom}
           onClose={closeZoom}
-          onTitleSaved={(title) => patchItem(zoom.id, { title })}
+          onTitleSaved={(title) => { patchItem(zoom.id, { title }); invalidatePublicTitles(client); }}
           visibilitySaving={saving}
           onVisibility={(visibility) => void changeVisibility(zoom, visibility)}
           downloading={downloadingId === zoom.id}

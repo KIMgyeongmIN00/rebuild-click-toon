@@ -24,6 +24,7 @@ const PRIVATE_RESULT = "77777777-7777-4777-8777-777777777777";
 const UNFINISHED = "88888888-8888-4888-8888-888888888888";
 const SECRETS = [OWNER, CHARACTER];
 const PRIVATE_TITLE = "owner-only result title";
+const PUBLIC_TITLE = "공개한 작품 제목"; // a public result shows its title (QA: 제목이 피드에 보인다)
 
 let tables;
 let rpcs;
@@ -58,7 +59,7 @@ function reset() {
       pose(DELETED_POSE, { deleted_at: "2026-12-05T03:00:00+00:00" }),
     ],
     generations: [
-      generation(RESULT),
+      generation(RESULT, { title: PUBLIC_TITLE }),
       generation(SHOWN_RESULT, { visibility: "private" }),
       generation(PRIVATE_RESULT, { visibility: "private" }),
       generation(UNFINISHED, { status: "running", result_path: null }),
@@ -156,6 +157,11 @@ test("feed, popular, feed detail and creator profile carry no owner or character
     for (const id of text.match(UUIDS) ?? []) assert.ok(items.has(id), `${name}: unexpected id ${id}`);
     assert.doesNotMatch(text, /storage\.example\/sign|token=|pose-thumbs|results\//, `${name} holds a storage path`);
   }
+  // The public result's own title is shown; a private result's title is in no answer (checked above).
+  assert.equal(payloads.feed.items.find((item) => item.id === RESULT).title, PUBLIC_TITLE);
+  assert.equal(payloads.detailResult.item.title, PUBLIC_TITLE);
+  assert.equal(payloads.popularResult.items[0].result.title, PUBLIC_TITLE);
+  assert.equal(payloads.creator.items.find((item) => item.id === RESULT).title, PUBLIC_TITLE);
   // Pictures point at the public image route instead.
   const feedPose = payloads.feed.items.find((item) => item.id === POSE);
   assert.equal(feedPose.thumbUrl, `/api/public-images/saved/${POSE}`);

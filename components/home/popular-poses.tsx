@@ -87,7 +87,7 @@ export function PopularPoses() {
   const phase = chartPhase(hydrated, ranking);
   const status = chartStatus(hydrated, ranking);
   const { rows, measured } = chartRows(phase === "ranked" ? ranking.data ?? [] : [], kind, (result) => ({
-    key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
+    key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length, result.title), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
     href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures),
   }), status);
   const note = chartNote(status, kind, measured, rows.length);

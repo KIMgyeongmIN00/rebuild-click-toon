@@ -101,15 +101,15 @@ export const CREATOR_WORK_KEYS = ["kind", "id", "title", "image", "createdAt", "
 const silhouetteOf = (figures: Figure[]): SilhouetteFigure[] =>
   figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose, position: figure.position, rotationY: figure.rotationY }] : []);
 
-/** "현대 웹툰 · 2인 장면" — results have no title of their own (same as the feed card). */
-export const workTitle = (style: string | null, figureCount: number) =>
-  `${style && style in PAINT_STYLES ? PAINT_STYLES[style as keyof typeof PAINT_STYLES].label : "클릭툰"} · ${figureCount >= 2 ? `${figureCount}인 장면` : "한 장면"}`;
+/** What a public result is called everywhere: the owner's title, else "현대 웹툰 · 2인 장면". */
+export const workTitle = (style: string | null, figureCount: number, title?: string | null) =>
+  title?.trim() || `${style && style in PAINT_STYLES ? PAINT_STYLES[style as keyof typeof PAINT_STYLES].label : "클릭툰"} · ${figureCount >= 2 ? `${figureCount}인 장면` : "한 장면"}`;
 
 /** A feed item to a profile card. Picks fields one by one, so new feed fields never leak here. */
 export function toCreatorWork(item: FeedItem): CreatorWork {
   if (item.kind === "result") {
     return {
-      kind: "result", id: item.id, title: workTitle(item.settings.style ?? null, item.figures.length), image: item.image,
+      kind: "result", id: item.id, title: workTitle(item.settings.style ?? null, item.figures.length, item.title), image: item.image,
       createdAt: item.createdAt, likes: item.likes, silhouette: silhouetteOf(item.figures),
     };
   }
