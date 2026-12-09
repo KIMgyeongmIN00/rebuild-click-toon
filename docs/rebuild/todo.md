@@ -16,7 +16,7 @@
 | [운영](common/todo-details.md#운영) | 운영 자원 측정과 미사용 Worker 시크릿 정리가 남았다. | 2 / 0 |
 | [이미지 전송량](features/feed/todo-details.md#이미지-전송량) | 원본을 R2로 옮기고 Supabase 원본 1,116개를 삭제했다. 운영 Worker는 R2만 읽는다. 로그인 쓰기 흐름(사진·캐릭터·자세 썸네일)은 확인했다. 남은 것은 WebP 표시용 사본(결정됨), 삭제 사진의 엣지 캐시 결정, `max-age` 불일치 원인이다. | 3 / 1 |
 | [R2 이전·이미지 RAG](features/rag/README.md#상태) | R2 전환과 Supabase 원본 삭제를 마쳤다. 벡터 771개를 확인했다. RAG 실제 품질 측정이 남았다. 2026-12-08에 `[rag] retrieval` 로그를 추가하고 운영에서 두 검색 플래그를 켰다. [신규 작품 자동 색인](features/rag/automatic-indexing-plan.md)은 2026-12-08에 켰다(이미지 색인 일일 상한 5건). | 1 / 5 |
-| [사진 포즈 예시 RAG](features/photo-pose/2026-12-08-pose-example-rag-plan.md) | 0020 적용·배포, 시드 벡터 52개, 작품 포즈 예시 축적까지 켰다. 2026-12-08 사용자 결정으로 검색 `PHOTO_POSE_RAG`도 켰다(정확도 효과 미측정). 실제 사진 품질 비교가 남았다. | 6 / 0 |
+| [사진 포즈 예시 RAG](features/photo-pose/2026-12-08-pose-example-rag-plan.md) | 0020 적용·배포, 시드 벡터 52개, 작품 포즈 예시 축적까지 켰다. 2026-12-08 사용자 결정으로 검색 `PHOTO_POSE_RAG`도 켰다(정확도 효과 미측정). 실제 사진 품질 비교가 남았다. 사진 자세 AI 프롬프트에 3D 작업실의 넓힌 쇄골·발가락 관절 범위를 적용하는 일은 큰 작업이라 TODO로 남겼다([분석 11.4](features/pose-editor/2026-12-08-pose-manipulation-analysis.md)). | 6 / 0 |
 | [결과 피드백(RAG 정확도 수집)](../../supabase/bootstrap/0021_result_feedback.sql) | 사진 분석 팝업·작업실 결과·내 작품에 "마음에 들어요/아쉬워요"를 넣고, 서버가 결과마다 검색 사용 여부를 기록해 관리자 `/admin/feedback`에서 비교한다. 브랜치 `feat/result-feedback` 구현. 0021 드라이런·운영 적용, 배포, 화면 확인, 처리방침 문구 결정이 남았다. | 4 / 1 |
 | [운영 규칙과 실행 조건 중앙화](common/2026-12-08-policy-centralization.md#중앙화-계획) | 정책 출처를 전수 조사하고 서버 판단을 유지하며 영역별로 정리한다. | 7 / 0 |
 | [AI 호출 통합 로그](features/generation/2026-12-08-ai-call-tracking.md) | Supabase 공통 장부와 관리자 조회를 구현했다. 0017 운영 적용과 Worker 배포 후 새 호출 기록을 확인한다. | 2 / 1 |
