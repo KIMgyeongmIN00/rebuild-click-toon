@@ -1,5 +1,18 @@
 import { ULTIMATE_JOINTS, ULTIMATE_RIG_VERSION, type UltimateJointId } from "./ultimate-rig";
-import { ULTIMATE_JOINT_LIMITS } from "./ultimate-rig-limits";
+import { ULTIMATE_JOINT_LIMITS, type JointLimits } from "./ultimate-rig-limits";
+
+/**
+ * The photo model keeps the clavicle and toe ranges it was tuned with. The editor widened them on
+ * 2026-12-09 (분석 문서 5장 질문 3); the prompt follows only after a check with real photos.
+ * The prompt stays byte-for-byte as before (scripts/fixtures/reference-pose-prompts-off.json); a toe
+ * curl above the editor's +30 is clamped by the editor's limits like any other value.
+ */
+const PHOTO_RANGES: Partial<Record<UltimateJointId, JointLimits>> = {
+  clavicle_l: [[-15, 15], [-20, 20], [-20, 20]],
+  clavicle_r: [[-15, 15], [-20, 20], [-20, 20]],
+  toes_l: [[-20, 45], [0, 0], [0, 0]],
+  toes_r: [[-20, 45], [0, 0], [0, 0]],
+};
 
 /**
  * Image-to-pose data map for ultimate-bony/v1.
@@ -179,7 +192,7 @@ export function channelRange(control: AngleControl, axis: 0 | 1 | 2): [number, n
   let low = -Infinity, high = Infinity;
   for (const { joint, share } of control.members) {
     if (!share[axis]) continue;
-    const [min, max] = ULTIMATE_JOINT_LIMITS[joint][axis];
+    const [min, max] = (PHOTO_RANGES[joint] ?? ULTIMATE_JOINT_LIMITS[joint])[axis];
     const [a, b] = channel.sign === 1 ? [min, max] : [-max, -min];
     low = Math.max(low, a / share[axis]);
     high = Math.min(high, b / share[axis]);
