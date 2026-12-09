@@ -37,6 +37,10 @@ async function main() {
       }, { value: raw, key: previousKey });
       await page.goto(`${origin}/workshop`);
       await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
+      // The first page above already saved the default pose, so the key alone does not mean this
+      // page has restored its fixture yet: wait for the workroom to be up, then let it save.
+      await page.getByRole("button", { name: "보기 옵션" }).waitFor();
+      await page.waitForTimeout(800);
       const saved = await page.evaluate((key) => ({
         previous: localStorage.getItem(key),
         current: JSON.parse(localStorage.getItem("clicktoon:pose:ultimate:last:v2")),
