@@ -74,7 +74,7 @@ function sharedCard(item: FeedItem): Card {
   const author = { value: item.author ?? null, fallback: item.mine ? "내 작품" : "클릭툰 작가" };
   if (item.kind === "result") {
     const style = item.settings.style ? PAINT_STYLES[item.settings.style].label : null;
-    const title = resultTitle(item.settings, item.figures.length);
+    const title = resultTitle(item.settings, item.figures.length, item.title);
     return {
       key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, ratio: safeRatio(item.aspect), figures: silhouetteOf(item.figures),
       href: `/workshop?from=${item.id}&mode=composition`, useKey: `result:${item.id}`,

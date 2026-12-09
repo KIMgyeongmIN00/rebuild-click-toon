@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
-import { resultScene, UUID } from "@/lib/server/feed";
+import { publicTitles, resultScene, UUID } from "@/lib/server/feed";
 import { rerank, savedPoseFigures, type RankedEntry } from "@/lib/feed/popular";
 import { publicImageUrl } from "@/lib/feed/public-images";
 import { logFailure } from "@/lib/server/log";
@@ -48,11 +48,12 @@ export async function GET(req: NextRequest) {
         .in("id", ids).neq("visibility", "private").eq("status", "done").not("result_path", "is", null)
       : { data: [] };
     const byId = new Map((rows ?? []).map((row) => [row.id as string, row as ResultRow]));
+    const titles = await publicTitles([...byId.keys()]);
     const resolved = items.map((item) => {
       const row = byId.get(item.key.slice("result:".length));
       if (!row) return null;
       const { figures, settings } = resultScene(row.pose);
-      return { ...item, result: { id: row.id, image: publicImageUrl("result", row.id), figures, settings } };
+      return { ...item, result: { id: row.id, image: publicImageUrl("result", row.id), figures, settings, title: titles.get(row.id) ?? null } };
     });
     items = rerank(resolved.filter((item) => item !== null));
   } else if (items.some((item) => item.key.startsWith("saved:"))) {

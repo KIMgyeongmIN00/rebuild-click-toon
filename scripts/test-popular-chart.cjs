@@ -229,7 +229,7 @@ test("the API ranks by likes and returns an empty ranking on RPC errors", async 
   });
   res = await GET(request("kind=result"));
   assert.deepEqual(Object.keys(res.body.items[0]).sort(), ["key", "likes", "previousRank", "rank", "result"]);
-  assert.deepEqual(Object.keys(res.body.items[0].result).sort(), ["figures", "id", "image", "settings"]);
+  assert.deepEqual(Object.keys(res.body.items[0].result).sort(), ["figures", "id", "image", "settings", "title"]);
   assert.equal(res.body.items[0].result.image, `/api/public-images/result/${pose}`);
 
   const error = console.error;

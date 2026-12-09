@@ -13,7 +13,7 @@ const OWNER = "5b0f7a52-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
 let rpcCalls = [];
 let feedRows = [];
 let feedError = null;
-const chain = { select: () => chain, eq: () => chain, in: () => chain, is: () => chain, then: (resolve) => resolve({ data: [], error: null }) };
+const chain = { select: () => chain, eq: () => chain, in: () => chain, is: () => chain, neq: () => chain, then: (resolve) => resolve({ data: [], error: null }) };
 const client = {
   from: () => chain,
   rpc: async (name, args) => {

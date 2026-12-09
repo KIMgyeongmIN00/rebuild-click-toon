@@ -134,6 +134,13 @@ export function invalidateAfterGeneration(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.usage });
 }
 
+/** After a result title changes: the feed, its detail windows, the popular chart and creator profiles. */
+export function invalidatePublicTitles(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: ["feed"] });
+  void client.invalidateQueries({ queryKey: ["compositions", "popular"] });
+  void client.invalidateQueries({ queryKey: ["creators"] });
+}
+
 /** After a character is created, changed or deleted. */
 export function invalidateCharacters(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.characters });
@@ -153,7 +160,7 @@ export type PopularEntry = {
   /** Likes given in the window (popular_by_likes, bootstrap/0011). */
   likes: number;
   /** Present for kind "result": the public result's picture, figures and settings. */
-  result?: Pick<ResultFeedItem, "id" | "image" | "figures" | "settings">;
+  result?: Pick<ResultFeedItem, "id" | "image" | "figures" | "settings" | "title">;
   /** Present for a public saved pose (saved:<id>): its name, thumbnail and silhouette figures. */
   saved?: { id: string; name: string; image: string | null; figures: SilhouetteFigure[] };
 };

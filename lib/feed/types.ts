@@ -35,6 +35,8 @@ export type ResultFeedItem = Counts & {
   figures: Figure[];
   camera: PoseState["camera"] | null;
   settings: ResultSettings;
+  /** The owner's own title (내 작품), only for a public result. null: none, or before migration 0018. Shown instead of the automatic name. */
+  title?: string | null;
   tags: string[];
 };
 

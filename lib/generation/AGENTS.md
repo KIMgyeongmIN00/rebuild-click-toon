@@ -11,7 +11,7 @@
 | `pre-analysis.ts` | QA-02 생성 전 분석. `PRE_ANALYSIS_MODE` = `off`(기본, 블록 없음) · `facing`(리그로 계산한 몸·머리 방향과 카메라 각도 블록만, 호출 없음) · `full`(분석 호출, 실패하면 facing 블록으로 대체). 옛 `PRE_ANALYSIS_ENABLED=true`는 full이다. 분석 호출(모델 `OPENAI_ANALYSIS_MODEL` → `OPENAI_POSE_MODEL` → 기본값), 20초 제한. 서버 검증(`validateSceneAnalysis`)이 피규어 번호·수, 리그 방향, 카메라 각도, 캡처 잘림을 스냅샷으로 고정한다. 절대 throw하지 않고 실패 사유를 `PreAnalysisRecord`로 남긴다 |
 | `scene-facing.ts` | 리그 관절·회전·캡처 카메라로 몸(가슴)·머리 방향과 카메라 높이 각도를 결정적으로 계산 |
 | `image-format.ts` | 확장자는 응답 MIME으로 결정 |
-| `title.ts` | 내 작품 제목 규칙(앞뒤 공백 제거, 한 줄, 40자, 빈 값은 null)과 0018 미적용 DB 판별. 클라이언트·서버 공용. 규칙을 바꾸면 `generations_title_check`도 새 마이그레이션으로. 제목은 공개 응답에 넣지 않는다 |
+| `title.ts` | 내 작품 제목 규칙(앞뒤 공백 제거, 한 줄, 40자, 빈 값은 null)과 0018 미적용 DB 판별. 클라이언트·서버 공용. 규칙을 바꾸면 `generations_title_check`도 새 마이그레이션으로. 공개 결과(비공개 아님)의 제목은 피드·상세·인기 차트·프로필 카드에 `제목 ?? 자동 이름`으로 보인다(`lib/server/feed.ts` `publicTitles`가 공개 결과만 배치 조회, 비공개 결과의 제목은 어떤 공개 응답에도 넣지 않는다) |
 
 ## 흐름 (전체)
 요청 `app/api/generate` → `enqueue_metered_generation` → QStash(`lib/jobs`) → `app/api/jobs/run` → `runGeneration` → finalize. 멈춘 작업은 `app/api/jobs/reap`. 품질 재시도 `enqueue_quality_retry`(한도 `docs/rebuild/features/generation/generation-limits.md`).

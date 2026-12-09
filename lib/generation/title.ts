@@ -1,5 +1,6 @@
 // The owner's own title for a finished result (내 작품). Client and server share the
-// rule; the database repeats it (bootstrap/0018). Only the owner ever sees it.
+// rule; the database repeats it (bootstrap/0018). A public result (visibility not private) shows it in the feed, popular chart,
+// detail window and profile; a private one stays with the owner (lib/server/feed.ts publicTitles).
 import { z } from "zod";
 
 export const RESULT_TITLE_MAX = 40;

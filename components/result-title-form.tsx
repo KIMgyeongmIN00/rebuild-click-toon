@@ -43,7 +43,7 @@ export function ResultTitleForm({ id, title, onSaved, className = "space-y-2 tex
         </Button>
       </div>
       <p id="result-title-hint" className={`text-xs ${parsed.success ? "text-[var(--muted)]" : "text-[var(--danger)]"}`}>
-        {parsed.success ? `나만 볼 수 있어요. ${RESULT_TITLE_MAX}자까지 쓸 수 있고, 비우고 저장하면 지워져요.` : FRIENDLY.titleInvalid}
+        {parsed.success ? `공개한 작품은 피드에도 이 제목으로 보여요. ${RESULT_TITLE_MAX}자까지 쓸 수 있고, 비우고 저장하면 지워져요.` : FRIENDLY.titleInvalid}
       </p>
     </form>
   );

@@ -17,7 +17,7 @@ import type { FeedDetail, ResultSettings } from "@/lib/feed/types";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import type { Figure } from "@/types/pose";
 import { AuthorLink } from "@/components/profile/creator-avatar";
-import type { PublicAuthor } from "@/lib/feed/creator";
+import { workTitle, type PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 
@@ -34,9 +34,9 @@ export function targetFromSlug(slug: string): DetailTarget | null {
 export const silhouetteOf = (figures: Figure[]): SilhouetteFigure[] =>
   figures.flatMap((figure) => figure.ultimateRigPose ? [{ pose: figure.ultimateRigPose, position: figure.position, rotationY: figure.rotationY }] : []);
 
-/** "현대 웹툰 · 2인 장면" — results have no title of their own. */
-export const resultTitle = (settings: ResultSettings, figureCount: number) =>
-  `${settings.style ? PAINT_STYLES[settings.style].label : "클릭툰"} · ${figureCount >= 2 ? `${figureCount}인 장면` : "한 장면"}`;
+/** The owner's title, else "현대 웹툰 · 2인 장면" (lib/feed/creator.ts workTitle). */
+export const resultTitle = (settings: ResultSettings, figureCount: number, title?: string | null) =>
+  workTitle(settings.style ?? null, figureCount, title);
 
 function lightLabel(light: NonNullable<ResultSettings["light"]>) {
   const preset = LIGHT_PRESETS.find((item) => item.light.x === light.x && item.light.y === light.y && item.light.intensity === light.intensity);
@@ -82,7 +82,7 @@ function itemView(item: FeedDetail): View {
   const creator = { value: item.author ?? null, fallback };
   if (item.kind === "result") {
     return {
-      title: resultTitle(item.settings, item.figures.length), byline: fallback, creator, badge: null,
+      title: resultTitle(item.settings, item.figures.length, item.title), byline: fallback, creator, badge: null,
       image: item.image, ratio: null, figures: silhouetteOf(item.figures), createdAt: item.createdAt,
       directing: { settings: item.settings, prompt: item.extraPrompt, promptHidden: item.promptHidden, promptKnown: true },
       author: null,
