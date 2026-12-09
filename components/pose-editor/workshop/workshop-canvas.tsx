@@ -4,9 +4,8 @@ import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
-import { toast } from "sonner";
 import { CanvasToolbar } from "./canvas-toolbar";
-import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, GizmoBar, gizmoHint, moveRefusal, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
+import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
 import { createOverlayLink, JointOverlay } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
@@ -72,8 +71,10 @@ export function WorkshopCanvas({
   const resultVisible = result.visible;
   const controlsVisible = !resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose);
 
-  // Q/W/E (editor state, never saved). The bar shows while a new-rig joint is selected.
+  // Q/W/E (editor state, never saved). The bar shows whenever a new-rig figure is on screen.
   const [gizmo, setGizmo] = useState<GizmoMode>(DEFAULT_GIZMO);
+  // A joint point is hovered, pressed or dragged: its own label shows by it, so the bottom line steps aside.
+  const [pointActive, setPointActive] = useState(false);
   const ultimate = pose.figures.filter((figure) => figure.ultimateRigPose);
   const selectedFigure = selection && ultimate.find((figure) => figure.id === selection.figureId);
   const joint = selectedFigure ? controlJoint(selection?.bone)?.id ?? null : null;
@@ -81,12 +82,9 @@ export function WorkshopCanvas({
   const hasPoints = !!selectedFigure || (!selection && ultimate.length === 1);
   const activeGizmo = effectiveGizmo(gizmo, joint, ikDragging);
   const modeHint = controlsVisible ? gizmoHint(gizmo, joint, ikDragging, hasPoints) : null;
-  function changeGizmo(mode: GizmoMode) {
-    setGizmo(mode);
-    const refusal = mode === "move" ? moveRefusal(joint, ikDragging) : null;
-    if (refusal) toast(refusal, { id: "gizmo-move" });
-  }
-  useGizmoKeys(controlsVisible, changeGizmo);
+  useGizmoKeys(controlsVisible, setGizmo);
+  // Scene hints (figure move ring, ring hover) win over the mode line, except W's note.
+  const hint = modeHint?.note ? modeHint : rigHint ? { text: rigHint, note: false } : modeHint;
 
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
   // moving the mannequin or the camera: hide the result.
@@ -114,7 +112,8 @@ export function WorkshopCanvas({
       >
         <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
           <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} active={!resultVisible}
-            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={dragsLimbs(gizmo, ikDragging)} limitJoints={limitJoints} onHint={setRigHint} link={overlay}>
+            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={dragsLimbs(gizmo, ikDragging)} limitJoints={limitJoints}
+            moveMode={gizmo === "move" && ikDragging} onPointActive={setPointActive} link={overlay}>
             <PoseScene
               pose={pose}
               selection={selection}
@@ -154,10 +153,24 @@ export function WorkshopCanvas({
               aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
           } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
-          {/* Bottom of the canvas: the hint line (hover, then mode) and the Q/W/E bar. DOM, so never captured. */}
-          {!resultVisible && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-col items-center gap-2 sm:bottom-4">
-            {(rigHint ?? modeHint) && <div className="max-w-full rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status" data-canvas-hint="">{rigHint ?? modeHint}</div>}
-            {controlsVisible && joint && <GizmoBar active={activeGizmo} onChange={changeGizmo} />}
+          {/*
+            Bottom center: the Q/W/E bar, fixed in place, and one hint line just above it, out of the
+            bar's flow (its length never moves the bar). The line passes the pointer through, so a
+            point under it still takes the click; it steps aside while a point is hovered or dragged
+            (the point has its own label) and, on a phone, shows only W's note. DOM, never captured.
+          */}
+          {!resultVisible && (controlsVisible || hint) && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center sm:bottom-4">
+            <div className="relative flex max-w-full justify-center">
+              {hint && <div role="status" data-canvas-hint="" data-note={hint.note ? "" : undefined}
+                className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive ? "opacity-0" : ""} ${hint.note
+                  ? "rounded-md border border-[var(--accent)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--accent)] shadow-md"
+                  : "rounded-full bg-[#403748]/90 px-3 py-1.5 text-white max-sm:hidden"}`}>
+                <span className="block truncate">{hint.text}</span>
+                {/* W's note points down at the W button, the bar's middle one. */}
+                {hint.note && controlsVisible && <span aria-hidden="true" className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-[var(--accent)]" />}
+              </div>}
+              {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} />}
+            </div>
           </div>}
           {resultVisible && result.url && result.toolbar}
         </div>

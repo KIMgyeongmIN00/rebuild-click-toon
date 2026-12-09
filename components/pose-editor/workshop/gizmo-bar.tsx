@@ -8,7 +8,8 @@ import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 /**
  * What a canvas gesture on the selected joint does (개발 전달 v1.1 §5, prototype `gizmo`):
  * - select (Q): points only pick, no rings, no hand/foot dragging.
- * - move (W): wrist and ankle points drag through the limb's IK, no rings.
+ * - move (W): wrist and ankle points drag through the limb's IK, no rings. Another joint keeps
+ *   its rings (it only rotates, the prototype's `effGizmo`) while W stays pressed.
  * - rotate (E): the selected joint's rings; wrist and ankle points still drag (the workroom's behavior before modes).
  * Editor state only, never saved.
  */
@@ -34,29 +35,25 @@ export function dragsLimbs(mode: GizmoMode, ikDragging: boolean): boolean {
   return ikDragging && mode !== "select";
 }
 
-/** Toast for W on a joint that cannot move; null when it can. */
-export function moveRefusal(joint: UltimateJointId | null, ikDragging: boolean): string | null {
-  if (!joint || canMove(joint, ikDragging)) return null;
-  // Hips dragging is not built yet (분석 문서 6단계), so the message names only what moves today.
-  return ikDragging ? "이동은 손목·발목만 돼요 · 이 관절은 회전만 돼요" : "손·발 점 드래그가 꺼져 있어 회전만 돼요";
-}
-
 /**
- * The line at the bottom of the canvas (prototype `updateHint`). `hasPoints` is false in a
- * 2-person scene before a person is picked, when no points are drawn.
+ * The line just above the bar (prototype `updateHint`). A `note` answers W where nothing can
+ * move: W stays pressed and the note, right above the W button, says what happens instead (no
+ * toast, which shows far from the bar). `hasPoints` is false in a 2-person scene before a person
+ * is picked, when no points are drawn.
  */
-export function gizmoHint(mode: GizmoMode, joint: UltimateJointId | null, ikDragging: boolean, hasPoints: boolean): string {
-  if (!joint) return hasPoints ? "점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요" : "이름표를 눌러 인물을 고르면 관절 점이 보여요";
-  if (mode === "select") return "W 이동 · E 회전";
-  const info = controlJoint(joint);
+export type GizmoHint = { text: string; note: boolean };
+
+export function gizmoHint(mode: GizmoMode, joint: UltimateJointId | null, ikDragging: boolean, hasPoints: boolean): GizmoHint {
+  const info = (text: string): GizmoHint => ({ text, note: false });
+  if (!joint && !hasPoints) return info("이름표를 눌러 인물을 고르면 관절 점이 보여요");
+  if (mode === "move" && !ikDragging) return { text: "손·발 점 드래그가 꺼져 있어 회전만 돼요", note: true };
+  if (!joint) return info(mode === "move" ? "손목·발목 점을 끌면 팔·다리가 따라와요" : "점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요");
+  if (mode === "select") return info("W 이동 · E 회전");
   const limb = joint.startsWith("wrist") ? "팔 전체" : "다리 전체";
-  const effective = effectiveGizmo(mode, joint, ikDragging);
-  if (effective === "move") return `점 끌기: ${limb}가 따라와요`;
-  let hint = info?.kind === "finger" ? "손가락은 손 지도와 손 모양이 편해요"
-    : canMove(joint, ikDragging) ? `링을 돌려 방향을 바꿔요 · 점을 끌면 ${limb}가 따라와요`
-    : "링을 돌려 방향을 바꿔요";
-  if (mode === "move") hint = `이 관절은 회전만 돼요 · ${hint}`;
-  return hint;
+  // Hips dragging is not built yet (분석 문서 6단계), so the note names only what moves today.
+  if (mode === "move") return canMove(joint, ikDragging) ? info(`점 끌기: ${limb}가 따라와요`) : { text: "이 관절은 회전만 돼요 · 손목·발목 점은 끌어서 옮겨요", note: true };
+  if (controlJoint(joint)?.kind === "finger") return info("손가락은 손 지도와 손 모양이 편해요");
+  return info(canMove(joint, ikDragging) ? `링을 돌려 방향을 바꿔요 · 점을 끌면 ${limb}가 따라와요` : "링을 돌려 방향을 바꿔요");
 }
 
 const MODES: { mode: GizmoMode; label: string; key: string; Icon: typeof Move }[] = [
@@ -65,7 +62,10 @@ const MODES: { mode: GizmoMode; label: string; key: string; Icon: typeof Move }[
   { mode: "rotate", label: "회전", key: "E", Icon: RotateCw },
 ];
 
-/** Q/W/E buttons under the canvas while a joint is selected. `active` is the effective mode. */
+/**
+ * Q/W/E buttons at the canvas's bottom center, shown whenever a new-rig figure is on screen.
+ * `active` is the chosen mode: W stays pressed on a joint that only rotates.
+ */
 export function GizmoBar({ active, onChange }: { active: GizmoMode; onChange: (mode: GizmoMode) => void }) {
   return (
     <div role="toolbar" aria-label="조작 모드" data-gizmo-bar="" className="pointer-events-auto flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-md">

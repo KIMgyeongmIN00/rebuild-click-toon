@@ -58,7 +58,10 @@ type Props = {
   showFingerPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
-  onHint: (hint: string | null) => void;
+  /** W (move) mode: wrist and ankle points stand out, the other points step back. */
+  moveMode: boolean;
+  /** A point is hovered, pressed or dragged: the canvas hides its bottom hint line meanwhile. */
+  onPointActive: (active: boolean) => void;
   link: OverlayLink;
   /** The 3D scene, wired to `link`. */
   children: ReactNode;
@@ -74,7 +77,7 @@ type Props = {
  * foot in the camera plane through the limb's IK. Dragging any other point turns the view,
  * and wheel / pinch always reach the camera.
  */
-export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, showPoints, showFingerPoints, ikDragging, limitJoints, onHint, link, children }: Props) {
+export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, showPoints, showFingerPoints, ikDragging, limitJoints, moveMode, onPointActive, link, children }: Props) {
   const narrow = useNarrow();
   const ultimate = pose.figures.filter((figure) => figure.ultimateRigPose);
   // The selected figure; with nothing selected, the only new-rig figure (a 2-person scene waits for a pick).
@@ -105,8 +108,8 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
   }, [shown, selected, showPoints, showFingerPoints, ikDragging, narrow]);
 
   // Everything the per-frame writer and the pointer handlers read, kept current without re-creating them.
-  const state = useRef({ figureId, dots, selected, limitJoints, onSelect, onRotateBone, onHint, shown });
-  useEffect(() => { state.current = { figureId, dots, selected, limitJoints, onSelect, onRotateBone, onHint, shown }; });
+  const state = useRef({ figureId, dots, selected, limitJoints, onSelect, onRotateBone, onPointActive, shown });
+  useEffect(() => { state.current = { figureId, dots, selected, limitJoints, onSelect, onRotateBone, onPointActive, shown }; });
 
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -121,6 +124,8 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
   const nodes = useRef<{ root: THREE.Object3D | null; byName: Map<string, THREE.Object3D | null> }>({ root: null, byName: new Map() });
   const press = useRef<Press | null>(null);
   const hovered = useRef<UltimateJointId | null>(null);
+  // The hovered point's name, next to the point (not in the canvas's bottom line, where it hid the Q/W/E bar).
+  const tip = useRef<HTMLDivElement>(null);
   const suppressClick = useRef(false);
   const target = useRef<{ start: THREE.Vector3; end: THREE.Vector3; reached: boolean } | null>(null);
 
@@ -184,6 +189,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
       element.setAttribute("transform", `translate(${at[0].toFixed(1)} ${at[1].toFixed(1)}) scale(${scale.toFixed(2)})`);
       screen.current.set(dot.id, { x: at[0], y: at[1] });
     }
+    placeTip(tip.current, hovered.current && !press.current?.drag ? screen.current.get(hovered.current) : undefined);
     const line = targetLine.current;
     const aim = target.current;
     if (line) {
@@ -229,7 +235,9 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
       hovered.current = id;
       if (id) dotRefs.current.get(id)?.setAttribute("data-hover", "");
       element.style.cursor = !dot ? "" : dot.draggable ? "grab" : "pointer";
-      state.current.onHint(dot ? `${jointDisplayName(dot.id)} · ${dot.draggable ? "끌어서 옮기기 · 눌러서 선택" : "눌러서 선택"}` : null);
+      if (tip.current) tip.current.textContent = dot ? `${jointDisplayName(dot.id)} · ${dot.draggable ? "끌어서 옮기기 · 눌러서 선택" : "눌러서 선택"}` : "";
+      placeTip(tip.current, id ? screen.current.get(id) : undefined);
+      state.current.onPointActive(!!id);
     };
     const ray = (x: number, y: number, frame: SceneFrame) => {
       const caster = new THREE.Raycaster();
@@ -290,7 +298,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
         const hit = ray(current.x, current.y, frame).intersectPlane(plane, new THREE.Vector3());
         current.drag = { plane, offset: hit ? origin.clone().sub(hit) : new THREE.Vector3(), origin };
         element.style.cursor = "grabbing";
-        state.current.onHint(null);
+        placeTip(tip.current, undefined);
       }
       const point = ray(at.x, at.y, frame).intersectPlane(current.drag.plane, new THREE.Vector3());
       if (!point) return;
@@ -343,9 +351,10 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
     if (shown) return;
     press.current = null;
     target.current = null;
-    if (hovered.current) { hovered.current = null; onHint(null); }
+    placeTip(tip.current, undefined);
+    if (hovered.current) { hovered.current = null; onPointActive(false); }
     if (wrap.current) wrap.current.style.cursor = "";
-  }, [shown, onHint]);
+  }, [shown, onPointActive]);
 
   return <div ref={wrap} className="absolute inset-0">
     {children}
@@ -362,7 +371,10 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
         </g>
         <line ref={targetLine} visibility="hidden" strokeWidth={1.5} strokeDasharray="4 3" />
         {dots.map((dot) => <g key={dot.id} data-joint-dot={dot.id} data-selected={dot.id === selected ? "" : undefined} visibility="hidden" className="group/dot"
+          // W: what can be dragged stands out; the rest steps back (still selectable).
+          data-movable={moveMode && dot.draggable ? "" : undefined} opacity={moveMode && !dot.draggable && dot.id !== selected ? 0.45 : undefined}
           ref={(group) => { if (group) dotRefs.current.set(dot.id, group); else dotRefs.current.delete(dot.id); }}>
+          {moveMode && dot.draggable && <circle r={dot.radius + 9} fill="white" fillOpacity={0.25} stroke="var(--accent)" strokeWidth={2} strokeDasharray="4 3" />}
           {dot.id === selected && <circle r={dot.radius + 5} fill="var(--accent)" opacity={0.3} />}
           {/* Hover: a soft halo in the point's own color. */}
           {dot.id !== selected && <circle r={dot.radius + 5} fill={SIDE_COLOR[dot.side]} className="opacity-0 group-data-[hover]/dot:opacity-35" />}
@@ -372,7 +384,20 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, active, 
         </g>)}
       </>}
     </svg>
+    <div ref={tip} aria-hidden="true" data-point-tip="" className="pointer-events-none absolute left-0 top-0 z-[3] whitespace-nowrap rounded-md bg-[#403748]/90 px-2 py-1 text-[11px] text-white shadow" style={{ visibility: "hidden" }} />
   </div>;
+}
+
+/** Puts the hover label just above a point (below it near the top edge), inside the canvas; hides it without one. */
+function placeTip(element: HTMLDivElement | null, at: { x: number; y: number } | undefined) {
+  if (!element) return;
+  if (!at || !element.textContent) { element.style.visibility = "hidden"; return; }
+  const width = element.offsetWidth, height = element.offsetHeight;
+  const room = element.parentElement?.clientWidth ?? width;
+  const left = Math.min(Math.max(4, at.x - width / 2), Math.max(4, room - width - 4));
+  const top = at.y - height - 18 < 4 ? at.y + 18 : at.y - height - 18;
+  element.style.transform = `translate(${left.toFixed(0)}px, ${top.toFixed(0)}px)`;
+  element.style.visibility = "visible";
 }
 
 function projectVector(point: THREE.Vector3, camera: THREE.Camera, width: number, height: number): [number, number] | null {

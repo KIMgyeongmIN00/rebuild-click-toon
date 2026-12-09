@@ -107,7 +107,7 @@ export function CanvasToolbar({
               <dt className="font-semibold">점</dt>
               <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. 손·발 점 드래그가 꺼져 있어 손목·발목도 링으로 돌려요."}</dd>
               <dt className="font-semibold">모드</dt>
-              <dd className="text-[var(--muted)]">관절을 고르면 아래에 모드 버튼이 나와요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 손목·발목 끌기 · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
+              <dd className="text-[var(--muted)]">캔버스 아래 버튼으로 바꿔요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 손목·발목 끌기(다른 관절은 회전만) · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
               <dt className="font-semibold">회전</dt>
               <dd className="text-[var(--muted)]">회전 모드에서 선택한 관절의 링을 끌어 돌려요. <span className="text-[var(--axis-x)]">X 빨강</span> · <span className="text-[var(--axis-y)]">Y 초록</span> · <span className="text-[var(--axis-z)]">Z 파랑</span></dd>
               <dt className="font-semibold">세부조정</dt>
