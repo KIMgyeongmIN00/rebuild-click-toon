@@ -1220,7 +1220,7 @@ function PoseGenerator() {
       />
 
       {/* Sidebar */}
-      <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
+      <aside className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
         {panelCollapsed && <div className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
           <button ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)]/50">

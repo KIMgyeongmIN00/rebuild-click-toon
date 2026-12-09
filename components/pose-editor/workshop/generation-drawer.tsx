@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type UIEvent } from "react";
 import { ChevronDown, ChevronUp, RefreshCw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,9 +43,19 @@ type GenerationDrawerProps = {
  * half-circle tab that opens the generation settings drawer (drawing style and
  * extra instruction), then the "이미지 생성" button, which starts right away.
  * The drawer's open state is remembered in this browser.
+ *
+ * Open, the drawer covers the whole panel on wide screens (the panel needs
+ * `relative`; below `lg` the panel has no fixed height, so it opens in place).
+ * 01~03 scroll; 04 추가 프롬프트 stays at the bottom above the button and steps
+ * aside while the list scrolls down, back on scrolling up, at the end, or while
+ * it is being typed in (분석 문서 6장 10단계).
  */
 export function GenerationDrawer({ style, onStyleChange, background, onBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
   const [open, setOpen] = useState(false);
+  // 04 steps aside while the settings list scrolls down.
+  const [promptHidden, setPromptHidden] = useState(false);
+  const lastScroll = useRef(0);
+  const promptFocused = useRef(false);
   const drawerId = useId();
   const promptId = useId();
   const status = genStatus === "queued" ? "대기 중…" : "생성 중…";
@@ -55,20 +65,31 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
   }, []);
   const toggle = () => setOpen((previous) => {
     const next = !previous;
+    setPromptHidden(false);
     try { window.localStorage.setItem(OPEN_KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
     return next;
   });
 
+  const onListScroll = (event: UIEvent<HTMLDivElement>) => {
+    const list = event.currentTarget;
+    const top = list.scrollTop;
+    const atEnd = top + list.clientHeight >= list.scrollHeight - 4;
+    const down = top > lastScroll.current + 2;
+    const up = top < lastScroll.current - 2;
+    lastScroll.current = top;
+    if (atEnd || up || top <= 0 || promptFocused.current) setPromptHidden(false);
+    else if (down) setPromptHidden(true);
+  };
+  const toggleButton = <button type="button" onClick={toggle} aria-expanded={open} aria-controls={drawerId} aria-label={open ? "생성 설정 접기" : "생성 설정 펼치기"} title={open ? "생성 설정 접기" : "생성 설정 펼치기"}
+    className={`absolute left-1/2 top-0 z-[1] flex h-5 w-12 -translate-x-1/2 -translate-y-full items-center justify-center rounded-t-full border border-b-0 border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition hover:text-[var(--foreground)] ${open ? "lg:translate-y-0 lg:rounded-b-full lg:rounded-t-none lg:border-b lg:border-t-0" : ""}`}>
+    {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+  </button>;
+
   return (
-    <div className="shrink-0 bg-[var(--surface)]">
-      <div className="relative border-t border-[var(--border)]">
-        <button type="button" onClick={toggle} aria-expanded={open} aria-controls={drawerId} aria-label={open ? "생성 설정 접기" : "생성 설정 펼치기"} title={open ? "생성 설정 접기" : "생성 설정 펼치기"}
-          className="absolute left-1/2 top-0 flex h-5 w-12 -translate-x-1/2 -translate-y-full items-center justify-center rounded-t-full border border-b-0 border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition hover:text-[var(--foreground)]">
-          {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
-        </button>
-      </div>
+    <div data-generation-drawer={open ? "open" : "closed"} className={`shrink-0 bg-[var(--surface)] ${open ? "flex flex-col lg:absolute lg:inset-0 lg:z-20" : ""}`}>
+      <div className="relative shrink-0 border-t border-[var(--border)]">{toggleButton}</div>
       {open && (
-        <div id={drawerId} className="max-h-[min(56dvh,30rem)] space-y-3 overflow-y-auto px-4 pb-1 pt-3">
+        <div id={drawerId} onScroll={onListScroll} data-drawer-list="" className="max-h-[min(48dvh,26rem)] min-h-0 space-y-3 overflow-y-auto px-4 pb-1 pt-3 lg:max-h-none lg:flex-1 lg:pt-6">
           <div className="flex items-center justify-between border-b border-[var(--foreground)]/15 pb-2">
             <span className="text-sm font-semibold">이미지 생성 설정</span>
             <button type="button" disabled={busy} onClick={onReset} className="text-[11px] text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline disabled:opacity-50">초기화</button>
@@ -95,17 +116,23 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
               ))}
             </div>
           </div>
-          <div className="border-t border-[var(--foreground)]/15 pt-3">
+        </div>
+      )}
+      {open && (
+        <div data-drawer-prompt="" data-hidden={promptHidden ? "" : undefined}
+          className={`grid shrink-0 border-t border-[var(--foreground)]/15 px-4 transition-[grid-template-rows,padding] duration-200 ${promptHidden ? "grid-rows-[0fr] pt-0" : "grid-rows-[1fr] pt-3"}`}>
+          <div className="min-h-0 overflow-hidden">
             <label htmlFor={promptId} className="mb-1 block text-xs font-semibold">
               04. 추가 프롬프트 <span className="font-normal text-[var(--muted)]">(선택)</span>
             </label>
-            <Textarea id={promptId} className="border-0 bg-[var(--background)] shadow-none" rows={3} value={extraPrompt}
+            <Textarea id={promptId} className="border-0 bg-[var(--background)] shadow-none" rows={3} value={extraPrompt} tabIndex={promptHidden ? -1 : undefined}
+              onFocus={() => { promptFocused.current = true; setPromptHidden(false); }} onBlur={() => { promptFocused.current = false; }}
               onChange={(event) => onExtraPromptChange(event.target.value)} placeholder="추가로 반영하고 싶은 표정, 분위기, 소품 등을 자유롭게 입력해 주세요." />
             <p className="mt-1 text-[10px] text-[var(--muted)]">입력하지 않아도 이미지 생성이 가능해요.</p>
           </div>
         </div>
       )}
-      <div className="space-y-2 p-4 pt-3">
+      <div className="shrink-0 space-y-2 p-4 pt-3">
         {genError && !busy && (
           <div role="alert" className="flex items-center justify-between gap-2 rounded-md bg-[var(--danger)]/10 px-3 py-2">
             <p className="min-w-0 break-keep text-[11px] text-[var(--danger)]">{genError}</p>
