@@ -56,6 +56,23 @@ export function gizmoHint(mode: GizmoMode, joint: UltimateJointId | null, ikDrag
   return info(canMove(joint, ikDragging) ? `링을 돌려 방향을 바꿔요 · 점을 끌면 ${limb}가 따라와요` : "링을 돌려 방향을 바꿔요");
 }
 
+/**
+ * The mouse cursor over the canvas per mode: the same icon as the bar's button (lucide geometry),
+ * white under dark so it reads on both the light floor and the dark side bands. Points keep their own
+ * hover cursor (joint-overlay), and a drag shows "grabbing".
+ */
+const CURSOR_ICONS: Record<GizmoMode, { body: string; hotspot: number }> = {
+  select: { body: '<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>', hotspot: 4 },
+  move: { body: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>', hotspot: 14 },
+  rotate: { body: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>', hotspot: 14 },
+};
+export function gizmoCursor(mode: GizmoMode): string {
+  const { body, hotspot } = CURSOR_ICONS[mode];
+  const svg = (stroke: string, width: number) => `<g fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
+  const image = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">${svg("#ffffff", 4.5)}${svg("#2a2433", 2)}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(image)}") ${hotspot} ${hotspot}, ${mode === "select" ? "default" : mode === "move" ? "move" : "crosshair"}`;
+}
+
 const MODES: { mode: GizmoMode; label: string; key: string; Icon: typeof Move }[] = [
   { mode: "select", label: "선택", key: "Q", Icon: MousePointer2 },
   { mode: "move", label: "이동", key: "W", Icon: Move },

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { CanvasToolbar } from "./canvas-toolbar";
-import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
+import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, gizmoCursor, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
 import { createOverlayLink, JointOverlay } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
@@ -110,7 +110,7 @@ export function WorkshopCanvas({
           onPhotoRequest(file);
         }}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
+        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
           <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} active={!resultVisible}
             showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={dragsLimbs(gizmo, ikDragging)} limitJoints={limitJoints}
             moveMode={gizmo === "move" && ikDragging} onPointActive={setPointActive} link={overlay}>
