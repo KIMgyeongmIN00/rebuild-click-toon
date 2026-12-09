@@ -19,7 +19,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `scene.tsx`, `scene-figures.tsx`, `capture-readiness.ts` | R3F 캔버스, 카메라, 포즈 렌더 캡처 및 장면 준비 검사, 피규어 배치. `onFrame`(렌더 직후 카메라·캔버스·인물 루트)과 `pointerBlocked`(DOM 오버레이가 포인터를 잡은 동안 3D 히트 없음)는 작업실 관절 점용 |
-| `ultimate-rig-studio.tsx`, `ultimate-rig-controls.tsx`, `ultimate-figure-controls.tsx` | 새 리그 관절 핸들·IK·배치. `UltimateRigFigure`의 `handles`는 기본 `"points"`(3D 점 16개, `/studio/new-rig`·미리보기), 작업실 `scene.tsx`는 `"selected-rings"`(선택 관절의 회전 링만, 점은 `workshop/joint-overlay.tsx`). 관절 제한이 켜져 있으면 머리 링은 한계를 넘긴 만큼 목까지 이어 돌린다(`lib/pose/head-chain.ts`, 한 이벤트에 여러 `onRotate` → 한 번의 실행 취소 단계) |
+| `ultimate-rig-studio.tsx`, `ultimate-rig-controls.tsx`, `ultimate-figure-controls.tsx` | 새 리그 관절 핸들·IK·배치. `UltimateRigFigure`의 `handles`는 기본 `"points"`(3D 점 16개, `/studio/new-rig`·미리보기), 작업실 `scene.tsx`는 `"selected-rings"`(선택 관절의 회전 링만, 점은 `workshop/joint-overlay.tsx`; `PoseScene jointRings`가 꺼지면 링도 없음 — 작업실 Q/W 모드). 관절 제한이 켜져 있으면 머리 링은 한계를 넘긴 만큼 목까지 이어 돌린다(`lib/pose/head-chain.ts`, 한 이벤트에 여러 `onRotate` → 한 번의 실행 취소 단계) |
 | `ultimate-rig-presets.tsx`, `ultimate-duo-presets*` | 새 리그 1인·2인 프리셋 |
 | `photo-pose-flow.tsx`, `photo-pose-review.tsx` | 사진 업로드 → 확인 창 → `/api/reference-pose` → 인물 선택·검토. 응답 헤더의 피드백 ID가 있으면 검토 창에 결과 평가를 보여 준다(적용·닫기와 무관) |
 | `light-pad.tsx`, `canvas-size.tsx`, `distortion-panel.tsx`, `render-mode.tsx` | 조명·비율·렌즈 왜곡·렌더 모드 |
