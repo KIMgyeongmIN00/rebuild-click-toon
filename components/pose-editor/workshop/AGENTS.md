@@ -5,14 +5,14 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `workshop-canvas.tsx` | 가운데 캔버스: 3D 장면, 관절 점·뼈 선, 출력 프레임, 결과 겹쳐 보기·비교, 툴바, 하단 가운데 고정 기즈모 바와 그 위 안내 한 줄(W 노트 > 장면 안내 > 모드 안내) |
-| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바, 모드별 안내 문구·W 노트, 단축키 |
-| `joint-overlay.tsx` | 3D 마네킹 위 관절 점·뼈 선(DOM SVG, 선택 인물만, 아래 "관절 점·뼈 선") |
-| `canvas-toolbar.tsx`, `bone-broken-icon.tsx` | 캔버스 툴바: 되돌리기·다시·사진 · 보기 ▾(관절 점 상시 표시, 손가락 점, 손·발 점 드래그) · 관절 회전 제한(켜짐 lucide `Bone`, 꺼짐 부러진 뼈) / 결과 보기 · `?` 안내(모드 설명 포함). `?` 키로 안내, Esc로 메뉴 닫기. 보기 메뉴·안내는 `data-own-keys`라 안에서 Q/W/E가 모드를 바꾸지 않는다 |
+| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 IK/FK 칩, 모드별 안내 문구·W 노트, 단축키 |
+| `joint-overlay.tsx` | 3D 마네킹 위 관절 점·뼈 선, 손·발·엉덩이 끌기(IK), W 축 화살표, 도달 실패 점선, 손·발 고정 유지(DOM SVG, 선택 인물만, 아래 "관절 점·뼈 선"·"끌기·고정") |
+| `canvas-toolbar.tsx`, `bone-broken-icon.tsx` | 캔버스 툴바: 되돌리기·다시·사진 · 보기 ▾(관절 점 상시 표시, 손가락 점) · 관절 회전 제한(켜짐 lucide `Bone`, 꺼짐 부러진 뼈) / 결과 보기 · `?` 안내(모드 설명 포함). `?` 키로 안내, Esc로 메뉴 닫기. 보기 메뉴·안내는 `data-own-keys`라 안에서 Q/W/E가 모드를 바꾸지 않는다 |
 | `adjust-tab.tsx` | 세부조정 탭: 편집할 인물 → 안쪽 탭 마네킹 / 카메라(인물 배치·렌즈 왜곡·비율·조명). 이전 모델 인물은 마네킹 탭에 "새 모델로 전환"만 |
-| `mannequin-panel.tsx`, `body-map.tsx`, `joint-card.tsx`, `pose-tool-cards.tsx` | 마네킹 탭: 바디맵(몸 24점 + 손 지도 15점×2 = 리그 54관절 전부, 선택 전용, 캔버스와 같은 `selection.bone`), 선택 관절 카드(축 슬라이더, 굽힘 슬라이더는 좌우 모두 왼쪽 끝 = 편 상태 0°, 저장 부호는 그대로, 관절·부위 초기화), 손 모양, 포즈 도구. 관절 목록·이름은 `lib/pose/ultimate-rig-controls-map.ts`, 계산은 `lib/pose/ultimate-rig-tools.ts` |
+| `mannequin-panel.tsx`, `body-map.tsx`, `joint-card.tsx`, `pose-tool-cards.tsx` | 마네킹 탭: 바디맵(몸 24점 + 손 지도 15점×2 = 리그 54관절 전부, 캔버스와 같은 `selection.bone`, 손목·발목 옆 자물쇠 4개 = 고정), 선택 관절 카드(축 슬라이더, 굽힘 슬라이더는 좌우 모두 왼쪽 끝 = 편 상태 0°, 저장 부호는 그대로, 관절·부위 초기화, W에서 움직이는 관절은 슬라이더 대신 위치(cm) 입력, 손·발은 "이 위치에 고정"), 손 모양, 포즈 도구. 관절 목록·이름은 `lib/pose/ultimate-rig-controls-map.ts`, 계산은 `lib/pose/ultimate-rig-tools.ts` |
 | `pose-tab.tsx`, `pose-silhouette.tsx` | 포즈 탭: 프리셋·저장 자세, 막대 인형 아이콘 |
 | `character-tab.tsx` | 피규어 슬롯과 캐릭터 배정(최대 2체) |
-| `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음) |
+| `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음). 열면 `lg`에서 패널 전체를 덮고(패널 `aside`가 `relative`), 04는 목록 아래·버튼 위에 고정, 목록을 내려 스크롤하면 숨고 올리거나 끝에 닿거나 입력 중이면 보인다. `lg` 아래는 제자리에서 열린다 |
 | `style-picker.tsx` | 01·02 그림 카드, `styleSample()`(옛 스타일 예시 포함) |
 | `light-presets.tsx` | 조명 프리셋 |
 | `result-toolbar.tsx` | 결과 다운로드·공개·재시도, 결과 평가(`components/result-feedback.tsx`, 내 작품과 같은 값) |
@@ -34,19 +34,28 @@
 - 선택한 인물에만(인물이 하나면 선택이 없어도 그 인물). 기본은 몸 관절 점 전부(보기 "관절 점 상시 표시", 끄면 주요 13점 + 고른 부위). 손가락 점은 "손가락 점" 또는 손목·손가락을 고른 쪽 손만. 인물이 화면에서 작으면 점을 최대 55%까지 줄이되 누르는 영역(크기 + 7px, 터치 12px)은 그대로.
 - 겹치면 선택 > 손가락 > 끝점·엉덩이 > 주요 > 보조 순으로 위에 그리고 그 순서로 잡는다(점 안을 누른 것이 근처보다 먼저).
 - hover한 점의 이름은 점 바로 위 말풍선(`data-point-tip`, 위 끝이면 아래)에 띄운다. 점을 hover·누르기·끄는 동안 `onPointActive(true)`라 캔버스 하단 안내가 숨는다. W(`moveMode`)에서는 끌 수 있는 손목·발목 점에 점선 테두리(`data-movable`), 나머지 점은 흐리게(선택 가능).
-- 입력은 캔버스보다 먼저 받는다(래퍼 capture 리스너, 대상이 canvas일 때만). 누르기(이동 5px, 터치 8px 미만) = 선택. 손목·발목(손·발 점 드래그 켜짐, 선택 모드 아님)은 끌면 카메라 평면 IK. 다른 점에서 시작한 끌기·휠·핀치는 카메라로 간다. 점 위에 있는 동안 3D 히트는 `pointerBlocked`로 막는다. 회전 링은 `UltimateRigFigure handles="selected-rings"`(선택 관절만, 모든 관절, 실제 모드가 회전일 때만 — `PoseScene jointRings`).
+- 입력은 캔버스보다 먼저 받는다(래퍼 capture 리스너, 대상이 canvas일 때만). 누르기(이동 5px, 터치 8px 미만) = 선택. 끌 수 있는 점(아래 "끌기·고정")이 아닌 점에서 시작한 끌기·휠·핀치는 카메라로 간다. 점 위에 있는 동안 3D 히트는 `pointerBlocked`로 막는다. 회전 링은 `UltimateRigFigure handles="selected-rings"`(선택 관절만, 모든 관절, 실제 모드가 회전일 때만 — `PoseScene jointRings`).
+
+## 끌기·고정 (`joint-overlay.tsx`)
+- 끌 수 있는 점: Q가 아닐 때 엉덩이(IK·FK 모두, 몸 전체 이동), IK면 손목·발목(팔·다리 전체가 따라옴). 해석 IK(`lib/pose/ultimate-rig-limb-ik.ts`: 폴 벡터, 제한, 손·발의 세계 회전 유지)는 프레임마다 3D 장면만 고치고(ref), 놓을 때 한 번 `onRotateBone`·`onTransformFigure`로 넘긴다 = 끌기 한 번이 취소 한 단계. React state를 프레임마다 바꾸지 않는다.
+- 엉덩이: `rootForHips` → 고정한 손·발을 세계 위치에 다시 맞춤 → 가장 낮은 정점으로 바닥 아래로 안 내려가게(`groundedRootY`, 바닥 = min(0, 시작 높이)). 스튜디오 접지는 `userData.reground()`로 다시 잰다.
+- 닿지 않으면 목표까지 점선과 빨간 점선 원(`data-reach-line`/`data-reach-target`), 바 위 빨간 노트("팔이 닿지 않아요 …", `data-reach-miss`, 끄는 동안 유지). 위치 입력이 닿지 않으면 토스트.
+- W에서 고른 끌 수 있는 관절에 세계 축 화살표 X 빨강·Y 초록·Z 파랑(`data-axis-arrow`). 화살표를 끌면 그 축으로만 움직인다(`lib/pose/axis-drag.ts`). 화면에서 26px보다 짧게 보이는 축(정면 시점의 Z)은 숨긴다. 점이 화살표보다 먼저 잡힌다.
+- 고정(핀, `lib/pose/ultimate-rig-pins.ts`): 인물별, 인물 루트 기준 위치·회전. 편집기 상태(페이지 `pins`)라 저장·URL·생성 입력에 없다. 취소 이력은 `{pose, pins}`를 함께 기록한다. IK에서만 작동(FK에서는 흐린 자물쇠, IK로 돌아오면 그 자리에서 다시 고정). 다른 것이 팔다리를 움직이면(가슴·엉덩이 슬라이더, 인물 회전) 렌더 직후 그 팔다리를 다시 핀에 맞추고, 팔다리 자체 각도가 바뀌면 핀이 따라간다. 장면이 페이지의 자세를 다 반영하기 전 프레임(`sceneShows`)에는 맞추지 않는다(취소가 옛 뼈로 다시 풀리는 것 방지). 프리셋·저장 장면·2인 프리셋·사진 자세·이어하기는 그 인물의 핀을 푼다. 인물을 바꿔도 핀은 그 인물에 남고 다른 인물을 고른 동안은 쉰다.
 
 ## 조작 모드 (`gizmo-bar.tsx`)
-- 편집기 상태(`WorkshopCanvas`), 저장하지 않는다. 새로고침하면 기본으로 돌아간다. 기본은 **E 회전**: 모드가 생기기 전 동작(선택 관절의 링 + 손목·발목 끌기)과 같다.
-- Q 선택: 점은 고르기만, 링 없음, 손·발 끌기 없음(점에서 시작한 끌기는 시점 회전). W 이동: 손목·발목 끌기(IK), 링 없음, 끌 수 있는 점 강조. 이동이 안 되는 관절(손목·발목 외, 또는 "손·발 점 드래그" 꺼짐)에서는 회전으로 대신하되(링 표시) **W 버튼은 눌린 채** 두고, 바 바로 위 W 노트로 알린다(토스트 금지: 바에서 멀리 뜬다). E 회전: 링 + 손목·발목 끌기.
-- "손·발 점 드래그"를 끄면 어느 모드에서도 끌기가 없고, W는 E처럼 동작한다(노트 표시).
+- 모드·IK/FK는 편집기 상태(페이지), 저장하지 않는다. 새로고침하면 기본(E, IK)으로 돌아간다.
+- Q 선택: 점은 고르기만, 링 없음, 끌기 없음(점에서 시작한 끌기는 시점 회전). W 이동: 끌 수 있는 점 끌기, 축 화살표, 링 없음, 끌 수 있는 점 강조. 이동이 안 되는 관절에서는 회전으로 대신하되(링 표시) **W 버튼은 눌린 채** 두고, 바 바로 위 W 노트로 알린다(토스트 금지: 바에서 멀리 뜬다). E 회전: 링 + 점 끌기.
+- 바 오른쪽 IK/FK 칩(`data-ik-chip`)이 보기 메뉴의 "손·발 점 드래그"를 대체했다(같은 상태, 기획·프로토타입이 바에 둔다). FK: 손목·발목도 링으로만 돌리고 고정이 쉰다, 엉덩이는 여전히 끈다.
 - 바는 새 리그 인물이 화면에 있으면 관절 선택과 무관하게 항상 캔버스 하단 가운데에 고정, 결과 보기 중엔 숨김. DOM이라 캡처에 없다. 버튼 `aria-pressed`는 고른 모드, 모바일·터치 44px.
 - 안내 한 줄은 바 위, 바의 흐름 밖(`absolute bottom-full`)이라 길이·유무가 바를 움직이지 않는다. 한 줄 말줄임, `pointer-events-none`(아래 점·휠·핀치 통과). 폰 폭(<640px)에서는 W 노트만 보인다.
-- 단축키는 `event.code`(KeyQ/W/E, 한글 입력기의 ㅂ·ㅈ·ㄷ 포함). Ctrl·Meta·Alt 조합, 입력란·contenteditable, `[role=dialog]`·`[role=menu]`·`[data-own-keys]` 안, 열린 모달·메뉴가 있으면 무시. 새 리그 인물이 없거나 결과 보기 중이면 듣지 않는다.
-- 엉덩이 끌기·이동 화살표·위치(cm) 입력·IK/FK 칩은 아직 없다(분석 문서 9장).
+- 단축키는 `event.code`(KeyQ/W/E, 한글 입력기의 ㅂ·ㅈ·ㄷ 포함. 페이지의 Ctrl+Z/Y/S도 `event.code`). Ctrl·Meta·Alt 조합, 입력란·contenteditable, `[role=dialog]`·`[role=menu]`·`[data-own-keys]` 안, 열린 모달·메뉴가 있으면 무시. 새 리그 인물이 없거나 결과 보기 중이면 듣지 않는다.
+- 캔버스 툴바 버튼(36px)은 터치 화면에서 보이지 않는 테두리로 44px까지 눌린다(`pointer-fine:after:hidden`).
 
 ## 같이 바꿀 것
 - 툴바·세부조정 구성: `scripts/test-pose-control-panel.cjs`.
 - 관절 점·뼈 선: `scripts/test-joint-overlay-ui.cjs`(브라우저), `scripts/test-ultimate-joint-segments.cjs`(GLB 대조).
-- 조작 모드·기즈모 바: `scripts/test-gizmo-modes-ui.cjs`(브라우저: W 노트·끌기, 바 위치 불변, 1024 패널 접힘, 390. `SCREENSHOT_DIR`을 주면 스크린샷).
+- 조작 모드·기즈모 바: `scripts/test-gizmo-modes-ui.cjs`(브라우저: W 노트·끌기, IK/FK 칩, 바 위치 불변, 1024 패널 접힘, 390. `SCREENSHOT_DIR`을 주면 스크린샷).
+- 끌기·고정: `scripts/test-pose-ik-pins-ui.cjs`(브라우저: 축 화살표, 위치 입력, 도달 실패, 엉덩이·접지, 고정, IK/FK, 끌기당 취소 1단계, Ctrl+ㅋ, 390 터치 44px), 계산은 `lib/pose/AGENTS.md`의 테스트.
+- 생성 서랍: `scripts/test-generation-drawer-ui.cjs`(브라우저: 덮기, 프롬프트 고정·숨김).
 - `scripts/test-workshop-tabs.cjs`, `lib/providers/prompt.ts`.
