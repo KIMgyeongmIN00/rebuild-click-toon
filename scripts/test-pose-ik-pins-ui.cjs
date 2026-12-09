@@ -165,9 +165,10 @@ async function desktop(browser) {
   assert.equal(await page.locator('[data-joint-dot="ankle_l"]').getAttribute("data-pinned"), "", "the pinned foot's point shows a lock");
   const feet = [await center("ankle_l"), await center("ankle_r")];
   const rootAt = await dot("root");
-  await drag(rootAt, 0, 70);
+  let grab = null;
+  await drag(rootAt, 0, 70, { hold: async () => { grab = await page.$eval("[data-joint-overlay]", (el) => el.parentElement.style.cursor); } });
   const squat = await scene();
-  assert.ok(squat.ultimateRigPose.joints.knee_l?.[0] > 0.2 && squat.ultimateRigPose.joints.knee_r?.[0] > 0.2, "both knees bend");
+  assert.ok(squat.ultimateRigPose.joints.knee_l?.[0] > 0.2 && squat.ultimateRigPose.joints.knee_r?.[0] > 0.2, `both knees bend (cursor mid-drag ${grab}, pressed at ${JSON.stringify(rootAt)}, now ${JSON.stringify(await dot("root"))}, selected ${await page.$eval("[data-joint-dot][data-selected]", (el) => el.getAttribute("data-joint-dot")).catch(() => "none")}, scene ${JSON.stringify(squat.position)} ${JSON.stringify(squat.ultimateRigPose.joints)}, pins ${await page.locator('[data-joint-dot="ankle_r"]').getAttribute("data-pinned")})`);
   assert.ok(near(await center("ankle_l"), feet[0], 4) && near(await center("ankle_r"), feet[1], 4), "the pinned feet stay put");
   if (shots) await page.screenshot({ path: path.join(shots, "pc-1440-pinned-squat.png") });
   await undo();
@@ -220,6 +221,14 @@ async function mobile(browser) {
   await bar.waitFor();
   const chip = await page.locator("[data-ik-chip]").boundingBox();
   assert.ok(chip.height >= 44 && chip.width >= 44, `IK chip is a 44px touch target (${chip.width}x${chip.height})`);
+  // The canvas toolbar's 36px buttons answer touches across 44px (an invisible ring on touch screens).
+  const wide = await page.$$eval('button[aria-label="되돌리기 (Ctrl+Z)"], button[aria-label="보기 옵션"], button[aria-label="관절 회전 제한"], button[aria-label="조작 안내 (?)"]', (buttons) => buttons.map((button) => {
+    const r = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 + 20);
+    return { label: button.getAttribute("aria-label") ?? button.textContent, size: Math.round(r.height), reaches: !!hit && (hit === button || button.contains(hit)) };
+  }));
+  assert.equal(wide.length, 4, `toolbar buttons found (${JSON.stringify(wide)})`);
+  for (const button of wide) assert.ok(button.reaches, `${button.label}: a touch 20px below the center still hits (${button.size}px button)`);
   const barBox = await bar.boundingBox();
   const canvasBox = await page.locator("canvas").boundingBox();
   assert.ok(barBox.x >= canvasBox.x && barBox.x + barBox.width <= canvasBox.x + canvasBox.width, "the bar with the chip fits the canvas");

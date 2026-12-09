@@ -20,7 +20,8 @@ type Props = {
   onLimitJointsChange: (value: boolean) => void;
 };
 
-const PILL = "flex h-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
+// On touch screens an invisible ring widens the 36px pills to 44px targets (분석 문서 6장 9단계).
+const PILL = "relative flex h-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition after:absolute after:-inset-1 after:rounded-full after:content-[''] pointer-fine:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
 const PILL_IDLE = "border-white/80 bg-white/90 text-[var(--foreground)] hover:bg-white";
 const PILL_OPEN = "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]";
 
