@@ -156,7 +156,7 @@ export function WorkshopCanvas({
           } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
           {/* Bottom of the canvas: the hint line (hover, then mode) and the Q/W/E bar. DOM, so never captured. */}
           {!resultVisible && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-col items-center gap-2 sm:bottom-4">
-            {(rigHint ?? modeHint) && <div className="max-w-full rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{rigHint ?? modeHint}</div>}
+            {(rigHint ?? modeHint) && <div className="max-w-full rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status" data-canvas-hint="">{rigHint ?? modeHint}</div>}
             {controlsVisible && joint && <GizmoBar active={activeGizmo} onChange={changeGizmo} />}
           </div>}
           {resultVisible && result.url && result.toolbar}
