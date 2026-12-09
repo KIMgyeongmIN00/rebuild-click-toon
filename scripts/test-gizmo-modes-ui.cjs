@@ -81,11 +81,11 @@ async function desktop(browser) {
   const home = await layout();
   assert.ok(clear(home), "hint line above the bar");
 
-  // W with nothing selected: W is pressed and the line names what moves; only wrists and ankles stand out.
+  // W with nothing selected: W is pressed and the line names what moves; only wrists, ankles and the hips stand out.
   await key("KeyW", "w");
   assert.equal(await pressed(), "move", "W shows as pressed without a joint");
-  assert.match(await hint(), /손목·발목 점을 끌면/);
-  assert.deepEqual(await page.$$eval("[data-joint-dot][data-movable]", (els) => els.map((el) => el.getAttribute("data-joint-dot")).sort()), ["ankle_l", "ankle_r", "wrist_l", "wrist_r"]);
+  assert.match(await hint(), /손목·발목·엉덩이 점을 끌어 옮겨요/);
+  assert.deepEqual(await page.$$eval("[data-joint-dot][data-movable]", (els) => els.map((el) => el.getAttribute("data-joint-dot")).sort()), ["ankle_l", "ankle_r", "root", "wrist_l", "wrist_r"]);
   assert.deepEqual((await layout()).bar, home.bar, "the bar stays put when the line changes");
   // Dragging an ankle that was never selected moves the leg and selects the ankle.
   const standing = await joints();
@@ -136,7 +136,7 @@ async function desktop(browser) {
   const plain = await layout();
   await bar.getByRole("button", { name: "이동 (W)", exact: true }).click();
   assert.equal(await pressed(), "move", "W stays pressed on a rotate-only joint");
-  assert.match(await hint(), /^이 관절은 회전만 돼요 · 손목·발목 점은 끌어서 옮겨요$/);
+  assert.match(await hint(), /^이 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요$/);
   assert.equal(await page.locator("[data-canvas-hint][data-note]").count(), 1, "shown as W's note");
   assert.equal(await page.locator("[data-sonner-toast]").count(), 0, "no toast");
   const noted = await layout();
@@ -202,13 +202,13 @@ async function desktop(browser) {
   await drag(await dot("wrist_l"), 40, -40);
   assert.notDeepEqual(await joints(), bent, "rotate mode still drags the hand");
 
-  // "손·발 점 드래그" off: nothing moves, so W rotates (still pressed, with a note) and the wrist no longer drags.
-  await page.getByRole("button", { name: "보기 옵션" }).click();
-  await page.getByLabel("손·발 점 드래그").uncheck();
-  await page.getByRole("button", { name: "보기 옵션" }).click();
+  // The bar's chip to FK (it replaced the view menu's "손·발 점 드래그"): the wrist rotates in W (still pressed, with a note) and no longer drags.
+  assert.equal(await page.getByLabel("손·발 점 드래그").count(), 0, "the view option gave way to the chip");
+  await page.locator("[data-ik-chip]").click();
+  assert.equal(await page.locator("[data-ik-chip]").textContent(), "FK");
   await key("KeyW", "w");
   assert.equal(await pressed(), "move");
-  assert.equal(await hint(), "손·발 점 드래그가 꺼져 있어 회전만 돼요");
+  assert.match(await hint(), /^FK라 /);
   const frozen = await joints();
   await drag(await dot("wrist_l"), -60, 60);
   assert.deepEqual(await joints(), frozen, "no hand dragging while the toggle is off");
@@ -223,9 +223,7 @@ async function desktop(browser) {
   await page.evaluate(() => document.getElementById("probe-dialog").remove());
 
   if (shots) {
-    await page.getByRole("button", { name: "보기 옵션" }).click();
-    await page.getByLabel("손·발 점 드래그").check();
-    await page.getByRole("button", { name: "보기 옵션" }).click();
+    await page.locator("[data-ik-chip]").click();
     await key("KeyE", "e");
     await page.mouse.click(...Object.values(await dot("elbow_r")));
     await still();

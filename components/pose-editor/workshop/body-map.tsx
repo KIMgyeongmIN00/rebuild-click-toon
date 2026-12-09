@@ -2,6 +2,8 @@
 
 import type { KeyboardEvent } from "react";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
+import type { UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
+import { LIMB_LABEL } from "@/lib/pose/ultimate-rig-pins";
 import { controlJoint, jointDisplayName, type JointSide } from "@/lib/pose/ultimate-rig-controls-map";
 
 type Point = readonly [number, number];
@@ -72,6 +74,32 @@ function Dot({ id, at, r, selected, onSelect }: { id: UltimateJointId; at: Point
   </g>;
 }
 
+/** Lock buttons beside the wrists and ankles, outside the limb (screen left is the character's right). */
+const LOCKS: Record<UltimateEffector, Point> = { wrist_r: [34, 150], wrist_l: [166, 150], ankle_r: [62, 262], ankle_l: [138, 262] };
+
+/**
+ * 자물쇠: pins that hand or foot where it is (IK only; in FK it rests, faded). Pressed = pinned.
+ * Its own button so a press never selects the joint.
+ */
+function PinLock({ effector, pinned, active, onToggle }: { effector: UltimateEffector; pinned: boolean; active: boolean; onToggle: (effector: UltimateEffector) => void }) {
+  const [x, y] = LOCKS[effector];
+  const label = `${LIMB_LABEL[effector]} ${pinned ? "고정 풀기" : "이 위치에 고정"}${active ? "" : " (IK에서 작동)"}`;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    onToggle(effector);
+  };
+  return <g role="button" tabIndex={0} aria-label={label} aria-pressed={pinned} data-pin-lock={effector} onClick={() => onToggle(effector)} onKeyDown={onKeyDown}
+    className="group cursor-pointer outline-none" opacity={active ? 1 : 0.45}>
+    <title>{label}</title>
+    <circle cx={x} cy={y} r={11} fill="var(--accent)" className="opacity-0 group-hover:opacity-15 group-focus-visible:opacity-40" />
+    <rect x={x - 5} y={y - 1.5} width={10} height={8} rx={1.5} fill={pinned ? "var(--foreground)" : "var(--surface)"} stroke="var(--foreground)" strokeWidth={1.4} />
+    <path d={pinned ? `M${x - 3} ${y - 1.5}v-2.5a3 3 0 0 1 6 0v2.5` : `M${x - 3} ${y - 1.5}v-2.5a3 3 0 0 1 6 0`} fill="none" stroke="var(--foreground)" strokeWidth={1.4} strokeLinecap="round" />
+    {/* Larger invisible target for pointers. */}
+    <circle cx={x} cy={y} r={11} fill="transparent" />
+  </g>;
+}
+
 function dotRadius(id: UltimateJointId) {
   const kind = controlJoint(id)?.kind;
   if (kind === "root" || kind === "end") return 7;
@@ -102,7 +130,16 @@ function HandMap({ side, selected, onSelect }: { side: "l" | "r"; selected: Ulti
  * pressing the selected dot again clears it. Shows every editable joint, the
  * hands' 15 knuckles each included. Limb segments taper from the joint that moves them.
  */
-export function BodyMap({ selected, onSelect }: { selected: UltimateJointId | null; onSelect: (id: UltimateJointId | null) => void }) {
+export function BodyMap({ selected, onSelect, pinned, pinsActive, onTogglePin }: {
+  selected: UltimateJointId | null;
+  onSelect: (id: UltimateJointId | null) => void;
+  /** Pinned hands and feet: their locks show pressed. */
+  pinned?: ReadonlySet<UltimateEffector>;
+  /** Pins act in IK only. */
+  pinsActive?: boolean;
+  /** Without it, no locks are drawn. */
+  onTogglePin?: (effector: UltimateEffector) => void;
+}) {
   const at = (id: UltimateJointId) => BODY[id]!;
   return <div className="space-y-3">
     <div className="mx-auto grid w-full max-w-[340px] grid-cols-[1fr_1.9fr_1fr] items-center gap-1">
@@ -129,6 +166,7 @@ export function BodyMap({ selected, onSelect }: { selected: UltimateJointId | nu
           </g>;
         })}
         {(Object.keys(BODY) as UltimateJointId[]).map((id) => <Dot key={id} id={id} at={at(id)} r={dotRadius(id)} selected={selected === id} onSelect={onSelect} />)}
+        {onTogglePin && (Object.keys(LOCKS) as UltimateEffector[]).map((effector) => <PinLock key={effector} effector={effector} pinned={!!pinned?.has(effector)} active={pinsActive ?? true} onToggle={onTogglePin} />)}
       </svg>
       <HandMap side="l" selected={selected} onSelect={onSelect} />
     </div>

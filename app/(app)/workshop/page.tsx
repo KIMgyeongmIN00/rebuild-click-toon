@@ -28,6 +28,10 @@ import { AdjustTab } from "@/components/pose-editor/workshop/adjust-tab";
 import { createUltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
+import { createOverlayLink } from "@/components/pose-editor/workshop/joint-overlay";
+import { DEFAULT_GIZMO, type GizmoMode } from "@/components/pose-editor/workshop/gizmo-bar";
+import { LIMB_LABEL, NO_PINS, withoutPins, type FigurePins, type PinMap } from "@/lib/pose/ultimate-rig-pins";
+import type { UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { buildPhotoFigures } from "@/lib/pose/photo-scene";
 import { photoCameraState } from "@/lib/pose/photo-camera";
 import { generationPose } from "@/lib/pose/capture-snapshot";
@@ -143,6 +147,11 @@ function localToCharacter(c: LocalCharacter): CharacterWithUrls {
   };
 }
 
+/** The undo history's state: the pose and the pins, compared by reference. */
+function sameEditorState(a: { pose: PoseState; pins: PinMap }, b: { pose: PoseState; pins: PinMap }) {
+  return a.pose === b.pose && a.pins === b.pins;
+}
+
 function PoseGenerator() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -152,7 +161,15 @@ function PoseGenerator() {
     null,
   );
   const [pose, setPose] = useState<PoseState>(DEFAULT_POSE);
-  const history = useUndoHistory(pose, setPose);
+  // 손·발 고정 (editor state, never saved): undo and redo carry them with the pose.
+  const [pins, setPins] = useState<PinMap>(NO_PINS);
+  const editorState = useMemo(() => ({ pose, pins }), [pose, pins]);
+  const restoreEditorState = useCallback((next: { pose: PoseState; pins: PinMap }) => { setPose(next.pose); setPins(next.pins); }, []);
+  const history = useUndoHistory(editorState, restoreEditorState, sameEditorState);
+  // Q/W/E (editor state, never saved): the canvas and the joint card follow it.
+  const [gizmo, setGizmo] = useState<GizmoMode>(DEFAULT_GIZMO);
+  // The canvas's joint overlay, shared with the joint card (live positions, typed moves, pins).
+  const [overlayLink] = useState(createOverlayLink);
   const [userId, setUserId] = useState<string | null>(null);
   const [photoRequest, setPhotoRequest] = useState<PhotoPoseRequest | null>(null);
   const initialPoseQuery = searchParams.get("q") ?? "";
@@ -316,8 +333,9 @@ function PoseGenerator() {
         }
       : restored;
     setPose(next);
+    setPins(NO_PINS);
     // Restoring the saved scene is the starting point, not an undo step.
-    history.rebase(next);
+    history.rebase({ pose: next, pins: NO_PINS });
     setSelection({ figureId: next.figures[0].id, bone: null });
     // Links from the home page: a composition becomes an undoable change on
     // top of the restored scene; ?photo=1 opens the photo popup.
@@ -463,7 +481,8 @@ function PoseGenerator() {
 
         if (pending && restored && resumable) {
           setPose(restored);
-          history.rebase(restored);
+          setPins(NO_PINS);
+          history.rebase({ pose: restored, pins: NO_PINS });
           setSelection({ figureId: restored.figures[0].id, bone: null });
           setExtraPrompt(pending.extraPrompt);
           // Never spend a generation on the member's behalf: ask first.
@@ -514,18 +533,20 @@ function PoseGenerator() {
   const { undo: undoEdit, redo: redoEdit } = history;
   // Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+V pastes a photo.
   // Text fields keep their own undo and paste; an open dialog keeps the keys.
+  // Read from `event.code`, so a Korean IME (ㅋ·ㅛ·ㄴ) still undoes, redoes and saves.
   useEffect(() => {
+    const letter = (event: KeyboardEvent) => event.code.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
     const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
     const dialogOpen = () => !!document.querySelector('[aria-modal="true"]');
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "s") {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && letter(event) === "s") {
         // Never the browser's "save page"; open the pose save window instead.
         event.preventDefault();
         if (!dialogOpen()) setSaveDialog("scene");
         return;
       }
       if (!(event.metaKey || event.ctrlKey) || event.altKey || typing(event.target) || dialogOpen()) return;
-      const key = event.key.toLowerCase();
+      const key = letter(event);
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undoEdit(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redoEdit(); }
     };
@@ -742,6 +763,7 @@ function PoseGenerator() {
     track("pose_preset_applied", { preset_id: id, preset_type: "duo" });
     if (needsPartner) track("figure_added", { figure_count: 2, via: "duo_preset" });
     notePoseEdit();
+    setPins((current) => withoutPins(current, pose.figures.slice(0, 2).map((figure) => figure.id)));
     setPose((current) => {
       if (current.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) return current;
       const figures = current.figures.length >= 2 ? current.figures : [...current.figures, {
@@ -762,6 +784,8 @@ function PoseGenerator() {
     if (!selectedFigureId) return;
     track("pose_preset_applied", { preset_id: id, preset_type: "single" });
     notePoseEdit();
+    // A new pose lets go of the old one's pinned hands and feet.
+    setPins((current) => withoutPins(current, [selectedFigureId]));
     updateFigure(selectedFigureId, (figure) => figure.ultimateRigPose ? { ...figure, ultimateRigPose: next } : figure);
   }, [selectedFigureId, notePoseEdit, updateFigure]);
 
@@ -772,6 +796,26 @@ function PoseGenerator() {
     if (!selectedFigureId) return;
     setSelection({ figureId: selectedFigureId, bone });
   }, [selectedFigureId]);
+
+  // 손·발 고정: the lock on the body map or the joint card's button. Pins act in IK only.
+  const togglePin = useCallback((effector: UltimateEffector) => {
+    if (!selectedFigureId) return;
+    if (!ikDragging) { toast.info("고정은 IK에서 작동해요", { description: "캔버스 아래 칩을 눌러 IK로 바꿔요." }); return; }
+    const figurePins = pins[selectedFigureId] ?? {};
+    const name = LIMB_LABEL[effector];
+    if (figurePins[effector]) {
+      const { [effector]: _released, ...rest } = figurePins;
+      void _released;
+      setPins((current) => ({ ...current, [selectedFigureId]: rest }));
+      toast.success(`${name} 고정을 풀었어요`);
+      return;
+    }
+    const pin = overlayLink.capturePin(effector);
+    if (!pin) return;
+    setPins((current) => ({ ...current, [selectedFigureId]: { ...current[selectedFigureId], [effector]: pin } }));
+    toast.success(`${name}${hasFinalConsonant(name) ? "을" : "를"} 이 위치에 고정했어요`);
+  }, [selectedFigureId, ikDragging, pins, overlayLink]);
+  const changePins = useCallback((figureId: string, next: FigurePins) => setPins((current) => ({ ...current, [figureId]: next })), []);
 
   // Joint card, hand shapes and pose tools hand back a whole new pose for the selected figure.
   const changeSelectedRigPose = useCallback((next: UltimateRigPose, message?: string) => {
@@ -799,6 +843,7 @@ function PoseGenerator() {
     if (entry.scope === "figure") {
       const target = pose.figures.find((figure) => figure.id === selectedFigureId);
       if (!target?.ultimateRigPose) { toast.info("자세를 적용할 새 모델 인물을 선택해 주세요."); return; }
+      setPins((current) => withoutPins(current, [target.id]));
       updateFigure(target.id, (figure) => ({ ...figure, ultimateRigPose: structuredClone(entry.pose), position: [figure.position[0], entry.height, figure.position[2]] }));
       return;
     }
@@ -1146,6 +1191,12 @@ function PoseGenerator() {
         onShowFingerPointsChange={setShowFingerPoints}
         onIkDraggingChange={setIkDragging}
         onLimitJointsChange={changeLimitJoints}
+        gizmo={gizmo}
+        onGizmoChange={setGizmo}
+        pins={pins}
+        onPinsChange={changePins}
+        link={overlayLink}
+        onGesture={history.hold}
         history={history}
         onPhotoRequest={(file) => setPhotoRequest({ id: crypto.randomUUID(), ...(file ? { file } : {}) })}
         result={{
@@ -1244,6 +1295,11 @@ function PoseGenerator() {
                 onChange: changeSelectedRigPose,
                 clipboard: poseClipboard,
                 onCopy: (copied) => { setPoseClipboard(copied); toast.success("포즈를 복사했어요", { description: "다른 인물을 골라 붙여넣을 수 있어요." }); },
+                gizmo,
+                link: overlayLink,
+                pins: selectedFigureId ? pins[selectedFigureId] : undefined,
+                onTogglePin: togglePin,
+                onGesture: history.hold,
               }}
               debug={process.env.NODE_ENV === "development" && searchParams.get("poseDebug") === "1" && (
                 <PoseDebugPanel

@@ -8,9 +8,11 @@ import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 /**
  * What a canvas gesture on the selected joint does (개발 전달 v1.1 §5, prototype `gizmo`):
  * - select (Q): points only pick, no rings, no hand/foot dragging.
- * - move (W): wrist and ankle points drag through the limb's IK, no rings. Another joint keeps
- *   its rings (it only rotates, the prototype's `effGizmo`) while W stays pressed.
- * - rotate (E): the selected joint's rings; wrist and ankle points still drag (the workroom's behavior before modes).
+ * - move (W): wrist and ankle points drag through the limb's IK (IK only), the hips point moves the
+ *   whole body (IK or FK), and the selected movable joint shows world-axis arrows (one axis at a time).
+ *   Another joint keeps its rings (it only rotates, the prototype's `effGizmo`) while W stays pressed.
+ * - rotate (E): the selected joint's rings; wrist, ankle and hips points still drag (the workroom's behavior before modes).
+ * IK / FK (the bar's chip, `ik`): FK turns every joint into rotation only, except the hips' move.
  * Editor state only, never saved.
  */
 export type GizmoMode = "select" | "move" | "rotate";
@@ -20,9 +22,10 @@ export const DEFAULT_GIZMO: GizmoMode = "rotate";
 
 const KEYS: Record<string, GizmoMode> = { KeyQ: "select", KeyW: "move", KeyE: "rotate" };
 
-/** Only wrists and ankles move (by IK), and only while "손·발 점 드래그" is on. */
-export function canMove(joint: UltimateJointId | null, ikDragging: boolean): boolean {
-  return ikDragging && controlJoint(joint)?.kind === "end";
+/** Wrists and ankles move by IK (IK only); the hips move the whole body in IK and FK (분석 5장 질문 1). */
+export function canMove(joint: UltimateJointId | null, ik: boolean): boolean {
+  const kind = controlJoint(joint)?.kind;
+  return kind === "root" || (ik && kind === "end");
 }
 
 /** Move falls back to rotate on a joint that cannot move (the prototype's `effGizmo`). */
@@ -30,9 +33,9 @@ export function effectiveGizmo(mode: GizmoMode, joint: UltimateJointId | null, i
   return mode === "move" && joint && !canMove(joint, ikDragging) ? "rotate" : mode;
 }
 
-/** Whether wrist and ankle points can be dragged in this mode. */
-export function dragsLimbs(mode: GizmoMode, ikDragging: boolean): boolean {
-  return ikDragging && mode !== "select";
+/** Whether points can be dragged at all in this mode (select only picks). */
+export function dragsPoints(mode: GizmoMode): boolean {
+  return mode !== "select";
 }
 
 /**
@@ -43,17 +46,22 @@ export function dragsLimbs(mode: GizmoMode, ikDragging: boolean): boolean {
  */
 export type GizmoHint = { text: string; note: boolean };
 
-export function gizmoHint(mode: GizmoMode, joint: UltimateJointId | null, ikDragging: boolean, hasPoints: boolean): GizmoHint {
+export function gizmoHint(mode: GizmoMode, joint: UltimateJointId | null, ik: boolean, hasPoints: boolean): GizmoHint {
   const info = (text: string): GizmoHint => ({ text, note: false });
+  const note = (text: string): GizmoHint => ({ text, note: true });
   if (!joint && !hasPoints) return info("이름표를 눌러 인물을 고르면 관절 점이 보여요");
-  if (mode === "move" && !ikDragging) return { text: "손·발 점 드래그가 꺼져 있어 회전만 돼요", note: true };
-  if (!joint) return info(mode === "move" ? "손목·발목 점을 끌면 팔·다리가 따라와요" : "점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요");
+  if (!joint) {
+    if (mode !== "move") return info("점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요");
+    return ik ? info("손목·발목·엉덩이 점을 끌어 옮겨요") : note("FK라 손·발은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요");
+  }
   if (mode === "select") return info("W 이동 · E 회전");
-  const limb = joint.startsWith("wrist") ? "팔 전체" : "다리 전체";
-  // Hips dragging is not built yet (분석 문서 6단계), so the note names only what moves today.
-  if (mode === "move") return canMove(joint, ikDragging) ? info(`점 끌기: ${limb}가 따라와요`) : { text: "이 관절은 회전만 돼요 · 손목·발목 점은 끌어서 옮겨요", note: true };
+  const whole = joint === "root" ? "몸 전체" : joint.startsWith("wrist") ? "팔 전체" : "다리 전체";
+  if (mode === "move") {
+    if (canMove(joint, ik)) return info(`점 끌기: ${whole}${joint === "root" ? "" : "가 따라와요"} · 화살표: 한 축`);
+    return note(ik ? "이 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요" : "FK라 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요");
+  }
   if (controlJoint(joint)?.kind === "finger") return info("손가락은 손 지도와 손 모양이 편해요");
-  return info(canMove(joint, ikDragging) ? `링을 돌려 방향을 바꿔요 · 점을 끌면 ${limb}가 따라와요` : "링을 돌려 방향을 바꿔요");
+  return info(canMove(joint, ik) ? `링을 돌려 방향을 바꿔요 · 점을 끌면 ${whole}${joint === "root" ? "가 움직여요" : "가 따라와요"}` : "링을 돌려 방향을 바꿔요");
 }
 
 /**
@@ -80,10 +88,11 @@ const MODES: { mode: GizmoMode; label: string; key: string; Icon: typeof Move }[
 ];
 
 /**
- * Q/W/E buttons at the canvas's bottom center, shown whenever a new-rig figure is on screen.
- * `active` is the chosen mode: W stays pressed on a joint that only rotates.
+ * Q/W/E buttons at the canvas's bottom center, shown whenever a new-rig figure is on screen, then
+ * a divider and the IK / FK chip (its text is the current one; it replaced the "손·발 점 드래그"
+ * view option, the same state). `active` is the chosen mode: W stays pressed on a joint that only rotates.
  */
-export function GizmoBar({ active, onChange }: { active: GizmoMode; onChange: (mode: GizmoMode) => void }) {
+export function GizmoBar({ active, onChange, ik, onIkChange }: { active: GizmoMode; onChange: (mode: GizmoMode) => void; ik: boolean; onIkChange: (ik: boolean) => void }) {
   return (
     <div role="toolbar" aria-label="조작 모드" data-gizmo-bar="" className="pointer-events-auto flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1 shadow-md">
       {MODES.map(({ mode, label, key, Icon }) => {
@@ -99,6 +108,12 @@ export function GizmoBar({ active, onChange }: { active: GizmoMode; onChange: (m
           </button>
         );
       })}
+      <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-[var(--border)]" />
+      <button type="button" data-ik-chip="" aria-label={ik ? "IK: 손·발을 끌면 팔·다리가 따라와요 · 눌러서 FK로" : "FK: 관절마다 회전만 해요 · 눌러서 IK로"}
+        title={ik ? "IK ↔ FK 전환 (지금 IK: 손·발 끌기·고정)" : "IK ↔ FK 전환 (지금 FK: 회전만, 엉덩이는 이동)"} onClick={() => onIkChange(!ik)}
+        className="flex h-11 min-w-11 items-center justify-center rounded-md border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2.5 font-mono text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--accent)]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:h-9 sm:pointer-coarse:h-11">
+        {ik ? "IK" : "FK"}
+      </button>
     </div>
   );
 }

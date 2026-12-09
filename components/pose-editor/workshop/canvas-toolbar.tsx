@@ -17,7 +17,6 @@ type Props = {
   limitJoints: boolean;
   onShowPointsChange: (value: boolean) => void;
   onShowFingerPointsChange: (value: boolean) => void;
-  onIkDraggingChange: (value: boolean) => void;
   onLimitJointsChange: (value: boolean) => void;
 };
 
@@ -37,7 +36,7 @@ function Tip({ label, align = "center" }: { label: string; align?: "center" | "e
  */
 export function CanvasToolbar({
   leading, trailing, controlsVisible, showPoints, showFingerPoints, ikDragging, limitJoints,
-  onShowPointsChange, onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange,
+  onShowPointsChange, onShowFingerPointsChange, onLimitJointsChange,
 }: Props) {
   const [open, setOpen] = useState<"view" | "help" | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -77,7 +76,6 @@ export function CanvasToolbar({
             {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" data-own-keys="" className="absolute left-0 top-full z-20 mt-2 w-56 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
               <ViewOption label="관절 점 상시 표시" note="끄면 주요 관절 13개와 고른 부위만 보여요" checked={showPoints} onChange={onShowPointsChange} />
               <ViewOption label="손가락 점" note="끄면 손목·손가락을 고른 손만 보여요" checked={showFingerPoints} onChange={onShowFingerPointsChange} />
-              <ViewOption label="손·발 점 드래그" note="끄면 손·발도 링으로만 돌리고 이동 모드는 회전처럼 동작해요" checked={ikDragging} onChange={onIkDraggingChange} />
             </div>}
           </span>
           <span className="group relative inline-flex">
@@ -105,9 +103,13 @@ export function CanvasToolbar({
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
               <dt className="font-semibold">점</dt>
-              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. 손·발 점 드래그가 꺼져 있어 손목·발목도 링으로 돌려요."}</dd>
+              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목·엉덩이 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. FK라 손목·발목은 링으로 돌리고, 엉덩이 점은 끌어서 옮겨요."}</dd>
               <dt className="font-semibold">모드</dt>
-              <dd className="text-[var(--muted)]">캔버스 아래 버튼으로 바꿔요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 손목·발목 끌기(다른 관절은 회전만) · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
+              <dd className="text-[var(--muted)]">캔버스 아래 버튼으로 바꿔요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 점 끌기, 화살표로 한 축만(다른 관절은 회전만) · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
+              <dt className="font-semibold">IK · FK</dt>
+              <dd className="text-[var(--muted)]">버튼 줄 오른쪽 칩. IK: 손·발을 끌면 팔·다리가 따라오고 고정이 작동해요. FK: 관절마다 회전만(엉덩이는 이동)</dd>
+              <dt className="font-semibold">고정</dt>
+              <dd className="text-[var(--muted)]">바디맵 자물쇠나 선택 관절 카드로 손·발을 그 자리에 고정해요. 엉덩이를 끌어 내리면 고정한 발로 앉아요</dd>
               <dt className="font-semibold">회전</dt>
               <dd className="text-[var(--muted)]">회전 모드에서 선택한 관절의 링을 끌어 돌려요. <span className="text-[var(--axis-x)]">X 빨강</span> · <span className="text-[var(--axis-y)]">Y 초록</span> · <span className="text-[var(--axis-z)]">Z 파랑</span></dd>
               <dt className="font-semibold">세부조정</dt>

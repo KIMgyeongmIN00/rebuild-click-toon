@@ -5,11 +5,12 @@ import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { CanvasToolbar } from "./canvas-toolbar";
-import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, gizmoCursor, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
-import { createOverlayLink, JointOverlay } from "./joint-overlay";
+import { dragsPoints, effectiveGizmo, gizmoCursor, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
+import { JointOverlay, type OverlayLink } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
 import { controlJoint } from "@/lib/pose/ultimate-rig-controls-map";
+import type { FigurePins, PinMap } from "@/lib/pose/ultimate-rig-pins";
 import { CANVAS_SIZES, type FigureMode, type PoseState, type Selection } from "@/types/pose";
 
 const PoseScene = dynamic(
@@ -45,12 +46,22 @@ type Props = {
   showPoints: boolean;
   /** 손가락 점: every knuckle point on both hands (otherwise only the selected hand's). */
   showFingerPoints: boolean;
+  /** IK (hands and feet drag their limb, pins act) or FK (rotation only, the hips still move): the bar's chip. */
   ikDragging: boolean;
   limitJoints: boolean;
   onShowPointsChange: (value: boolean) => void;
   onShowFingerPointsChange: (value: boolean) => void;
   onIkDraggingChange: (value: boolean) => void;
   onLimitJointsChange: (value: boolean) => void;
+  /** Q/W/E, editor state of the page (the joint card follows it). */
+  gizmo: GizmoMode;
+  onGizmoChange: (mode: GizmoMode) => void;
+  pins: PinMap;
+  onPinsChange: (figureId: string, pins: FigurePins) => void;
+  /** Shared with the joint card (position fields, pins). */
+  link: OverlayLink;
+  /** A 3D drag starts or ends (one undo step per drag). */
+  onGesture: (active: boolean) => void;
   history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean };
   /** Opens the photo pose flow, with a file when one was dropped. */
   onPhotoRequest: (file?: File) => void;
@@ -62,9 +73,11 @@ export function WorkshopCanvas({
   pose, selection, figureMode, boneEditing, onSelect, onRotateBone, onTransformFigure, registerCapture, registerCamera,
   figureLabels, pickedFigureId, onPickFigure, showPoints, showFingerPoints, ikDragging, limitJoints, onShowPointsChange,
   onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange, history, onPhotoRequest, result,
+  gizmo, onGizmoChange: setGizmo, pins, onPinsChange, link: overlay, onGesture,
 }: Props) {
   const [rigHint, setRigHint] = useState<string | null>(null);
-  const [overlay] = useState(createOverlayLink);
+  // A drag that cannot reach: "팔" or "다리" while it misses (the note above the bar, in red).
+  const [reachMiss, setReachMiss] = useState<string | null>(null);
   const aspect = pose.aspect;
   const dims = CANVAS_SIZES[aspect];
   const arNum = dims.w / dims.h;
@@ -72,7 +85,6 @@ export function WorkshopCanvas({
   const controlsVisible = !resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose);
 
   // Q/W/E (editor state, never saved). The bar shows whenever a new-rig figure is on screen.
-  const [gizmo, setGizmo] = useState<GizmoMode>(DEFAULT_GIZMO);
   // A joint point is hovered, pressed or dragged: its own label shows by it, so the bottom line steps aside.
   const [pointActive, setPointActive] = useState(false);
   const ultimate = pose.figures.filter((figure) => figure.ultimateRigPose);
@@ -83,8 +95,9 @@ export function WorkshopCanvas({
   const activeGizmo = effectiveGizmo(gizmo, joint, ikDragging);
   const modeHint = controlsVisible ? gizmoHint(gizmo, joint, ikDragging, hasPoints) : null;
   useGizmoKeys(controlsVisible, setGizmo);
-  // Scene hints (figure move ring, ring hover) win over the mode line, except W's note.
-  const hint = modeHint?.note ? modeHint : rigHint ? { text: rigHint, note: false } : modeHint;
+  // A miss while dragging wins; then W's note; then scene hints (figure move ring, ring hover); then the mode line.
+  const missHint = reachMiss && controlsVisible ? { text: `${reachMiss}${reachMiss === "팔" ? "이" : "가"} 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요`, note: true, danger: true } : null;
+  const hint: { text: string; note: boolean; danger?: boolean } | null = missHint ?? (modeHint?.note ? modeHint : rigHint ? { text: rigHint, note: false } : modeHint);
 
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
   // moving the mannequin or the camera: hide the result.
@@ -111,9 +124,9 @@ export function WorkshopCanvas({
         }}
       >
         <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
-          <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} active={!resultVisible}
-            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={dragsLimbs(gizmo, ikDragging)} limitJoints={limitJoints}
-            moveMode={gizmo === "move" && ikDragging} onPointActive={setPointActive} link={overlay}>
+          <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} onTransformFigure={onTransformFigure} active={!resultVisible}
+            showPoints={showPoints} showFingerPoints={showFingerPoints} canDrag={dragsPoints(gizmo)} ik={ikDragging} limitJoints={limitJoints}
+            moveMode={gizmo === "move"} pins={pins} onPinsChange={onPinsChange} onReachMiss={setReachMiss} onPointActive={setPointActive} link={overlay}>
             <PoseScene
               pose={pose}
               selection={selection}
@@ -134,6 +147,7 @@ export function WorkshopCanvas({
               onPickFigure={onPickFigure}
               onFrame={overlay.onFrame}
               pointerBlocked={overlay.pointerBlocked}
+              onGesture={onGesture}
             />
           </JointOverlay>
           <div
@@ -152,7 +166,7 @@ export function WorkshopCanvas({
               icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
               aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
-          } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
+          } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onLimitJointsChange={onLimitJointsChange} />
           {/*
             Bottom center: the Q/W/E bar, fixed in place, and one hint line just above it, out of the
             bar's flow (its length never moves the bar). The line passes the pointer through, so a
@@ -161,15 +175,17 @@ export function WorkshopCanvas({
           */}
           {!resultVisible && (controlsVisible || hint) && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center sm:bottom-4">
             <div className="relative flex max-w-full justify-center">
-              {hint && <div role="status" data-canvas-hint="" data-note={hint.note ? "" : undefined}
-                className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive ? "opacity-0" : ""} ${hint.note
+              {hint && <div role="status" data-canvas-hint="" data-note={hint.note ? "" : undefined} data-reach-miss={hint.danger ? "" : undefined}
+                className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive && !hint.danger ? "opacity-0" : ""} ${hint.danger
+                  ? "rounded-md border border-[var(--danger)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--danger)] shadow-md"
+                  : hint.note
                   ? "rounded-md border border-[var(--accent)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--accent)] shadow-md"
                   : "rounded-full bg-[#403748]/90 px-3 py-1.5 text-white max-sm:hidden"}`}>
                 <span className="block truncate">{hint.text}</span>
                 {/* W's note points down at the W button, the bar's middle one. */}
-                {hint.note && controlsVisible && <span aria-hidden="true" className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-[var(--accent)]" />}
+                {hint.note && controlsVisible && <span aria-hidden="true" className={`absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent ${hint.danger ? "border-t-[var(--danger)]" : "border-t-[var(--accent)]"}`} />}
               </div>}
-              {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} />}
+              {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} ik={ikDragging} onIkChange={onIkDraggingChange} />}
             </div>
           </div>}
           {resultVisible && result.url && result.toolbar}
