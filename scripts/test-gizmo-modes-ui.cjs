@@ -60,18 +60,60 @@ function helpers(page) {
     await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
     await page.mouse.up();
   };
-  return { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag };
+  // The bar's box and the hint line's box; the bar must never move and the line must sit above it.
+  const layout = () => page.evaluate(() => {
+    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const line = document.querySelector("[data-canvas-hint]");
+    return { bar: box(document.querySelector("[data-gizmo-bar]")), hint: line && getComputedStyle(line).display !== "none" ? box(line) : null, hintOpacity: line ? getComputedStyle(line).opacity : null };
+  });
+  const clear = (l) => !l.hint || l.hint.y + l.hint.h <= l.bar.y;
+  return { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag, layout, clear };
 }
 
 async function desktop(browser) {
   const page = await open(browser, { width: 1440, height: 900 });
-  const { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag } = helpers(page);
+  const { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag, layout, clear } = helpers(page);
 
-  // Nothing selected: no bar, the hint says how to start.
-  assert.equal(await bar.count(), 0, "no bar without a selected joint");
+  // Nothing selected: the bar already shows the mode (default rotate), the hint says how to start.
+  await bar.waitFor();
+  assert.equal(await pressed(), "rotate", "the bar shows before any joint is picked");
   assert.match(await hint(), /점을 눌러 관절을 골라요/);
+  const home = await layout();
+  assert.ok(clear(home), "hint line above the bar");
 
-  // A joint opens the bar in the default mode: rotate (rings, hands and feet still drag).
+  // W with nothing selected: W is pressed and the line names what moves; only wrists and ankles stand out.
+  await key("KeyW", "w");
+  assert.equal(await pressed(), "move", "W shows as pressed without a joint");
+  assert.match(await hint(), /손목·발목 점을 끌면/);
+  assert.deepEqual(await page.$$eval("[data-joint-dot][data-movable]", (els) => els.map((el) => el.getAttribute("data-joint-dot")).sort()), ["ankle_l", "ankle_r", "wrist_l", "wrist_r"]);
+  assert.deepEqual((await layout()).bar, home.bar, "the bar stays put when the line changes");
+  // Dragging an ankle that was never selected moves the leg and selects the ankle.
+  const standing = await joints();
+  await drag(await dot("ankle_r"), 50, -60);
+  const lifted = await joints();
+  assert.ok(["hip_r", "knee_r"].every((joint) => JSON.stringify(lifted[joint]) !== JSON.stringify(standing[joint])), "W drags the leg from an unselected ankle");
+  assert.equal(await selected(), "ankle_r");
+  assert.match(await hint(), /점 끌기: 다리 전체/);
+  // Dragging a point that cannot move turns the view, never the pose, and keeps the selection.
+  await drag(await dot("knee_l"), 60, 0);
+  assert.deepEqual(await joints(), lifted, "a knee drag in W leaves the pose");
+  assert.equal(await selected(), "ankle_r");
+  // Hovering a point: its label shows by the point, the bottom line steps aside, the bar stays.
+  const ankle = await dot("ankle_l");
+  await page.mouse.move(ankle.x, ankle.y);
+  await page.waitForTimeout(300);
+  const tip = await page.$eval("[data-point-tip]", (el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, visible: getComputedStyle(el).visibility === "visible", bottom: r.bottom, cx: r.x + r.width / 2 }; });
+  assert.ok(tip.visible && /발목 · 끌어서 옮기기/.test(tip.text), `hover label by the point (${tip.text})`);
+  assert.ok(tip.bottom <= ankle.y && Math.abs(tip.cx - ankle.x) < 120, "hover label just above the point");
+  const hovering = await layout();
+  assert.equal(hovering.hintOpacity, "0", "the bottom line steps aside while a point is hovered");
+  assert.deepEqual(hovering.bar, home.bar);
+  await page.keyboard.press("Escape");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 30000 });
+  await page.waitForTimeout(2000);
+
+  // A joint keeps the default mode: rotate (rings, hands and feet still drag).
   const elbow = await dot("elbow_l");
   await page.mouse.click(elbow.x, elbow.y);
   assert.equal(await selected(), "elbow_l");
@@ -89,11 +131,17 @@ async function desktop(browser) {
   const bare = await pixels(elbow);
   assert.ok(changed(withRings, bare) > 150, `rings leave in select mode (${changed(withRings, bare)} px)`);
 
-  // W on the elbow: it only rotates, so the rings come back and a toast says why.
+  // W on the elbow: W stays pressed, the elbow only rotates (rings come back), and a note right
+  // above the bar says so (no toast, which showed far from the bar).
+  const plain = await layout();
   await bar.getByRole("button", { name: "이동 (W)", exact: true }).click();
-  assert.equal(await pressed(), "rotate", "move falls back to rotate on a rotate-only joint");
-  assert.match(await hint(), /^이 관절은 회전만 돼요/);
-  await page.getByText("이동은 손목·발목만 돼요", { exact: false }).waitFor();
+  assert.equal(await pressed(), "move", "W stays pressed on a rotate-only joint");
+  assert.match(await hint(), /^이 관절은 회전만 돼요 · 손목·발목 점은 끌어서 옮겨요$/);
+  assert.equal(await page.locator("[data-canvas-hint][data-note]").count(), 1, "shown as W's note");
+  assert.equal(await page.locator("[data-sonner-toast]").count(), 0, "no toast");
+  const noted = await layout();
+  assert.deepEqual(noted.bar, plain.bar, "the note never moves the bar");
+  assert.ok(clear(noted) && noted.hint.h < 40, "the note is one line above the bar");
   await still();
   assert.ok(changed(await pixels(elbow), bare) > 150, "rings show again");
 
@@ -101,7 +149,7 @@ async function desktop(browser) {
   await key("KeyQ", "q", { ctrlKey: true });
   await key("KeyQ", "q", { metaKey: true });
   await key("KeyA", "q");
-  assert.equal(await page.evaluate(() => document.querySelector('[data-gizmo-bar] [aria-pressed="true"]')?.getAttribute("aria-label")), "회전 (E)");
+  assert.equal(await page.evaluate(() => document.querySelector('[data-gizmo-bar] [aria-pressed="true"]')?.getAttribute("aria-label")), "이동 (W)");
   await page.evaluate(() => { const input = document.createElement("input"); input.id = "probe-input"; document.body.append(input); });
   await page.focus("#probe-input");
   await page.keyboard.press("q");
@@ -123,7 +171,7 @@ async function desktop(browser) {
   await drag(wrist, -80, 120);
   assert.deepEqual(await joints(), before, "no hand dragging in select mode");
   await page.keyboard.press("Escape");
-  await bar.waitFor({ state: "detached" });
+  assert.equal(await selected(), null);
   // Reload to put the camera back for the next drags.
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 30000 });
@@ -154,13 +202,13 @@ async function desktop(browser) {
   await drag(await dot("wrist_l"), 40, -40);
   assert.notDeepEqual(await joints(), bent, "rotate mode still drags the hand");
 
-  // "손·발 점 드래그" off: nothing moves, so W acts as rotate and the wrist no longer drags.
+  // "손·발 점 드래그" off: nothing moves, so W rotates (still pressed, with a note) and the wrist no longer drags.
   await page.getByRole("button", { name: "보기 옵션" }).click();
   await page.getByLabel("손·발 점 드래그").uncheck();
   await page.getByRole("button", { name: "보기 옵션" }).click();
   await key("KeyW", "w");
-  assert.equal(await pressed(), "rotate");
-  await page.getByText("손·발 점 드래그가 꺼져 있어 회전만 돼요").waitFor();
+  assert.equal(await pressed(), "move");
+  assert.equal(await hint(), "손·발 점 드래그가 꺼져 있어 회전만 돼요");
   const frozen = await joints();
   await drag(await dot("wrist_l"), -60, 60);
   assert.deepEqual(await joints(), frozen, "no hand dragging while the toggle is off");
@@ -187,18 +235,38 @@ async function desktop(browser) {
     await page.screenshot({ path: path.join(shots, "pc-1440-select.png") });
   }
 
-  // Esc clears the joint and hides the bar.
+  // Esc clears the joint; the bar stays where it was.
+  const beforeEsc = await layout();
   await page.keyboard.press("Escape");
-  await bar.waitFor({ state: "detached" });
+  assert.equal(await selected(), null);
+  assert.deepEqual((await layout()).bar, beforeEsc.bar);
+  await page.close();
+}
+
+// 1024 wide with the panel folded: the bar sits at the canvas's bottom center, the line above it.
+async function folded(browser) {
+  const page = await open(browser, { width: 1024, height: 768 });
+  const { bar, layout, clear } = helpers(page);
+  await page.getByRole("button", { name: "포즈 작업실 접기" }).click();
+  await page.waitForTimeout(800);
+  await bar.waitFor();
+  const l = await layout();
+  const canvas = await page.locator("canvas").boundingBox();
+  assert.ok(Math.abs(l.bar.x + l.bar.w / 2 - (canvas.x + canvas.width / 2)) < 2, "bar centered in the canvas");
+  assert.ok(l.bar.y + l.bar.h <= canvas.y + canvas.height && clear(l), "bar inside the canvas, line above it");
+  if (shots) await page.screenshot({ path: path.join(shots, "pc-1024-folded.png") });
   await page.close();
 }
 
 async function mobile(browser) {
   const page = await open(browser, { width: 390, height: 844 });
-  const { dot, bar, pressed, still } = helpers(page);
+  const { dot, bar, pressed, still, layout, clear } = helpers(page);
+  // The bar shows before any joint is picked; on a phone only W's note takes the line above it.
+  await bar.waitFor();
+  const start = await layout();
+  assert.equal(start.hint, null, "no general hint line on a phone");
   const wrist = await dot("wrist_r");
   await page.touchscreen.tap(wrist.x, wrist.y);
-  await bar.waitFor();
   for (const name of ["선택 (Q)", "이동 (W)", "회전 (E)"]) {
     const box = await bar.getByRole("button", { name, exact: true }).boundingBox();
     assert.ok(box.height >= 44 && box.width >= 44, `${name} is a 44px touch target (${box.width}x${box.height})`);
@@ -211,7 +279,16 @@ async function mobile(browser) {
   assert.ok(barBox.y + barBox.height <= canvasBox.y + canvasBox.height && barBox.x >= canvasBox.x && barBox.x + barBox.width <= canvasBox.x + canvasBox.width, "bar inside the canvas");
   const lowest = await page.$$eval("[data-joint-dot][visibility='visible']", (els) => Math.max(...els.map((el) => el.getBoundingClientRect().bottom)));
   assert.ok(barBox.y > lowest, `bar below the points (${Math.round(barBox.y)} > ${Math.round(lowest)})`);
+  assert.deepEqual((await layout()).bar, start.bar, "the bar stays put");
   if (shots) { await still(); await page.screenshot({ path: path.join(shots, "mobile-390-move.png") }); }
+  // W on the elbow: the note fits one line inside the canvas, above the bar.
+  const elbow = await dot("elbow_r");
+  await page.touchscreen.tap(elbow.x, elbow.y);
+  await page.waitForTimeout(300);
+  const noted = await layout();
+  assert.deepEqual(noted.bar, start.bar, "the note never moves the bar");
+  assert.ok(noted.hint && clear(noted) && noted.hint.h < 40 && noted.hint.x >= canvasBox.x && noted.hint.x + noted.hint.w <= canvasBox.x + canvasBox.width, "one-line note inside the canvas, above the bar");
+  if (shots) await page.screenshot({ path: path.join(shots, "mobile-390-note.png") });
   await page.close();
 }
 
@@ -219,8 +296,9 @@ async function main() {
   const browser = await chromium.launch(launchOptions({ timeout: 10000 }));
   try {
     await desktop(browser);
+    await folded(browser);
     await mobile(browser);
-    console.log("Gizmo modes: bar on selection, Q/W/E by key code and buttons, rings and hand dragging per mode, guarded keys.");
+    console.log("Gizmo modes: bar always at the bottom center, Q/W/E by key code and buttons, rings and hand dragging per mode, guarded keys.");
   } finally {
     await browser.close();
   }
