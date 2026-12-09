@@ -4,8 +4,8 @@
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `workshop-canvas.tsx` | 가운데 캔버스: 3D 장면, 관절 점·뼈 선, 출력 프레임, 결과 겹쳐 보기·비교, 툴바, 하단 가운데 고정 기즈모 바와 그 위 안내 한 줄(W 노트 > 장면 안내 > 모드 안내) |
-| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 IK/FK 칩, 모드별 안내 문구·W 노트, 단축키 |
+| `workshop-canvas.tsx` | 가운데 캔버스: 3D 장면, 관절 점·뼈 선, 출력 프레임, 결과 겹쳐 보기·비교, 툴바, 하단 가운데 고정 기즈모 바와 그 위 즉각 피드백 한 줄(도달 실패 > 장면 안내) |
+| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 IK/FK 칩, 버튼별 호버 툴팁(`modeTip`·`ikTip`, W 노트 포함), 단축키 |
 | `joint-overlay.tsx` | 3D 마네킹 위 관절 점·뼈 선, 손·발·엉덩이 끌기(IK), W 축 화살표, 도달 실패 점선, 손·발 고정 유지(DOM SVG, 선택 인물만, 아래 "관절 점·뼈 선"·"끌기·고정") |
 | `canvas-toolbar.tsx`, `bone-broken-icon.tsx` | 캔버스 툴바: 되돌리기·다시·사진 · 보기 ▾(관절 점 상시 표시, 손가락 점) · 관절 회전 제한(켜짐 lucide `Bone`, 꺼짐 부러진 뼈) / 결과 보기 · `?` 안내(모드 설명 포함). `?` 키로 안내, Esc로 메뉴 닫기. 보기 메뉴·안내는 `data-own-keys`라 안에서 Q/W/E가 모드를 바꾸지 않는다 |
 | `adjust-tab.tsx` | 세부조정 탭: 편집할 인물 → 안쪽 탭 마네킹 / 카메라(인물 배치·렌즈 왜곡·비율·조명). 이전 모델 인물은 마네킹 탭에 "새 모델로 전환"만 |
@@ -45,17 +45,18 @@
 
 ## 조작 모드 (`gizmo-bar.tsx`)
 - 모드·IK/FK는 편집기 상태(페이지), 저장하지 않는다. 새로고침하면 기본(E, IK)으로 돌아간다.
-- Q 선택: 점은 고르기만, 링 없음, 끌기 없음(점에서 시작한 끌기는 시점 회전). W 이동: 끌 수 있는 점 끌기, 축 화살표, 링 없음, 끌 수 있는 점 강조. 이동이 안 되는 관절에서는 회전으로 대신하되(링 표시) **W 버튼은 눌린 채** 두고, 바 바로 위 W 노트로 알린다(토스트 금지: 바에서 멀리 뜬다). E 회전: 링 + 점 끌기.
+- Q 선택: 점은 고르기만, 링 없음, 끌기 없음(점에서 시작한 끌기는 시점 회전). W 이동: 끌 수 있는 점 끌기, 축 화살표, 링 없음, 끌 수 있는 점 강조. 이동이 안 되는 관절에서는 회전으로 대신하되(링 표시) **W 버튼은 눌린 채** 두고, W 툴팁의 노트(`data-note`)로 알린다(토스트 금지: 바에서 멀리 뜬다). E 회전: 링 + 점 끌기.
 - 바 오른쪽 IK/FK 칩(`data-ik-chip`)이 보기 메뉴의 "손·발 점 드래그"를 대체했다(같은 상태, 기획·프로토타입이 바에 둔다). FK: 손목·발목도 링으로만 돌리고 고정이 쉰다, 엉덩이는 여전히 끈다.
 - 바는 새 리그 인물이 화면에 있으면 관절 선택과 무관하게 항상 캔버스 하단 가운데에 고정, 결과 보기 중엔 숨김. DOM이라 캡처에 없다. 버튼 `aria-pressed`는 고른 모드, 모바일·터치 44px.
-- 안내 한 줄은 바 위, 바의 흐름 밖(`absolute bottom-full`)이라 길이·유무가 바를 움직이지 않는다. 한 줄 말줄임, `pointer-events-none`(아래 점·휠·핀치 통과). 폰 폭(<640px)에서는 W 노트만 보인다.
+- 모드 설명은 캔버스에 계속 띄우지 않고 **버튼 호버 툴팁**(`data-bar-tip`, 2026-12-09 사용자 결정)에만 둔다. Q/W/E는 모드 설명 + 단축키 + 선택 상태 한 줄(W: 이동 안 되는 관절의 노트, E: 손가락, 2인 장면 인물 선택 전 안내), IK/FK 칩은 라벨 그대로 두고 지금 상태에서 끌기가 하는 일(`ikTip`, joint-overlay의 `canMove`·핀·엉덩이와 맞춘다). 툴팁은 바 위 가운데(`max-w min(22rem, 100cqw-1.5rem)`, 390에서도 캔버스 안), `pointer-events-none`, 마우스 hover(`pointer-fine`)·키보드 포커스(`:focus-visible`)에만 보이고 `aria-describedby`로 연결한다. 바 버튼에 `title`을 두지 않는다(이중 툴팁). 터치 화면은 hover가 없어 툴팁이 뜨지 않는다(탭 뒤 붙어 남는 것 방지) — 같은 설명은 `?` 안내에 있다.
+- 바 위 한 줄(`data-canvas-hint`)은 즉각 피드백만: 도달 실패(빨강, 폰 포함)와 장면 안내(발밑 링·링 hover, PC만). 바의 흐름 밖(`absolute bottom-full`)이라 바를 움직이지 않는다. 한 줄 말줄임, `pointer-events-none`(아래 점·휠·핀치 통과).
 - 단축키는 `event.code`(KeyQ/W/E, 한글 입력기의 ㅂ·ㅈ·ㄷ 포함. 페이지의 Ctrl+Z/Y/S도 `event.code`). Ctrl·Meta·Alt 조합, 입력란·contenteditable, `[role=dialog]`·`[role=menu]`·`[data-own-keys]` 안, 열린 모달·메뉴가 있으면 무시. 새 리그 인물이 없거나 결과 보기 중이면 듣지 않는다.
 - 캔버스 툴바 버튼(36px)은 터치 화면에서 보이지 않는 테두리로 44px까지 눌린다(`pointer-fine:after:hidden`).
 
 ## 같이 바꿀 것
 - 툴바·세부조정 구성: `scripts/test-pose-control-panel.cjs`.
 - 관절 점·뼈 선: `scripts/test-joint-overlay-ui.cjs`(브라우저), `scripts/test-ultimate-joint-segments.cjs`(GLB 대조).
-- 조작 모드·기즈모 바: `scripts/test-gizmo-modes-ui.cjs`(브라우저: W 노트·끌기, IK/FK 칩, 바 위치 불변, 1024 패널 접힘, 390. `SCREENSHOT_DIR`을 주면 스크린샷).
+- 조작 모드·기즈모 바: `scripts/test-gizmo-modes-ui.cjs`(브라우저: 버튼별 툴팁 문구·W 노트·IK/FK 상태 문구, 상시 칩·`title` 없음, 끌기, 바 위치 불변, 1024 패널 접힘, 390 포커스 툴팁 폭. `SCREENSHOT_DIR`을 주면 스크린샷).
 - 끌기·고정: `scripts/test-pose-ik-pins-ui.cjs`(브라우저: 축 화살표, 위치 입력, 도달 실패, 엉덩이·접지, 고정, IK/FK, 끌기당 취소 1단계, Ctrl+ㅋ, 390 터치 44px), 계산은 `lib/pose/AGENTS.md`의 테스트.
 - 생성 서랍: `scripts/test-generation-drawer-ui.cjs`(브라우저: 덮기, 프롬프트 고정·숨김).
 - `scripts/test-workshop-tabs.cjs`, `lib/providers/prompt.ts`.

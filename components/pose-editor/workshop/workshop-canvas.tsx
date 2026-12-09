@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { CanvasToolbar } from "./canvas-toolbar";
-import { dragsPoints, effectiveGizmo, gizmoCursor, GizmoBar, gizmoHint, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
+import { dragsPoints, effectiveGizmo, gizmoCursor, GizmoBar, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
 import { JointOverlay, type OverlayLink } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
@@ -93,11 +93,11 @@ export function WorkshopCanvas({
   // Points are drawn for the selected new-rig figure, or the only one when nothing is selected (joint-overlay).
   const hasPoints = !!selectedFigure || (!selection && ultimate.length === 1);
   const activeGizmo = effectiveGizmo(gizmo, joint, ikDragging);
-  const modeHint = controlsVisible ? gizmoHint(gizmo, joint, ikDragging, hasPoints) : null;
   useGizmoKeys(controlsVisible, setGizmo);
-  // A miss while dragging wins; then W's note; then scene hints (figure move ring, ring hover); then the mode line.
-  const missHint = reachMiss && controlsVisible ? { text: `${reachMiss}${reachMiss === "팔" ? "이" : "가"} 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요`, note: true, danger: true } : null;
-  const hint: { text: string; note: boolean; danger?: boolean } | null = missHint ?? (modeHint?.note ? modeHint : rigHint ? { text: rigHint, note: false } : modeHint);
+  // Only passing feedback takes the line above the bar: a miss while dragging, else a scene hint
+  // (figure move ring, ring hover). What each mode does lives in the bar's tooltips.
+  const missHint = reachMiss && controlsVisible ? { text: `${reachMiss}${reachMiss === "팔" ? "이" : "가"} 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요`, danger: true } : null;
+  const hint: { text: string; danger?: boolean } | null = missHint ?? (rigHint ? { text: rigHint } : null);
 
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
   // moving the mannequin or the camera: hide the result.
@@ -168,24 +168,22 @@ export function WorkshopCanvas({
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
           } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onLimitJointsChange={onLimitJointsChange} />
           {/*
-            Bottom center: the Q/W/E bar, fixed in place, and one hint line just above it, out of the
-            bar's flow (its length never moves the bar). The line passes the pointer through, so a
-            point under it still takes the click; it steps aside while a point is hovered or dragged
-            (the point has its own label) and, on a phone, shows only W's note. DOM, never captured.
+            Bottom center: the Q/W/E bar, fixed in place. Its buttons explain themselves in tooltips
+            above it; nothing about the mode stays on the canvas. The line above the bar is only
+            passing feedback (a reach miss in red, a scene hint on PC), out of the bar's flow (it never
+            moves the bar), passing the pointer through, and stepping aside while a point is hovered or
+            dragged (the point has its own label) unless it is the miss. DOM, never captured.
           */}
           {!resultVisible && (controlsVisible || hint) && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center sm:bottom-4">
             <div className="relative flex max-w-full justify-center">
-              {hint && <div role="status" data-canvas-hint="" data-note={hint.note ? "" : undefined} data-reach-miss={hint.danger ? "" : undefined}
+              {hint && <div role="status" data-canvas-hint="" data-reach-miss={hint.danger ? "" : undefined}
                 className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive && !hint.danger ? "opacity-0" : ""} ${hint.danger
                   ? "rounded-md border border-[var(--danger)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--danger)] shadow-md"
-                  : hint.note
-                  ? "rounded-md border border-[var(--accent)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--accent)] shadow-md"
                   : "rounded-full bg-[#403748]/90 px-3 py-1.5 text-white max-sm:hidden"}`}>
                 <span className="block truncate">{hint.text}</span>
-                {/* W's note points down at the W button, the bar's middle one. */}
-                {hint.note && controlsVisible && <span aria-hidden="true" className={`absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent ${hint.danger ? "border-t-[var(--danger)]" : "border-t-[var(--accent)]"}`} />}
+                {hint.danger && controlsVisible && <span aria-hidden="true" className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-[var(--danger)]" />}
               </div>}
-              {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} ik={ikDragging} onIkChange={onIkDraggingChange} />}
+              {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} ik={ikDragging} onIkChange={onIkDraggingChange} joint={joint} hasPoints={hasPoints} />}
             </div>
           </div>}
           {resultVisible && result.url && result.toolbar}

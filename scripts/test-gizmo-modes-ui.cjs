@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 // Workroom Q/W/E modes and the gizmo bar (components/pose-editor/workshop/gizmo-bar.tsx).
 // Start the app first (npm run dev); optionally set TEST_BASE_URL, CHROME_PATH and
-// SCREENSHOT_DIR (saves PC and 390px screenshots there).
+// SCREENSHOT_DIR (saves PC and 390px screenshots there, tooltips shown).
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require("playwright");
@@ -33,8 +33,16 @@ function helpers(page) {
     const values = await Promise.all(["선택 (Q)", "이동 (W)", "회전 (E)"].map((name) => bar.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")));
     return ["select", "move", "rotate"][values.indexOf("true")];
   };
-  // The hover hint wins over the mode hint: read it with the pointer off the canvas.
-  const hint = async () => { await page.mouse.move(2, 2); await page.waitForTimeout(100); return page.locator("[data-canvas-hint]").textContent(); };
+  // A bar button's tooltip (data-bar-tip: gizmo-select / gizmo-move / gizmo-rotate / ik): its text, and which show.
+  const tip = (name) => page.locator(`[data-bar-tip="${name}"]`).textContent();
+  const shownTips = async () => { await page.waitForTimeout(250); return page.$$eval("[data-bar-tip]", (els) => els.filter((el) => getComputedStyle(el).visibility === "visible").map((el) => el.getAttribute("data-bar-tip"))); };
+  const button = (name) => name === "ik" ? page.locator("[data-ik-chip]") : bar.getByRole("button", { name, exact: true });
+  const hover = (name) => button(name).hover();
+  // From the keyboard: a key press first, so the script focus counts as keyboard focus (:focus-visible).
+  const keyFocus = async (name) => { await page.keyboard.press("Shift"); await button(name).focus(); };
+  const blur = () => page.evaluate(() => document.activeElement?.blur());
+  // The line above the bar holds only passing feedback (a reach miss, a scene hint), never the mode.
+  const lines = () => page.locator("[data-canvas-hint]").count();
   // A synthetic key as a Korean IME sends it: `key` is the jamo, `code` the physical key.
   const key = (code, keyText, extra = {}) => page.evaluate(([code, keyText, extra]) => {
     (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { code, key: keyText, bubbles: true, cancelable: true, ...extra }));
@@ -60,54 +68,80 @@ function helpers(page) {
     await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
     await page.mouse.up();
   };
-  // The bar's box and the hint line's box; the bar must never move and the line must sit above it.
+  // The bar's box, the line's box and the shown tooltip's box: the bar never moves, the others sit above it.
   const layout = () => page.evaluate(() => {
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
     const line = document.querySelector("[data-canvas-hint]");
-    return { bar: box(document.querySelector("[data-gizmo-bar]")), hint: line && getComputedStyle(line).display !== "none" ? box(line) : null, hintOpacity: line ? getComputedStyle(line).opacity : null };
+    const shown = [...document.querySelectorAll("[data-bar-tip]")].find((el) => getComputedStyle(el).visibility === "visible");
+    return { bar: box(document.querySelector("[data-gizmo-bar]")), hint: line && getComputedStyle(line).display !== "none" ? box(line) : null, tip: box(shown) };
   });
-  const clear = (l) => !l.hint || l.hint.y + l.hint.h <= l.bar.y;
-  return { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag, layout, clear };
+  const clear = (l) => (!l.hint || l.hint.y + l.hint.h <= l.bar.y) && (!l.tip || l.tip.y + l.tip.h <= l.bar.y);
+  return { dot, selected, joints, bar, pressed, tip, shownTips, button, hover, keyFocus, blur, lines, key, pixels, changed, still, drag, layout, clear };
 }
 
 async function desktop(browser) {
   const page = await open(browser, { width: 1440, height: 900 });
-  const { dot, selected, joints, bar, pressed, hint, key, pixels, changed, still, drag, layout, clear } = helpers(page);
+  const { dot, selected, joints, bar, pressed, tip, shownTips, button, hover, keyFocus, blur, lines, key, pixels, changed, still, drag, layout, clear } = helpers(page);
 
-  // Nothing selected: the bar already shows the mode (default rotate), the hint says how to start.
+  // Nothing selected: the bar shows the mode (default rotate); no mode line stays on the canvas.
   await bar.waitFor();
   assert.equal(await pressed(), "rotate", "the bar shows before any joint is picked");
-  assert.match(await hint(), /점을 눌러 관절을 골라요/);
+  await still();
+  assert.equal(await lines(), 0, "no mode chip above the bar");
+  assert.deepEqual(await shownTips(), [], "no tooltip until a button is hovered");
+  assert.equal(await bar.locator("[title]").count(), 0, "no native title tooltip on the bar (no double tooltip)");
   const home = await layout();
-  assert.ok(clear(home), "hint line above the bar");
 
-  // W with nothing selected: W is pressed and the line names what moves; only wrists, ankles and the hips stand out.
+  // Each button explains its mode in a tooltip above the bar, linked by aria-describedby; the bar stays put.
+  const expected = {
+    "선택 (Q)": ["gizmo-select", /^선택 Q.*점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요.*고르기만 해요$/],
+    "이동 (W)": ["gizmo-move", /^이동 W.*점 끌기: 손목·발목은 팔·다리 전체가 따라오고, 엉덩이는 몸 전체가 움직여요.*화살표: 한 축/],
+    "회전 (E)": ["gizmo-rotate", /^회전 E.*링을 돌려 방향을 바꿔요.*손목·발목·엉덩이 점은 끌어서 옮겨요$/],
+    ik: ["ik", /^지금 IK.*W·E에서 손목·발목 점을 끌면 팔·다리 전체가 따라와요.*고정한 손·발은 그 자리에 남아요.*엉덩이 점을 끌면 몸 전체가 움직여요.*누르면 FK로 바꿔요$/],
+  };
+  for (const [name, [tipName, text]] of Object.entries(expected)) {
+    await hover(name);
+    assert.deepEqual(await shownTips(), [tipName], `hovering ${name} shows only its tooltip`);
+    assert.match(await tip(tipName), text);
+    const described = await button(name).getAttribute("aria-describedby");
+    assert.equal(await page.locator(`[id="${described}"]`).getAttribute("data-bar-tip"), tipName, `${name} is described by its tooltip`);
+    const l = await layout();
+    assert.deepEqual(l.bar, home.bar, "a tooltip never moves the bar");
+    assert.ok(clear(l), `${name}'s tooltip sits above the bar`);
+    assert.equal(await page.locator(`[data-bar-tip="${tipName}"]`).evaluate((el) => getComputedStyle(el).pointerEvents), "none", "the tooltip passes wheel and pinch to the canvas");
+  }
+  await still();
+  assert.deepEqual(await shownTips(), [], "the tooltip leaves with the pointer");
+  // Keyboard focus shows it too; a mouse click's focus does not keep it.
+  await keyFocus("회전 (E)");
+  assert.deepEqual(await shownTips(), ["gizmo-rotate"], "keyboard focus shows the tooltip");
+  await blur();
+
+  // W with nothing selected: W is pressed; only wrists, ankles and the hips stand out, and still no line.
   await key("KeyW", "w");
   assert.equal(await pressed(), "move", "W shows as pressed without a joint");
-  assert.match(await hint(), /손목·발목·엉덩이 점을 끌어 옮겨요/);
+  assert.equal(await lines(), 0);
   assert.deepEqual(await page.$$eval("[data-joint-dot][data-movable]", (els) => els.map((el) => el.getAttribute("data-joint-dot")).sort()), ["ankle_l", "ankle_r", "root", "wrist_l", "wrist_r"]);
-  assert.deepEqual((await layout()).bar, home.bar, "the bar stays put when the line changes");
+  assert.deepEqual((await layout()).bar, home.bar, "the bar stays put");
   // Dragging an ankle that was never selected moves the leg and selects the ankle.
   const standing = await joints();
   await drag(await dot("ankle_r"), 50, -60);
   const lifted = await joints();
   assert.ok(["hip_r", "knee_r"].every((joint) => JSON.stringify(lifted[joint]) !== JSON.stringify(standing[joint])), "W drags the leg from an unselected ankle");
   assert.equal(await selected(), "ankle_r");
-  assert.match(await hint(), /점 끌기: 다리 전체/);
+  assert.equal(await page.locator('[data-bar-tip="gizmo-move"] [data-tip-context]').count(), 0, "a movable joint adds nothing to W's tooltip");
   // Dragging a point that cannot move turns the view, never the pose, and keeps the selection.
   await drag(await dot("knee_l"), 60, 0);
   assert.deepEqual(await joints(), lifted, "a knee drag in W leaves the pose");
   assert.equal(await selected(), "ankle_r");
-  // Hovering a point: its label shows by the point, the bottom line steps aside, the bar stays.
+  // Hovering a point: its label shows by the point (kept as it was), the bar stays.
   const ankle = await dot("ankle_l");
   await page.mouse.move(ankle.x, ankle.y);
   await page.waitForTimeout(300);
-  const tip = await page.$eval("[data-point-tip]", (el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, visible: getComputedStyle(el).visibility === "visible", bottom: r.bottom, cx: r.x + r.width / 2 }; });
-  assert.ok(tip.visible && /발목 · 끌어서 옮기기/.test(tip.text), `hover label by the point (${tip.text})`);
-  assert.ok(tip.bottom <= ankle.y && Math.abs(tip.cx - ankle.x) < 120, "hover label just above the point");
-  const hovering = await layout();
-  assert.equal(hovering.hintOpacity, "0", "the bottom line steps aside while a point is hovered");
-  assert.deepEqual(hovering.bar, home.bar);
+  const pointTip = await page.$eval("[data-point-tip]", (el) => { const r = el.getBoundingClientRect(); return { text: el.textContent, visible: getComputedStyle(el).visibility === "visible", bottom: r.bottom, cx: r.x + r.width / 2 }; });
+  assert.ok(pointTip.visible && /발목 · 끌어서 옮기기/.test(pointTip.text), `hover label by the point (${pointTip.text})`);
+  assert.ok(pointTip.bottom <= ankle.y && Math.abs(pointTip.cx - ankle.x) < 120, "hover label just above the point");
+  assert.deepEqual((await layout()).bar, home.bar);
   await page.keyboard.press("Escape");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 30000 });
@@ -119,31 +153,42 @@ async function desktop(browser) {
   assert.equal(await selected(), "elbow_l");
   await bar.waitFor();
   assert.equal(await pressed(), "rotate", "default mode keeps the rings");
-  assert.match(await hint(), /링을 돌려/);
   await still();
   const withRings = await pixels(elbow);
 
   // Q (as a Korean IME sends it: ㅂ on KeyQ) hides the rings.
   await key("KeyQ", "ㅂ");
   assert.equal(await pressed(), "select");
-  assert.equal(await hint(), "W 이동 · E 회전");
   await still();
   const bare = await pixels(elbow);
   assert.ok(changed(withRings, bare) > 150, `rings leave in select mode (${changed(withRings, bare)} px)`);
 
-  // W on the elbow: W stays pressed, the elbow only rotates (rings come back), and a note right
-  // above the bar says so (no toast, which showed far from the bar).
+  // W's tooltip already says the elbow only rotates; pressing W keeps W pressed, the elbow rotates
+  // (rings come back), and the answer is in W's tooltip, not on the canvas and not in a toast.
   const plain = await layout();
-  await bar.getByRole("button", { name: "이동 (W)", exact: true }).click();
+  await hover("이동 (W)");
+  assert.match(await tip("gizmo-move"), /고른 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요$/);
+  await button("이동 (W)").click();
   assert.equal(await pressed(), "move", "W stays pressed on a rotate-only joint");
-  assert.match(await hint(), /^이 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요$/);
-  assert.equal(await page.locator("[data-canvas-hint][data-note]").count(), 1, "shown as W's note");
+  assert.deepEqual(await shownTips(), ["gizmo-move"], "W's tooltip shows under the pointer");
+  assert.equal(await page.locator('[data-bar-tip="gizmo-move"] [data-tip-context][data-note]').count(), 1, "W's note is in its tooltip");
+  assert.equal(await page.locator('[data-bar-tip="gizmo-rotate"] [data-tip-context]').count(), 0, "only W carries the note");
+  assert.equal(await lines(), 0, "no note on the canvas");
   assert.equal(await page.locator("[data-sonner-toast]").count(), 0, "no toast");
   const noted = await layout();
-  assert.deepEqual(noted.bar, plain.bar, "the note never moves the bar");
-  assert.ok(clear(noted) && noted.hint.h < 40, "the note is one line above the bar");
+  assert.deepEqual(noted.bar, plain.bar, "the tooltip never moves the bar");
+  assert.ok(clear(noted), "W's tooltip is above the bar");
   await still();
   assert.ok(changed(await pixels(elbow), bare) > 150, "rings show again");
+
+  if (shots) {
+    for (const [name, file] of [["선택 (Q)", "q"], ["이동 (W)", "w-note"], ["회전 (E)", "e"], ["ik", "ik"]]) {
+      await hover(name);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(shots, `pc-1440-tip-${file}.png`) });
+    }
+    await still();
+  }
 
   // Keys that do not switch: a modifier, another physical key with the same letter, typing in a field.
   await key("KeyQ", "q", { ctrlKey: true });
@@ -183,7 +228,6 @@ async function desktop(browser) {
   assert.equal(await pressed(), "rotate", "a reload starts in the default mode");
   await key("KeyW", "ㅈ");
   assert.equal(await pressed(), "move");
-  assert.match(await hint(), /점 끌기: 팔 전체/);
   await still();
   const moveView = await pixels(start);
   await key("KeyE", "ㄷ");
@@ -202,13 +246,17 @@ async function desktop(browser) {
   await drag(await dot("wrist_l"), 40, -40);
   assert.notDeepEqual(await joints(), bent, "rotate mode still drags the hand");
 
-  // The bar's chip to FK (it replaced the view menu's "손·발 점 드래그"): the wrist rotates in W (still pressed, with a note) and no longer drags.
+  // The bar's chip to FK (it replaced the view menu's "손·발 점 드래그"): its label stays, its
+  // tooltip tells what FK does now; the wrist rotates in W (still pressed, the note in W's tooltip) and no longer drags.
   assert.equal(await page.getByLabel("손·발 점 드래그").count(), 0, "the view option gave way to the chip");
-  await page.locator("[data-ik-chip]").click();
-  assert.equal(await page.locator("[data-ik-chip]").textContent(), "FK");
+  await button("ik").click();
+  assert.equal(await button("ik").textContent(), "FK");
+  assert.deepEqual(await shownTips(), ["ik"]);
+  assert.match(await tip("ik"), /^지금 FK.*손·발 끌기 없이 관절을 하나씩 링으로 돌려 자세를 잡아요.*엉덩이 점은 끌어서 옮겨요 · 손·발 고정은 쉬어요.*누르면 IK로 바꿔요$/);
   await key("KeyW", "w");
   assert.equal(await pressed(), "move");
-  assert.match(await hint(), /^FK라 /);
+  assert.match(await tip("gizmo-move"), /FK라 엉덩이 점만 끌어 옮겨요.*FK라 고른 관절은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요$/);
+  assert.match(await tip("gizmo-rotate"), /링을 돌려 방향을 바꿔요엉덩이 점은 끌어서 옮겨요$/);
   const frozen = await joints();
   await drag(await dot("wrist_l"), -60, 60);
   assert.deepEqual(await joints(), frozen, "no hand dragging while the toggle is off");
@@ -222,17 +270,6 @@ async function desktop(browser) {
   assert.notEqual(await pressed(), "select", "an open dialog keeps the keys");
   await page.evaluate(() => document.getElementById("probe-dialog").remove());
 
-  if (shots) {
-    await page.locator("[data-ik-chip]").click();
-    await key("KeyE", "e");
-    await page.mouse.click(...Object.values(await dot("elbow_r")));
-    await still();
-    await page.screenshot({ path: path.join(shots, "pc-1440-rotate.png") });
-    await key("KeyQ", "q");
-    await still();
-    await page.screenshot({ path: path.join(shots, "pc-1440-select.png") });
-  }
-
   // Esc clears the joint; the bar stays where it was.
   const beforeEsc = await layout();
   await page.keyboard.press("Escape");
@@ -241,36 +278,39 @@ async function desktop(browser) {
   await page.close();
 }
 
-// 1024 wide with the panel folded: the bar sits at the canvas's bottom center, the line above it.
+// 1024 wide with the panel folded: the bar sits at the canvas's bottom center, its tooltip above it.
 async function folded(browser) {
   const page = await open(browser, { width: 1024, height: 768 });
-  const { bar, layout, clear } = helpers(page);
+  const { bar, hover, layout, clear } = helpers(page);
   await page.getByRole("button", { name: "포즈 작업실 접기" }).click();
   await page.waitForTimeout(800);
   await bar.waitFor();
+  await hover("ik");
+  await page.waitForTimeout(300);
   const l = await layout();
   const canvas = await page.locator("canvas").boundingBox();
   assert.ok(Math.abs(l.bar.x + l.bar.w / 2 - (canvas.x + canvas.width / 2)) < 2, "bar centered in the canvas");
-  assert.ok(l.bar.y + l.bar.h <= canvas.y + canvas.height && clear(l), "bar inside the canvas, line above it");
-  if (shots) await page.screenshot({ path: path.join(shots, "pc-1024-folded.png") });
+  assert.ok(l.tip && l.bar.y + l.bar.h <= canvas.y + canvas.height && clear(l), "bar inside the canvas, tooltip above it");
+  if (shots) await page.screenshot({ path: path.join(shots, "pc-1024-folded-tip-ik.png") });
   await page.close();
 }
 
 async function mobile(browser) {
   const page = await open(browser, { width: 390, height: 844 });
-  const { dot, bar, pressed, still, layout, clear } = helpers(page);
-  // The bar shows before any joint is picked; on a phone only W's note takes the line above it.
+  const { dot, bar, pressed, shownTips, button, keyFocus, blur, lines, layout, clear } = helpers(page);
+  // The bar shows before any joint is picked; nothing stays above it.
   await bar.waitFor();
   const start = await layout();
-  assert.equal(start.hint, null, "no general hint line on a phone");
+  assert.equal(await lines(), 0, "no line above the bar on a phone");
   const wrist = await dot("wrist_r");
   await page.touchscreen.tap(wrist.x, wrist.y);
   for (const name of ["선택 (Q)", "이동 (W)", "회전 (E)"]) {
     const box = await bar.getByRole("button", { name, exact: true }).boundingBox();
     assert.ok(box.height >= 44 && box.width >= 44, `${name} is a 44px touch target (${box.width}x${box.height})`);
   }
-  await bar.getByRole("button", { name: "이동 (W)", exact: true }).tap();
+  await button("이동 (W)").tap();
   assert.equal(await pressed(), "move");
+  assert.deepEqual(await shownTips(), [], "a tap leaves no tooltip stuck on a touch screen");
   // The bar stays inside the canvas frame, below the toolbar and the figure's points.
   const barBox = await bar.boundingBox();
   const canvasBox = await page.locator("canvas").boundingBox();
@@ -278,15 +318,21 @@ async function mobile(browser) {
   const lowest = await page.$$eval("[data-joint-dot][visibility='visible']", (els) => Math.max(...els.map((el) => el.getBoundingClientRect().bottom)));
   assert.ok(barBox.y > lowest, `bar below the points (${Math.round(barBox.y)} > ${Math.round(lowest)})`);
   assert.deepEqual((await layout()).bar, start.bar, "the bar stays put");
-  if (shots) { await still(); await page.screenshot({ path: path.join(shots, "mobile-390-move.png") }); }
-  // W on the elbow: the note fits one line inside the canvas, above the bar.
+  // W on the elbow: no note on the canvas; a keyboard (a tablet's, say) still shows W's tooltip, inside the canvas.
   const elbow = await dot("elbow_r");
   await page.touchscreen.tap(elbow.x, elbow.y);
   await page.waitForTimeout(300);
-  const noted = await layout();
-  assert.deepEqual(noted.bar, start.bar, "the note never moves the bar");
-  assert.ok(noted.hint && clear(noted) && noted.hint.h < 40 && noted.hint.x >= canvasBox.x && noted.hint.x + noted.hint.w <= canvasBox.x + canvasBox.width, "one-line note inside the canvas, above the bar");
-  if (shots) await page.screenshot({ path: path.join(shots, "mobile-390-note.png") });
+  assert.equal(await lines(), 0, "no W note on the canvas");
+  assert.deepEqual(await shownTips(), []);
+  for (const [name, file] of [["선택 (Q)", "q"], ["이동 (W)", "w-note"], ["회전 (E)", "e"], ["ik", "ik"]]) {
+    await keyFocus(name);
+    await page.waitForTimeout(300);
+    const l = await layout();
+    assert.deepEqual(l.bar, start.bar, "the tooltip never moves the bar");
+    assert.ok(l.tip && clear(l) && l.tip.x >= canvasBox.x && l.tip.x + l.tip.w <= canvasBox.x + canvasBox.width, `${name}'s tooltip fits the canvas at 390 (${JSON.stringify(l.tip)})`);
+    if (shots) await page.screenshot({ path: path.join(shots, `mobile-390-tip-${file}.png`) });
+  }
+  await blur();
   await page.close();
 }
 
@@ -296,7 +342,7 @@ async function main() {
     await desktop(browser);
     await folded(browser);
     await mobile(browser);
-    console.log("Gizmo modes: bar always at the bottom center, Q/W/E by key code and buttons, rings and hand dragging per mode, guarded keys.");
+    console.log("Gizmo modes: bar always at the bottom center, Q/W/E and IK/FK explained in tooltips, rings and hand dragging per mode, guarded keys.");
   } finally {
     await browser.close();
   }
