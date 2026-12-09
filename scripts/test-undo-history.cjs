@@ -24,11 +24,11 @@ test("undo and redo walk the recorded states; a new edit drops the redo branch",
   assert.equal(record(h, d), h, "the same state is not a step");
 });
 
-test("only the last 50 steps are kept", () => {
+test("only the last 80 steps are kept", () => {
   let h = createHistory(0);
-  for (let i = 1; i <= 80; i++) h = record(h, i);
-  assert.equal(UNDO_LIMIT, 50);
-  assert.equal(h.past.length, 50);
-  for (let i = 0; i < 60; i++) h = undo(h);
-  assert.equal(h.present, 30);
+  for (let i = 1; i <= 120; i++) h = record(h, i);
+  assert.equal(UNDO_LIMIT, 80);
+  assert.equal(h.past.length, 80);
+  for (let i = 0; i < 90; i++) h = undo(h);
+  assert.equal(h.present, 40);
 });

@@ -1,9 +1,9 @@
 /**
  * Undo history over immutable snapshots, compared by reference. The editor
- * records a snapshot when a burst of edits settles, so one drag or slider
+ * records a snapshot when a burst of edits settles or a held gesture ends, so one drag or slider
  * gesture is one step.
  */
-export const UNDO_LIMIT = 50;
+export const UNDO_LIMIT = 80;
 
 export type UndoHistory<T> = { past: T[]; present: T; future: T[] };
 

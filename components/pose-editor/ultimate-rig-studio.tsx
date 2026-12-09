@@ -11,6 +11,7 @@ import { chainFor, distributeChainRotation } from "@/lib/pose/head-chain";
 import { jointDisplayName } from "@/lib/pose/ultimate-rig-controls-map";
 import { applySquat, clampFigureScale, groundRootOffset } from "@/lib/pose/ultimate-rig-commands";
 import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
+import { lowestVertexY } from "@/lib/pose/ultimate-rig-grounding";
 import { z } from "zod";
 import { RigCanvasHelp } from "./rig-canvas-help";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -103,18 +104,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
       // bindMatrixInverse matches the reset position before sampling vertices.
       scene.updateWorldMatrix(true, false);
       scene.updateMatrixWorld(true);
-      let lowest = Infinity;
-      const vertex = new THREE.Vector3();
-      scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh) || !object.visible) return;
-        const positions = object.geometry.getAttribute("position");
-        if (!positions) return;
-        for (let i = 0; i < positions.count; i++) {
-          object.getVertexPosition(i, vertex);
-          object.localToWorld(vertex);
-          lowest = Math.min(lowest, vertex.y);
-        }
-      });
+      const lowest = lowestVertexY(scene);
       if (Number.isFinite(lowest)) {
         const parentY = body.parent?.getWorldPosition(new THREE.Vector3()).y ?? 0;
         const worldScale = body.parent?.getWorldScale(new THREE.Vector3()).y ?? 1;
@@ -169,9 +159,12 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     const captureTarget = event.target as Element;
     captureTarget.setPointerCapture(event.pointerId);
     {
-      const onNativeMove = (pointer: PointerEvent) => {
+      // Ring turns are taken once per frame (the latest pointer wins; each turn restarts from the drag's start).
+      let pending: PointerEvent | null = null;
+      let frame = 0;
+      const rotateTo = (pointer: PointerEvent) => {
         const current = drag.current;
-        if (!current || current.axis === null || pointer.pointerId !== current.pointerId) return;
+        if (!current || current.axis === null) return;
         const dx = pointer.clientX - current.x;
         const dy = pointer.clientY - current.y;
         if (!current.screenDirection && Math.max(Math.abs(dx), Math.abs(dy)) >= 2) current.screenDirection = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
@@ -187,7 +180,21 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
         next[current.axis] += delta;
         onRotate(index, current.id, limitJoints ? clampUltimateRotation(current.id, next) : next);
       };
+      const onNativeMove = (pointer: PointerEvent) => {
+        const current = drag.current;
+        if (!current || current.axis === null || pointer.pointerId !== current.pointerId) return;
+        pending = pointer;
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          const latest = pending;
+          pending = null;
+          if (latest) rotateTo(latest);
+        });
+      };
       const cleanup = () => {
+        if (frame) cancelAnimationFrame(frame);
+        if (pending) { rotateTo(pending); pending = null; }
+        frame = 0;
         window.removeEventListener("pointermove", onNativeMove, true);
         window.removeEventListener("pointerup", onNativeEnd, true);
         window.removeEventListener("pointercancel", onNativeEnd, true);
@@ -195,6 +202,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
       };
       const onNativeEnd = (pointer: PointerEvent) => {
         if (drag.current?.pointerId !== pointer.pointerId) return;
+        if (pending) { rotateTo(pending); pending = null; }
         drag.current = null;
         setActiveHandle(null);
         setHoveredAxis(null);
@@ -242,7 +250,8 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     (event.target as Element).releasePointerCapture(event.pointerId);
   }
   return <group position={[x, 0, 0]}>
-    <group ref={content} scale={figureScale}><group position={offset} scale={scale}><primitive object={scene} /></group></group>
+    {/* The workroom's joint overlay re-grounds a pose it changes on the live model during a drag. */}
+    <group ref={content} scale={figureScale} userData={{ model: scene, reground: () => { groundDirty.current = true; } }}><group position={offset} scale={scale}><primitive object={scene} /></group></group>
     <group ref={handleGroup} visible={interactive} userData={{ captureHide: true }}>
       {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? "#705c9b" : "#d86c59"} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? "#705c9b" : "#d86c59"} depthTest={false} /></mesh></>}
       {handleIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}

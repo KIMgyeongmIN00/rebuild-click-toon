@@ -10,40 +10,53 @@ const SETTLE_MS = 400;
  * Tracks `value` and offers undo/redo. Changes are recorded once they settle;
  * undoing during a burst first records the burst, then steps back over it.
  * `rebase` makes a state the starting point without an undo step, for loads
- * that the user did not make (restoring a saved scene).
+ * that the user did not make (restoring a saved scene). `hold(true)` at a
+ * gesture's start and `hold(false)` at its end make the whole gesture one step,
+ * however long it pauses (one drag = one step).
  */
-export function useUndoHistory<T>(value: T, setValue: (next: T) => void) {
+export function useUndoHistory<T>(value: T, setValue: (next: T) => void, same: (a: T, b: T) => boolean = Object.is) {
   const history = useRef<UndoHistory<T>>(createHistory(value));
   const latest = useRef(value);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  // A fixed comparison (the workroom compares the pose and the pins by reference).
+  const [isSame] = useState(() => same);
   const [flags, setFlags] = useState({ canUndo: false, canRedo: false });
   // Button state, refreshed whenever the history or the tracked value moves.
   const changed = useCallback(() => {
     const { past, present, future } = history.current;
-    const settled = latest.current === present;
+    const settled = isSame(latest.current, present);
     setFlags((current) => {
       const next = { canUndo: past.length > 0 || !settled, canRedo: future.length > 0 && settled };
       return next.canUndo === current.canUndo && next.canRedo === current.canRedo ? current : next;
     });
-  }, []);
+  }, [isSame]);
 
   const flush = useCallback(() => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    if (isSame(latest.current, history.current.present)) return;
     const next = record(history.current, latest.current);
     if (next !== history.current) { history.current = next; changed(); }
-  }, [changed]);
+  }, [changed, isSame]);
 
   useEffect(() => {
     latest.current = value;
-    if (value === history.current.present) {
+    if (isSame(value, history.current.present)) {
       if (timer.current) { clearTimeout(timer.current); timer.current = null; }
       changed();
       return;
     }
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SETTLE_MS);
+    timer.current = held.current ? null : setTimeout(flush, SETTLE_MS);
     changed();
-  }, [value, flush, changed]);
+  }, [value, flush, changed, isSame]);
+
+  const hold = useCallback((on: boolean) => {
+    if (held.current === on) return;
+    held.current = on;
+    // At the start, edits made before the gesture become their own step; at the end, the gesture does.
+    flush();
+  }, [flush]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
@@ -69,6 +82,7 @@ export function useUndoHistory<T>(value: T, setValue: (next: T) => void) {
     undo: useCallback(() => step("undo"), [step]),
     redo: useCallback(() => step("redo"), [step]),
     rebase,
+    hold,
     ...flags,
   };
 }

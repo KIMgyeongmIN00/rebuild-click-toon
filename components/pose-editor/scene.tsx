@@ -75,6 +75,8 @@ type Props = {
   onFrame?: (frame: SceneFrame) => void;
   /** True while a DOM overlay owns the pointer: 3D handles (rings) then ignore it. */
   pointerBlocked?: () => boolean;
+  /** A 3D drag (a joint ring, the floor move ring) starts or ends: the page holds its undo history so the drag is one step. */
+  onGesture?: (active: boolean) => void;
 };
 /** The rendered view: its camera, the canvas element and each figure's root object (by figure id). */
 export type SceneFrame = { camera: THREE.Camera; canvas: HTMLCanvasElement; figureRoot: (figureId: string) => THREE.Object3D | null };
@@ -100,8 +102,10 @@ export function PoseScene({
   registerCamera,
   onFrame,
   pointerBlocked,
+  onGesture,
 }: Props) {
-  const [dragging, setDragging] = useState(false);
+  const [dragging, setDraggingState] = useState(false);
+  const setDragging = useCallback((active: boolean) => { setDraggingState(active); onGesture?.(active); }, [onGesture]);
   const movingFigure = pickedFigureId && selection?.figureId === pickedFigureId && !selection.bone
     ? pose.figures.find((figure) => figure.id === pickedFigureId && figure.ultimateRigPose) ?? null : null;
   // The move hint belongs to the handle: drop it when the handle goes away.
