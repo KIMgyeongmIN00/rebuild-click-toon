@@ -41,6 +41,8 @@ export const FRIENDLY = {
   poseHourly: "사진 분석은 1시간에 3번까지 할 수 있어요. 잠시 후 다시 시도해 주세요.",
   poseInProgress: "이미 사진을 분석하고 있어요. 잠시만 기다려 주세요.",
   poseUnavailable: "지금은 사진 분석을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
+  /** Joint card: a typed position the hand or foot cannot reach. */
+  jointOutOfReach: "그 위치까지 닿지 않아요",
   poseApplyFailed: "분석한 포즈를 적용하지 못했어요. 다시 시도해 주세요.",
   characterSave: "캐릭터를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   characterInput: "이름과 캐릭터 이미지를 확인해 주세요.",

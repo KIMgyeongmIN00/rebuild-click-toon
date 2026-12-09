@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { toast } from "sonner";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 import type { UltimateJointId, UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import type { UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { isLimbEffector } from "@/lib/pose/ultimate-rig-limb-ik";
@@ -64,7 +65,7 @@ function PositionFields({ joint, link }: { joint: UltimateJointId; link: Overlay
     const next = [...position] as [number, number, number];
     next[axis] = value / 100;
     const result = link.moveJoint(joint, next);
-    if (result && !result.reached) toast.error("그 위치까지 닿지 않아요", { description: "닿는 데까지만 옮겼어요. 몸을 옮기거나 고정을 풀어 보세요." });
+    if (result && !result.reached) toast.error(FRIENDLY.jointOutOfReach, { description: "닿는 데까지만 옮겼어요. 몸을 옮기거나 고정을 풀어 보세요." });
   };
   return <div className="space-y-1.5" data-position-fields="">
     <p className="text-[11px] text-[var(--muted)]">위치 (cm) · 화살표와 같은 색, Y는 바닥에서의 높이</p>
