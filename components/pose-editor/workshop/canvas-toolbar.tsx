@@ -74,10 +74,10 @@ export function CanvasToolbar({
               className={`${PILL} gap-1 ps-2 pe-2 sm:ps-3 ${shown === "view" ? PILL_OPEN : PILL_IDLE}`}>
               <Eye size={16} aria-hidden="true" /><span className="hidden text-xs font-semibold sm:inline">보기</span><ChevronDown size={14} aria-hidden="true" className="text-[var(--muted)]" />
             </button>
-            {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" className="absolute left-0 top-full z-20 mt-2 w-56 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
+            {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" data-own-keys="" className="absolute left-0 top-full z-20 mt-2 w-56 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
               <ViewOption label="관절 점 상시 표시" note="끄면 주요 관절 13개와 고른 부위만 보여요" checked={showPoints} onChange={onShowPointsChange} />
               <ViewOption label="손가락 점" note="끄면 손목·손가락을 고른 손만 보여요" checked={showFingerPoints} onChange={onShowFingerPointsChange} />
-              <ViewOption label="손·발 점 드래그" note="끄면 손·발도 링으로만 돌려요" checked={ikDragging} onChange={onIkDraggingChange} />
+              <ViewOption label="손·발 점 드래그" note="끄면 손·발도 링으로만 돌리고 이동 모드는 회전처럼 동작해요" checked={ikDragging} onChange={onIkDraggingChange} />
             </div>}
           </span>
           <span className="group relative inline-flex">
@@ -98,16 +98,18 @@ export function CanvasToolbar({
             <HelpCircle size={16} aria-hidden="true" />
           </button>
           {shown !== "help" && <Tip label="조작 안내 (?)" align="end" />}
-          {shown === "help" && <section id={helpId} aria-label="포즈 조작 안내" className="absolute right-0 top-full z-20 mt-2 max-h-[min(55vh,400px)] w-[min(300px,calc(100vw-4rem))] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs leading-relaxed shadow-lg">
+          {shown === "help" && <section id={helpId} aria-label="포즈 조작 안내" data-own-keys="" className="absolute right-0 top-full z-20 mt-2 max-h-[min(55vh,400px)] w-[min(300px,calc(100vw-4rem))] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs leading-relaxed shadow-lg">
             <div className="mb-2 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold">포즈 조작 안내</h2>
               <button type="button" aria-label="안내 닫기" onClick={() => setOpen(null)} className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"><X size={16} aria-hidden="true" /></button>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
               <dt className="font-semibold">점</dt>
-              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목 점은 끌면 화면 방향으로 옮겨져요." : "누르면 선택돼요. 손·발 점 드래그가 꺼져 있어 손목·발목도 링으로 돌려요."}</dd>
+              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. 손·발 점 드래그가 꺼져 있어 손목·발목도 링으로 돌려요."}</dd>
+              <dt className="font-semibold">모드</dt>
+              <dd className="text-[var(--muted)]">관절을 고르면 아래에 모드 버튼이 나와요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 손목·발목 끌기 · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
               <dt className="font-semibold">회전</dt>
-              <dd className="text-[var(--muted)]">선택한 관절의 링을 끌어 돌려요. <span className="text-[var(--axis-x)]">X 빨강</span> · <span className="text-[var(--axis-y)]">Y 초록</span> · <span className="text-[var(--axis-z)]">Z 파랑</span></dd>
+              <dd className="text-[var(--muted)]">회전 모드에서 선택한 관절의 링을 끌어 돌려요. <span className="text-[var(--axis-x)]">X 빨강</span> · <span className="text-[var(--axis-y)]">Y 초록</span> · <span className="text-[var(--axis-z)]">Z 파랑</span></dd>
               <dt className="font-semibold">세부조정</dt>
               <dd className="text-[var(--muted)]">마네킹 탭의 바디맵으로 관절을 고르고 각도·손 모양을 맞춰요.</dd>
               <dt className="font-semibold">시점</dt>

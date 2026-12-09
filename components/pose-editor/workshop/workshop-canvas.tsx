@@ -4,10 +4,13 @@ import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
 import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
+import { toast } from "sonner";
 import { CanvasToolbar } from "./canvas-toolbar";
+import { DEFAULT_GIZMO, dragsLimbs, effectiveGizmo, GizmoBar, gizmoHint, moveRefusal, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
 import { createOverlayLink, JointOverlay } from "./joint-overlay";
 import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
+import { controlJoint } from "@/lib/pose/ultimate-rig-controls-map";
 import { CANVAS_SIZES, type FigureMode, type PoseState, type Selection } from "@/types/pose";
 
 const PoseScene = dynamic(
@@ -67,6 +70,23 @@ export function WorkshopCanvas({
   const dims = CANVAS_SIZES[aspect];
   const arNum = dims.w / dims.h;
   const resultVisible = result.visible;
+  const controlsVisible = !resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose);
+
+  // Q/W/E (editor state, never saved). The bar shows while a new-rig joint is selected.
+  const [gizmo, setGizmo] = useState<GizmoMode>(DEFAULT_GIZMO);
+  const ultimate = pose.figures.filter((figure) => figure.ultimateRigPose);
+  const selectedFigure = selection && ultimate.find((figure) => figure.id === selection.figureId);
+  const joint = selectedFigure ? controlJoint(selection?.bone)?.id ?? null : null;
+  // Points are drawn for the selected new-rig figure, or the only one when nothing is selected (joint-overlay).
+  const hasPoints = !!selectedFigure || (!selection && ultimate.length === 1);
+  const activeGizmo = effectiveGizmo(gizmo, joint, ikDragging);
+  const modeHint = controlsVisible ? gizmoHint(gizmo, joint, ikDragging, hasPoints) : null;
+  function changeGizmo(mode: GizmoMode) {
+    setGizmo(mode);
+    const refusal = mode === "move" ? moveRefusal(joint, ikDragging) : null;
+    if (refusal) toast(refusal, { id: "gizmo-move" });
+  }
+  useGizmoKeys(controlsVisible, changeGizmo);
 
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
   // moving the mannequin or the camera: hide the result.
@@ -94,7 +114,7 @@ export function WorkshopCanvas({
       >
         <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black">
           <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} active={!resultVisible}
-            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onHint={setRigHint} link={overlay}>
+            showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={dragsLimbs(gizmo, ikDragging)} limitJoints={limitJoints} onHint={setRigHint} link={overlay}>
             <PoseScene
               pose={pose}
               selection={selection}
@@ -107,6 +127,7 @@ export function WorkshopCanvas({
               showPoints={showPoints}
               ikDragging={ikDragging}
               limitJoints={limitJoints}
+              jointRings={activeGizmo === "rotate"}
               onHint={setRigHint}
               figureLabels={resultVisible ? undefined : figureLabels}
               pickedFigureId={pickedFigureId}
@@ -132,8 +153,12 @@ export function WorkshopCanvas({
               icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
               aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
-          } controlsVisible={!resultVisible && pose.figures.some((figure) => !!figure.ultimateRigPose)} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
-          {rigHint && !resultVisible && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-xs text-white" role="status">{rigHint}</div>}
+          } controlsVisible={controlsVisible} showPoints={showPoints} showFingerPoints={showFingerPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={onShowPointsChange} onShowFingerPointsChange={onShowFingerPointsChange} onIkDraggingChange={onIkDraggingChange} onLimitJointsChange={onLimitJointsChange} />
+          {/* Bottom of the canvas: the hint line (hover, then mode) and the Q/W/E bar. DOM, so never captured. */}
+          {!resultVisible && <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-col items-center gap-2 sm:bottom-4">
+            {(rigHint ?? modeHint) && <div className="max-w-full rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{rigHint ?? modeHint}</div>}
+            {controlsVisible && joint && <GizmoBar active={activeGizmo} onChange={changeGizmo} />}
+          </div>}
           {resultVisible && result.url && result.toolbar}
         </div>
       </div>

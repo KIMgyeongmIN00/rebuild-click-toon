@@ -55,6 +55,8 @@ type Props = {
   showPoints: boolean;
   ikDragging: boolean;
   limitJoints: boolean;
+  /** Rotation rings on the selected new-rig joint (off in the workroom's select and move modes). */
+  jointRings?: boolean;
   onHint: (hint: string | null) => void;
   /** Badge text above each figure's head, by figure id. Not part of captures. */
   figureLabels?: Record<string, string>;
@@ -90,6 +92,7 @@ export function PoseScene({
   showPoints,
   ikDragging,
   limitJoints,
+  jointRings = true,
   onHint,
   figureLabels,
   pickedFigureId = null,
@@ -225,7 +228,7 @@ export function PoseScene({
               isDragging={dragging} interactive={boneEditing} showPoints={showPoints}
               // The workroom draws its own joint points (workshop/joint-overlay.tsx); the 3D layer keeps the selected joint's rings.
               handles="selected-rings"
-              selectedJoint={selection?.figureId === figure.id ? selection.bone as UltimateJointId | null : null}
+              selectedJoint={jointRings && selection?.figureId === figure.id ? selection.bone as UltimateJointId | null : null}
               hasLockedJoint={!!selection?.bone}
               ikDragging={ikDragging} limitJoints={limitJoints}
               onSelect={(_, joint) => onSelect({ figureId: figure.id, bone: joint })}
