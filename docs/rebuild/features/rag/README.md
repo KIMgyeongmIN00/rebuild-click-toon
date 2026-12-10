@@ -23,7 +23,7 @@ OpenAI 경로를 채택했다. 기존 서버 검증을 통과한 장면 정보�
 
 사진 포즈 분석에서 이미지 의미와 유사한 검수 포즈값을 검색해 추정 AI에 전달하는 것도 RAG의 목적이다. 이 경로와 작품 포즈 예시 축적은 이미지 장면 벡터와 분리된 저장소(0020 `pose_examples`)로 구현했고 꺼져 있다. [사진 포즈 예시 RAG 계획](../photo-pose/2026-12-08-pose-example-rag-plan.md)
 
-현행 코드의 구성과 권한·폴백 동작은 [시각 RAG 시스템 기술 문서](system-architecture.md)를 참조한다. 새 작품 자동 색인은 [자동 색인 계획](automatic-indexing-plan.md)에 정리했다. 1차 구현은 0019 미적용·스위치(`RAG_AUTO_INDEX`) 꺼짐 상태다.
+현행 코드의 구성과 권한·폴백 동작은 [시각 RAG 시스템 기술 문서](system-architecture.md)를 참조한다. 새 작품 자동 색인은 [자동 색인 계획](automatic-indexing-plan.md)에 정리했다. 1차 구현을 운영에 적용하고 2026-12-08에 자동 색인을 켰다(일일 상한 5건).
 
 ## 목표와 범위
 
