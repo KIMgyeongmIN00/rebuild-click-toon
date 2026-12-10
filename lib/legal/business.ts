@@ -19,4 +19,4 @@ export const BUSINESS = {
 } as const;
 
 /** Effective date of the current policies. */
-export const POLICY_EFFECTIVE_DATE = "2026년 12월 1일";
+export const POLICY_EFFECTIVE_DATE = "2026년 12월 10일";
