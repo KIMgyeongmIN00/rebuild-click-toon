@@ -5,6 +5,7 @@
 코드와 `AGENTS.md`가 우선. 문서는 결정의 배경과 남은 일을 기록한다.
 
 ## 하위 문서
+- [presentation/AGENTS.md](./presentation/AGENTS.md) — 비개발자 동료를 위한 기술 공유와 발표 참고자료
 - [rebuild/AGENTS.md](./rebuild/AGENTS.md) — 설계·결정·현황 문서와 상태표
 - [rebuild/features/rag/AGENTS.md](./rebuild/features/rag/AGENTS.md) — R2 이미지 이전과 pgvector RAG 계획
 

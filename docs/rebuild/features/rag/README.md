@@ -21,6 +21,10 @@
 
 OpenAI 경로를 채택했다. 기존 서버 검증을 통과한 장면 정보로 검색 근거를 설명할 수 있고, 이미지 분석 예시에도 같은 계약을 쓸 수 있다. Gemini 비교는 모델 선택용이다. [Gemini Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) · [Gemini API 표준 가격](https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2)
 
+사진 포즈 분석에서 이미지 의미와 유사한 검수 포즈값을 검색해 추정 AI에 전달하는 것도 RAG의 목적이다. 이 경로는 아직 구현되지 않았다. [사진 포즈 예시 RAG 계획](../photo-pose/2026-12-08-pose-example-rag-plan.md)
+
+현행 코드의 구성과 권한·폴백 동작은 [시각 RAG 시스템 기술 문서](system-architecture.md)를 참조한다. 새 작품 자동 색인은 [자동 색인 계획](automatic-indexing-plan.md)에 정리했으며 아직 구현하지 않았다.
+
 ## 목표와 범위
 
 Supabase Storage의 이미지 자산을 R2로 옮기고, 포즈·구도가 비슷한 자산을 Supabase pgvector에서 찾아 장면 분석과 생성의 정확도를 높인다. 분석에는 검증된 JSON 예시를, 생성에는 같은 의도의 이미지 한 장을 쓴다. 공용 검색에는 공개 결과물과 운영자 선정 자산만 넣고, 본인 검색은 서버가 인증한 소유자로 제한한다.
@@ -36,7 +40,7 @@ Supabase Storage의 이미지 자산을 R2로 옮기고, 포즈·구도가 비�
 
 [작업 결과·월 운영비 계산](2026-12-07-results-and-costs.md)에서 복사·백필 집계와 요금 계산을 확인할 수 있다.
 
-분석과 생성의 검색 플래그는 각각 `PRE_ANALYSIS_RAG`, `GENERATION_RAG`이며 기본값은 off다. 운영 DB에 0013과 0016을 적용했다. R2에 1,116개 복사와 SHA-256 검증을 완료했고 벡터 771개를 백필했다. 모의 A/B는 7개 작업실 장면에서 49개 실행을 기록했다. 실제 임계값의 채택률과 생성 품질은 후속 측정 대상이다. [결정 기록](decisions.md) · [측정 결과](measurement-plan.md)
+운영 서비스에서 시각 RAG가 활성화되어 있다(2026-12-09 사용자 확인). 분석과 생성의 검색 플래그는 각각 `PRE_ANALYSIS_RAG`, `GENERATION_RAG`다. 코드에서 변수가 미설정이면 해당 경로는 꺼지며, 운영의 각 플래그 값은 별도 확인하지 않았다. 운영 DB에 0013과 0016을 적용했다. R2에 1,116개 복사와 SHA-256 검증을 완료했고 벡터 771개를 백필했다. 모의 A/B는 7개 작업실 장면에서 49개 실행을 기록했다. 실제 임계값의 채택률과 생성 품질은 후속 측정 대상이다. [결정 기록](decisions.md) · [측정 결과](measurement-plan.md)
 
 배포 전 운영 0015를 적용하고 0013·0014·0016 검증 결과, R2 최신 복사 상태와 `CLICKTOON_IMAGES` 바인딩을 확인한다. 배포 후 엣지에서 공개 이미지·본인 이미지·폴백·캐시를 확인하고 원본 삭제 목록을 확정한다. [R2 전환 순서](storage-r2-migration.md#복사-관찰-삭제)
 
