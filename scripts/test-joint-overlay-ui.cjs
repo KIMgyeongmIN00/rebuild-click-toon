@@ -29,9 +29,8 @@ async function main() {
     assert.equal(shown.length, 24, `body points: ${shown}`);
     for (const id of ["spine1", "spine2", "neck1", "clavicle_l", "toes_r"]) assert.ok(shown.includes(id), id);
     assert.ok((await dot("head")).y < (await dot("neck1")).y && (await dot("neck1")).y < (await dot("chest")).y, "trunk points stack like the model");
-    // Bone lines: four tapered limb shapes per side, thin lines for the rest.
-    assert.equal(await page.locator("[data-joint-overlay] path[data-bone]").count(), 8);
-    assert.ok(await page.locator("[data-joint-overlay] line[data-bone]").count() > 30);
+    // No bone lines between joints.
+    assert.equal(await page.locator("[data-joint-overlay] [data-bone]").count(), 0);
 
     // A press selects, and the body map follows; hovering another point keeps the selection.
     const elbow = await dot("elbow_l");

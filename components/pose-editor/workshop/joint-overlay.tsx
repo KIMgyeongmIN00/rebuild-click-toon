@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { FigureTransformPatch, SceneFrame } from "@/components/pose-editor/scene";
 import { ULTIMATE_JOINTS, type UltimateJointId } from "@/lib/pose/ultimate-rig";
 import { CONTROL_JOINTS, controlJoint, dotTier, groupJoints, jointDisplayName, type DotTier, type JointSide } from "@/lib/pose/ultimate-rig-controls-map";
-import { BASE_DOTS, DOT_HIT_PAD, DOT_SIZE, DRAG_THRESHOLD, SKELETON_SEGMENTS, THIN_WIDTH } from "@/lib/pose/ultimate-rig-skeleton";
+import { BASE_DOTS, DOT_HIT_PAD, DOT_SIZE, DRAG_THRESHOLD } from "@/lib/pose/ultimate-rig-skeleton";
 import type { UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
 import { isLimbEffector, limbChain, solveLimbIkAnalytic } from "@/lib/pose/ultimate-rig-limb-ik";
 import { capturePin, chainKey, pinFromWorld, pinOffset, pinWorld, samePin, solvePins, type FigurePins, type LimbPin, type PinMap } from "@/lib/pose/ultimate-rig-pins";
@@ -200,7 +200,6 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const dotRefs = useRef(new Map<UltimateJointId, SVGGElement>());
-  const segmentRefs = useRef(new Map<number, SVGElement>());
   const arrowX = useRef<SVGGElement>(null);
   const arrowY = useRef<SVGGElement>(null);
   const arrowZ = useRef<SVGGElement>(null);
@@ -414,22 +413,6 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       const distance = camera.position.distanceTo(world.setFromMatrixPosition(chest.matrixWorld));
       perMeter = height * camera.zoom / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.max(distance, 0.01)) * root.scale.y;
     }
-    SKELETON_SEGMENTS.forEach((segment, index) => {
-      const element = segmentRefs.current.get(index);
-      if (!element) return;
-      const a = project(node(segment.from));
-      const b = project(node(segment.to));
-      if (!a || !b) { element.setAttribute("visibility", "hidden"); return; }
-      element.setAttribute("visibility", "visible");
-      if (!segment.taper) {
-        const finger = /(Thumb|Index|Middle|Ring|Pinky)/.test(segment.to);
-        element.setAttribute("x1", a[0].toFixed(1)); element.setAttribute("y1", a[1].toFixed(1));
-        element.setAttribute("x2", b[0].toFixed(1)); element.setAttribute("y2", b[1].toFixed(1));
-        element.setAttribute("stroke-width", Math.min(finger ? 2 : 3, Math.max(finger ? 0.75 : 1.25, THIN_WIDTH * (finger ? 0.5 : 1) * perMeter)).toFixed(2));
-        return;
-      }
-      element.setAttribute("d", taperPath(a, b, Math.min(15, Math.max(3, segment.taper[0] * perMeter / 2)), Math.min(7, Math.max(1.25, segment.taper[1] * perMeter / 2))));
-    });
     screen.current.clear();
     // Full size once the figure stands 340px tall on screen, down to 55% below that.
     const scale = Math.min(1, Math.max(0.55, perMeter * 1.75 / 340));
@@ -739,22 +722,13 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
     {children}
     <svg ref={svg} aria-hidden="true" data-joint-overlay="" className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-visible" style={{ display: "none" }}>
       {shown && <>
-        {/* Limb segments, widest at the joint that moves them; the rest of the skeleton as thin lines. */}
-        <g opacity={0.5}>
-          {SKELETON_SEGMENTS.map((segment, index) => segment.taper && <path key={index} data-bone={`${segment.from}-${segment.to}`} fill={SIDE_COLOR[segment.side]}
-            ref={(path) => { if (path) segmentRefs.current.set(index, path); else segmentRefs.current.delete(index); }} />)}
-        </g>
-        <g opacity={0.6} strokeLinecap="round">
-          {SKELETON_SEGMENTS.map((segment, index) => !segment.taper && <line key={index} data-bone={`${segment.from}-${segment.to}`} stroke={SIDE_COLOR[segment.side]}
-            ref={(line) => { if (line) segmentRefs.current.set(index, line); else segmentRefs.current.delete(index); }} />)}
-        </g>
         {/* Out of reach: a dashed line from the real hand or foot to the target and a dashed ring (r 12) there. */}
         <line ref={targetLine} data-reach-line="" visibility="hidden" stroke="var(--danger)" strokeWidth={1.5} strokeDasharray="4 3" />
         <circle ref={targetRing} data-reach-target="" visibility="hidden" r={12} fill="none" stroke="var(--danger)" strokeWidth={2} strokeDasharray="4 3" />
         {dots.map((dot) => <g key={dot.id} data-joint-dot={dot.id} data-selected={dot.id === selected ? "" : undefined} visibility="hidden" className="group/dot"
           // W: what can be dragged stands out; the rest steps back (still selectable).
           data-movable={moveMode && dot.draggable ? "" : undefined} data-pinned={pinned.has(dot.id) ? (ik ? "" : "inactive") : undefined}
-          opacity={moveMode && !dot.draggable && dot.id !== selected ? 0.45 : undefined}
+          opacity={selected && dot.id !== selected ? 0.25 : moveMode && !dot.draggable && dot.id !== selected ? 0.45 : undefined}
           ref={(group) => { if (group) dotRefs.current.set(dot.id, group); else dotRefs.current.delete(dot.id); }}>
           {moveMode && dot.draggable && <circle r={dot.radius + 9} fill="white" fillOpacity={0.25} stroke="var(--accent)" strokeWidth={2} strokeDasharray="4 3" />}
           {dot.id === selected && <circle r={dot.radius + 5} fill="var(--accent)" opacity={0.3} />}

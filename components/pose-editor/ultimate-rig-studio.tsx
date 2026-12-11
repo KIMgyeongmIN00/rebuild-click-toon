@@ -27,7 +27,8 @@ const interactiveIds: UltimateJointId[] = ["root", "chest", "neck", "head", "sho
 
 type TargetDrag = (scene: THREE.Object3D, figure: number, joint: UltimateJointId, worldTarget: THREE.Vector3) => boolean;
 type Axis = 0 | 1 | 2;
-const axisColors = ["#e95b61", "#45ad76", "#5689ea"] as const;
+const axisColors = ["#ff0000", "#00ff00", "#0000ff"] as const;
+const RING_POINTS = Array.from({ length: 65 }, (_, i) => [Math.cos(i / 64 * Math.PI * 2), Math.sin(i / 64 * Math.PI * 2), 0] as [number, number, number]);
 const axisVectors = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)] as const;
 const effectors: UltimateJointId[] = ["wrist_l", "wrist_r", "ankle_l", "ankle_r"];
 
@@ -271,7 +272,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
         const highlighted = activeHandle?.id === id ? activeHandle.axis === axis : hoveredAxis === axis;
         return <mesh key={axis} visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === axis)} ref={(mesh) => { if (mesh) rings.current.set(`${id}:${axis}`, mesh); else rings.current.delete(`${id}:${axis}`); }} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHoveredAxis(axis); onHint(jointHint(id)); } }} onPointerOut={() => { if (!drag.current) setHoveredAxis((previous) => previous === axis ? null : previous); }} onPointerDown={(event) => begin(event, id, axis)}>
           <torusGeometry args={[ringSize(id)[0], ringSize(id)[1], 8, 48]} /><meshBasicMaterial transparent opacity={0} depthTest={false} depthWrite={false} />
-          <mesh raycast={() => null}><torusGeometry args={[ringSize(id)[0], 0.008, 8, 48]} /><meshBasicMaterial color={axisColors[axis]} transparent opacity={highlighted ? 1 : 0.4} depthTest={false} depthWrite={false} /></mesh>
+          <group scale={ringSize(id)[0]} raycast={() => null}><Line points={RING_POINTS} color={axisColors[axis]} lineWidth={highlighted ? 2 : 1.25} transparent opacity={highlighted ? 1 : 0.7} depthTest={false} raycast={() => null} /></group>
         </mesh>;
       })}
     </group>)}</group>
