@@ -389,7 +389,15 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       return;
     }
     element.style.display = "";
-    if (nodes.current.root !== root) nodes.current = { root, byName: new Map() };
+    // The figure's model is cloned again when its tint changes (2 people → 1): the cached bones then belong to the old model.
+    const stale = (() => {
+      const probe = nodes.current.byName.values().next().value as THREE.Object3D | null | undefined;
+      if (!probe) return false;
+      let up: THREE.Object3D | null = probe;
+      while (up && up !== root) up = up.parent;
+      return up !== root;
+    })();
+    if (nodes.current.root !== root || stale) nodes.current = { root, byName: new Map() };
     const node = (name: string) => {
       const cache = nodes.current.byName;
       if (!cache.has(name)) cache.set(name, root.getObjectByName(name) ?? null);
