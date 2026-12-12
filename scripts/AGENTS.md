@@ -33,5 +33,6 @@
 ## 배포 (요청받았을 때만)
 1. `npm run cf:build` — 로그에서 **`OpenNext build complete`** 확인.
 2. `npm run cf:deploy` — `.open-next`를 재사용하므로 1을 건너뛰면 옛 코드가 나간다.
+   - 에이전트 셸에는 Cloudflare 인증이 없다. 토큰은 메인 체크아웃(`~/Desktop/personal/rebuild-click-toon/.env.rebuild.input`)의 `REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN`·`REBUILD_CLOUDFLARE_ACCOUNT_ID`에 있다. 값은 출력하지 말고 명령에서만 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`로 넘긴다: `set -a; . <(grep -E '^REBUILD_CLOUDFLARE_ACCOUNT_(API_TOKEN|ID)=' <그 파일>); set +a; CLOUDFLARE_API_TOKEN=$REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN CLOUDFLARE_ACCOUNT_ID=$REBUILD_CLOUDFLARE_ACCOUNT_ID npm run cf:deploy`. 배포를 요청받으면 사용자에게 토큰을 다시 묻지 않고 이렇게 진행한다.
 3. 주요 경로(`/`, `/workshop`, `/pricing`, 바뀐 경로) 200 확인. 정적 파일 404는 잠시 캐시일 수 있어 재확인.
 4. 버전 ID 보고.
