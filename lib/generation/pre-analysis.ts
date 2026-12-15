@@ -30,7 +30,7 @@ export type PreAnalysisMode = "off" | "facing" | "full";
 
 /**
  * PRE_ANALYSIS_MODE (off|facing|full) wins; otherwise the older
- * PRE_ANALYSIS_ENABLED="true" means full. Anything else is off (wrangler vars keep it off).
+ * PRE_ANALYSIS_ENABLED="true" means full. Anything else is off (production sets PRE_ANALYSIS_MODE=full in wrangler vars).
  */
 export function preAnalysisMode(env: Record<string, string | undefined> = process.env): PreAnalysisMode {
   const mode = env.PRE_ANALYSIS_MODE?.trim().toLowerCase();
