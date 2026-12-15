@@ -36,3 +36,10 @@
    - 에이전트 셸에는 Cloudflare 인증이 없다. 토큰은 메인 체크아웃(`~/Desktop/personal/rebuild-click-toon/.env.rebuild.input`)의 `REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN`·`REBUILD_CLOUDFLARE_ACCOUNT_ID`에 있다. 값은 출력하지 말고 명령에서만 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`로 넘긴다: `set -a; . <(grep -E '^REBUILD_CLOUDFLARE_ACCOUNT_(API_TOKEN|ID)=' <그 파일>); set +a; CLOUDFLARE_API_TOKEN=$REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN CLOUDFLARE_ACCOUNT_ID=$REBUILD_CLOUDFLARE_ACCOUNT_ID npm run cf:deploy`. 배포를 요청받으면 사용자에게 토큰을 다시 묻지 않고 이렇게 진행한다.
 3. 주요 경로(`/`, `/workshop`, `/pricing`, 바뀐 경로) 200 확인. 정적 파일 404는 잠시 캐시일 수 있어 재확인.
 4. 버전 ID 보고.
+
+### 운영 설정의 기준 (`wrangler.jsonc`)
+- 배포는 `vars`를 파일 내용으로 **통째로 덮어쓴다**(시크릿은 유지). 대시보드에서 일반 변수를 따로 넣지 말고 파일에 적는다.
+- 일반값은 파일 `vars`: `APP_URL`, `PAYAPP_OPEN=all`(결제 전체 공개), 분석(`NEXT_PUBLIC_ANALYTICS_*`, Mixpanel), `PRE_ANALYSIS_MODE=full`, `PRE_ANALYSIS_RAG`, `GENERATION_RAG`, `PHOTO_POSE_RAG`, `RAG_AUTO_INDEX`, `RAG_AUTO_INDEX_DAILY_LIMIT`(5). 모델 ID(`OPENAI_*_MODEL`)는 지정하지 않고 `lib/providers/models.ts` 기본값을 쓴다.
+- 비밀값은 `wrangler secret`: OpenAI·Supabase 서비스·QStash 키, PayApp 키와 `PAYAPP_TESTERS`, `ADMIN_DEMO_SECRET`. 레포·문서에 값을 쓰지 않는다.
+- `NEXT_PUBLIC_*`는 빌드 때 `.env.local`에서 코드에 박힌다(빌드한 PC의 값이 운영 값).
+- 이 파일에 변수를 더하거나 빼면 같은 커밋에서 이 목록도 고친다.

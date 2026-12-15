@@ -11,5 +11,6 @@
   "r2_buckets": [{ "binding": "CLICKTOON_IMAGES", "bucket_name": "clicktoon-rebuild-images" }],
   // Workers Logs: console output and request logs kept a few days, to trace failed jobs.
   "observability": { "enabled": true, "head_sampling_rate": 1 },
-  "vars": {"APP_URL":"https://app.clicktoon.site","NEXT_PUBLIC_ANALYTICS_ENABLED":"true","NEXT_PUBLIC_ANALYTICS_ENVIRONMENT":"production","NEXT_PUBLIC_MIXPANEL_TOKEN":"d91715de035b028a86b928ff21a08f90","NEXT_PUBLIC_MIXPANEL_REGION":"US","PRE_ANALYSIS_ENABLED":"false","PRE_ANALYSIS_MODE":"full","PRE_ANALYSIS_RAG":"true","GENERATION_RAG":"true","RAG_AUTO_INDEX_DAILY_LIMIT":"5","RAG_AUTO_INDEX":"true","PHOTO_POSE_RAG":"true"}
+  // 일반값(공개돼도 되는 설정)은 여기, 비밀값(키·토큰·서명키·PAYAPP_TESTERS·ADMIN_DEMO_SECRET)은 wrangler secret. 모델 ID는 지정하지 않아 lib/providers/models.ts 기본값을 쓴다.
+  "vars": {"APP_URL":"https://app.clicktoon.site","PAYAPP_OPEN":"all","NEXT_PUBLIC_ANALYTICS_ENABLED":"true","NEXT_PUBLIC_ANALYTICS_ENVIRONMENT":"production","NEXT_PUBLIC_MIXPANEL_TOKEN":"d91715de035b028a86b928ff21a08f90","NEXT_PUBLIC_MIXPANEL_REGION":"US","PRE_ANALYSIS_MODE":"full","PRE_ANALYSIS_RAG":"true","GENERATION_RAG":"true","RAG_AUTO_INDEX_DAILY_LIMIT":"5","RAG_AUTO_INDEX":"true","PHOTO_POSE_RAG":"true"}
 }
