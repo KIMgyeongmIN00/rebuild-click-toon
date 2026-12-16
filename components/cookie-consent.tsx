@@ -45,8 +45,8 @@ export function CookieConsent() {
     <div role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 text-sm shadow-xl sm:inset-x-auto sm:right-4">
       <p id="cookie-title" className="font-semibold">Cookies · 쿠키 사용</p>
       <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-        We use essential cookies to keep you signed in. With your consent we also use analytics storage (Mixpanel, no IP, no recordings) to improve ClickToon.
-        로그인 유지에 필요한 쿠키를 쓰며, 동의하면 서비스 개선을 위한 이용 통계(Mixpanel)도 사용합니다.{" "}
+        We use essential cookies to keep you signed in. With your consent we also use analytics cookies and storage (Google Analytics, Mixpanel) to improve ClickToon.
+        로그인 유지에 필요한 쿠키를 쓰며, 동의하면 서비스 개선을 위한 이용 통계(Google Analytics · Mixpanel)도 사용합니다.{" "}
         <Link href="/policy/cookies" className="underline">Cookie policy · 쿠키 정책</Link>
       </p>
       <div className="mt-3 flex gap-2">
