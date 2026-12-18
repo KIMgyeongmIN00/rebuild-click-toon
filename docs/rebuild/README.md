@@ -1,5 +1,7 @@
 # 클릭툰 리빌드 문서 색인
 
+스프린트 검증 기록 — [차감 반환](common/sprint-B.md) · [권한과 동의](common/sprint-CH.md) · [결제 조건](common/sprint-EF.md) · [정리 후보](common/sprint-L.md)
+
 [7개 차수별 복잡도와 세션 인계](common/2026-12-17-session-handoff.md) · 병렬 시작 조건과 작업별 검증 범위
 
 [이번 스프린트 P0~P2 사전 조사](common/2026-12-17-sprint-research.md) · 큐와 반환, 개인정보 보호, 품질, 성능, 정책, 코드 정리의 변경 전 근거와 검증 순서

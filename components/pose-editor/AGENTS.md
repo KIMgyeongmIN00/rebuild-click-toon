@@ -16,6 +16,9 @@
 수정 전 `workshop/page.tsx`와 `scene.tsx`에서 어느 경로를 타는지 확인한다. 저장 장면에 두 형식이 모두 있으므로 한쪽을 지우지 않는다.
 
 ## 파일
+
+아래 목록에서 `render-mode.tsx`, `ultimate-duo-presets-panel.tsx`, `ultimate-rig-controls.tsx`, `ultimate-rig-presets.tsx`는 작업실에서 쓰지 않는다. [호출 이력과 보존 범위](../../docs/rebuild/common/sprint-L.md)를 확인한다.
+
 | 파일 | 하는 일 |
 | --- | --- |
 | `scene.tsx`, `scene-figures.tsx`, `capture-readiness.ts` | R3F 캔버스, 카메라, 포즈 렌더 캡처 및 장면 준비 검사, 피규어 배치. `onFrame`(렌더 직후 카메라·캔버스·인물 루트)과 `pointerBlocked`(DOM 오버레이가 포인터를 잡은 동안 3D 히트 없음)는 작업실 관절 점용. `onGesture(active)`는 링 끌기의 시작·끝(작업실이 `history.hold`로 끌기 한 번 = 취소 한 단계) |
