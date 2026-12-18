@@ -21,6 +21,9 @@ export const maxDuration = 30; // 시연 모드 after() 백그라운드 작업(�
 const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 10 * 1024 * 1024;
 
+// Outbox publishing (0023): on only with GENERATION_EXECUTION_LEASE and GENERATION_OUTBOX_PUBLISH.
+const outboxPublish = () => process.env.GENERATION_EXECUTION_LEASE === "true" && process.env.GENERATION_OUTBOX_PUBLISH === "true";
+
 // 경로 B — 단일 러프 이미지로 캐릭터 생성 + AI 컨셉아트 job enqueue.
 // FormData: file(File), thumb?(File), name, meta(JSON), provider?
 export async function POST(req: NextRequest) {
@@ -121,7 +124,8 @@ export async function POST(req: NextRequest) {
     if (aRes.error) throw aRes.error;
 
     // 컨셉 생성 job enqueue (예약 차감 포함)
-    const enq = await sb.rpc("enqueue_metered_generation", {
+    const outbox = outboxPublish();
+    const enqueueArgs = {
       p_character_id: characterId,
       p_provider: provider,
       p_pose: {},
@@ -132,7 +136,11 @@ export async function POST(req: NextRequest) {
       p_kind: "concept",
       // Only demo mode skips charging; plans (free/paid/admin) are decided in the DB.
       p_unlimited: demo,
-    });
+    };
+    // The publish variant calls the same metered function and names the publish mode in one transaction.
+    const enq = outbox
+      ? await sb.rpc("enqueue_generation_for_publish", enqueueArgs)
+      : await sb.rpc("enqueue_metered_generation", enqueueArgs);
     // On an explicit transactional rejection, remove only this request's
     // newly created character and files. Unknown failures must be preserved.
     if (enq.error && /HOURLY_GENERATION_LIMIT|GENERATION_IN_PROGRESS|INSUFFICIENT_CREDITS|NO_WALLET/.test(enq.error.message)) {
@@ -161,7 +169,12 @@ export async function POST(req: NextRequest) {
     const queue = demo
       ? demoQueue
       : makeQstashQueue(origin);
-    if (!await dispatchGeneration(queue, generationId, demo)) {
+    if (outbox && !demo) {
+      // The job is committed with its publish mode: if this publish does not go through, the
+      // periodic publisher sends it, so the member keeps the accepted job instead of a 503.
+      const { publishAcceptedGeneration } = await import("@/lib/jobs/publish");
+      await publishAcceptedGeneration(origin, generationId);
+    } else if (!await dispatchGeneration(queue, generationId, demo)) {
       return NextResponse.json({ error: FRIENDLY.startFailed, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
     }
 

@@ -29,6 +29,9 @@ const errors: Record<string, { status: number; message: string }> = {
   IDEMPOTENCY_KEY_CONFLICT: { status: 409, message: FRIENDLY.retryChanged },
 };
 
+// Outbox publishing (0023): on only with GENERATION_EXECUTION_LEASE and GENERATION_OUTBOX_PUBLISH.
+const outboxPublish = () => process.env.GENERATION_EXECUTION_LEASE === "true" && process.env.GENERATION_OUTBOX_PUBLISH === "true";
+
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser();
@@ -51,11 +54,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     if (source.error) throw source.error;
     if (Array.isArray(source.data?.pose?.figures) && source.data.pose.figures.length > MAX_FIGURES)
       return NextResponse.json({ error: figureLimitMessage(MAX_FIGURES) }, { status: 400 });
-    const { data, error } = await sb.rpc("enqueue_quality_retry", {
-      p_owner: user.id,
-      p_generation_id: id,
-      p_idempotency_key: parsed.data.idempotencyKey,
-    });
+    const outbox = outboxPublish();
+    const { data, error } = outbox
+      ? await sb.rpc("enqueue_quality_retry_for_publish", {
+        p_owner: user.id, p_generation_id: id, p_idempotency_key: parsed.data.idempotencyKey, p_demo: demo,
+      })
+      : await sb.rpc("enqueue_quality_retry", {
+        p_owner: user.id,
+        p_generation_id: id,
+        p_idempotency_key: parsed.data.idempotencyKey,
+      });
     if (error) {
       const code = Object.keys(errors).find((key) => error.message.includes(key));
       if (code) return NextResponse.json({ error: errors[code].message, code }, { status: errors[code].status });
@@ -69,8 +77,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     if (job.error) throw job.error;
     if (job.data.status === "queued") {
       const origin = process.env.APP_URL ?? req.nextUrl.origin;
-      const queue = demo ? demoQueue : makeQstashQueue(origin);
-      await queue.enqueue({ generationId });
+      if (outbox && !demo) {
+        // Leased in the database, so a repeated request cannot publish the same job twice.
+        const { publishAcceptedGeneration } = await import("@/lib/jobs/publish");
+        await publishAcceptedGeneration(origin, generationId);
+      } else {
+        const queue = demo ? demoQueue : makeQstashQueue(origin);
+        await queue.enqueue({ generationId });
+      }
     }
     return NextResponse.json({ generationId, status: job.data.status }, { status: 202 });
   } catch (e) {

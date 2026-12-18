@@ -14,6 +14,8 @@ export const QSTASH_MAX_RETRIES = 1;
 export const QSTASH_ATTEMPT_TIMEOUT = "15m";
 export const QSTASH_RUN_PATH = "/api/jobs/run";
 export const QSTASH_REAP_PATH = "/api/jobs/reap";
+export const QSTASH_PUBLISH_PATH = "/api/jobs/publish";
+export const QSTASH_FAILED_PATH = "/api/jobs/failed";
 export const QSTASH_INDEX_PATH = "/api/jobs/index";
 export const QSTASH_POSE_EXAMPLE_PATH = "/api/jobs/pose-example";
 /** One indexing attempt (image read, analysis, embedding, store) fits well inside this. */
@@ -31,6 +33,16 @@ export function qstashConfigured(env: Env = process.env): boolean {
   return Boolean(env.QSTASH_TOKEN?.trim() && env.QSTASH_CURRENT_SIGNING_KEY?.trim() && env.QSTASH_NEXT_SIGNING_KEY?.trim());
 }
 
+/** Off until 0022 and 0023 are applied: the run route then keeps its previous behaviour. */
+export function executionLeaseEnabled(env: Env = process.env): boolean {
+  return env.GENERATION_EXECUTION_LEASE === "true";
+}
+
+/** Outbox publishing republishes jobs, which is only safe behind the execution lease. */
+export function outboxPublishEnabled(env: Env = process.env): boolean {
+  return executionLeaseEnabled(env) && env.GENERATION_OUTBOX_PUBLISH === "true";
+}
+
 /** Reads QSTASH_TOKEN, QSTASH_URL and QSTASH_DEV from the environment. */
 export function makeQstashQueue(origin: string): JobQueue {
   return {
@@ -45,6 +57,25 @@ export function makeQstashQueue(origin: string): JobQueue {
       });
     },
   };
+}
+
+/**
+ * Outbox publish (lib/jobs/publish.ts). Round 0 uses the same deduplication key as
+ * makeQstashQueue, so a publish repeated after a lost response is dropped by the queue;
+ * a later round is a new message for a job whose earlier delivery window ended. The
+ * failure callback reports a message the queue gave up on. Returns the message id.
+ */
+export async function publishGenerationMessage(origin: string, generationId: string, round = 0): Promise<string> {
+  const response = await new Client().publishJSON({
+    url: `${origin}${QSTASH_RUN_PATH}`,
+    body: { generationId },
+    retries: QSTASH_MAX_RETRIES,
+    timeout: QSTASH_ATTEMPT_TIMEOUT,
+    deduplicationId: round > 0 ? `generation-${generationId}-r${round}` : `generation-${generationId}`,
+    failureCallback: `${origin}${QSTASH_FAILED_PATH}`,
+  });
+  if (!response.messageId) throw new Error("QStash publish returned no message id");
+  return response.messageId;
 }
 
 /**
