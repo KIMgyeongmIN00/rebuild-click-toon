@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { readImage } from "@/lib/storage/images";
 import { publicImageSource } from "@/lib/server/public-images";
-import { PUBLIC_IMAGE_KINDS, PUBLIC_IMAGE_CACHE_CONTROL, PUBLIC_IMAGE_ERROR_CACHE_CONTROL, type PublicImageKind } from "@/lib/feed/public-images";
+import { PUBLIC_IMAGE_KINDS, PUBLIC_IMAGE_CACHE_CONTROL, PUBLIC_IMAGE_EDGE_CACHE_CONTROL, PUBLIC_IMAGE_ERROR_CACHE_CONTROL, type PublicImageKind } from "@/lib/feed/public-images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,15 +18,16 @@ const notFound = () => NextResponse.json({ error: "not found" }, { status: 404, 
 /**
  * A public picture for the feed, popular chart, feed detail and creator profile:
  * A saved pose thumbnail, result, or versioned avatar. Checks that the item is
- * public right now, then streams the file from R2 or legacy storage.
- * Cache: browser `max-age`; the edge (`caches.default`, key = this URL only) keeps a 200 for `s-maxage` and
- * serves it without the public check. 404 and 304 are never stored. Never
+ * public right now, then streams the file from the Worker cache or R2.
+ * Only 200 responses are kept internally. Browser responses are private. Never
  * redirects to a signed URL: its address (and the Location header) holds the storage path,
  * which holds the owner's auth id or a character id. 404 when private, deleted or unknown.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const { kind, id } = await params;
   if (!(PUBLIC_IMAGE_KINDS as readonly string[]).includes(kind)) return notFound();
+  const source = await publicImageSource(kind as PublicImageKind, id).catch(() => null);
+  if (!source) return notFound();
   // The key is the path alone: no query, no cookie, no user.
   const cache = edgeCache();
   const key = new Request(new URL(`/api/public-images/${kind}/${encodeURIComponent(id)}`, req.url).href);
@@ -34,10 +35,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   if (hit) {
     const tag = hit.headers.get("etag");
     if (tag && req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers: { ...cacheHeaders, ETag: tag } });
-    return hit;
+    const response = new Response(hit.body, hit);
+    response.headers.set("Cache-Control", PUBLIC_IMAGE_CACHE_CONTROL);
+    return response;
   }
-  const source = await publicImageSource(kind as PublicImageKind, id).catch(() => null);
-  if (!source) return notFound();
   const upstream = await readImage(source.bucket, source.path, req.headers.get("if-none-match")).catch(() => null);
   const etag = upstream?.headers.get("etag");
   if (upstream?.status === 304) return new Response(null, { status: 304, headers: { ...cacheHeaders, ...(etag ? { ETag: etag } : {}) } });
@@ -55,7 +56,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const response = new Response(upstream.body, { status: 200, headers });
   if (cache) {
     const copy = response.clone();
-    after(() => cache.put(key, copy).catch((error) => console.error("[public-images] edge put", error)));
+    copy.headers.set("Cache-Control", PUBLIC_IMAGE_EDGE_CACHE_CONTROL);
+    after(() => cache.put(key, copy).catch(() => console.error("[public-images] edge put failed")));
   }
   return response;
 }

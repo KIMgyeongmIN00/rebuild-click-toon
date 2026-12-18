@@ -190,7 +190,7 @@ test("/api/public-images streams public pictures with short cache and only safe 
   assert.equal(thumb.status, 200);
   assert.deepEqual(store.reads.at(-1), { bucket: "pose-thumbs", path: `${OWNER}/${POSE}.webp` });
   assert.equal(thumb.headers.get("content-type"), "image/webp");
-  assert.equal(thumb.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
+  assert.equal(thumb.headers.get("cache-control"), "private, max-age=300, must-revalidate");
   assert.doesNotMatch(thumb.headers.get("cache-control"), /immutable/);
   assert.equal(thumb.headers.get("x-content-type-options"), "nosniff");
   assert.equal(thumb.headers.get("etag"), '"v1"');
@@ -282,7 +282,7 @@ test("/api/public-images: edge copy is keyed by kind+id, filled only by a 200, a
     const hit = await get("saved", POSE);
     assert.equal(hit.status, 200);
     assert.equal(store.reads.length, calls, "an edge hit does not reach R2");
-    assert.equal(hit.headers.get("cache-control"), "public, max-age=300, s-maxage=3600, stale-while-revalidate=60");
+    assert.equal(hit.headers.get("cache-control"), "private, max-age=300, must-revalidate");
     assert.equal((await get("saved", POSE, { "if-none-match": '"v1"' })).status, 304);
     assert.equal(store.reads.length, calls);
   } finally { delete globalThis.caches; }

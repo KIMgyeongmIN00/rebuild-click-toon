@@ -5,17 +5,13 @@ import { serverSupabase } from "@/lib/supabase/server";
 
 // The visitor's analytics choice is kept on the account (user_metadata.analytics_consent,
 // written by components/cookie-consent.tsx) so jobs without a request can honour it.
-const consentCache = new Map<string, { allowed: boolean; at: number }>();
+// A job cannot infer region. CookieConsent syncs the local policy (including Korea) to the account.
+// Check each delivery so revocation does not wait for every Worker isolate to expire a cached grant.
 async function consentAllows(userId: string): Promise<boolean> {
-  const cached = consentCache.get(userId);
-  if (cached && Date.now() - cached.at < 5 * 60_000) return cached.allowed;
-  let allowed = false;
   try {
-    const { data } = await serverSupabase().auth.admin.getUserById(userId);
-    allowed = data.user?.user_metadata?.analytics_consent !== false;
-  } catch { allowed = false; }
-  consentCache.set(userId, { allowed, at: Date.now() });
-  return allowed;
+    const { data, error } = await serverSupabase().auth.admin.getUserById(userId);
+    return !error && data.user?.user_metadata?.analytics_consent === true;
+  } catch { return false; }
 }
 
 type Context = { userId: string; eventKey: string; isDemo?: boolean; occurredAt?: string };
