@@ -13,6 +13,7 @@ import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedIt
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
 import { mergePages } from "@/lib/feed/pagination";
+import { countKeys, sharedUseKey } from "@/lib/feed/count-keys";
 import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggestions";
 import { FEATURED_DUO_IDS, RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
 import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
@@ -69,6 +70,8 @@ const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
   }];
 });
 
+const EXAMPLE_USE_KEYS = EXAMPLE_CARDS.map((card) => card.useKey);
+
 function sharedCard(item: FeedItem): Card {
   // Older answers (before migration 0012) have no author: keep the old wording, without a link.
   const author = { value: item.author ?? null, fallback: item.mine ? "내 작품" : "클릭툰 작가" };
@@ -77,7 +80,7 @@ function sharedCard(item: FeedItem): Card {
     const title = resultTitle(item.settings, item.figures.length, item.title);
     return {
       key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, ratio: safeRatio(item.aspect), figures: silhouetteOf(item.figures),
-      href: `/workshop?from=${item.id}&mode=composition`, useKey: `result:${item.id}`,
+      href: `/workshop?from=${item.id}&mode=composition`, useKey: sharedUseKey(item),
       byline: [style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), author, tags: item.tags,
       search: [title, style ?? "", ...item.tags], shared: item, variants: [],
     };
@@ -85,7 +88,7 @@ function sharedCard(item: FeedItem): Card {
   const figures: SilhouetteFigure[] = item.scope === "figure" ? [{ pose: item.pose }] : item.scope === "scene" ? silhouetteOf(item.figures) : [];
   return {
     key: `pose-${item.id}`, kind: "pose", target: { kind: "item", id: item.id }, title: item.name, image: item.thumbUrl ?? null, ratio: POSE_CARD_RATIO, figures,
-    href: `/workshop?saved=${item.id}`, useKey: `saved:${item.id}`, byline: "자세", author, tags: item.tags,
+    href: `/workshop?saved=${item.id}`, useKey: sharedUseKey(item), byline: "자세", author, tags: item.tags,
     search: [item.name, item.description ?? "", ...item.tags], shared: item, variants: [],
   };
 }
@@ -125,13 +128,15 @@ export function CompositionFeed({ query }: { query: string }) {
   const client = useQueryClient();
   const signedIn = !!useQuery(sessionQuery).data;
   const feed = useInfiniteQuery(feedQuery(sort));
-  const sharedCards = (hydrated && feed.data ? mergePages(feed.data.pages) : []).map(sharedCard);
+  const sharedItems = hydrated && feed.data ? mergePages(feed.data.pages) : [];
+  const sharedCards = sharedItems.map(sharedCard);
   // Skeletons until the server answers the first page (and before hydration, to match the server HTML).
   const firstLoading = !hydrated || feed.isPending;
   const morePages = hydrated && feed.hasNextPage;
   const columns = useColumnCount();
   const sentinel = useNearEnd<HTMLDivElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
-  const keys = [...new Set([...EXAMPLE_CARDS, ...sharedCards].map((card) => card.useKey))];
+  // Shared cards bring their own count (`uses`), so the count request does not grow with the feed.
+  const keys = countKeys(EXAMPLE_USE_KEYS, sharedItems);
   const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
   const uses = (card: Card) => card.shared?.uses ?? counts[card.useKey] ?? 0;
 
