@@ -72,6 +72,7 @@ function query(table) {
 }
 function rpcResult(name, args) {
   state.rpc.push([name, args]);
+  if (name === "generation_reap_candidates") return { data: [], error: null };
   if (name === "claim_pose_example_job") return { data: state.claimError ? null : [state.claim], error: state.claimError };
   if (name === "finish_pose_example_job") return { data: !state.finishError, error: state.finishError };
   if (name === "store_pose_examples") return { data: state.storeError ? null : [state.store], error: state.storeError };
@@ -359,12 +360,6 @@ test("the endpoint verifies the signature first, leaves jobs while off and chain
 });
 
 test("the reaper dispatches both stages separately; one failing does not stop the other", async () => {
-  const generationsQuery = {
-    update() { return this; }, in() { return this; }, lt() { return this; }, is() { return this; },
-    select: async () => ({ data: [], error: null }),
-  };
-  const originalFrom = sb.from;
-  sb.from = (table) => table === "generations" ? generationsQuery : originalFrom(table);
   process.env.RAG_AUTO_INDEX = "true";
   try {
     state.imageDispatch = { data: null, error: { code: "08006" } };
@@ -380,7 +375,6 @@ test("the reaper dispatches both stages separately; one failing does not stop th
     assert.deepEqual(state.publishedImage.map((row) => row.jobId), [IMAGE_JOB]);
     assert.equal(state.published.length, 0);
   } finally {
-    sb.from = originalFrom;
     delete process.env.RAG_AUTO_INDEX;
   }
 });
