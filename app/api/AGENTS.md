@@ -37,7 +37,7 @@
 6. 실패는 안정적인 코드(`INSUFFICIENT_CREDITS`, `GENERATION_IN_PROGRESS` 등)로 응답. 새 코드는 `lib/ui/friendly-error.ts`에 문구 추가.
 7. 응답 후 해도 되는 일(분석 이벤트)은 `after()`.
 8. 캐시되면 안 되는 라우트는 `export const dynamic = "force-dynamic"`.
-9. 탈퇴(`account/delete`)는 계정·작품 DB 행 삭제와 파일 큐 기록을 함께 커밋한다. 서명된 `jobs/reap`이 매핑과 Supabase의 원본 경로 및 회원·캐릭터·프로필 폴더를 정리한다. 저장소 실패 시 큐를 남겨 재시도한다. 파일을 새 경로 규칙으로 저장하게 되면 파일 큐와 소비자를 함께 바꾼다(`scripts/test-account-delete.cjs`).
+9. 탈퇴(`account/delete`)는 계정·작품 DB 행 삭제와 파일 큐 기록을 함께 커밋한다. 서명된 `jobs/reap`이 `image_object_map`에서 개별 경로와 회원·캐릭터·프로필 폴더에 해당하는 키를 찾아 R2 객체를 삭제한다([정리 코드](../../lib/server/account-object-cleanup.ts)). 저장소 실패 시 큐를 남겨 재시도한다. 파일을 새 경로 규칙으로 저장하게 되면 파일 큐와 소비자를 함께 바꾼다(`scripts/test-account-delete.cjs`).
 
 ## 같이 바꿀 것
 - 응답 형태: 호출하는 `lib/data/queries.ts`·컴포넌트, `scripts/test-*`.

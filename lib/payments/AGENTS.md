@@ -5,7 +5,7 @@
 ## 사용자에게 보이는 규칙
 - **무료 생성**: "무료 생성 10회". 내부 free 버킷 최대 10, 1회 쓰면 그 1회가 24시간 뒤 회복. "크레딧"이라 부르지 않는다.
 - **크레딧**: 유료 이용권 전용. 포즈 생성 20, AI 컨셉아트 10. 무료 생성이 남아 있으면 그것부터.
-- **1개월 이용권**(Basic·Pro·Studio): 결제 즉시 지급, 자동 갱신 없음, 기간 종료 시 소멸. 이용 중 재결제는 자동 전액 취소.
+- **1개월 이용권**(Basic·Pro·Studio): 결제 즉시 지급, 자동 갱신 없음, 기간 종료 시 소멸. 활성 이용권이 있으면 주문을 거절한다. 동시 결제 시 두 번째 결제는 통보 라우트에서 전액 취소를 시도한다.
 - 환불: 7일 이내 미사용 전액, 그 뒤 남은 크레딧 비율.
 
 ## DB 기준 (코드보다 우선)
@@ -20,8 +20,8 @@
 ## 파일
 | 파일 | 상태 |
 | --- | --- |
-| `payapp.ts` | **현행.** `payAppConfig`(키 4개 필요), `verifyFeedback`, `PAY_STATE`, `paymentsOpenFor`(`PAYAPP_OPEN`, 현재 `all`), `cancelPayment` |
-| `monthly-plans.ts` | 요금제 화면 표시·주문 가능 목록 (DB `plans`와 같은 값) |
+| `payapp.ts` | **현행.** `payAppConfig`(키 4개와 HTTP(S) `APP_URL` 필요), `verifyFeedback`, `PAY_STATE`, `paymentsOpenFor`(`PAYAPP_OPEN`, 현재 `all`), `cancelPayment` |
+| `monthly-plans.ts` | 요금제 화면 표시·주문 가능 목록 (주문 시 DB `plans`와 가격만 대조, 월 크레딧은 DB 기준) |
 | `beta-disabled.ts` | `paymentUnavailable()` — 결제를 열 수 없을 때 503 |
 
 설정 절차: `docs/rebuild/features/payments/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.

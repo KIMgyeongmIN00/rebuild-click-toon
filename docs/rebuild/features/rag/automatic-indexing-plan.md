@@ -128,7 +128,7 @@ stateDiagram-v2
 
 1. (완료 2026-12-08) 운영 DB에 0019 적용, 검증 SQL `VERIFY_OK`.
 2. (완료 2026-12-08) 배포, `RAG_AUTO_INDEX_DAILY_LIMIT=5`. 스위치가 꺼져 있어 동작 변화는 없고, 새 완료 작품만 `pending`으로 쌓인다.
-3. 필요하면 `RAG_AUTO_INDEX_DAILY_LIMIT` 등을 정하고 `RAG_AUTO_INDEX=true`를 켠다(사용자 승인, 유료 호출 시작). 처음에는 일일 상한을 낮게 두고 `visual_index_job_summary()`와 AI 사용량 화면을 확인한다.
+3. (완료 2026-12-08) `RAG_AUTO_INDEX=true`로 켜고 첫 5건 처리와 일일 상한 중단을 확인했다.
 
 끄려면 `RAG_AUTO_INDEX`를 지운다. 진행 중인 작업은 끝까지 가고, 이후에는 발행·처리를 멈춘다. 쌓인 `pending`은 다시 켰을 때 이어서 처리된다. 영구 실패 행은 운영자가 확인한 뒤 SQL로 `pending`·`attempts=0`으로 되돌려 재처리할 수 있다.
 

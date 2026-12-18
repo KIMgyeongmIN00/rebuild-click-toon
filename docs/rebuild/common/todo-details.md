@@ -6,12 +6,13 @@
 
 - [ ] 실제 데이터와 운영 폰트를 반영한 기준선 및 작업실 상호작용·전송량 예산을 측정·검토
 - [ ] 실제 사용자 Web Vitals 수집 방안과 성능 회귀 기준 검토
-- [x] DB 커밋 이후 큐 발행 실패 복구(최소 보장): 발행 실패 시 즉시 실패·환불(`lib/jobs/dispatch.ts`), 시작 안 된 작업은 회수 20분, Workers Logs 켬 (2026-12-02 처리, 실제 멈춤 사례에서 발견). "멈춘 작업이 사용자를 오래 막지 않는다"까지만 보장하고, "커밋된 작업은 반드시 실행된다"는 아래 항목
+- [x] DB 커밋 이후 큐 발행 실패 복구(최소 보장): 발행 실패 시 즉시 실패 처리·환불 시도(`lib/jobs/dispatch.ts`), 시작 안 된 작업은 회수 20분, Workers Logs 켬 (2026-12-02 처리, 실제 멈춤 사례에서 발견). "멈춘 작업이 사용자를 오래 막지 않는다"까지만 보장하고, "커밋된 작업은 반드시 실행된다"는 아래 항목
 - [ ] **커밋된 생성 작업의 발행을 DB가 보장 (Transactional Outbox 발송기)** (2026-12-02 추가)
-  - 현황: `enqueue_metered_generation`이 행·차감과 같은 트랜잭션에서 `job_outbox`(pending)를 이미 기록한다(최근 7일 168건 모두 있음). 그러나 이를 읽어 보내는 발송기가 없어 189건이 `pending`으로 쌓여 있다. 지금 보장은 요청 안의 catch(Worker가 살아 있을 때만)와 20분 회수(실패 처리)뿐이라, Worker가 요청 도중 죽으면 작업이 실행되지 못하고 실패로 끝난다
-  - 방향 후보: A. DB 안 발송기(pg_cron 1분 주기 + pg_net으로 QStash 직접 발행, QStash 토큰은 Supabase Vault — Worker와 무관, 지연 최대 약 1분) / B. Worker 회수 스케줄에서 pending 재발행(코드만, 지연 최대 약 10분, 발송기도 Worker라 같이 불안정할 수 있음). A 추천, 운영 DB 구조 변경이라 승인 필요
+  - 현황: `enqueue_metered_generation`이 행·차감과 같은 트랜잭션에서 `job_outbox`(pending)를 이미 기록한다(2026-12-02 조사 당시 최근 7일 168건 모두 있음). 그러나 이를 읽어 보내는 발송기가 없어 당시 189건이 `pending`이었다. 지금 보장은 요청 안의 catch(Worker가 살아 있을 때만)와 20분 회수(실패 처리)뿐이라, Worker가 요청 도중 죽으면 작업이 실행되지 못하고 실패로 끝난다
+  - [2026-12-17 조사](2026-12-17-queue-refund.md)에서는 DB 임대와 Worker 전용 발행 경로를 먼저 시험한다. 아래는 이전 대안이다.
+  - 2026-12-02 방향 후보: A. DB 안 발송기(pg_cron 1분 주기 + pg_net으로 QStash 직접 발행, QStash 토큰은 Supabase Vault — Worker와 무관, 지연 최대 약 1분) / B. Worker 회수 스케줄에서 pending 재발행(코드만, 지연 최대 약 10분, 발송기도 Worker라 같이 불안정할 수 있음). A 추천, 운영 DB 구조 변경이라 승인 필요
   - 함께 할 일: 요청 안 즉시 발행은 빠른 경로로 두고 성공 시 outbox `sent` 표시, 발행 실패 시 즉시 실패 처리 대신 발송기에 맡김, 회수 작업은 발송기도 실패한 경우의 마지막 안전장치로, 쌓인 옛 outbox 정리, 사건 기록·런북(`docs/rebuild/features/generation/incidents/`) 대비책 갱신
-  - 중복 안전: QStash 중복 제거 ID가 생성 ID, 실행 측 `queued → processing` 전이가 한 번만 성공
+  - 최초 선점과 재전달 재개를 구분한다. 현재 processing 재개에는 실행 소유권 검증이 없어 중복 호출 방지가 남았다.
 - [ ] 재시도 중 외부 호출 중복 방지 방안 검토
 
 ## 화면 테스트 (로컬, `QSTASH_DEV=true`)
@@ -63,7 +64,7 @@
 - [ ] **브라우저 상태 신뢰 여부:** localStorage·sessionStorage·쿠키 값을 서버가 그대로 믿는 곳이 없는지 전수 확인 (생성 추적, 저장 자세, 사진 팝업 플래그, 시연 모드 쿠키 `ADMIN_DEMO_SECRET` 서명)
 - [ ] **API 권한(IDOR):** `app/api/**` 모든 Route Handler가 로그인과 소유자(`owner = user.id`)를 서버에서 확인하는지. 남의 ID를 넣은 요청은 404/403이어야 함 (generations, retry, visibility, like, saved-poses, characters, wallet, payments, admin)
 - [ ] **Supabase 직접 호출:** 공개 anon 키가 번들에 들어 있으므로 로그인 사용자는 우리 API를 거치지 않고 Supabase REST로 테이블을 직접 읽고 쓸 수 있다. 테이블별 RLS 정책과 `anon`·`authenticated` 권한(select/insert/update/delete, RPC execute)을 점검하고, 쓰기는 서버(service role) 경유만 허용되는지 확인
-- [ ] **스토리지:** 버킷 정책, 서명 URL 유효 시간, 비공개로 바꾼 결과의 기존 서명 URL이 얼마나 더 열리는지
+- [ ] **스토리지:** 버킷 정책, R2 비공개 읽기 권한과 공개 경로의 브라우저·엣지 캐시가 비공개 전환 뒤 만료되는 시점
 - [ ] **공개 데이터 노출:** 피드·상세 API(`/api/feed`, `/api/feed/{id}`, `/api/compositions/*`) 응답에 owner ID·이메일·캐릭터 등 불필요한 값이 없는지, "구도만 공개"에서 추가 지시가 어떤 경로로도 나가지 않는지
 - [ ] **남용 방지:** 좋아요·"이 구도로" 사용 수 조작(비로그인 방문자 해시), 사진 분석·생성 요청의 시간당 제한, 큰 업로드
 - [ ] **관리자·내부 경로:** `/admin`, `/api/admin/*`, `/api/dev/*`, `/api/jobs/run`(QStash 서명)이 운영에서 막혀 있는지
@@ -74,7 +75,7 @@
 적은 날: 2026-11-23
 
 - [ ] 캐릭터 컨셉 생성도 전역 생성 상태(GenerationProvider)로 옮기기 (지금은 페이지 안에서만 진행 확인)
-- [ ] 마이페이지 지갑(`/api/wallet`)을 공유 캐시로 옮기기
+- [x] [마이페이지 크레딧](../../../components/account/credits-panel.tsx)은 공유 쿼리 `quotaQuery`로 잔액을, `ledgerQuery`로 내역을 읽는다.
 - [ ] 2인 자세 품질: 포즈 렌더에서 마네킹이 작게 잡히는 문제(캡처 구도), 인물 간 접촉(손을 머리에 올림 등)은 사용자의 추가 지시로 보완
-- [ ] 실시간 인기 포즈·공개 피드·전체 공개 저장: 서버 테이블 설계와 승인 필요
+- [x] [자세 공개·피드 DB](../features/feed/db-design-2026-11-23.md) 적용 완료. 인기 순위는 [좋아요 집계](../../../supabase/bootstrap/0011_popular_public_only.sql)를 쓴다.
 - [ ] 비율 2:3 추가 여부: 생성 이미지 크기 지원 확인 후

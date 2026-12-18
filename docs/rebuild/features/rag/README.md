@@ -21,7 +21,7 @@
 
 OpenAI 경로를 채택했다. 기존 서버 검증을 통과한 장면 정보로 검색 근거를 설명할 수 있고, 이미지 분석 예시에도 같은 계약을 쓸 수 있다. Gemini 비교는 모델 선택용이다. [Gemini Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) · [Gemini API 표준 가격](https://ai.google.dev/gemini-api/docs/pricing#gemini-embedding-2)
 
-사진 포즈 분석에서 이미지 의미와 유사한 검수 포즈값을 검색해 추정 AI에 전달하는 것도 RAG의 목적이다. 이 경로와 작품 포즈 예시 축적은 이미지 장면 벡터와 분리된 저장소(0020 `pose_examples`)로 구현했고 꺼져 있다. [사진 포즈 예시 RAG 계획](../photo-pose/2026-12-08-pose-example-rag-plan.md)
+사진 포즈 분석에서 이미지 의미와 유사한 검수 포즈값을 검색해 추정 AI에 전달하는 것도 RAG의 목적이다. 이 경로와 작품 포즈 예시 축적은 이미지 장면 벡터와 분리된 저장소(0020 `pose_examples`)로 구현했다. [배포 설정](../../../../wrangler.jsonc)에서 사진 검색과 작품 예시 축적을 켰다. [사진 포즈 예시 RAG 계획](../photo-pose/2026-12-08-pose-example-rag-plan.md)
 
 현행 코드의 구성과 권한·폴백 동작은 [시각 RAG 시스템 기술 문서](system-architecture.md)를 참조한다. 새 작품 자동 색인은 [자동 색인 계획](automatic-indexing-plan.md)에 정리했다. 1차 구현을 운영에 적용하고 2026-12-08에 자동 색인을 켰다(일일 상한 5건).
 
@@ -40,13 +40,13 @@ Supabase Storage의 이미지 자산을 R2로 옮기고, 포즈·구도가 비�
 
 [작업 결과·월 운영비 계산](2026-12-07-results-and-costs.md)에서 복사·백필 집계와 요금 계산을 확인할 수 있다.
 
-분석과 생성의 검색 플래그는 각각 `PRE_ANALYSIS_RAG`, `GENERATION_RAG`이며 기본값은 off다. 운영 DB에 0013과 0016을 적용했다. R2에 1,116개 복사와 SHA-256 검증을 완료했고 벡터 771개를 백필했다. 모의 A/B는 7개 작업실 장면에서 49개 실행을 기록했다. 실제 임계값의 채택률과 생성 품질은 후속 측정 대상이다. [결정 기록](decisions.md) · [측정 결과](measurement-plan.md)
+분석과 생성의 검색 플래그는 각각 `PRE_ANALYSIS_RAG`, `GENERATION_RAG`이며 미설정 시 off다. 배포 설정에서는 두 경로를 모두 켰다. 운영 DB에 0013과 0016을 적용했다. R2에 1,116개 복사와 SHA-256 검증을 완료했고 벡터 771개를 백필했다. 모의 A/B는 7개 작업실 장면에서 49개 실행을 기록했다. 실제 임계값의 채택률과 생성 품질은 후속 측정 대상이다. [결정 기록](decisions.md) · [측정 결과](measurement-plan.md)
 
-배포 전 운영 0015를 적용하고 0013·0014·0016 검증 결과, R2 최신 복사 상태와 `CLICKTOON_IMAGES` 바인딩을 확인한다. 배포 후 엣지에서 공개 이미지·본인 이미지·폴백·캐시를 확인하고 원본 삭제 목록을 확정한다. [R2 전환 순서](storage-r2-migration.md#복사-관찰-삭제)
+[이전 기록](storage-r2-migration.md#복사-관찰-삭제)의 이중 읽기는 전환 당시 절차다. 현재 [이미지 저장소](../../../../lib/storage/images.ts)는 R2 전용이다. 매핑이나 객체가 없는 이미지 조회는 404를 반환한다.
 
 - [x] 0013 벡터 검색과 0016 이미지 매핑 스키마 운영 검증.
 - [x] 계정 토큰으로 R2 구독을 활성화하고 비공개 버킷에 원본 1,116개 복사 및 해시 검증.
 - [x] 분석·생성 RAG 및 7장면 모의 A/B.
-- [ ] Worker 배포와 운영 엣지의 읽기·폴백·캐시 검증.
-- [ ] 검증 목록의 Supabase 원본 정리.
+- [x] Worker 배포와 [운영 이미지 읽기·캐시 확인](2026-12-07-r2-only-storage.md).
+- [x] 검증 목록의 Supabase 원본 정리([전체 TODO의 완료 기록](../../todo.md)).
 - [ ] 실제 코퍼스의 검색 채택률과 분석·생성 품질 확인.

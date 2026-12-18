@@ -1,5 +1,11 @@
 # 클릭툰 리빌드 문서 색인
 
+[7개 차수별 복잡도와 세션 인계](common/2026-12-17-session-handoff.md) · 병렬 시작 조건과 작업별 검증 범위
+
+[이번 스프린트 P0~P2 사전 조사](common/2026-12-17-sprint-research.md) · 큐와 반환, 개인정보 보호, 품질, 성능, 정책, 코드 정리의 변경 전 근거와 검증 순서
+
+[Spring API와 Next.js 개인화 SSR 전환 계획](../refactor/README.md) · 설계 제안
+
 작업할 기능에서 현행 설계, 개선 이력, 검증 자료와 관련 코드를 찾는다. 남은 일의 우선순위와 진행 상태는 [전체 TODO](todo.md), AI 품질의 현재 수준과 마지막 갱신일은 [AI 품질 고도화](ai-refinement.md)에 모았다.
 
 | 기능 | 현재 상태와 기록 범위 |
@@ -10,11 +16,13 @@
 | [이미지 검색과 R2 이전](features/rag/README.md) | 작업실 생성용 시각 RAG는 운영에서 활성화되었다(2026-12-09 사용자 확인). [사진 포즈 예시 검색](features/photo-pose/2026-12-08-pose-example-rag-plan.md)은 운영에서 켰고 품질은 미검증이다. |
 | [결제·크레딧](features/payments/README.md) | PayApp 주문과 이용권을 관리한다. 결제·차감은 서버가 판단하며 화면의 이용권 상수와 DB 사이의 일치 검토가 남았다. |
 | [피드·갤러리](features/feed/README.md) | 자세 저장과 공개 결과·인기 포즈 데이터를 다룬다. 승인·적용한 DB 설계와 이미지 전송량 후속 작업을 함께 본다. |
-| [검색·브랜드 도메인](features/seo/README.md) | 앱 메타데이터와 사이트맵을 제공한다. 검색엔진 등록과 브랜드 도메인 랜딩은 전체 우선순위에 올라 있다. |
+| [검색·브랜드 도메인](features/seo/README.md) | 앱 메타데이터와 사이트맵을 제공한다. 검색엔진 등록과 브랜드 도메인 랜딩은 [전체 TODO](todo.md)의 P3에서 다룬다. |
 | [캐릭터](features/characters/README.md) | 캐릭터 등록·상세 화면과 시작용 캐릭터를 관리한다. 상세 화면의 생성 갤러리에서 이미지가 깨지는 사례는 원인 확인이 남았다. |
-| [디자인 시스템](features/design-system/README.md) | 화면과 컴포넌트는 루트 DESIGN.md를 따른다. 초기 색상 시안과 도구 검토 자료는 당시 판단을 보존한다. |
+| [디자인 시스템](features/design-system/README.md) | 개편 진행 중. 공통 UI·글꼴·자간·정렬·색상·표시용 이미지의 [현행 값과 목표](../../DESIGN.md#9-개편-적용-현황)를 대조한다. |
 
 ## 여러 기능이 공유하는 자료
+
+- [현행 코드와 계획·TODO 대조](common/2026-12-16-code-doc-audit.md) — 환불·이미지 공개 범위·이용권·AI 설정의 차이와 검증 조건을 정리했다.
 
 - [운영 규칙과 실행 조건의 중앙화](common/2026-12-08-policy-centralization.md) — 현재 기준 위치와 분산된 정책, 정리 계획을 기록한다.
 - [사용자 행동 추적 목록](common/2026-12-08-user-behavior-tracking.md) — Mixpanel의 이벤트와 Supabase에서 볼 수 있는 행동을 정리한다.

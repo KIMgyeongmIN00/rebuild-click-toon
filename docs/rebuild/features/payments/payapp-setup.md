@@ -1,32 +1,25 @@
 # PayApp 결제 열기 (1개월 이용권)
 
-코드는 `main`에 들어가 있고, 키 4개가 모두 있을 때만 결제가 열린다(`lib/payments/payapp.ts`의 `payAppConfig()`). 키가 없으면 `/charge`는 "결제 준비 중", 주문·통보 API는 503이다.
+2026-12-16에 저장소 코드와 SQL을 대조했다. 운영 시크릿과 실결제 상태는 확인하지 않았다.
 
 ## 흐름
 
-1. `/charge` "결제하기" → `POST /api/payments/payapp/orders`가 서버 요금표 가격으로 `payment_orders`(provider `payapp`, `pending`)를 만들고 payapp-lite 파라미터를 돌려준다.
-2. 같은 탭이 PayApp 결제창으로 이동 → 끝나면 `/charge/success?order=…`로 돌아와 주문 상태를 2초마다 확인한다.
-3. PayApp → `POST /api/payments/payapp/feedback`: 판매자 ID · 연동 KEY · 연동 VALUE · `hash = sha256(userid + responsedate + 결제 KEY)`와 주문 금액을 확인한 뒤 `complete_payapp_order`가 주문 완료 + 플랜 1개월 + 월 크레딧을 한 트랜잭션으로 처리한다(재전송해도 한 번만). 응답 본문은 `SUCCESS`.
-4. 취소 통보(`pay_state` 8·9·32·64 등)는 주문을 `canceled`로 기록한다. 결제 후 취소된 주문의 플랜·크레딧 회수는 운영자가 판단한다(로그 `paid order canceled`).
+1. `/charge`는 `/pricing`으로 이동한다. [요금제 화면](<../../../../app/(app)/pricing/page.tsx>)은 결제 설정과 공개 범위를 확인한다. 비로그인 사용자가 결제하기를 누르면 로그인으로 보내고, 활성 이용권이 있으면 만료일을 표시한다.
+2. [결제 버튼](../../../../components/payments/payapp-button.tsx)은 동의 후 팝업을 먼저 연다. 팝업이 차단되면 같은 탭을 쓴다. [주문 API](../../../../app/api/payments/payapp/orders/route.ts)는 관리자 플랜과 활성 이용권을 409로 거절한다. 구매 가능한 플랜의 가격을 DB와 대조하고 DB의 월 크레딧으로 `pending` 주문을 만든다.
+3. [서버 통보](../../../../app/api/payments/payapp/feedback/route.ts)에서 판매자 정보와 해시를 검증한다. 결제 완료 통보를 받으면 `complete_payapp_order`가 금액을 확인하고 주문 완료, 1개월 이용권 활성화, 월 크레딧 지급을 한 번만 처리한다.
+4. 대기 화면은 주문 상태를 2초마다 확인한다. PayApp 복귀 요청은 `/api/payments/payapp/return`에서 303으로 `/charge/success?order=…`에 전달한다. 복귀 화면도 서버 주문 상태로 결과를 표시한다.
 
-## 키가 오면 할 일
+## 중복 결제와 취소
 
-1. PayApp 판매자 사이트 → 설정 탭에서 4개 값을 확인해 `.env.rebuild.input`에 넣는다(채팅에 붙여 넣지 않는다).
-   ```
-   REBUILD_PAYAPP_USERID=판매자 아이디
-   REBUILD_PAYAPP_LINKKEY=연동 KEY
-   REBUILD_PAYAPP_LINKVAL=연동 VALUE
-   REBUILD_PAYAPP_REQUESTKEY=결제 KEY
-   ```
-2. 운영 Worker 시크릿 등록: `bash scripts/set-payapp-secrets.sh` (값은 출력하지 않는다). 재배포 없이 바로 적용된다.
-3. 로컬에서 시험하려면 `.env.local`에 `PAYAPP_USERID`·`PAYAPP_LINKKEY`·`PAYAPP_LINKVAL`·`PAYAPP_REQUESTKEY`를 같은 값으로 넣는다. PayApp 통보는 공개 주소로만 오므로 결과 처리 시험은 운영(`app.clicktoon.site`)에서 한다.
-4. 실제 결제 시험: PayApp에는 테스트 모드가 없다. 실제 카드로 결제 → `/charge/success`에서 "결제가 완료됐어요", 마이페이지 플랜 · 크레딧 확인 → PayApp 판매자 사이트에서 취소 → 주문 `canceled` 확인. 금액은 Basic 39,000원을 쓰거나, 1,000원 숨김 테스트 플랜을 잠깐 만든다(PayApp 최소 1,000원).
-5. 판매 전: 1개월 이용권 기준 이용약관 · 환불 정책 문구 정리(PG 심사 항목).
+- 두 주문이 동시에 결제되면 DB는 뒤늦게 처리한 주문을 실패로 기록하고 `needs_refund`를 반환한다. 통보 라우트가 전액 취소를 시도한다. `auto refund failed` 로그가 남으면 운영자가 수동 환불 여부를 확인해야 한다.
+- 전액·부분 취소 통보를 받으면 `cancel_payapp_order`가 주문을 `canceled`로 기록한다. 결제한 주문이 현재 이용권에 연결돼 있으면 무료 플랜으로 전환하고 남은 유료 크레딧을 회수한다.
+- [0006 주문](../../../../supabase/bootstrap/0006_payapp_orders.sql) 이후 [0007 이용권 규칙](../../../../supabase/bootstrap/0007_paid_plan_rules.sql)이 완료·취소 함수를 갱신했다. [이용약관 제7조](<../../../../app/(app)/policy/terms/page.tsx>)와 [환불 정책](<../../../../app/(app)/policy/refund/page.tsx>)에도 1개월 이용권 기준이 반영돼 있다.
 
-## 남은 결정
+## 설정과 검증
 
-- 이용 중 같은 플랜을 다시 사면 지금은 결제 시점부터 1개월로 다시 잡는다(남은 기간 미합산).
-- 정기결제(PayApp `rebillRegist`)는 1개월 이용권 다음 단계.
-- 결제 후 취소 시 플랜 · 크레딧 자동 회수 여부.
+1. [결제 설정](../../../../lib/payments/payapp.ts)에 `PAYAPP_USERID`, `PAYAPP_LINKKEY`, `PAYAPP_LINKVAL`, `PAYAPP_REQUESTKEY`와 HTTP(S) 주소인 `APP_URL`이 필요하다. 설정이 빠지면 요금제 화면은 ‘결제 준비 중’을 표시하고 주문 생성·통보 API는 503을 반환한다.
+2. `PAYAPP_OPEN=all`이면 전체 공개하고 그 외에는 `PAYAPP_TESTERS`에 등록된 계정만 허용한다. 공개 범위는 주문 생성 시 다시 확인한다.
+3. 로컬 설정은 `.env.local`에 넣는다. 운영 설정은 사용자가 `.env.rebuild.input`에 `REBUILD_` 접두사를 붙인 PayApp 키와 필요한 테스터 목록을 넣은 뒤 승인한 경우에만 `bash scripts/set-payapp-secrets.sh`로 등록한다. [운영 설정 절차](../../../../scripts/AGENTS.md)를 따른다.
+4. 로컬에서는 `node --test scripts/test-payapp.cjs`로 검증한다. 실결제와 취소는 사용자가 직접 진행한다. 공개 통보 주소에서 처리된 주문 상태, 마이페이지 이용권과 잔액, 취소 후 해당 이용권 종료와 잔액 회수를 함께 확인한다.
 
-DB: `supabase/bootstrap/0006_payapp_orders.sql` (+ `_verify.sql`).
+정기결제 도입 시점 등 [남은 결정](todo-details.md#payapp-결제)은 상세 작업 기록에서 관리한다.

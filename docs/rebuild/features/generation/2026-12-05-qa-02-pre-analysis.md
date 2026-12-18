@@ -1,5 +1,7 @@
 # QA-02 생성 전 AI 분석 · 몸·머리 방향 · 구도·색채·스케치 JSON
 
+> 2026-12-16 현행 기준. [배포 설정](../../../../wrangler.jsonc)은 `PRE_ANALYSIS_MODE=full`이다. 아래의 활성화 권고는 당시 기록이다. [분석 RAG](../rag/rag-usage-analysis.md)는 full에서만 동작하며, [원가표](../../../../lib/generation/estimated-cost.ts)에 분석 모델 단가도 반영했다.
+
 2026-12-05 · 브랜치 `feat/qa-02-pre-analysis` · 관련: [QA 백로그 QA-02](../../common/2026-12-05-ai-qa-backlog.md), [포즈 정확도 로드맵 "AI 호출 1 · 생성 전 포즈 분석"](2026-12-04-pose-accuracy-roadmap.md), [QA-11 프롬프트 지시](2026-12-05-qa-11-prompt-directives.md)
 
 ## 문제
@@ -22,7 +24,7 @@
 ```
 runGeneration (pose 생성)
   ├─ 레퍼런스·스타일·포즈 PNG 다운로드, buildPromptFigures
-  ├─ runPreAnalysis  ← PRE_ANALYSIS_ENABLED=true일 때만
+  ├─ runPreAnalysis  ← 분석 모드가 full일 때만
   │    ├─ scene-facing: 리그 관절 + rotationY + 캡처 카메라 → 몸(가슴)·머리 방향, 카메라 높이 각도
   │    ├─ 분석 모델 호출 1회 (Responses API, strict JSON schema, 20초 제한, 재시도 0)
   │    └─ validateSceneAnalysis: zod 검사 → 서버 스냅샷으로 고정값 덮어쓰기
@@ -69,7 +71,7 @@ runGeneration (pose 생성)
 
 - 20초 제한, API 오류, JSON 아님, 검증 실패 → 분석 없이 생성한다. `runPreAnalysis`는 throw하지 않는다. 생성 실패·이중 차감의 원인이 되지 않는다(차감은 `enqueue_metered_generation`에서 한 번, 분석은 비용만 든다). 큐 재시도로 이미지 호출이 다시 실행되면 분석도 다시 호출된다.
 - 결과 기록: `PreAnalysisRecord`(version, outcome `ok|disabled|timeout|invalid|error`, 모델, 지연, 토큰, request id, 사유, overrides)를 `[generation] pre-analysis` 로그로 남기고 `audit.preAnalysis`에 싣는다. 감사 테이블(`generation_provider_audit`)에는 아직 컬럼이 없어 저장되지 않는다. 분석 블록 자체는 `generations.prompt`에 프롬프트 일부로 저장된다.
-- 플래그: `PRE_ANALYSIS_ENABLED`가 정확히 `"true"`일 때만 켠다. `wrangler.jsonc` vars는 `PRE_ANALYSIS_MODE`를 `"full"`로, `PRE_ANALYSIS_ENABLED`는 `"false"`로 둔다(MODE가 우선). 꺼져 있으면 호출이 없고 프롬프트는 글자 하나까지 기존과 같다.
+- [분석 모드 판정](../../../../lib/generation/pre-analysis.ts)은 유효한 `PRE_ANALYSIS_MODE`를 우선한다. 값이 없거나 유효하지 않으면 옛 `PRE_ANALYSIS_ENABLED=true`는 full로, 그 외에는 off로 처리한다.
 
 ## 측정 방법과 성과
 

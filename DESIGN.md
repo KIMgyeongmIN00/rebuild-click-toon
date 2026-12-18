@@ -94,7 +94,7 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 - **상태 표시:** 로딩은 버튼 안 문구 변경 + 비활성, 긴 작업은 진행 오버레이. 빈 상태는 다음 행동을 알려 주는 한 줄 + 버튼. 오류는 `friendly-error` 문구로 토스트(sonner) 또는 인라인.
 - **다이얼로그:** 포커스 가두기(`lib/ui/use-dialog-focus.ts`), Esc로 닫기, 첫 입력에 포커스. 브라우저 `alert`/`confirm`을 쓰지 않는다. 확인만 받는 창은 `components/ui/confirm-dialog.tsx`의 `useConfirm()`을 쓴다(처음 포커스는 취소, 삭제처럼 되돌릴 수 없으면 `tone: "danger"`).
 - **알림 수단:** 지나가는 알림은 토스트(sonner), 입력 오류는 그 자리 인라인, 확인이 필요한 동작은 확인 창, 긴 작업은 진행 UI. 결제 팝업과 이탈 확인(`beforeunload`)만 브라우저 동작으로 둔다.
-- **외부 결제창 등은 팝업**으로 열고 서비스 화면을 떠나지 않게 한다(iframe에 넣지 않는다).
+- **외부 결제창은 팝업**으로 먼저 연다. [PayApp 버튼](components/payments/payapp-button.tsx)은 팝업이 차단되면 같은 탭에서 결제를 이어간다.
 - **배지**는 상태 정보(예: "생성 중", "이용 중")에만 쓰고, 제목을 꾸미는 용도로 쓰지 않는다. 모양은 카드와 같은 계열의 `rounded`(4px).
 
 ### 넣지 않는 것 (개편)
@@ -172,15 +172,16 @@ Tailwind 예:
 
 ## 9. 개편 적용 현황
 
-2026-11-28 기준, 문서만 바뀌었고 코드는 아직 옛 값이다. 화면을 고칠 때 해당 부분부터 맞추고 이 표를 갱신한다.
+2026-12-16 소스 대조 기준이다. 2026-11-28에 정한 개편 목표는 유지한다. 화면을 고칠 때 해당 항목부터 맞추고 [동기화 체크리스트](docs/rebuild/features/design-system/README.md#개편-동기화)와 이 표를 함께 갱신한다.
 
 | 항목 | 현재 코드 | 목표 |
 | --- | --- | --- |
-| 글꼴 | Geist(`app/layout.tsx`, `--font-sans`) | Pretendard 자체 호스팅 |
-| 버튼·입력 둥글기 | `rounded-xl`/`rounded-lg`, 일부 `rounded-full` | `rounded-md`/`rounded` |
-| 카드 둥글기 | `rounded-xl`~`rounded-2xl` | `rounded-lg` |
-| 자간 | `tracking-wide` 류 사용 파일 16곳 | `tracking-normal`/`tight` |
-| 그라데이션 | `components/home/composition-feed.tsx`의 `black` 오버레이 등 | `--foreground` 투명도 단계 |
-| 정렬 | 로그인·가입·요금제·결제 복귀·캐릭터·갤러리·홈 피드 등 `text-center` 다수, 푸터 가운데 정렬 | 카드 리스트만 가운데 |
-| 이미지 | `public/styles`·`examples` 등 JPG/PNG | 고화질 WebP |
-| 별점·후기·알약 라벨·이모지 | 화면별 확인 필요 | 없음 |
+| 색상 | [CSS](app/globals.css)의 `:root` 16개 값은 2장과 일치한다. [로그인](app/login/page.tsx)은 일부 색을 직접 지정한다. | 같은 값도 역할별 토큰으로 참조 |
+| 글꼴 | [루트 레이아웃](app/layout.tsx)의 Geist를 `--font-sans`에 연결 | Pretendard 자체 호스팅 |
+| 버튼·입력 | [Button](components/ui/button.tsx) 기본·큰 버튼과 [Input](components/ui/input.tsx)·[Textarea](components/ui/textarea.tsx)는 `rounded-xl`, 작은 버튼은 `rounded-lg`. [확인 창](components/ui/confirm-dialog.tsx)은 버튼에 `rounded-md`를 별도 적용 | 기본 `rounded-md`, 작은 버튼 `rounded` |
+| 카드 | [Card](components/ui/card.tsx)는 `rounded-2xl` | `rounded-lg` |
+| 자간 | `app`·`components`의 TSX 16개 파일에서 `tracking-wide` 14회, 양수 임의 자간 5회 | `tracking-normal` 또는 `tracking-tight` |
+| 그라데이션 | [홈 피드](components/home/composition-feed.tsx)의 호버 오버레이는 `from-black/5 via-black/20 to-black/65` | `--foreground` 투명도 단계 |
+| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입·[요금제](<app/(app)/pricing/page.tsx>)에 가운데 정렬 문구가 남아 있다. | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
+| 이미지 | [홈 예시 카드](lib/home/example-feed.ts)는 WebP, 상세·대표 이미지는 JPG다. 스타일 썸네일 17개와 예시 캐릭터 3개도 JPG다. | 표시용은 고화질 WebP. 모델 입력과 생성 결과는 5장 기준 유지 |
+| 별점·후기·알약 라벨·이모지 | 화면별 검수 필요 | 3장의 금지 요소 제거. 운영 예시 등 출처 표시는 유지 |

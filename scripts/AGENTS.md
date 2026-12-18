@@ -7,7 +7,7 @@
 - [pre-analysis-ab/AGENTS.md](./pre-analysis-ab/AGENTS.md) — 생성 전 분석 모드(off·facing·full) A/B 실험: 작업실 캡처, 유료 실행·기록, 집계
 
 ## 테스트 (`test-*.cjs`, `test-*.mjs`)
-- `npm test` 전체, 하나만 `node --test scripts/test-<이름>.cjs`.
+- `npm test` 전체, 하나만 `node --test scripts/test-<이름>.cjs`. 브라우저 테스트는 실행 중인 로컬 앱이 필요하므로 전체 테스트 전에 별도 터미널에서 `npm run dev`로 `localhost:1059`를 준비한다.
 - `typescript.transpileModule`로 `.ts`를 require하고 실제 모듈을 불러 단언. `@/lib/...` 외부 의존은 스텁.
 - 동작을 바꾸면 같은 커밋에서 테스트도. 실제 외부 API(OpenAI, PayApp, QStash) 호출 테스트는 만들지 않는다.
 - SQL 검증은 `supabase/bootstrap/*_verify.sql` 방식으로 한다.
