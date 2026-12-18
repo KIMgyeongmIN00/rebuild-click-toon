@@ -55,19 +55,22 @@ function responseOf(object: R2Image, type: string | null | undefined, ifNoneMatc
   return new Response(object.body, { headers });
 }
 
-async function readMappedImage(r2: ImageR2Bucket, map: Mapping, ifNoneMatch?: string | null): Promise<Response> {
+async function readMappedImage(r2: ImageR2Bucket, map: Mapping, ifNoneMatch?: string | null, strict = false): Promise<Response> {
   if (map.copy_state === "deleted") return EMPTY_IMAGE();
-  const object = map.r2_key ? await r2.get(map.r2_key).catch(() => null) : null;
+  const object = map.r2_key ? await r2.get(map.r2_key).catch((error) => {
+    if (strict) throw error;
+    return null;
+  }) : null;
   if (object) return responseOf(object, map.content_type, ifNoneMatch);
   return EMPTY_IMAGE();
 }
 
-export async function readImage(bucket: string, path: string, ifNoneMatch?: string | null): Promise<Response> {
+export async function readImage(bucket: string, path: string, ifNoneMatch?: string | null, options?: { strict: boolean }): Promise<Response> {
   const r2 = r2Bucket();
   const { data, error } = await serverSupabase().from("image_object_map").select(MAP_FIELDS)
     .eq("source_bucket", bucket).eq("source_path", path).maybeSingle();
   if (error) throw new Error("Image mapping lookup failed");
-  return data ? readMappedImage(r2, data as Mapping, ifNoneMatch) : EMPTY_IMAGE();
+  return data ? readMappedImage(r2, data as Mapping, ifNoneMatch, options?.strict) : EMPTY_IMAGE();
 }
 
 export async function readPrivateImage(owner: string, id: string, ifNoneMatch?: string | null): Promise<Response> {

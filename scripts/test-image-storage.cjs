@@ -244,3 +244,16 @@ test("curated reference keys read straight from R2 and only the catalog key shap
   binding = false;
   assert.ok((await downloadCuratedImage(key)).error, "no binding is an error, not a Supabase read");
 });
+
+test("recovery distinguishes R2 transport errors from confirmed missing objects", async () => {
+  reset();
+  mapped = mapping();
+  const bucket = cloudflare.env.CLICKTOON_IMAGES;
+  const original = bucket.get;
+  try {
+    bucket.get = async () => { throw new Error("temporary outage"); };
+    assert.equal((await readImage("results", LOGICAL)).status, 404);
+    await assert.rejects(readImage("results", LOGICAL, null, { strict: true }), /temporary outage/);
+  } finally { bucket.get = original; }
+  assert.equal((await readImage("results", LOGICAL, null, { strict: true })).status, 404);
+});

@@ -12,3 +12,5 @@
 - 플래그가 하나라도 켜진 생성은 `[rag] retrieval` 한 줄을 남기고 같은 요약을 `audit.rag`에 담는다. 단계 실패와 시간 초과는 `[rag retrieval failed]`에 단계와 오류 코드만 남긴다. 로그에 원본·소유자 ID, 경로, URL, 프롬프트, 분석 JSON, 오류 메시지를 넣지 않는다. 항목과 판정은 [운영 로그](../../docs/rebuild/features/rag/measurement-plan.md#운영-로그).
 - 검색 RPC에는 `p_min_similarity=-1`을 보내고 임계값은 `matches.ts`가 적용한다. 채택 결과는 같고, 임계값 아래의 최고 점수를 기록할 수 있다.
 - 테스트는 `node --test scripts/test-visual-rag.cjs scripts/test-rag-logging.cjs scripts/test-rag-auto-index.cjs`. DB 검증은 `supabase/bootstrap/0013_visual_embeddings_verify.sql`.
+
+검색 회귀는 `scripts/test-quality-eval-{factorial,duo-style,photo-pose}.cjs`에서 분석과 생성 검색 조건을 분리해 검증한다.

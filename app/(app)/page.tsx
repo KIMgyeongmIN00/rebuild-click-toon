@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { HomeView } from "@/components/home/home-view";
 import { HOME_FAQ, HomeFaq } from "@/components/home/home-faq";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
-import { PLANS } from "@/lib/payments/monthly-plans";
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -40,12 +39,6 @@ const structuredData = {
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
         { "@type": "Offer", name: "무료", price: 0, priceCurrency: "KRW", description: "가입 시 무료 생성 10회, 쓴 1회는 24시간 뒤 회복" },
-        ...PLANS.map((plan) => ({
-          "@type": "Offer", name: plan.name, price: plan.price, priceCurrency: "KRW",
-          // Payments are open to everyone (PAYAPP_OPEN=all, 2026-11-28).
-          availability: "https://schema.org/InStock",
-          description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧(포즈 생성 1회 20크레딧) · 부가세 포함`,
-        })),
       ],
     },
     {

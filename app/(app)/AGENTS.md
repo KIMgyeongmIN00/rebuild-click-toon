@@ -26,7 +26,7 @@
 - 서버 컴포넌트가 기본. 상호작용이 필요한 부분만 `"use client"` 컴포넌트로.
 - 로그인 사용자 데이터는 `lib/data/queries.ts`의 쿼리 키를 재사용한다.
 - 페이지 제목은 `metadata`, 형식 `"<이름> | 클릭툰"`. 공개 페이지는 `alternates.canonical`.
-- 돈·크레딧 문구는 `lib/quota.ts`의 `balanceLabel`, `PRICE_NOTE` 재사용.
+- 돈·크레딧 문구는 `lib/quota.ts`의 `balanceLabel`, `priceNote` 재사용.
 
 ## 같이 바꿀 것
 - 메뉴 위치: `components/nav.tsx`, `components/profile-menu.tsx`, `components/footer.tsx`.

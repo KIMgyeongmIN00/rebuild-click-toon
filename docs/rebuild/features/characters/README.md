@@ -18,3 +18,5 @@ AI 컨셉아트 진행 상태는 [신규 등록 페이지](../../../../app/%28ap
 - [등록 이미지 기반 컨셉 어댑터 검증](../generation/verification/2026-11-10/report.md)
 - [시작용 이미지 이용권](../../common/asset-licenses.md)
 - [AI 기능 통합 품질 개선 로드맵](../../common/2026-12-04-ai-quality-roadmap.md) — 캐릭터 외형과 시점별 레퍼런스를 등록·생성에 활용하는 요구사항 초안
+
+캐릭터 직접 등록과 컨셉아트 등록의 허용 형식(PNG·JPEG·WebP)과 10 MiB 한도는 `lib/storage/character-upload.ts`에서 공유한다.

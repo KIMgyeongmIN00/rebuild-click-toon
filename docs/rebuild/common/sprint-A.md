@@ -2,7 +2,7 @@
 
 적은 날: 2026-12-18
 
-- 기준: `7479703` (브랜치 `sprint/sentry`, 작업 트리 `/tmp/ct18/sentry`). 커밋하지 않았다. 변경은 작업 트리에 그대로 있다.
+- 기준: `7479703` (브랜치 `sprint/sentry`, 작업 트리 `/tmp/ct18/sentry`). 독립 커밋은 `0845274`다.
 - 외부 영향 없음: 실제 Sentry 전송, 배포, secret 변경, 유료 호출 없음. 모든 검증은 메모리 transport와 `127.0.0.1` 수집기로 했다.
 - 기본 상태는 **꺼짐**이다. 이 변경을 병합·배포해도 설정을 넣기 전에는 아무것도 보내지 않는다.
 
@@ -141,21 +141,20 @@ const taken = reportHandledError({
 4. 값 입력(사용자가 직접): 브라우저는 빌드 PC의 `.env.local`에 `NEXT_PUBLIC_SENTRY_*`, Worker는 `SENTRY_ENABLED`·`SENTRY_DSN`·`SENTRY_ENVIRONMENT`. `wrangler.jsonc`의 `vars`에 넣으면 같은 커밋에서 `scripts/AGENTS.md` 목록도 고친다.
 5. 첫 배포 후 `/`, `/workshop`, `/pricing` 200과 Durable Object 동작. 진입점이 바뀌었다.
 
-## 되돌리는 법
+## 통합 판단과 고지 초안
 
-`wrangler.jsonc`의 `main`을 `.open-next/worker.js`로 되돌리고 `worker.ts`, `instrumentation.ts`, `instrumentation-client.ts`, `lib/observability/`, `scripts/*sentry*`를 지운다. DB·저장 데이터 변경은 없다. 설정 값만 지워도 전송은 멈춘다.
+적은 날: 2026-12-18
 
-## 공용 문서에 반영할 문구(직접 고치지 않음)
+브라우저는 명시적 허용만 인정한다. Worker는 별도 설정으로 동작하며 두 채널 모두 운영에서 켜지 않았다. 아래는 검토용 초안이다. 기존 통계 허용이 오류 보고에도 적용되는지, 별도 선택과 재동의가 필요한지, 전송 지역·보존 기간·IP 처리를 확정하고 공개 고지를 승인하기 전에는 켜지 않는다.
 
-- 루트 `AGENTS.md` 파일 트리: "`worker.ts` — Worker 진입점(오류 수집 래퍼), `instrumentation.ts`·`instrumentation-client.ts` — Next 계측 파일 → [lib/observability/AGENTS.md](../../../lib/observability/AGENTS.md)". 스택 줄에 Sentry 추가.
-- `lib/AGENTS.md` 하위 문서: "[observability/](../../../lib/observability/AGENTS.md) — 오류 수집(Sentry): 켜짐 조건·허용 필드·보고 인터페이스".
-- `scripts/AGENTS.md`: 운영 스크립트 표에 "`e2e-sentry-smoke.cjs` | 로컬 수집기로 Worker·브라우저 오류 수집 검증 | `npm test` 미포함. 로컬 DSN으로 `cf:build` 후 실행", 테스트 절에 "`sentry-test-kit.cjs`는 `test-sentry-*` 공용 준비(접두사 없음)". 운영 설정 절에 `main: worker.ts`와 `SENTRY_*` 이름.
-- `eslint.config.mjs` 제외 목록에 `.open-next/**`, `.wrangler/**` 추가 제안.
+> 선택 기능을 허용하면 브라우저 오류의 종류, 앱 코드 위치, 실행 환경을 Sentry에 보냅니다. 쿠키 설정에서 허용을 철회하면 이후 브라우저 오류 전송을 중단합니다. 서버 오류 보고는 별도로 관리합니다. 오류 본문과 그림, 입력 문장, 계정 정보는 보고 항목에서 제외합니다.
+
+통합 과정에서 합성 사용자 경로와 UUID가 필터에 남는 실패를 재현했다. 이제 앱 청크와 Worker 파일명만 남기고 UUID와 숫자 ID 경로를 제외한다. 큐의 처리된 오류는 고정된 작업 이름만 전달한다. 실제 경로 대신 라우트 패턴만 전달하는 호출자 규칙도 유지한다. 전송 중단은 Worker 설정 해제와 공개 설정을 뺀 브라우저 재빌드로 한다. 진입점 복구 시 `lib/server/log.ts`가 보고 모듈을 참조하므로 모듈을 임의 삭제하지 않는다.
 
 ## 재현 명령
 
 ```sh
-cd /tmp/ct18/sentry
+# 검수 브랜치의 저장소 루트에서 실행
 node --test scripts/test-sentry-*.cjs
 npx tsc --noEmit && npm test
 NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_SENTRY_ENABLED=true \
@@ -165,5 +164,3 @@ NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_SENTRY_ENABLED=true \
 npx wrangler deploy --dry-run --outdir <임시 폴더>
 node scripts/e2e-sentry-smoke.cjs
 ```
-
-지금 작업 트리의 `.next/`는 "전" 측정용 빌드 상태다(`.open-next/`는 "후"). 둘 다 git 제외이며, 스모크를 다시 돌리려면 위 `cf:build`부터 실행한다.

@@ -42,3 +42,5 @@
 ## 같이 바꿀 것
 - 응답 형태: 호출하는 `lib/data/queries.ts`·컴포넌트, `scripts/test-*`.
 - RPC 시그니처: `supabase/bootstrap` 새 마이그레이션이 먼저.
+
+캐릭터 직접 등록과 컨셉아트 등록의 허용 형식(PNG·JPEG·WebP)과 10 MiB 한도는 `lib/storage/character-upload.ts`에서 공유한다.

@@ -16,3 +16,5 @@
 - 새 생성 설정을 추가하면 여기와 `lib/server/feed.ts`, `components/home/feed-detail.tsx`에 이어 준다. 옛 기록은 null.
 
 공개 결과·자세 썸네일·버전이 붙은 프로필 사진 주소는 `public-images.ts`의 `publicImageUrl`을 사용한다.
+
+`count-keys.ts`는 운영 예시와 유효한 `uses`가 없는 공유 항목의 집계 키만 만든다. 0도 유효하다. 검증은 `scripts/test-feed-count-keys.cjs`를 쓴다.

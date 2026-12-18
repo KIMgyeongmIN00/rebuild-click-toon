@@ -1,0 +1,505 @@
+## before
+feed-desktop-0 | ok | 5/5
+feed-desktop-0 | counts requests | 1 [1-1] n=5
+feed-desktop-0 | counts keys per request | 15
+feed-desktop-0 | counts keys sent | 15 [15-15] n=5
+feed-desktop-0 | counts shared keys sent | 0 [0-0] n=5
+feed-desktop-0 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-0 | counts path+query bytes | 282 [282-282] n=5
+feed-desktop-0 | counts largest path+query bytes | 282 [282-282] n=5
+feed-desktop-0 | counts response bytes | 297 [297-297] n=5
+feed-desktop-0 | feed requests | 1 [1-1] n=5
+feed-desktop-0 | shared cards shown | 0 [0-0] n=5
+feed-desktop-0 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-0 | examples shown | 17 [17-17] n=5
+feed-desktop-0 | examples without a count | 0 [0-0] n=5
+feed-desktop-0 | first card ms | 362 [213.3-894] n=5
+feed-desktop-0 | all cards ms | 398.7 [235.1-936.2] n=5
+feed-desktop-0 | LCP ms | 496 [316-1156] n=5
+feed-desktop-0 | CLS | 0.003 [0.003-0.587] n=5
+feed-desktop-0 | image requests | 18 [18-18] n=5
+feed-desktop-0 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-0 | script transfer bytes | 859531 [858501-859531] n=5
+feed-desktop-0 | all transfer bytes | 1828391 [1827361-1829128] n=5
+feed-desktop-24 | ok | 5/5
+feed-desktop-24 | counts requests | 2 [2-2] n=5
+feed-desktop-24 | counts keys per request | 15/39
+feed-desktop-24 | counts keys sent | 54 [54-54] n=5
+feed-desktop-24 | counts shared keys sent | 24 [24-24] n=5
+feed-desktop-24 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-24 | counts path+query bytes | 1708 [1708-1708] n=5
+feed-desktop-24 | counts largest path+query bytes | 1426 [1426-1426] n=5
+feed-desktop-24 | counts response bytes | 1743 [1743-1743] n=5
+feed-desktop-24 | feed requests | 2 [2-2] n=5
+feed-desktop-24 | shared cards shown | 24 [24-24] n=5
+feed-desktop-24 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-24 | examples shown | 17 [17-17] n=5
+feed-desktop-24 | examples without a count | 0 [0-0] n=5
+feed-desktop-24 | first card ms | 245.8 [185.6-315.7] n=5
+feed-desktop-24 | all cards ms | 344.3 [281.6-450.2] n=5
+feed-desktop-24 | LCP ms | 324 [280-464] n=5
+feed-desktop-24 | CLS | 0.303 [0.303-0.303] n=5
+feed-desktop-24 | image requests | 18 [18-18] n=5
+feed-desktop-24 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-24 | script transfer bytes | 859531 [859531-859531] n=5
+feed-desktop-24 | all transfer bytes | 1839504 [1838927-1839504] n=5
+feed-desktop-48 | ok | 5/5
+feed-desktop-48 | counts requests | 3 [3-3] n=5
+feed-desktop-48 | counts keys per request | 15/39/63
+feed-desktop-48 | counts keys sent | 117 [117-117] n=5
+feed-desktop-48 | counts shared keys sent | 72 [72-72] n=5
+feed-desktop-48 | counts keys dropped by the 50 limit | 13 [13-13] n=5
+feed-desktop-48 | counts path+query bytes | 4278 [4278-4278] n=5
+feed-desktop-48 | counts largest path+query bytes | 2570 [2570-2570] n=5
+feed-desktop-48 | counts response bytes | 3724 [3724-3724] n=5
+feed-desktop-48 | feed requests | 3 [3-3] n=5
+feed-desktop-48 | shared cards shown | 48 [48-48] n=5
+feed-desktop-48 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-48 | examples shown | 17 [17-17] n=5
+feed-desktop-48 | examples without a count | 0 [0-0] n=5
+feed-desktop-48 | first card ms | 226.8 [202.2-387.3] n=5
+feed-desktop-48 | all cards ms | 407.2 [370.5-555.2] n=5
+feed-desktop-48 | LCP ms | 392 [332-556] n=5
+feed-desktop-48 | CLS | 0.863 [0.616-1.025] n=5
+feed-desktop-48 | image requests | 18 [18-18] n=5
+feed-desktop-48 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-48 | script transfer bytes | 859531 [859016-859531] n=5
+feed-desktop-48 | all transfer bytes | 1849837 [1849834-1850412] n=5
+feed-desktop-60 | ok | 5/5
+feed-desktop-60 | counts requests | 4 [4-4] n=5
+feed-desktop-60 | counts keys per request | 15/39/63/75
+feed-desktop-60 | counts keys sent | 192 [192-192] n=5
+feed-desktop-60 | counts shared keys sent | 132 [132-132] n=5
+feed-desktop-60 | counts keys dropped by the 50 limit | 38 [38-38] n=5
+feed-desktop-60 | counts path+query bytes | 7420 [7420-7420] n=5
+feed-desktop-60 | counts largest path+query bytes | 3142 [3142-3142] n=5
+feed-desktop-60 | counts response bytes | 5709 [5709-5709] n=5
+feed-desktop-60 | feed requests | 3 [3-3] n=5
+feed-desktop-60 | shared cards shown | 60 [60-60] n=5
+feed-desktop-60 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-60 | examples shown | 17 [17-17] n=5
+feed-desktop-60 | examples without a count | 0 [0-0] n=5
+feed-desktop-60 | first card ms | 232.6 [172.3-451.6] n=5
+feed-desktop-60 | all cards ms | 416.4 [315.6-672.5] n=5
+feed-desktop-60 | LCP ms | 404 [316-632] n=5
+feed-desktop-60 | CLS | 0.863 [0.629-1.439] n=5
+feed-desktop-60 | image requests | 18 [18-18] n=5
+feed-desktop-60 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-60 | script transfer bytes | 859531 [858501-859531] n=5
+feed-desktop-60 | all transfer bytes | 1856270 [1855816-1856270] n=5
+feed-mobile-0 | ok | 5/5
+feed-mobile-0 | counts requests | 1 [1-1] n=5
+feed-mobile-0 | counts keys per request | 15
+feed-mobile-0 | counts keys sent | 15 [15-15] n=5
+feed-mobile-0 | counts shared keys sent | 0 [0-0] n=5
+feed-mobile-0 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-0 | counts path+query bytes | 282 [282-282] n=5
+feed-mobile-0 | counts largest path+query bytes | 282 [282-282] n=5
+feed-mobile-0 | counts response bytes | 297 [297-297] n=5
+feed-mobile-0 | feed requests | 1 [1-1] n=5
+feed-mobile-0 | shared cards shown | 0 [0-0] n=5
+feed-mobile-0 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-0 | examples shown | 17 [17-17] n=5
+feed-mobile-0 | examples without a count | 0 [0-0] n=5
+feed-mobile-0 | first card ms | 163.5 [144.2-261.1] n=5
+feed-mobile-0 | all cards ms | 183 [162.6-287.6] n=5
+feed-mobile-0 | LCP ms | 76 [64-156] n=5
+feed-mobile-0 | CLS | 0 [0-0] n=5
+feed-mobile-0 | image requests | 15 [15-15] n=5
+feed-mobile-0 | image transfer bytes | 552528 [552528-552528] n=5
+feed-mobile-0 | script transfer bytes | 859531 [859531-859531] n=5
+feed-mobile-0 | all transfer bytes | 1693546 [1693544-1694281] n=5
+feed-mobile-24 | ok | 5/5
+feed-mobile-24 | counts requests | 2 [2-2] n=5
+feed-mobile-24 | counts keys per request | 15/39
+feed-mobile-24 | counts keys sent | 54 [54-54] n=5
+feed-mobile-24 | counts shared keys sent | 24 [24-24] n=5
+feed-mobile-24 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-24 | counts path+query bytes | 1708 [1708-1708] n=5
+feed-mobile-24 | counts largest path+query bytes | 1426 [1426-1426] n=5
+feed-mobile-24 | counts response bytes | 1743 [1743-1743] n=5
+feed-mobile-24 | feed requests | 2 [2-2] n=5
+feed-mobile-24 | shared cards shown | 24 [24-24] n=5
+feed-mobile-24 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-24 | examples shown | 17 [17-17] n=5
+feed-mobile-24 | examples without a count | 0 [0-0] n=5
+feed-mobile-24 | first card ms | 153.6 [150.3-158.7] n=5
+feed-mobile-24 | all cards ms | 230.8 [222.1-239.5] n=5
+feed-mobile-24 | LCP ms | 180 [180-264] n=5
+feed-mobile-24 | CLS | 0 [0-0] n=5
+feed-mobile-24 | image requests | 18 [18-18] n=5
+feed-mobile-24 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-24 | script transfer bytes | 859531 [859531-859531] n=5
+feed-mobile-24 | all transfer bytes | 1838928 [1838927-1838928] n=5
+feed-mobile-48 | ok | 5/5
+feed-mobile-48 | counts requests | 3 [3-3] n=5
+feed-mobile-48 | counts keys per request | 15/39/63
+feed-mobile-48 | counts keys sent | 117 [117-117] n=5
+feed-mobile-48 | counts shared keys sent | 72 [72-72] n=5
+feed-mobile-48 | counts keys dropped by the 50 limit | 13 [13-13] n=5
+feed-mobile-48 | counts path+query bytes | 4278 [4278-4278] n=5
+feed-mobile-48 | counts largest path+query bytes | 2570 [2570-2570] n=5
+feed-mobile-48 | counts response bytes | 3724 [3724-3724] n=5
+feed-mobile-48 | feed requests | 3 [3-3] n=5
+feed-mobile-48 | shared cards shown | 48 [48-48] n=5
+feed-mobile-48 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-48 | examples shown | 17 [17-17] n=5
+feed-mobile-48 | examples without a count | 0 [0-0] n=5
+feed-mobile-48 | first card ms | 157.2 [149.7-258.7] n=5
+feed-mobile-48 | all cards ms | 340 [299.5-446.9] n=5
+feed-mobile-48 | LCP ms | 320 [176-408] n=5
+feed-mobile-48 | CLS | 0 [0-0] n=5
+feed-mobile-48 | image requests | 18 [18-18] n=5
+feed-mobile-48 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-48 | script transfer bytes | 859531 [858501-859531] n=5
+feed-mobile-48 | all transfer bytes | 1849836 [1848807-1850414] n=5
+feed-mobile-60 | ok | 5/5
+feed-mobile-60 | counts requests | 4 [4-4] n=5
+feed-mobile-60 | counts keys per request | 15/39/63/75
+feed-mobile-60 | counts keys sent | 192 [192-192] n=5
+feed-mobile-60 | counts shared keys sent | 132 [132-132] n=5
+feed-mobile-60 | counts keys dropped by the 50 limit | 38 [38-38] n=5
+feed-mobile-60 | counts path+query bytes | 7420 [7420-7420] n=5
+feed-mobile-60 | counts largest path+query bytes | 3142 [3142-3142] n=5
+feed-mobile-60 | counts response bytes | 5709 [5709-5709] n=5
+feed-mobile-60 | feed requests | 3 [3-3] n=5
+feed-mobile-60 | shared cards shown | 60 [60-60] n=5
+feed-mobile-60 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-60 | examples shown | 17 [17-17] n=5
+feed-mobile-60 | examples without a count | 0 [0-0] n=5
+feed-mobile-60 | first card ms | 357.9 [250-439.6] n=5
+feed-mobile-60 | all cards ms | 530.5 [503.1-696.9] n=5
+feed-mobile-60 | LCP ms | 548 [508-648] n=5
+feed-mobile-60 | CLS | 0 [0-0] n=5
+feed-mobile-60 | image requests | 18 [18-18] n=5
+feed-mobile-60 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-60 | script transfer bytes | 856818 [856818-859531] n=5
+feed-mobile-60 | all transfer bytes | 1825814 [1823451-1856270] n=5
+freshness | ok | 5/5
+freshness | load (to about 4 s of page time) | feed | 2 [2-2] n=5
+freshness | load (to about 4 s of page time) | counts | 2 [2-2] n=5
+freshness | load (to about 4 s of page time) | popular | 1 [1-1] n=5
+freshness | load (to about 4 s of page time) | countsKeysSent | 54 [54-54] n=5
+freshness | load (to about 4 s of page time) | other | 1 [1-1] n=5
+freshness | focus at about 15 s | feed | 0 [0-0] n=5
+freshness | focus at about 15 s | counts | 0 [0-0] n=5
+freshness | focus at about 15 s | popular | 0 [0-0] n=5
+freshness | focus at about 15 s | countsKeysSent | 0 [0-0] n=5
+freshness | focus at about 15 s | other | 0 [0-0] n=5
+freshness | focus at about 45 s | feed | 2 [2-2] n=5
+freshness | focus at about 45 s | counts | 1 [1-1] n=5
+freshness | focus at about 45 s | popular | 1 [1-1] n=5
+freshness | focus at about 45 s | countsKeysSent | 39 [39-39] n=5
+freshness | focus at about 45 s | other | 0 [0-0] n=5
+freshness | idle from 45 s to 5 min | feed | 0 [0-0] n=5
+freshness | idle from 45 s to 5 min | counts | 4 [4-4] n=5
+freshness | idle from 45 s to 5 min | popular | 4 [4-4] n=5
+freshness | idle from 45 s to 5 min | countsKeysSent | 156 [156-156] n=5
+freshness | idle from 45 s to 5 min | other | 0 [0-0] n=5
+workshop-desktop-empty | ok | 5/5
+workshop-desktop-empty | models requested | /models/ultimate-bony.glb
+workshop-desktop-empty | model transfer bytes | 1735497 [1735497-1735497] n=5
+workshop-desktop-empty | last model finish ms | 350.4 [345.2-358.6] n=5
+workshop-desktop-empty | canvas visible ms | 242.7 [241.1-252.5] n=5
+workshop-desktop-empty | capture ready ms | 761.3 [743.8-838.2] n=5
+workshop-desktop-empty | first pose change ms | 343.3 [342.4-364.1] n=5
+workshop-desktop-legacy | ok | 5/5
+workshop-desktop-legacy | models requested | /models/bony.glb
+workshop-desktop-legacy | model transfer bytes | 328611 [328611-328611] n=5
+workshop-desktop-legacy | last model finish ms | 682.1 [434.5-852.6] n=5
+workshop-desktop-legacy | canvas visible ms | 459.3 [324.1-559.4] n=5
+workshop-desktop-legacy | capture ready ms | 913.1 [721.5-1453.8] n=5
+workshop-desktop-legacy | first pose change ms | 354.4 [339.6-364] n=5
+workshop-desktop-mixed | ok | 5/5
+workshop-desktop-mixed | models requested | /models/bony.glb + /models/ultimate-bony.glb
+workshop-desktop-mixed | model transfer bytes | 2064108 [2064108-2064108] n=5
+workshop-desktop-mixed | last model finish ms | 627.1 [559.4-937] n=5
+workshop-desktop-mixed | canvas visible ms | 441.7 [294.9-607.9] n=5
+workshop-desktop-mixed | capture ready ms | 1180.4 [961.1-1481.1] n=5
+workshop-desktop-mixed | first pose change ms | 352.1 [340.4-788.3] n=5
+workshop-mobile-empty | ok | 5/5
+workshop-mobile-empty | models requested | /models/ultimate-bony.glb
+workshop-mobile-empty | model transfer bytes | 1735497 [1735497-1735497] n=5
+workshop-mobile-empty | last model finish ms | 674.8 [531.9-880.3] n=5
+workshop-mobile-empty | canvas visible ms | 415.2 [355.8-707.4] n=5
+workshop-mobile-empty | capture ready ms | n/a
+workshop-mobile-empty | first pose change ms | n/a
+workshop-mobile-legacy | ok | 5/5
+workshop-mobile-legacy | models requested | /models/bony.glb
+workshop-mobile-legacy | model transfer bytes | 328611 [328611-328611] n=5
+workshop-mobile-legacy | last model finish ms | 897.4 [483.4-930.9] n=5
+workshop-mobile-legacy | canvas visible ms | 802.1 [455.3-872.2] n=5
+workshop-mobile-legacy | capture ready ms | n/a
+workshop-mobile-legacy | first pose change ms | n/a
+workshop-mobile-mixed | ok | 5/5
+workshop-mobile-mixed | models requested | /models/bony.glb + /models/ultimate-bony.glb
+workshop-mobile-mixed | model transfer bytes | 2064108 [2064108-2064108] n=5
+workshop-mobile-mixed | last model finish ms | 479.8 [419.4-1177.8] n=5
+workshop-mobile-mixed | canvas visible ms | 350.5 [270-650.3] n=5
+workshop-mobile-mixed | capture ready ms | n/a
+workshop-mobile-mixed | first pose change ms | n/a
+home-workshop-desktop-0 | ok | 5/5
+home-workshop-desktop-0 | click to URL ms | 330.686 [300.166-472.078] n=5
+home-workshop-desktop-0 | click to canvas visible ms | 552.121 [358.142-710.49] n=5
+home-workshop-desktop-5000 | ok | 5/5
+home-workshop-desktop-5000 | click to URL ms | 149.334 [98.983-237.469] n=5
+home-workshop-desktop-5000 | click to canvas visible ms | 170.144 [148.507-519.941] n=5
+home-workshop-mobile-0 | ok | 5/5
+home-workshop-mobile-0 | click to URL ms | 175.62 [154.474-355.633] n=5
+home-workshop-mobile-0 | click to canvas visible ms | 282.943 [219.518-390.334] n=5
+home-workshop-mobile-5000 | ok | 5/5
+home-workshop-mobile-5000 | click to URL ms | 156.565 [98.312-228.295] n=5
+home-workshop-mobile-5000 | click to canvas visible ms | 190.109 [156.896-451.498] n=5
+
+## after-count-keys
+feed-desktop-0 | ok | 5/5
+feed-desktop-0 | counts requests | 1 [1-1] n=5
+feed-desktop-0 | counts keys per request | 15
+feed-desktop-0 | counts keys sent | 15 [15-15] n=5
+feed-desktop-0 | counts shared keys sent | 0 [0-0] n=5
+feed-desktop-0 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-0 | counts path+query bytes | 282 [282-282] n=5
+feed-desktop-0 | counts largest path+query bytes | 282 [282-282] n=5
+feed-desktop-0 | counts response bytes | 297 [297-297] n=5
+feed-desktop-0 | feed requests | 1 [1-1] n=5
+feed-desktop-0 | shared cards shown | 0 [0-0] n=5
+feed-desktop-0 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-0 | examples shown | 17 [17-17] n=5
+feed-desktop-0 | examples without a count | 0 [0-0] n=5
+feed-desktop-0 | first card ms | 156.3 [148.6-180.2] n=5
+feed-desktop-0 | all cards ms | 190.1 [173.6-218.7] n=5
+feed-desktop-0 | LCP ms | 256 [220-268] n=5
+feed-desktop-0 | CLS | 0.003 [0.003-0.003] n=5
+feed-desktop-0 | image requests | 18 [18-18] n=5
+feed-desktop-0 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-0 | script transfer bytes | 859578 [859578-859578] n=5
+feed-desktop-0 | all transfer bytes | 1829177 [1828441-1829180] n=5
+feed-desktop-24 | ok | 5/5
+feed-desktop-24 | counts requests | 1 [1-1] n=5
+feed-desktop-24 | counts keys per request | 15
+feed-desktop-24 | counts keys sent | 15 [15-15] n=5
+feed-desktop-24 | counts shared keys sent | 0 [0-0] n=5
+feed-desktop-24 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-24 | counts path+query bytes | 282 [282-282] n=5
+feed-desktop-24 | counts largest path+query bytes | 282 [282-282] n=5
+feed-desktop-24 | counts response bytes | 297 [297-297] n=5
+feed-desktop-24 | feed requests | 2 [2-2] n=5
+feed-desktop-24 | shared cards shown | 24 [24-24] n=5
+feed-desktop-24 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-24 | examples shown | 17 [17-17] n=5
+feed-desktop-24 | examples without a count | 0 [0-0] n=5
+feed-desktop-24 | first card ms | 178.8 [173.6-204.9] n=5
+feed-desktop-24 | all cards ms | 279.2 [259.4-296.6] n=5
+feed-desktop-24 | LCP ms | 268 [236-320] n=5
+feed-desktop-24 | CLS | 0.303 [0.303-0.55] n=5
+feed-desktop-24 | image requests | 18 [18-18] n=5
+feed-desktop-24 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-24 | script transfer bytes | 859578 [858548-859578] n=5
+feed-desktop-24 | all transfer bytes | 1837807 [1836780-1837810] n=5
+feed-desktop-48 | ok | 5/5
+feed-desktop-48 | counts requests | 1 [1-1] n=5
+feed-desktop-48 | counts keys per request | 15
+feed-desktop-48 | counts keys sent | 15 [15-15] n=5
+feed-desktop-48 | counts shared keys sent | 0 [0-0] n=5
+feed-desktop-48 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-48 | counts path+query bytes | 282 [282-282] n=5
+feed-desktop-48 | counts largest path+query bytes | 282 [282-282] n=5
+feed-desktop-48 | counts response bytes | 297 [297-297] n=5
+feed-desktop-48 | feed requests | 3 [3-3] n=5
+feed-desktop-48 | shared cards shown | 48 [48-48] n=5
+feed-desktop-48 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-48 | examples shown | 17 [17-17] n=5
+feed-desktop-48 | examples without a count | 0 [0-0] n=5
+feed-desktop-48 | first card ms | 150.1 [146.9-161.8] n=5
+feed-desktop-48 | all cards ms | 292.9 [286.6-304.3] n=5
+feed-desktop-48 | LCP ms | 276 [260-296] n=5
+feed-desktop-48 | CLS | 0.863 [0.85-1.219] n=5
+feed-desktop-48 | image requests | 18 [18-18] n=5
+feed-desktop-48 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-48 | script transfer bytes | 859578 [859063-859578] n=5
+feed-desktop-48 | all transfer bytes | 1845861 [1845347-1846436] n=5
+feed-desktop-60 | ok | 5/5
+feed-desktop-60 | counts requests | 1 [1-1] n=5
+feed-desktop-60 | counts keys per request | 15
+feed-desktop-60 | counts keys sent | 15 [15-15] n=5
+feed-desktop-60 | counts shared keys sent | 0 [0-0] n=5
+feed-desktop-60 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-desktop-60 | counts path+query bytes | 282 [282-282] n=5
+feed-desktop-60 | counts largest path+query bytes | 282 [282-282] n=5
+feed-desktop-60 | counts response bytes | 297 [297-297] n=5
+feed-desktop-60 | feed requests | 3 [3-3] n=5
+feed-desktop-60 | shared cards shown | 60 [60-60] n=5
+feed-desktop-60 | shared cards with a wrong count | 0 [0-0] n=5
+feed-desktop-60 | examples shown | 17 [17-17] n=5
+feed-desktop-60 | examples without a count | 0 [0-0] n=5
+feed-desktop-60 | first card ms | 166.8 [147.8-178.8] n=5
+feed-desktop-60 | all cards ms | 315.6 [288.4-386.5] n=5
+feed-desktop-60 | LCP ms | 312 [272-352] n=5
+feed-desktop-60 | CLS | 0.863 [0.629-1.096] n=5
+feed-desktop-60 | image requests | 18 [18-18] n=5
+feed-desktop-60 | image transfer bytes | 687374 [687374-687374] n=5
+feed-desktop-60 | script transfer bytes | 859578 [858548-859578] n=5
+feed-desktop-60 | all transfer bytes | 1850011 [1848979-1850586] n=5
+feed-mobile-0 | ok | 5/5
+feed-mobile-0 | counts requests | 1 [1-1] n=5
+feed-mobile-0 | counts keys per request | 15
+feed-mobile-0 | counts keys sent | 15 [15-15] n=5
+feed-mobile-0 | counts shared keys sent | 0 [0-0] n=5
+feed-mobile-0 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-0 | counts path+query bytes | 282 [282-282] n=5
+feed-mobile-0 | counts largest path+query bytes | 282 [282-282] n=5
+feed-mobile-0 | counts response bytes | 297 [297-297] n=5
+feed-mobile-0 | feed requests | 1 [1-1] n=5
+feed-mobile-0 | shared cards shown | 0 [0-0] n=5
+feed-mobile-0 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-0 | examples shown | 17 [17-17] n=5
+feed-mobile-0 | examples without a count | 0 [0-0] n=5
+feed-mobile-0 | first card ms | 170.9 [148.4-242.4] n=5
+feed-mobile-0 | all cards ms | 200.4 [168.6-265.3] n=5
+feed-mobile-0 | LCP ms | 72 [68-136] n=5
+feed-mobile-0 | CLS | 0 [0-0] n=5
+feed-mobile-0 | image requests | 15 [14-15] n=5
+feed-mobile-0 | image transfer bytes | 552528 [501586-552528] n=5
+feed-mobile-0 | script transfer bytes | 859578 [858548-859578] n=5
+feed-mobile-0 | all transfer bytes | 1693596 [1643391-1694334] n=5
+feed-mobile-24 | ok | 5/5
+feed-mobile-24 | counts requests | 1 [1-1] n=5
+feed-mobile-24 | counts keys per request | 15
+feed-mobile-24 | counts keys sent | 15 [15-15] n=5
+feed-mobile-24 | counts shared keys sent | 0 [0-0] n=5
+feed-mobile-24 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-24 | counts path+query bytes | 282 [282-282] n=5
+feed-mobile-24 | counts largest path+query bytes | 282 [282-282] n=5
+feed-mobile-24 | counts response bytes | 297 [297-297] n=5
+feed-mobile-24 | feed requests | 2 [2-2] n=5
+feed-mobile-24 | shared cards shown | 24 [24-24] n=5
+feed-mobile-24 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-24 | examples shown | 17 [17-17] n=5
+feed-mobile-24 | examples without a count | 0 [0-0] n=5
+feed-mobile-24 | first card ms | 161.8 [147.8-166.3] n=5
+feed-mobile-24 | all cards ms | 235.2 [223.5-238] n=5
+feed-mobile-24 | LCP ms | 244 [180-264] n=5
+feed-mobile-24 | CLS | 0 [0-0] n=5
+feed-mobile-24 | image requests | 18 [18-18] n=5
+feed-mobile-24 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-24 | script transfer bytes | 859578 [859063-859578] n=5
+feed-mobile-24 | all transfer bytes | 1837807 [1837233-1837808] n=5
+feed-mobile-48 | ok | 5/5
+feed-mobile-48 | counts requests | 1 [1-1] n=5
+feed-mobile-48 | counts keys per request | 15
+feed-mobile-48 | counts keys sent | 15 [15-15] n=5
+feed-mobile-48 | counts shared keys sent | 0 [0-0] n=5
+feed-mobile-48 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-48 | counts path+query bytes | 282 [282-282] n=5
+feed-mobile-48 | counts largest path+query bytes | 282 [282-282] n=5
+feed-mobile-48 | counts response bytes | 297 [297-297] n=5
+feed-mobile-48 | feed requests | 3 [3-3] n=5
+feed-mobile-48 | shared cards shown | 48 [48-48] n=5
+feed-mobile-48 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-48 | examples shown | 17 [17-17] n=5
+feed-mobile-48 | examples without a count | 0 [0-0] n=5
+feed-mobile-48 | first card ms | 162.1 [153.4-185.1] n=5
+feed-mobile-48 | all cards ms | 333.3 [316.1-337.4] n=5
+feed-mobile-48 | LCP ms | 316 [184-356] n=5
+feed-mobile-48 | CLS | 0 [0-0] n=5
+feed-mobile-48 | image requests | 18 [18-18] n=5
+feed-mobile-48 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-48 | script transfer bytes | 859578 [858548-859578] n=5
+feed-mobile-48 | all transfer bytes | 1845861 [1844831-1846438] n=5
+feed-mobile-60 | ok | 5/5
+feed-mobile-60 | counts requests | 1 [1-1] n=5
+feed-mobile-60 | counts keys per request | 15
+feed-mobile-60 | counts keys sent | 15 [15-15] n=5
+feed-mobile-60 | counts shared keys sent | 0 [0-0] n=5
+feed-mobile-60 | counts keys dropped by the 50 limit | 0 [0-0] n=5
+feed-mobile-60 | counts path+query bytes | 282 [282-282] n=5
+feed-mobile-60 | counts largest path+query bytes | 282 [282-282] n=5
+feed-mobile-60 | counts response bytes | 297 [297-297] n=5
+feed-mobile-60 | feed requests | 3 [3-3] n=5
+feed-mobile-60 | shared cards shown | 60 [60-60] n=5
+feed-mobile-60 | shared cards with a wrong count | 0 [0-0] n=5
+feed-mobile-60 | examples shown | 17 [17-17] n=5
+feed-mobile-60 | examples without a count | 0 [0-0] n=5
+feed-mobile-60 | first card ms | 176 [157.7-192.3] n=5
+feed-mobile-60 | all cards ms | 342 [319.4-380.5] n=5
+feed-mobile-60 | LCP ms | 200 [196-312] n=5
+feed-mobile-60 | CLS | 0 [0-0] n=5
+feed-mobile-60 | image requests | 18 [18-18] n=5
+feed-mobile-60 | image transfer bytes | 687374 [687374-687374] n=5
+feed-mobile-60 | script transfer bytes | 859578 [858548-859578] n=5
+feed-mobile-60 | all transfer bytes | 1850010 [1849556-1850011] n=5
+freshness | ok | 5/5
+freshness | load (to about 4 s of page time) | feed | 2 [2-2] n=5
+freshness | load (to about 4 s of page time) | counts | 1 [1-1] n=5
+freshness | load (to about 4 s of page time) | popular | 1 [1-1] n=5
+freshness | load (to about 4 s of page time) | countsKeysSent | 15 [15-15] n=5
+freshness | load (to about 4 s of page time) | other | 1 [1-1] n=5
+freshness | focus at about 15 s | feed | 0 [0-0] n=5
+freshness | focus at about 15 s | counts | 0 [0-0] n=5
+freshness | focus at about 15 s | popular | 0 [0-0] n=5
+freshness | focus at about 15 s | countsKeysSent | 0 [0-0] n=5
+freshness | focus at about 15 s | other | 0 [0-0] n=5
+freshness | focus at about 45 s | feed | 2 [2-2] n=5
+freshness | focus at about 45 s | counts | 1 [1-1] n=5
+freshness | focus at about 45 s | popular | 1 [1-1] n=5
+freshness | focus at about 45 s | countsKeysSent | 15 [15-15] n=5
+freshness | focus at about 45 s | other | 0 [0-0] n=5
+freshness | idle from 45 s to 5 min | feed | 0 [0-0] n=5
+freshness | idle from 45 s to 5 min | counts | 4 [4-4] n=5
+freshness | idle from 45 s to 5 min | popular | 4 [4-4] n=5
+freshness | idle from 45 s to 5 min | countsKeysSent | 60 [60-60] n=5
+freshness | idle from 45 s to 5 min | other | 0 [0-0] n=5
+workshop-desktop-empty | ok | 5/5
+workshop-desktop-empty | models requested | /models/ultimate-bony.glb
+workshop-desktop-empty | model transfer bytes | 1735497 [1735497-1735497] n=5
+workshop-desktop-empty | last model finish ms | 359.4 [338.1-373.3] n=5
+workshop-desktop-empty | canvas visible ms | 257.1 [252.5-271.3] n=5
+workshop-desktop-empty | capture ready ms | 779.6 [764.6-801.6] n=5
+workshop-desktop-empty | first pose change ms | 354.8 [343.5-357.6] n=5
+workshop-desktop-legacy | ok | 5/5
+workshop-desktop-legacy | models requested | /models/bony.glb
+workshop-desktop-legacy | model transfer bytes | 328611 [328611-328611] n=5
+workshop-desktop-legacy | last model finish ms | 409.5 [325-449.4] n=5
+workshop-desktop-legacy | canvas visible ms | 281.2 [247.3-318] n=5
+workshop-desktop-legacy | capture ready ms | 701.3 [637.1-706.7] n=5
+workshop-desktop-legacy | first pose change ms | 342.9 [340.6-385.6] n=5
+workshop-desktop-mixed | ok | 5/5
+workshop-desktop-mixed | models requested | /models/bony.glb + /models/ultimate-bony.glb
+workshop-desktop-mixed | model transfer bytes | 2064108 [2064108-2064108] n=5
+workshop-desktop-mixed | last model finish ms | 520.3 [475.3-654.6] n=5
+workshop-desktop-mixed | canvas visible ms | 311.5 [277.4-384] n=5
+workshop-desktop-mixed | capture ready ms | 944.7 [845.2-1372.4] n=5
+workshop-desktop-mixed | first pose change ms | 345.6 [343.4-416.4] n=5
+workshop-mobile-empty | ok | 5/5
+workshop-mobile-empty | models requested | /models/ultimate-bony.glb
+workshop-mobile-empty | model transfer bytes | 1735497 [1735497-1735497] n=5
+workshop-mobile-empty | last model finish ms | 386.6 [375.5-445.5] n=5
+workshop-mobile-empty | canvas visible ms | 269.5 [261.2-283.9] n=5
+workshop-mobile-empty | capture ready ms | n/a
+workshop-mobile-empty | first pose change ms | n/a
+workshop-mobile-legacy | ok | 5/5
+workshop-mobile-legacy | models requested | /models/bony.glb
+workshop-mobile-legacy | model transfer bytes | 328611 [328611-328611] n=5
+workshop-mobile-legacy | last model finish ms | 344.4 [330.8-413.4] n=5
+workshop-mobile-legacy | canvas visible ms | 267.8 [255.8-320.7] n=5
+workshop-mobile-legacy | capture ready ms | n/a
+workshop-mobile-legacy | first pose change ms | n/a
+workshop-mobile-mixed | ok | 5/5
+workshop-mobile-mixed | models requested | /models/bony.glb + /models/ultimate-bony.glb
+workshop-mobile-mixed | model transfer bytes | 2064108 [2064108-2064108] n=5
+workshop-mobile-mixed | last model finish ms | 397.4 [387.8-439.2] n=5
+workshop-mobile-mixed | canvas visible ms | 243.8 [241.5-277] n=5
+workshop-mobile-mixed | capture ready ms | n/a
+workshop-mobile-mixed | first pose change ms | n/a
+home-workshop-desktop-0 | ok | 5/5
+home-workshop-desktop-0 | click to URL ms | 114.414 [111.714-123.152] n=5
+home-workshop-desktop-0 | click to canvas visible ms | 164.267 [160.272-180.901] n=5
+home-workshop-desktop-5000 | ok | 5/5
+home-workshop-desktop-5000 | click to URL ms | 103.922 [99.35-108.189] n=5
+home-workshop-desktop-5000 | click to canvas visible ms | 151.323 [138.523-163.503] n=5
+home-workshop-mobile-0 | ok | 5/5
+home-workshop-mobile-0 | click to URL ms | 115.97 [110.424-149.136] n=5
+home-workshop-mobile-0 | click to canvas visible ms | 165.521 [156.578-200.592] n=5
+home-workshop-mobile-5000 | ok | 5/5
+home-workshop-mobile-5000 | click to URL ms | 94.383 [81.789-103.554] n=5
+home-workshop-mobile-5000 | click to canvas visible ms | 149.36 [131.85-154.941] n=5

@@ -1,3 +1,4 @@
+import { ALLOWED_MIME, MAX_BYTES } from "@/lib/storage/character-upload";
 import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import {
@@ -12,9 +13,6 @@ import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 10 * 1024 * 1024; // 10MB
 
 function parseMeta(raw: string) {
   try {

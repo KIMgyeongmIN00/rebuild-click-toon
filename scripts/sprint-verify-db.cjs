@@ -1,0 +1,35 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+// Optional local SQL verification. Only creates an in-memory database. No connection string.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { PGlite } = require("@electric-sql/pglite");
+const { pgcrypto } = require("@electric-sql/pglite/contrib/pgcrypto");
+
+async function verify() {
+  const dir = path.join(__dirname, "../supabase/bootstrap");
+  const modules = fs.readdirSync(dir).filter((file) =>
+    /^(000[1-9]|0010|002[235])_.*\.sql$/.test(file) && !file.endsWith("_verify.sql")).sort();
+  assert.equal(modules.length, 13);
+  const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
+  const notices = [];
+  const db = new PGlite({ extensions: { pgcrypto } });
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role;
+      create schema auth; create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
+      create schema storage; create table storage.buckets(id text primary key, name text, public boolean);`);
+    for (const file of modules) await db.exec(read(file));
+    for (const file of modules.filter((name) => name >= "0010")) {
+      notices.length = 0;
+      const results = await db.exec(read(file.replace(".sql", "_verify.sql")), { onNotice: ({ message }) => notices.push(message) });
+      const verified = notices.includes("VERIFY_OK") || results.some(({ rows }) =>
+        rows.some((row) => Object.values(row).includes("VERIFY_OK")));
+      assert.ok(verified, file + " verification did not signal success");
+      console.log(file, "VERIFY_OK");
+    }
+  } finally {
+    await db.close();
+  }
+}
+verify().catch((error) => { console.error(error.message); process.exitCode = 1; });

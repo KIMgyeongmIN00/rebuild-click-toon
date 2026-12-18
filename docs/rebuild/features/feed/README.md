@@ -23,3 +23,5 @@
 
 - [공개 피드·인기 포즈 후속 작업](../../common/todo-details.md#남은-개선)
 - [서버 상태와 함께 기본 포즈 표시](2026-12-06-server-gated-default-poses.md) — 순위 응답 전 스켈레톤, 오류 시 기본 구도와 안내
+
+[공개 철회와 캐시 권한](../../common/sprint-CH.md) · [홈 사용 횟수 집계 최적화와 측정](../../common/sprint-DI.md)

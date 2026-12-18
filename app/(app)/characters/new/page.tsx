@@ -1,6 +1,6 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
-import { invalidateCharacters } from "@/lib/data/queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateCharacters, quotaQuery } from "@/lib/data/queries";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { useEffect, useRef, useState } from "react";
@@ -324,6 +324,7 @@ function UploadFunnel() {
 type ConceptPhase = "input" | "generating" | "done" | "failed";
 
 function ConceptFlow() {
+  const quota = useQuery(quotaQuery).data;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
@@ -511,7 +512,7 @@ function ConceptFlow() {
           러프 스케치·사진 한 장이면 충분해요. AI가 정면 전신 컨셉아트로
           정제합니다.{" "}
           <span className="font-medium text-[var(--foreground)]">
-            무료 생성 1회 · 이용권 10크레딧
+            {quota?.unlimited ? "무제한" : quota?.conceptCost ? `무료 생성 1회 · 이용권 ${quota.conceptCost}크레딧` : "이용권 단가는 요금제에서 확인할 수 있어요."}
           </span>
         </p>
         <Button onClick={generate} className="w-full">

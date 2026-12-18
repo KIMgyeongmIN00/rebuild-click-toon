@@ -2,7 +2,7 @@
 
 적은 날: 2026-12-18
 
-[인계 문서 G](2026-12-17-session-handoff.md#g--디자인-시스템화면-qa)와 [품질 조사 1번](2026-12-16-quality-research.md#구현-순서와-판정)에 따라 공통 UI와 로그인·가입·홈 피드를 [DESIGN.md](../../../DESIGN.md) 개편 기준에 맞췄다. 기준 SHA는 `7479703`, 브랜치는 `sprint/design`, 작업 위치는 `/tmp/ct18/design`이다. 커밋하지 않았고 변경은 작업 트리에 그대로 있다.
+[인계 문서 G](2026-12-17-session-handoff.md#g--디자인-시스템화면-qa)와 [품질 조사 1번](2026-12-16-quality-research.md#구현-순서와-판정)에 따라 공통 UI와 로그인·가입·홈 피드를 [DESIGN.md](../../../DESIGN.md) 개편 기준에 맞췄다. 기준 SHA는 `7479703`, 브랜치는 `sprint/design`, 작업 위치는 `/tmp/ct18/design`이다. 독립 커밋은 `95a6bdd`이며 통합 과정에서 `2cd74a0`으로 요금제와 합성 피드 검사를 보완했다.
 
 ## 한 일
 

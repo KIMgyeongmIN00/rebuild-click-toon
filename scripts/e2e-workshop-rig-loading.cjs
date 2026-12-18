@@ -30,7 +30,7 @@ async function main() {
     await initial.goto(`${origin}/workshop`, { waitUntil: 'load' });
     await initial.getByText('장면 구성 · 1/2').waitFor();
     await initial.waitForFunction(key => localStorage.getItem(key), storageKey);
-    await initial.waitForFunction(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/models/ultimate-bony.glb')), { timeout: 30000 });
+    await initial.waitForFunction(() => performance.getEntriesByType('resource').some(entry => entry.name.endsWith('/models/ultimate-bony.glb')), null, { timeout: 30000 });
     await initial.waitForTimeout(3000); // catches a late eager preload, not application readiness
     const original = await initial.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
     assert.ok(requests.includes('/models/ultimate-bony.glb'), 'default scene requests ultimate model');
@@ -63,9 +63,17 @@ async function main() {
       assert.equal(await legacyRadio.getAttribute('aria-checked'), 'true');
       await page.locator('canvas').first().waitFor({ state: 'visible' });
       await page.getByRole('tab', { name: '자세', exact: true }).click();
-      const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', { name: '캔버스 캡처' }).click();
-      const download = await downloadPromise;
+      // The GLB response can finish before the first rendered frame. Retry only
+      // after the app explicitly reports that the scene is not ready yet.
+      const pending = page.getByText('3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.');
+      const downloadPromise = page.waitForEvent('download', { timeout: 60000 });
+      let download;
+      for (let attempt = 0; attempt < 3 && !download; attempt++) {
+        await page.getByRole('button', { name: '캔버스 캡처' }).click();
+        download = await Promise.race([downloadPromise, pending.waitFor().then(() => null)]);
+        if (!download) await pending.waitFor({ state: 'hidden' });
+      }
+      assert.ok(download, mode + ' scene did not become ready');
       assert.match(download.suggestedFilename(), /\.png$/);
       await page.getByRole('tab', { name: '세부조정', exact: true }).click();
       await page.getByRole('button', { name: '선택 인물을 새 모델로 전환' }).click();
@@ -120,6 +128,7 @@ async function main() {
     await page.getByText('3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.').waitFor();
     assert.equal(downloadedDuringLoad, false, 'pending model must not produce a canvas download');
     await page.getByRole('tab', { name: '세부조정', exact: true }).click();
+    await page.getByRole('tab', { name: '카메라', exact: true }).click();
     await page.getByRole('button', { name: '볼록', exact: true }).click();
     await page.getByText('미리보기 생성 중…').waitFor();
     assert.equal(await page.getByAltText('왜곡 미리보기').count(), 0, 'pending model must not produce a distortion preview');

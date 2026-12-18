@@ -2,7 +2,7 @@
 
 적은 날: 2026-12-18
 
-**재전달이 와도 유료 이미지 요청을 다시 보내지 않는 실행 임대, 저장된 결과의 복구, 신규 접수만 발행하는 outbox 발행기, 실패 콜백 기록을 로컬에 구현했다.** 두 스위치가 꺼져 있으면 기존 동작 그대로다. 운영 DB·Worker·QStash·유료 호출·배포·커밋은 하지 않았다. 변경은 `/tmp/ct18/queue`(`sprint/queue`, 기준 `7479703`)에 미커밋으로 남겼다.
+**재전달이 와도 유료 이미지 요청을 다시 보내지 않는 실행 임대, 저장된 결과의 복구, 신규 접수만 발행하는 outbox 발행기, 실패 콜백 기록을 로컬에 구현했다.** 두 스위치가 꺼져 있으면 기존 실행 경로를 쓰며 실패 처리는 0022를 사용한다. 운영 환경 변경과 유료 호출은 없었다. 독립 커밋은 `868d468`이다.
 
 [인계 J절](2026-12-17-session-handoff.md) · [큐·반환 설계](2026-12-17-queue-refund.md) · B의 계약은 `sprint/refund`의 `0022_atomic_generation_failure.sql`
 
@@ -26,7 +26,7 @@
 
 적은 날: 2026-12-18
 
-1. **스위치 두 개로 단계 적용한다.** `GENERATION_EXECUTION_LEASE=true`가 실행 임대·결과 복구를, 여기에 `GENERATION_OUTBOX_PUBLISH=true`를 더하면 outbox 발행을 켠다. 기본은 둘 다 꺼짐이다. 0022·0023 적용 전에 코드가 먼저 배포돼도 생성이 깨지지 않고, 설계 문서의 "선점·결과 복구 → 신규 발행 일부 적용" 순서를 그대로 따른다. 발행은 재발행을 하므로 임대 없이는 켜지지 않게 했다.
+1. **스위치 두 개로 단계 적용한다.** `GENERATION_EXECUTION_LEASE=true`가 실행 임대·결과 복구를, 여기에 `GENERATION_OUTBOX_PUBLISH=true`를 더하면 outbox 발행을 켠다. 기본은 둘 다 꺼짐이다. 통합 앱 배포 전에 0022와 0025를 적용한다. 0023은 스위치를 켜기 전에 적용한다. 전환 시 설계 문서의 "선점·결과 복구 → 신규 발행 일부 적용" 순서를 그대로 따른다. 발행은 재발행을 하므로 임대 없이는 켜지지 않게 했다.
 2. **종료와 반환은 전부 B의 0022에 맡긴다.** 0023의 함수는 어떤 것도 실패 처리나 크레딧 반환을 하지 않는다. 실패는 항상 `markFailed(id, message, false, 실행ID)`로 간다. 실행 ID가 다르면 0022가 거부하므로 늦게 끝난 이전 실행이 새 실행을 실패·환불시킬 수 없다.
 3. **유료 요청 직전에 의도를 커밋한다.** `claimed → submitted → reserved → stored` 단계를 DB에 남긴다. `submitted` 이후에는 임대가 끝나도 다시 선점하지 않고 `uncertain`(결과 미상)으로 분류해 실패·반환만 한다. 공급자 과금 여부는 로그(`provider outcome unknown`)로 남겨 별도 조사한다.
 4. **유료 요청 뒤의 실패는 첫 전달에서도 확정한다.** 기존에는 첫 전달 실패 시 500으로 재전달을 받아 어댑터 내부 재시도 3회가 한 번 더 돌 수 있었다(최대 2×3). 임대 경로에서는 요청 전 실패만 재전달로 넘기고, 요청 후 실패는 바로 실패·반환하고 200으로 끝낸다(최대 1×3).
@@ -153,7 +153,7 @@ finally { await db.close() }
 적은 날: 2026-12-18
 
 1. **적용 순서 승인.** 0022 → 0023(드라이런: 마이그레이션 + 검증을 한 트랜잭션으로 롤백 실행) → 코드 배포(스위치 꺼짐) → `GENERATION_EXECUTION_LEASE=true` → 관찰 → `GENERATION_OUTBOX_PUBLISH=true`. 운영 DB에서는 0011~0021이 함께 있는 상태로 검증 SQL을 돌려야 한다(로컬은 0001~0010 + 0022만).
-2. **발행기 스케줄 등록(외부 변경).** `/api/jobs/publish`를 서명 호출하는 QStash 스케줄이 없으면 임대를 켰을 때 멈춘 실행 정리와 미발행 복구가 동작하지 않는다. 주기 1분은 제안값이며 등록 스크립트는 만들지 않았다. 스케줄 없이 스위치를 켜지 않는다.
+2. **발행기 스케줄 등록(외부 변경).** `/api/jobs/publish`를 서명 호출하는 QStash 스케줄이 없으면 임대를 켰을 때 멈춘 실행 정리와 미발행 복구가 동작하지 않는다. 주기 1분은 제안값이다. `APP_URL=http://127.0.0.1:1059 node scripts/qstash-schedules.mjs --publish --dry-run`으로 등록 없이 미리 본다. 스케줄 없이 스위치를 켜지 않는다.
 3. **`wrangler.jsonc` vars.** 두 스위치를 파일에 적어야 한다(배포가 vars를 통째로 덮어쓴다). 이 파일은 고치지 않았다.
 4. **실패 콜백 본문 형식.** `sourceMessageId`·`dlqId` 필드명은 QStash 문서 기준이며 실제 콜백으로 확인하지 않았다. 개발 서버나 승인된 시험 메시지로 한 번 확인이 필요하다.
 5. **전달 창 5분·발행 6회·실행 임대 16분.** 운영 지연 분포 없이 정한 값이다. Flow Control을 쓰거나 대기가 길어지면 창을 늘려야 한다.
@@ -194,7 +194,7 @@ Sentry는 이 브랜치에서 가져오지 않았다. 아래는 오류를 처리
 적은 날: 2026-12-18
 
 - 생성 전 분석 호출(`PRE_ANALYSIS_MODE=full`)은 `submitted` 이전 단계다. 그 단계에서 죽고 다시 선점되면 분석 호출이 한 번 더 나간다(이미지 요청은 아님).
-- R2 읽기 오류가 "없음"으로 보일 수 있다(`readMappedImage`가 조회 실패를 404로 돌린다). 복구가 유효한 결과를 실패·반환 처리할 수 있으나 과금 손해는 사용자에게 가지 않는다.
+- 통합 전에는 R2 오류가 404로 처리됐다. 복구 경로에서만 조회 오류를 전파해 보류한다. 실제 매핑·객체 누락은 404로 구분한다.
 - 복구로 완료된 건은 공급자 감사 기록(`recordProviderAudit`)과 검색 사용 기록이 남지 않는다.
 - 발행기가 멈추면 예약된 행(`stored_not_done`)이 남는다. `generation_delivery_audit()`로 셀 수 있고 독립 경보는 없다.
 - 과거 `pending` outbox 행은 손대지 않았다. `legacy_pending`으로 수만 볼 수 있다.
@@ -205,16 +205,3 @@ Sentry는 이 브랜치에서 가져오지 않았다. 아래는 오류를 처리
 
 - 문제가 보이면 `GENERATION_OUTBOX_PUBLISH`를 먼저 끄고, 필요하면 `GENERATION_EXECUTION_LEASE`도 끈다. 끄면 접수·실행은 기존 경로로 돌아간다. 0023의 열·함수는 남겨도 기존 경로가 읽지 않는다.
 - 임대를 끌 때 `execution_result_path`가 남은 `processing` 행이 있으면 회수기가 처리하지 못한다. 끄기 전에 `generation_delivery_audit()`의 `stored_not_done`·`uncertain`이 0인지 확인하고, 남아 있으면 발행기 라우트를 한 번 더 호출해 정리한다.
-- 코드 변경은 미커밋이므로 `git checkout -- <파일>`과 신규 파일 삭제로 되돌릴 수 있다.
-
-## 문서 수정안
-
-적은 날: 2026-12-18
-
-공용 문서와 폴더 `AGENTS.md`, TODO, 색인은 고치지 않았다. 병합 때 아래를 반영한다.
-
-- `lib/jobs/AGENTS.md` 표에 추가: `execution.ts`(실행 임대 RPC 래퍼), `leased-run.ts`(임대 경로의 전달 처리·복구), `publish.ts`(outbox 발행기). 규칙에 추가: "스위치 `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`(기본 꺼짐). 켜면 재전달은 유료 요청을 반복하지 않고, 발행 실패는 503이 아니라 발행기 복구다." 테스트 목록에 `scripts/test-generation-delivery.cjs`.
-- `app/api/jobs/AGENTS.md` 표에 추가: `publish/`(서명된 주기 호출. 멈춘 실행 정리와 미발행 발행. 유료 요청 없음), `failed/`(QStash 실패 콜백. 메시지 ID만 기록, 환불 없음). 규칙의 "재시도 1회" 줄에 "임대 경로에서는 유료 요청 전 실패만 재전달로 넘긴다" 추가.
-- `supabase/bootstrap/AGENTS.md`: 적용 후 0023 한 줄(0022 필요, 앱은 0023이 없어도 스위치가 꺼져 있으면 동작).
-- `scripts/AGENTS.md` 운영 설정 목록: 두 스위치.
-- `docs/rebuild/features/generation/incidents/runbook-generation-stuck.md`: `generation_delivery_audit()` 조회와 `uncertain`·`stored_not_done` 해석.

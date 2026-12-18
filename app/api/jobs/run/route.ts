@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
     } catch (finalizeError) {
       // The backstop reaper fails and refunds rows left processing.
       logFailure("jobs run markFailed failed", finalizeError, { generationId });
+      return NextResponse.json({ error: "failure not recorded" }, { status: 500 });
     }
     return NextResponse.json({ ok: false, failed: true });
   }

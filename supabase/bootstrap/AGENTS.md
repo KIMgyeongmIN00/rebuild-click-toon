@@ -32,4 +32,6 @@
 5. **운영 적용은 사용자 확인 후.** 적용 후 이 목록과 관련 문서를 갱신.
 - 데이터 삭제·이름 변경·대량 업데이트는 별도 확인. 기본은 추가형 변경.
 
+0023 [실행 임대와 outbox](0023_generation_delivery.sql)는 0022가 필요하다. [검증 SQL](0023_generation_delivery_verify.sql)과 서명 스케줄을 확인한다. 0024는 개인정보 작업용으로 예약했으나 스키마 변경이 없어 비었다.
+
 0025 [주문 조건 고정](0025_payment_terms.sql)은 결제 API 전환 전에 적용하고 [검증 SQL](0025_payment_terms_verify.sql)로 확인한다. [검증 내역](../../docs/rebuild/common/sprint-EF.md)은 로컬 실험 결과다.

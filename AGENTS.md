@@ -39,7 +39,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 스택
 
-Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Tailwind v4 / OpenNext on Cloudflare Workers / Supabase(Postgres·RLS·Auth) / Cloudflare R2(이미지) / Upstash QStash / OpenAI `gpt-image-2.6-sunburst` / three · @react-three/fiber · MediaPipe / PayApp / Mixpanel / TanStack Query · zod · sonner.
+Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Tailwind v4 / OpenNext on Cloudflare Workers / Supabase(Postgres·RLS·Auth) / Cloudflare R2(이미지) / Upstash QStash / OpenAI `gpt-image-2.6-sunburst` / three · @react-three/fiber · MediaPipe / PayApp / Mixpanel / Sentry(선택) / TanStack Query · zod · sonner.
 
 ## 공통 작업 절차
 
@@ -64,6 +64,7 @@ Next.js 16.4.5 App Router(변경판, 위 블록) · React 19 · TypeScript · Ta
 
 - [DESIGN.md](./DESIGN.md) — 디자인 방향과 UI 규칙(토큰, 컴포넌트, 선택 상태, 캡슐 버튼, 반응형, 문구)
 - `proxy.ts` — Next 16의 middleware: 세션 갱신, 보호 경로 → [app/AGENTS.md](./app/AGENTS.md)
+- `worker.ts`, `instrumentation.ts`, `instrumentation-client.ts` — Worker 진입점과 오류 수집 → [lib/](./lib/AGENTS.md)
 - `wrangler.jsonc`, `open-next.config.ts`, `next.config.ts` — Worker·빌드 설정(공개 vars만) → [scripts/AGENTS.md](./scripts/AGENTS.md)
 - `design-lab/`, `artifacts/` — 시안·실험 산출물(artifacts는 git 제외). 앱 코드에서 import하지 않는다
 - [app/](./app/AGENTS.md) — 라우트(로그인·가입·OAuth·동의·루트 layout·SEO)

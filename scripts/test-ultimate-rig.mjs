@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createRequire } from "node:module";
 import {
@@ -46,8 +44,8 @@ test("invalid joint IDs, rotation units and non-finite vectors are rejected", ()
   assert.throws(() => parseUltimateRigPose({ ...base, rotationSpace: "world-degrees" }));
 });
 
-const asset = path.join(os.homedir(), "Downloads/Ultimate_Bony_rig/Ultimate_Bony_rig/Ultimate_Bony_rig.glb");
-test("mapping points to unique GLB bone nodes with identity rest rotation", { skip: !existsSync(asset) }, () => {
+const asset = new URL("../public/models/ultimate-bony.glb", import.meta.url);
+test("mapping points to unique GLB bone nodes with identity rest rotation", () => {
   const buffer = readFileSync(asset);
   assert.equal(buffer.toString("ascii", 0, 4), "glTF");
   const json = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());

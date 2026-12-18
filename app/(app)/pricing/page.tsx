@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageOpenGraph } from "@/lib/seo/site";
+import { jsonLd, pageOpenGraph, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { readPlanCatalog } from "@/lib/payments/catalog";
@@ -40,6 +40,18 @@ export default async function PricingPage() {
   const activeName = (activePlan?.plans as { name?: string } | null)?.name ?? "";
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-14">
+      {catalog && enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: SITE_NAME,
+        applicationCategory: "DesignApplication",
+        operatingSystem: "Web",
+        offers: catalog.plans.map((plan) => ({
+          "@type": "Offer", name: plan.name, price: plan.price, priceCurrency: "KRW",
+          url: `${SITE_URL}/pricing`, availability: "https://schema.org/InStock",
+          description: `1개월 이용권 · ${plan.credits.toLocaleString("ko-KR")} 크레딧 · 부가세 포함`,
+        })),
+      }) }} />}
       <div className="space-y-2 text-left">
         <p className="text-xs font-semibold text-[var(--accent)]">PRICING</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">요금제</h1>

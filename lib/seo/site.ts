@@ -19,9 +19,9 @@ export const SITE_KEYWORDS = [
  * or search engines learn to ignore it.
  */
 export const PUBLIC_PAGES = [
-  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-11-30" },
+  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-18" },
   { path: "/workshop", changeFrequency: "weekly", priority: 0.9, lastModified: "2026-11-30" },
-  { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-11-28" },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-18" },
   { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
   { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
   { path: "/policy/photo", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },

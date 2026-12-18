@@ -40,3 +40,5 @@
 ```sh
 node --test --test-concurrency=1 scripts/test-{qstash-jobs,reaper-timeout,job-dispatch,quality-retry-api,generation-slot-migration}.cjs scripts/test-diagnose-generation.mjs
 ```
+
+구현 후 수치와 검증 한계는 [통합 검수 기록](sprint-review.md)에서 확인한다. 이 문서의 추정치는 작업 전 기준이다.

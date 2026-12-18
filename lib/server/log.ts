@@ -1,3 +1,27 @@
+import { reportHandledError } from "../observability/report";
+
+// Only stable operation names cross the reporting boundary. Never forward context or raw errors.
+const queueOperations = new Map([
+  ["jobs run claim failed", "generation.claim"],
+  ["jobs run generation failed", "generation.run"],
+  ["jobs run markFailed failed", "generation.fail_atomic"],
+  ["jobs run markDone failed after a successful generation", "generation.complete"],
+  ["jobs run markDone failed after a stored result", "generation.complete"],
+  ["jobs run recovery failed", "generation.recover"],
+  ["jobs recovery sweep", "generation.sweep"],
+  ["jobs run release failed", "generation.release"],
+  ["jobs run orphan result cleanup", "generation.cleanup"],
+  ["jobs publish failed", "qstash.publish"],
+  ["jobs publish retry not recorded", "qstash.retry_record"],
+  ["jobs publish markFailed failed", "qstash.fail_atomic"],
+  ["jobs publish not recorded", "qstash.record"],
+  ["jobs publish after accept failed", "qstash.after_accept"],
+  ["jobs/publish recovery", "qstash.recover"],
+  ["jobs/publish outbox", "qstash.outbox"],
+  ["jobs/failed record", "qstash.callback"],
+  ["jobs/reap", "generation.reap"],
+]);
+
 // Server only. Developer-facing failure logs. Users never see this text: screens
 // take their copy from lib/ui/friendly-error.ts.
 const REDACTIONS: [RegExp, string][] = [
@@ -45,5 +69,7 @@ export function describeError(error: unknown, depth = 0): Fields {
 
 /** One line per failure, searchable by scope and by the ids in `context`. */
 export function logFailure(scope: string, error: unknown, context: Record<string, unknown> = {}): void {
+  const operation = queueOperations.get(scope);
+  if (operation) reportHandledError({ area: "queue", operation });
   console.error(`[${scope}]`, { ...context, error: describeError(error) });
 }

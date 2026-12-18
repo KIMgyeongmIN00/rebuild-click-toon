@@ -26,8 +26,7 @@ import {
 export const UNCERTAIN_MESSAGE = "시간 초과 — 이미지 요청 결과를 확인하지 못함";
 export const STORE_FAILED_MESSAGE = "결과 저장 실패 — 생성 결과를 저장하지 못함";
 
-// 0022 adds the execution id as the fourth argument of markFailed.
-const failExecution = markFailed as (generationId: string, message: string, isDemo?: boolean, attemptId?: string) => Promise<void>;
+const failExecution = markFailed;
 
 /** This execution no longer owns the job; another one or a terminal state does. */
 class LostExecutionError extends Error {}
@@ -38,7 +37,7 @@ export type StalledOutcome = "recovered" | "failed_uncertain" | "failed_store" |
 /** True: the object is stored with the recorded bytes. False: confirmed missing or different. Throws when unknown. */
 async function storedIntact(path: string, expected: ExecutionOutput | null): Promise<boolean> {
   if (!expected) return false;
-  const response = await readImage(RESULT_BUCKET, path);
+  const response = await readImage(RESULT_BUCKET, path, null, { strict: true });
   if (response.status === 404) return false;
   if (!response.ok) {
     void response.body?.cancel().catch(() => {});

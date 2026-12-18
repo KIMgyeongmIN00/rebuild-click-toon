@@ -3,7 +3,7 @@ import Link from "next/link";
 /**
  * Plain answers to the questions people ask search engines and AI assistants
  * about 클릭툰. The same list feeds the FAQPage structured data on the home page.
- * Keep answers in line with the live plans (lib/payments/monthly-plans.ts, DB `plans`).
+ * Only /pricing reads and publishes live paid offers.
  */
 export const HOME_FAQ = [
   {
@@ -20,7 +20,7 @@ export const HOME_FAQ = [
   },
   {
     q: "유료 요금제는 얼마인가요?",
-    a: "유료 플랜은 자동 갱신 없는 1개월 이용권으로 Basic 39,000원(1,000크레딧), Pro 79,000원(2,400크레딧), Studio 149,000원(5,000크레딧)이며 모두 부가세 포함입니다. 크레딧은 이용권에서만 쓰는 단위로 포즈 이미지 생성 1회에 20크레딧, AI 컨셉아트 생성 1회에 10크레딧이 차감됩니다. 크레딧은 이용 기간 안에 쓸 수 있고, 남은 크레딧 비율만큼 환불받을 수 있습니다.",
+    a: "유료 플랜은 자동 갱신 없는 1개월 이용권입니다. 요금제 페이지에서 부가세가 포함된 가격과 플랜별 크레딧, 포즈 이미지와 AI 컨셉아트 생성에 필요한 크레딧을 확인할 수 있습니다.",
   },
   {
     q: "내 캐릭터의 얼굴과 옷이 장면마다 유지되나요?",

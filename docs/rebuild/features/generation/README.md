@@ -6,6 +6,8 @@
 
 ## 설계·이력·검증
 
+- [반환 원자성](../../common/sprint-B.md) · [실행 임대와 발행 복구](../../common/sprint-J.md) · [분석과 생성의 품질 평가](../../common/sprint-K.md)
+
 - [생성 큐와 크레딧 반환 설계](../../common/2026-12-17-queue-refund.md) — 현재 실패 경로, QStash의 전달 범위와 장애 시험 계획
 
 - [AI 호출 통합 로그](2026-12-08-ai-call-tracking.md) — Supabase 단일 장부, 입력·출력 메타데이터, 비용 집계와 관리자 조회

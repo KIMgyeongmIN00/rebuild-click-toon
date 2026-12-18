@@ -12,6 +12,7 @@
 - `typescript.transpileModule`로 `.ts`를 require하고 실제 모듈을 불러 단언. `@/lib/...` 외부 의존은 스텁.
 - 동작을 바꾸면 같은 커밋에서 테스트도. 실제 외부 API(OpenAI, PayApp, QStash) 호출 테스트는 만들지 않는다.
 - `quality-eval-harness.cjs`는 합성 장면을 실행한다. 모드·검색·모델을 바꾸면 `test-quality-eval-*.cjs`와 평가표를 함께 확인한다.
+- `sentry-test-kit.cjs`는 오류 보고 테스트의 합성 입력과 메모리 전송기를 준비한다.
 - SQL 검증은 `supabase/bootstrap/*_verify.sql` 방식으로 한다.
 - 이미지 저장소 테스트는 Supabase Storage를 흉내 내지 않는다. 인메모리 R2·`image_object_map` 가짜(`fake-image-store.cjs`, `test-` 접두사가 없어 `npm test`에 안 잡힘)를 쓰고, `test-no-supabase-storage.cjs`가 정적으로 Storage 호출을 막는다.
 
@@ -20,7 +21,9 @@
 | --- | --- | --- |
 | `cloudflare-env-guard.cjs` | 빌드 env 정리·배포 전 검사 | `cf:build`/`cf:deploy`가 실행 |
 | `set-payapp-secrets.sh` | PayApp 값을 Worker secret으로 | **사용자 확인 후**, 값 출력 금지 |
-| `qstash-schedules.mjs` | QStash 스케줄 등록 | 외부 변경, 사용자 확인 |
+| `qstash-schedules.mjs` | 기본은 10분 주기 회수, `--publish`는 별도 1분 주기 발행 | `--dry-run`은 로컬 미리보기. 등록은 외부 변경으로 사용자 확인 |
+| `perf-home-feed.cjs` | 합성 피드 집계와 모델 로딩 측정 | 격리 서버 사용. `--only summary`로 요약 |
+| `e2e-sentry-smoke.cjs` | 빌드된 Worker와 브라우저 검증 | 루프백 전용 설정으로만 실행. [재현](../docs/rebuild/common/sprint-A.md) |
 | `diagnose-generation.mjs` | 멈춘·실패한 생성 진단(운영 DB + QStash 로그, 판정과 다음 할 일) | 읽기 전용. 메인 체크아웃에서 `.env.rebuild.input` 필요. 런북 `docs/rebuild/features/generation/incidents/runbook-generation-stuck.md` |
 | `backfill-visual-embeddings.mjs` | 공개 → 등록 자산 → 비공개 순서로 임베딩 백필. `--plan`은 비용만 집계, `--apply`는 예산 장부 기록 및 모델 호출 | 사용자 승인 및 $10 상한. 유료 호출 전에 `ai_call_events`를 확인하고 비전 분석과 임베딩 사용량을 같은 추적 ID로 저장. 유료 이미지 생성 없음. 분석 지시문·요청은 자동 색인과 같은 `lib/rag/geometry-analysis.ts`를 쓴다 |
 | `backfill-pose-example-seeds.mjs` | 사진 포즈 검수 예시(`lib/pose/pose-example-seeds.ts`) 벡터 저장. `--plan`은 저장분과 비교해 새로·바뀐 시드와 비용만 출력, `--apply`는 임베딩·저장·빠진 시드 비활성화 | 0020 적용 후 사용자 승인. 유료 임베딩(약 50건, $0.001 미만, $0.05 상한)·운영 쓰기. `ai_call_events` 확인 후 같은 추적 ID로 기록 |
@@ -40,8 +43,13 @@
 4. 버전 ID 보고.
 
 ### 운영 설정의 기준 (`wrangler.jsonc`)
+
+- `main`은 `worker.ts`이고 빌드된 OpenNext 핸들러를 감싼다. 오류 보고는 [브라우저 빌드 설정과 Worker 설정](../lib/observability/AGENTS.md)을 따로 사용하며 기본 꺼짐이다.
+- `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`는 기본 꺼짐이다. 0022·0023과 서명 스케줄 확인 후 임대부터 켠다. [전환 기준](../docs/rebuild/common/sprint-J.md)
 - 배포는 `vars`를 파일 내용으로 **통째로 덮어쓴다**(시크릿은 유지). 대시보드에서 일반 변수를 따로 넣지 말고 파일에 적는다.
 - 일반값은 파일 `vars`: `APP_URL`, `PAYAPP_OPEN=all`(결제 전체 공개), 분석(`NEXT_PUBLIC_ANALYTICS_*`, Mixpanel), `PRE_ANALYSIS_MODE=full`, `PRE_ANALYSIS_RAG`, `GENERATION_RAG`, `PHOTO_POSE_RAG`, `RAG_AUTO_INDEX`, `RAG_AUTO_INDEX_DAILY_LIMIT`(5). 모델 ID(`OPENAI_*_MODEL`)는 지정하지 않고 `lib/providers/models.ts` 기본값을 쓴다.
 - 비밀값은 `wrangler secret`: OpenAI·Supabase 서비스·QStash 키, PayApp 키와 `PAYAPP_TESTERS`, `ADMIN_DEMO_SECRET`. 레포·문서에 값을 쓰지 않는다.
 - `NEXT_PUBLIC_*`는 빌드 때 `.env.local`에서 코드에 박힌다(빌드한 PC의 값이 운영 값).
 - 이 파일에 변수를 더하거나 빼면 같은 커밋에서 이 목록도 고친다.
+
+격리 SQL 검사 `sprint-verify-db.cjs`는 메모리 PGlite에서 실행한다. 의존성 경로와 검증 범위는 [통합 검수 안내](../docs/rebuild/common/sprint-review.md)를 따른다.

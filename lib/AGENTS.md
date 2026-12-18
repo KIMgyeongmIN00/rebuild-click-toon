@@ -6,6 +6,7 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 
 ## 하위 문서
 
+- [observability/](./observability/AGENTS.md) — Sentry 활성 조건·허용 필드·오류 보고
 - [generation/](./generation/AGENTS.md) — 생성 실행·상태 전이·사용량
 - [providers/](./providers/AGENTS.md) — 이미지 모델 어댑터·프롬프트
 - [rag/](./rag/AGENTS.md) — 시각 요약·텍스트 임베딩·참고 검색
@@ -30,7 +31,7 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 ## 이 문서가 직접 담당하는 파일
 | 파일 | 하는 일 |
 | --- | --- |
-| `quota.ts` | 표시용 계산: `CreditStatus`, `generationsLeft`, `balanceLabel`, `PRICE_NOTE`. 규칙은 `payments/AGENTS.md` |
+| `quota.ts` | 표시용 계산: `CreditStatus`, `generationsLeft`, `balanceLabel`, `priceNote`. 규칙은 `payments/AGENTS.md` |
 | `demo.ts`, `demo-shared.ts`, `demo-client.ts` | 시연 모드: 서명 httpOnly 쿠키로 서버가 판정, 클라이언트 값은 배지 표시용 |
 | `distortion.ts` | 캡처 이미지 렌즈 왜곡 |
 | `utils.ts` | `cn()` |

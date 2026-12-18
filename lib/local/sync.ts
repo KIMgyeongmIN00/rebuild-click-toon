@@ -36,8 +36,8 @@ export function syncLocalCharactersToServer(): Promise<Map<string, string>> {
         if (!r.ok) throw new Error(json.error ?? "sync failed");
         mapping.set(c.id, json.character.id);
         await deleteLocalCharacter(c.id);
-      } catch (e) {
-        console.error("[local sync]", c.id, e);
+      } catch {
+        console.error("[local sync] character upload failed");
         // 실패한 캐릭터는 로컬에 남겨두고 계속 진행
       }
     }

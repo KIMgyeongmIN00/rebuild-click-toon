@@ -12,3 +12,7 @@
 - R2 바인딩이 없으면(`r2Bucket()`) 명확한 오류를 던지거나(읽기·업로드·삭제) 실패 결과를 돌려준다. 로컬 `next dev`는 `next.config.ts`의 `initOpenNextCloudflareForDev()`가 `wrangler.jsonc`의 로컬 R2 시뮬레이터(`.wrangler/state`)를 붙인다. 로컬 R2는 비어 있으므로 이미지는 앱에서 새로 올려야 보인다.
 - `mappedFolderPaths`는 계정 폴더(논리 경로 접두사)를 `image_object_map`에서 찾는다. R2 키는 불투명 UUID라 R2 접두사 목록으로는 계정 폴더를 찾을 수 없다.
 - 모의 읽기·쓰기·권한·삭제 테스트는 `scripts/test-image-storage.cjs`, 공용 인메모리 R2·매핑 가짜는 `scripts/fake-image-store.cjs`, DB 계약 검증은 `supabase/bootstrap/0016_image_object_map_verify.sql`.
+
+생성 복구는 `readImage`의 `strict: true`로 R2 조회 오류를 전파한다. 일시 장애는 404나 반환의 근거로 삼지 않는다.
+
+캐릭터 직접 등록과 컨셉아트 등록의 허용 형식(PNG·JPEG·WebP)과 10 MiB 한도는 `lib/storage/character-upload.ts`에서 공유한다.

@@ -16,13 +16,14 @@ const TYPE_NAME = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/;
 // by callers (see report.ts), this only bounds the characters.
 const ROUTE = /^\/[A-Za-z0-9_\-./[\]()@]{0,127}$/;
 const FUNCTION_NAME = /^[A-Za-z0-9_$.<>[\]#*/ -]{1,128}$/;
-const PATH_SEGMENT = /^[A-Za-z0-9_\-.[\]()@~+]{1,96}$/;
+
+const CONCRETE_ID = /(?:^|\/)(?:[0-9]+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{16,})(?:\/|$)/i;
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 const LEVELS = ["fatal", "error", "warning", "info"];
 const DEFAULT_GROUPING = "{{ default }}";
 
 export function isSlug(value: unknown): value is string { return typeof value === "string" && SLUG.test(value); }
-export function isRoutePattern(value: unknown): value is string { return typeof value === "string" && ROUTE.test(value); }
+export function isRoutePattern(value: unknown): value is string { return typeof value === "string" && ROUTE.test(value) && !CONCRETE_ID.test(value); }
 /** A class name set in code ("TypeError", "QuotaError"); anything else becomes "Error". */
 export function safeTypeName(value: unknown): string { return typeof value === "string" && TYPE_NAME.test(value) ? value : "Error"; }
 
@@ -31,7 +32,7 @@ const TAGS: Record<string, (value: string) => boolean> = {
   operation: (value) => SLUG.test(value),
   code: (value) => SLUG.test(value),
   status: (value) => /^[1-5]\d\d$/.test(value),
-  route: (value) => ROUTE.test(value),
+  route: isRoutePattern,
   route_type: (value) => SLUG.test(value),
   method: (value) => METHODS.includes(value),
   handled: (value) => value === "yes" || value === "no",
@@ -53,13 +54,11 @@ export function safeTags(input: unknown): Record<string, string> {
   return tags;
 }
 
-/** Keeps the last three path segments: enough to name a chunk, never a host, query or home folder. */
+/** Strip user-controlled document paths. Only preserve application chunk and Worker filenames. */
 function safeFilename(value: unknown): string | undefined {
-  if (typeof value !== "string" || !value) return undefined;
-  const path = value.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i, "").split(/[?#]/)[0];
-  const segments = path.split("/").filter(Boolean).slice(-3);
-  if (!segments.length || !segments.every((segment) => PATH_SEGMENT.test(segment))) return undefined;
-  return segments.join("/");
+  if (typeof value !== "string") return undefined;
+  const path = value.split(/[?#]/)[0];
+  return path.match(/(?:^|\/)((?:(?:static|server)\/chunks\/[A-Za-z0-9_~.-]{1,128}|worker)\.m?js)$/)?.[1];
 }
 
 function safeInteger(value: unknown): number | undefined {

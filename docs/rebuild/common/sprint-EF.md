@@ -67,3 +67,16 @@ select count(*) filter (where status='failed' and fail_code='PLAN_ALREADY_ACTIVE
        )) as unmatched_grants
 from public.payment_orders o where provider='payapp';
 ```
+
+## 통합 전후 정책 참조 수
+
+`7479703`과 통합본의 app·components·lib 아래 ts·tsx에서 주석으로 시작하는 행을 제외하고 패턴별 파일 수와 행 수를 셌다.
+
+| 패턴 | 기준 파일 / 행 | 통합 파일 / 행 |
+|---|---:|---:|
+| payments/monthly-plans | 6 / 6 | 5 / 5 |
+| credits / 20 | 2 / 2 | 0 / 0 |
+| 10크레딧 또는 20크레딧 | 10 / 12 | 2 / 2 |
+| console.error 또는 console.warn 호출 | 14 / 28 | 15 / 34 |
+
+남은 단가 문구는 법적 고지다. 계정 안내는 quotaQuery 응답, 판매 화면은 카탈로그를 쓴다. 홈은 추가 DB 조회를 피하려고 무료 조건만 구조화했다. 캐릭터 직접 등록·컨셉아트 등록의 MIME 목록과 크기 한도는 각각 2곳에서 1곳으로 합쳤다. 사진 포즈의 4 MiB 제한은 별도다. 큐 등의 경고 지점이 늘었다. 로컬 동기화의 원본 오류·식별자 출력을 제거했지만 내부 로그에는 작업 식별자가 남을 수 있다. Sentry 전송은 고정 분류명만 허용하는 서버 로그 경로를 별도로 검증했다.

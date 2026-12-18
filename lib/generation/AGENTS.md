@@ -25,3 +25,5 @@
 - `gpt-image-2`, `gpt-image-2.6-sunburst`, `gpt-6.1-terra`는 표준 단가로 추정한다. 관리자 화면은 저장된 토큰 수에 최신 `RATE_VERSION`을 적용한다.
 - 옛 생성 기록(스타일 ID, background 없음)도 다시 읽혀야 한다.
 - 실제 모델 호출 테스트는 비용이 든다 — 실행 전 사용자 확인, 결과는 `docs/rebuild/features/generation/verification/<날짜>-<주제>/`에 보관한다. 생성 품질 코드를 변경하면 [AI 품질 고도화](../../docs/rebuild/ai-refinement.md)와 [생성 검증 기록](../../docs/rebuild/features/generation/README.md)을 함께 갱신한다.
+
+분석 모드와 검색 조건을 바꾸면 `scripts/test-quality-eval-factorial.cjs`를 함께 확인한다. 임대 모드의 제출·저장 경계는 [큐 지침](../jobs/AGENTS.md)을 따른다.

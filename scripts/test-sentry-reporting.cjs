@@ -176,3 +176,16 @@ test("reportHandledError drops everything until a sink exists and never throws",
 });
 
 test("the SDK never reached the network", () => assertNoSdkNetwork());
+
+test("stack frames cannot send home directories or a dynamic page path", () => {
+  const event = sanitizeEvent({
+    tags: { route: "/api/generations/11111111-1111-4111-8111-111111111111" },
+    exception: { values: [{ stacktrace: { frames: [
+      { filename: "/Users/syntheticmember/app.js" },
+      { filename: "https://example.invalid/creators/syntheticmember" },
+      { filename: "/build/server/chunks/handler.js" },
+    ] } }] },
+  }, ON, "browser");
+  assert.equal(event.tags.route, undefined);
+  assert.deepEqual(event.exception.values[0].stacktrace.frames, [{ filename: "server/chunks/handler.js" }]);
+});

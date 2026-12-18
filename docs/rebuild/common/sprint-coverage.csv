@@ -1,0 +1,763 @@
+﻿검증 파일,행,범위,입력 조건과 기대 결과 또는 테스트 이름,기준 7479703,통합 결과,검증 조건과 한계
+test-account-delete.cjs,94,기존,DB deletion commits before cleanup and another member's objects survive,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-delete.cjs,110,기존,a failed DB delete leaves the old account and all files available,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-delete.cjs,120,기존,a storage failure leaves durable retry work after the user is gone,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-delete.cjs,141,기존,full folder batches stay queued and resume on the next sweep,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-delete.cjs,155,기존,confirmation and paid-pass consent are required server-side,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-history-api.cjs,37,기존,both require login,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-history-api.cjs,44,기존,ledger reads only the user's rows and pages with a cursor,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-account-history-api.cjs,56,기존,payment history never exposes payment keys,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-admin-auth.cjs,12,기존,only server-controlled exact admin role grants access,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ai-call-tracking.cjs,30,기존,charges embedding input and logs shape without vector or prompt,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ai-call-tracking.cjs,43,기존,prices Terra cache hits and writes and counts reasoning within output,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ai-call-tracking.cjs,55,기존,"prices image text, image, and cache split; missing modality leaves cost unknown",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ai-call-tracking.cjs,70,기존,provider rejection is logged once with sanitized error and is rethrown,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ai-call-tracking.cjs,83,기존,failure to persist does not invalidate a successful provider response,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,75,기존,public build defaults enable only Vercel production and allow explicit disable,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,99,기존,pose debug URL is development-only while normal pages remain accessible,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,117,기존,missing token or disabled flag prevents SDK initialization and all transport,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,132,기존,event schema strips unapproved data and rejects invalid properties,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,139,기존,"browser disables automatic capture and tracks only validated, sanitized properties",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,162,기존,logout and account changes reset identity before the next user,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,172,기존,"server uses stable deduplication, known user and region without sensitive properties",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,186,기존,failed analytics transport does not throw into the business operation,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,196,기존,"generation result emits only on actual transition, not duplicate callbacks",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,218,추가,generation failure propagates the atomic RPC error and emits no event,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,230,기존,every event is documented and has a real call site; every declared location exists,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-analytics.cjs,259,기존,the removed Toss and KG Inicis checkout events stay out of the contract,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-axis-drag.cjs,12,기존,the nearest point of the axis to the pointer's ray,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-axis-drag.cjs,22,기존,an axis seen end-on cannot be dragged,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-axis-drag.cjs,28,기존,pixel distance to an arrow segment,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,82,기존,"without the QStash queue requests are rejected before uploads or reservations, while demo remains usable",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,101,기존,Gemini was removed: new pose and concept requests for it are rejected before any work,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,111,기존,unauthenticated requests are rejected before database access,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,119,기존,the beta is over: quota reports the DB plan and both jobs are metered for the signed-in owner,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,133,기존,only demo mode asks the DB to skip charging,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,142,기존,running out of credits returns 402 QUOTA_EXCEEDED from both generation APIs,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,155,기존,metering does not bypass character ownership,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,161,기존,both generation APIs return a clear conflict for an occupied slot,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-beta-quota.cjs,174,기존,hourly generation limits are distinct from credit exhaustion,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-frame.cjs,12,기존,landscape editor crops portrait output and maps coordinates consistently,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-frame.cjs,19,기존,portrait editor crops landscape output and preserves center,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-frame.cjs,25,기존,"equal aspect, fractional dimensions and invalid input",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-readiness.cjs,13,기존,"capture waits for a visible model, not editor-only or invisible meshes",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-readiness.cjs,38,기존,"capture rejects stale figures, detached roots, and rig changes using the same ID",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,29,기존,"request pose carries the camera read with the capture, not the stale scene camera",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,42,기존,without a usable capture camera the scene camera stays and the scene still parses,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,52,기존,"mannequin color flag follows the figure count, as before",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,58,기존,"landmark helpers: knees take the midpoint, feet the ankle lower on screen",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,66,기존,layout landmarks survive the server's layout schema (route and worker),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,76,기존,gpt-image-2 pose output has each workshop frame's exact aspect ratio,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,88,기존,the default image model is sunburst and keeps the exact workshop size,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,94,기존,workshop background maps to an explicit API background; transparent needs png,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,106,기존,"sizes outside gpt-image-2's limits, or other models, keep the standard sizes",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-capture-snapshot.cjs,116,기존,aspect error of the old standard mapping against each workshop frame (QA-01 measurement),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-character-retention.cjs,12,기존,"soft deletion preserves generation records, objects and in-flight references",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-character-retention.cjs,23,기존,deletion and enqueue serialize by owner; only active characters may be enqueued,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-character-retention.cjs,31,기존,user facing queries hide deleted characters but the gallery retains results,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-cloudflare-env-guard.cjs,9,기존,rejects missing and unsanitized modules and removes all fallback values,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,124,기존,"a photo is analyzed only after the question, and declining sends and saves nothing",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,139,기존,"repeated presses and confirmations start one analysis, with no cancel button on the wait screen",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,160,기존,an analysis that never answers ends with a message and a way out,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,176,기존,"withTimeout passes answers and errors through, and gives up on silence",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,185,기존,one question covers generating and the figures outside the frame,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-confirm-and-wait.cjs,193,기존,"the workshop asks once, before the request, and its requests have a deadline",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,110,기존,"nicknames: length, characters, reserved words, blocklist",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,138,기존,"the default name comes from the random public id, not the email or user id",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,146,기존,"the public author carries exactly id, name, avatar and named",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,151,기존,"a profile card picks its fields: no owner, prompt, character or settings",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,165,기존,"GET /api/creators/{id}: public payload keys only, no email, user id, private prompt or characters",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,210,기존,creator pages use the last displayed UUID and exact timestamp only when another row exists,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,228,기존,"GET /api/creators/{id}: unknown, malformed or user-id lookups are 404",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,236,기존,the feed adds the public author and keeps owner ids on the server,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,254,기존,PATCH /api/profile checks the nickname on the server and maps a duplicate to NICKNAME_TAKEN,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,306,기존,profile pictures: WebP keeps the image and loses EXIF/XMP/ICC chunks and flags,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,319,기존,profile pictures: JPEG loses APP1 and comments and anything after the end marker,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,329,기존,"profile pictures: other files, animation, wrong sizes and big files are refused",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,344,기존,PUT/DELETE /api/profile/avatar store under the public id with a random name and remove the old file,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,377,기존,concurrent avatar uploads both succeed and only the last committed file remains,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,398,기존,a rejected avatar update leaves the previous photo referenced and removes only the upload,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,410,기존,an unknown avatar update outcome preserves both paths for safe recovery,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-creator-profile.cjs,423,기존,"the profile page is public, noindex and not in the sitemap",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system-ui.cjs,1,추가,"1280px·390px 로그인·가입·홈에서 둥글기, 자간, 포커스, 오버레이, 가로 넘침 검사",신규,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-design-system.cjs,50,추가,the CSS tokens carry the values DESIGN.md lists,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,61,추가,"buttons and inputs are squared, cards use the card radius",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,70,추가,button sizes keep the documented heights,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,79,추가,callers do not restate the shared button radius,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,85,추가,no wide letter spacing across all screens,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,91,추가,pricing and payment result copy stays left aligned,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,99,추가,"the sign-in screens use tokens, not literal colors",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,105,추가,text on the sign-in screens is left aligned,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,112,추가,the sign-in screens keep to the squared shapes,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,117,추가,"the home feed overlay is the brand scrim, not black",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,128,추가,white text stays readable on the scrim over a white picture,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,141,추가,the example badge keeps its contrast on a white picture,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-design-system.cjs,150,추가,the primary button's white label meets 4.5:1 on the accent,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-diagnose-generation.mjs,13,기존,a queued job with no QStash message was never published (the 2026-12-02 case),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-diagnose-generation.mjs,20,기존,a queued job QStash delivered but nobody claimed points at the run route,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-diagnose-generation.mjs,25,기존,a long processing job is past the 15-minute attempt limit,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-diagnose-generation.mjs,30,기존,failed jobs are told apart by the message their cleanup stored,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-diagnose-generation.mjs,37,기존,"a done job that needed a retry is flagged, a clean one is not",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,17,기존,file stem follows the workshop convention,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,24,기존,removed or empty names fall back to 클릭툰,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,31,기존,numbered names count per stem with the workshop key,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,39,기존,blocked storage starts from 1,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,53,기존,asks the owner-checked detail API for a fresh original URL,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,60,기존,"no original or an expired link reports missing, never saves",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-download-image.cjs,70,기존,server and network errors report failed,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-estimated-cost.cjs,13,기존,sunburst has a standard-rate entry,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-estimated-cost.cjs,18,기존,"gpt-image-2 uses standard text input, image input and image output rates",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-estimated-cost.cjs,24,기존,gpt-6.1-terra uses standard analysis input and output rates,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-estimated-cost.cjs,29,기존,calculates the known portion and does not invent usage for unknown models,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose-api.mjs,12,기존,scores actual endpoint camera angles without inventing camera position or fov,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose-api.mjs,24,기존,"azimuth wraps around, vertical camera skips undefined azimuth",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose-api.mjs,35,기존,rejects malformed endpoint cameras while retaining missing and leak reporting,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose.mjs,10,기존,quaternion error respects equivalent Euler rotations and wraparound,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose.mjs,15,기존,"reports abstentions, visibility and comparable camera metrics",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-evaluate-reference-pose.mjs,26,기존,"rejects leakage, duplicates, unknown joints, and reports missing results",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-example-card-images.cjs,22,기존,example card srcsets match real WebP widths while detail URLs retain the original JPG,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-camera-restore.cjs,31,기존,a public result opens with its stored camera,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-camera-restore.cjs,36,기존,"a result without a camera, or with an invalid one, opens with the default framing",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-camera-restore.cjs,46,기존,a public result never brings the author's characters,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-camera-restore.cjs,51,기존,scene saves keep an optional camera; older saves still parse,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-camera-restore.cjs,67,기존,"a restore before the canvas registers waits, then applies once",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-card-box.cjs,28,기존,"aspect falls back to 3:4 for null, missing and unknown values",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-card-box.cjs,42,기존,box size is whole pixels and the card height adds the fixed caption,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-card-box.cjs,51,기존,"column placement is greedy, depends only on earlier cards, and never moves placed cards",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-card-box.cjs,63,기존,public result payload has aspect and no user_id/owner/character_id,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,46,추가,a shared card's key matches what composition_uses records,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,51,추가,"example keys are asked once each, in their first order",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,58,추가,shared results and poses that carry uses (zero or positive) add no key,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,65,추가,only shared items without a usable count are asked for (older answers),신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,76,추가,the request stays the same size while the feed grows 0 → 24 → 48 → 60,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,91,추가,no example key falls outside the route's 50-key limit at 60 shared items,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-count-keys.cjs,101,추가,the feed asks through countKeys and keeps the shown number and the suggestion query,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,56,기존,page size is 24 and ranked lists end at the database cap,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,61,기존,rankedOffset accepts only small whole numbers,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,66,기존,"nextCursor: latest by time, ranked by offset, both stop at the end",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,78,기존,feedPageQuery uses before for latest and offset for ranked sorts,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,84,기존,mergePages appends in order and drops repeated ids,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,89,기존,"/api/feed latest: full page gives a time cursor, short page ends the list",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,108,기존,"/api/feed ranked: offset pages are slices, the list ends at 60",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,129,기존,/api/feed answer carries no owner or character ids and uses the public image route,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-pagination.cjs,141,기존,"/api/feed database failure is an error status, not an empty last page",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-suggestions.cjs,13,기존,"suggests only for a finished, successful search with no results",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-suggestions.cjs,23,기존,"closeness: whole word over cue over a piece of a word, and two-person wording",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-suggestions.cjs,33,기존,"related first, popular and given order fill the rest, one card per composition",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-suggestions.cjs,43,기존,a full-size picture is loaded only when it is related,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-feed-suggestions.cjs,52,기존,"with nothing related it offers popular then default picks, capped",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,26,기존,a full body inside the frame is not asked about,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,30,기존,a waist-down crop (head and chest inside) is deliberate and not asked about,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,37,기존,a figure entirely outside is asked about,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,42,기존,head and hips both outside is mostly outside,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,51,기존,head cut off but hips inside is not asked about,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,56,기존,missing head or hips falls back to the share of known points outside,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,61,기존,an old capture without landmarks keeps the center check,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-frame-check.cjs,67,기존,figuresOutOfFrame lists the indexes to name in the question,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,12,기존,"every message is written for users: Korean, no status codes, English or identifiers",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,20,기존,stored provider errors never reach the screen,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,28,기존,"generation responses map by status and code, not by the server's text",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,38,기존,image-to-pose responses map to photo-specific guidance,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,47,기존,only FriendlyError text is shown; network and parse errors get the fallback,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,53,기존,serverMessage shows catalogue copy only; codes and provider text fall back,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-friendly-error.cjs,62,기존,API routes and screens do not hard-code user failure copy outside the catalogue,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-audit-migration.cjs,7,기존,audit table is service-only and does not contain secrets or raw prompts,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-audit-migration.cjs,15,기존,"unreported usage is nullable, not zero-filled",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,175,추가,"both switches are off by default, and outbox publishing needs the execution lease",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,181,추가,with the lease off a delivery keeps the previous path and calls none of the 0023 functions,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,189,추가,"a claimed delivery commits each checkpoint before the step it guards, then completes",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,200,추가,a redelivery while the first execution is alive does nothing: no second paid request,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,208,추가,"finished, missing and demo jobs are acknowledged without running",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,217,추가,an execution that lost the job before submitting sends no paid request and ends nothing,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,225,추가,a failure before the paid request releases the job and asks the queue to retry,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,234,추가,"the same failure on the final attempt fails the job once, with the execution id",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,242,추가,a provider failure after submission is final on the first attempt: the delivery is not repeated,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,251,추가,if the failure cannot be recorded the delivery answers 5xx,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,257,추가,"an ended lease after submission is uncertain: failed with its execution id, never sent again",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,266,추가,a failed claim answers 5xx and touches nothing,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,274,추가,a stored result whose completion failed is completed on redelivery without a paid request,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,289,추가,"recovery of a missing or different object releases the reservation, discards it and fails the job",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,302,추가,"when storage cannot be read the result is neither completed nor failed, and recovery is retried",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,310,추가,recovery that finds the reservation already released does not fail or delete anything,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,318,추가,an upload error that hid a stored object still completes; a confirmed one releases and fails,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,331,추가,a late execution whose job ended meanwhile removes its object and completes nothing,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,340,추가,a database error while reserving leaves the job to recovery instead of failing it,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,355,추가,the sweep settles each stalled execution without a paid request; one failure does not stop the rest,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,375,추가,"a leased job is published once with its round's deduplication key and failure callback, then marked sent",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,386,추가,"a job whose delivery window ended is published as a new round, not deduplicated away",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,392,추가,nothing leased means nothing published: legacy and demo rows never reach the queue,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,398,추가,a publish error keeps the job queued for a later attempt and does not fail or refund it,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,408,추가,"429 from the queue is classed as rate limited and deferred, not treated as a failed job",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,416,추가,"only exhausted publish attempts end the job, through the atomic failure",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,425,추가,a lost publish response (sent not recorded) leaves the row pending for the same round,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,442,추가,with outbox publishing off the accept routes call the previous functions,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,453,추가,a quality retry is accepted with its publish mode and published through the outbox lease,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,462,추가,a repeated request for a job that is already leased or sent publishes nothing,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,468,추가,"a generation whose first publish fails is still accepted: no 503, no failure, no refund",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,482,추가,a demo job is armed as demo and never published to the queue,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,499,추가,the publisher route needs a QStash signature for its own URL,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,508,추가,with the switches off the publisher route does nothing,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,514,추가,with only the lease on it sweeps but does not publish,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,521,추가,"a failing sweep does not stop publishing, and the route asks to be called again",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,534,추가,a failure callback is verified against its own URL before anything is read,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,541,추가,it records only the message ids and never fails or refunds the job,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,549,추가,duplicate and unknown callbacks are acknowledged with what the database decided,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,557,추가,a malformed callback is acknowledged; an unrecorded one asks for a retry,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-delivery.cjs,569,추가,"0023 is additive, guarded by 0022 and service-role only",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-drawer-ui.cjs,1,기존,생성 설정 패널을 열고 닫을 때 항목 순서와 모바일·PC 노출 상태 확인,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-generation-resource-security.cjs,116,기존,sequential duplicate requests retain only the canonical render,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,122,기존,concurrent duplicates remove only their own unused uploads,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,131,기존,hourly and active-slot rejections keep their status and clean only rejected uploads,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,141,기존,explicit idempotency rejections do not leave unused uploads,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,148,기존,explicit ownership rejection cleans only this request's unused upload,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,157,기존,ambiguous RPC or lookup failures preserve uploads rather than deleting committed inputs,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,168,기존,duplicate cleanup returned failure is logged without blocking the same-key resend,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,168,기존,duplicate cleanup thrown failure is logged without blocking the same-key resend,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,190,기존,queued and processing generations cannot be deleted or lose result files,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,198,기존,delete checks status atomically even if a row becomes active at the write boundary,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,205,기존,terminal results remain deletable and concurrent deletes remove files only once,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,217,기존,result cleanup returned failure is logged after the committed deletion,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,217,기존,result cleanup thrown failure is logged after the committed deletion,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-resource-security.cjs,228,기존,unauthenticated and cross-owner deletes cannot touch rows or files,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-slot-migration.cjs,10,기존,"user lock precedes idempotency, active-slot check and insertion",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-slot-migration.cjs,21,기존,metered security-definer remains service-only,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-snapshot.cjs,43,기존,new jobs use ordered snapshots even when current character data changes,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-snapshot.cjs,51,기존,"new jobs fail closed on missing, null, malformed, reordered, or duplicate snapshots",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-snapshot.cjs,59,기존,snapshot query errors never fall back to current data,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-snapshot.cjs,65,기존,legacy jobs load current characters in pose order,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-usage.cjs,12,기존,missing usage remains unknown rather than free,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-usage.cjs,16,기존,provider counts are normalized without guessing unreported modalities,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-generation-usage.cjs,22,기존,invalid and multiple counts are handled conservatively,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-gizmo-modes-ui.cjs,1,기존,Q/W/E와 IK·FK 모드를 바꾸면 해당 링·핸들만 동작하고 입력 중 단축키는 무시,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-guest-editor.cjs,1,기존,손님 장면이 새로고침과 로그인 이동 후 유지되고 참고 사진 업로드 차단,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-head-chain-ui.cjs,1,기존,머리 회전 한계 초과분이 목에 전달되고 반대 방향 회전으로 복원,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-head-chain.cjs,22,기존,only the head ring of the head chain hands overflow on,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,31,기존,below the head limit only the head turns,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,36,기존,exactly at the limit the parents stay put,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,41,기존,"overflow fills neck1, then neck, and stops at the sum of the ranges",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,51,기존,a parent already bent only gives its remaining room,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,59,기존,"dragging back from the start pose unwinds the parents first, without jumps",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,76,기존,"zero extra returns the drag-start pose exactly, bent parents included",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,82,기존,axes are independent: other channels of every joint are left alone,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,90,기존,the head keeps today's single-joint clamp,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,99,기존,"reach before and after: head yaw ±30 -> ±90, pitch -15..+20 -> -45..+60, tilt ±15 -> ±45",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-head-chain.cjs,107,기존,the chain turns the face like one big head turn (gaze matches the capture),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-home-compositions.cjs,20,기존,every home card points at a preset that exists,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-home-compositions.cjs,28,기존,a single pose keeps the first figure alone at the center,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-home-compositions.cjs,40,기존,"a 2-person composition keeps both characters, or adds a partner",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-format.cjs,12,기존,output path suffix follows actual MIME instead of provider,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,123,기존,"reads use R2 and preserve conditional responses; a miss is a 404, never a Supabase read",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,143,기존,"upload then map then read returns the same bytes, and download/copy go through R2",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,157,기존,without the R2 binding every storage helper fails clearly and none reaches Supabase Storage,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,170,기존,uploads publish opaque keys and remove only the object replaced by a committed map update,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,186,기존,"deletion tombstones first, blocks reads, and retains cleanup keys after a partial failure",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,202,기존,"private mapped links are opaque, require the active owner and stream without shared caching",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,221,기존,large link lists use bounded lookups; unmapped paths have no link instead of a Supabase URL,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,236,기존,curated reference keys read straight from R2 and only the catalog key shape is accepted,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-image-storage.cjs,248,추가,recovery distinguishes R2 transport errors from confirmed missing objects,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-job-dispatch.cjs,27,기존,a published job is left to the queue,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-job-dispatch.cjs,35,기존,a job the queue refused is failed (and so refunded) at once,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-job-dispatch.cjs,41,기존,"if failing the job also breaks, the route still answers and the reaper is the backstop",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-joint-overlay-ui.cjs,1,기존,작업실에서 관절 점을 선택하고 조작할 때 표시와 편집 상태 일치,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-landmark-candidate.cjs,33,기존,accepts actual Ultimate and legacy rig versions without weakening joint IDs,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-landmark-candidate.cjs,44,기존,accepts confident candidates but preserves low-confidence joints and their dependants,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-landmark-candidate.cjs,57,기존,missing landmark or visibility never overwrites an existing joint,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-landmark-candidate.cjs,67,기존,cycles and unknown dependencies fail closed,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-landmark-candidate.cjs,75,기존,does not invent entries for rejected joints and accepts a threshold boundary,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-landmark-candidate.cjs,83,기존,"rejects malformed coordinates, invalid threshold, duplicate IDs and rig mismatches",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-legacy-enqueue-migration.cjs,16,기존,0002 defines the legacy seven-argument security-definer overload,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-legacy-enqueue-migration.cjs,24,기존,migration revokes every public-facing role and preserves service role for only that signature,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-legacy-enqueue-migration.cjs,28,기존,"application generation entry points use the metered RPC, not the legacy overload",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-mediapipe-ultimate-pose.cjs,36,기존,real GLB rest pose and rotated provider coordinates preserve four limb directions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-mediapipe-ultimate-pose.cjs,44,기존,"occlusion preserves the complete affected limb, while input scene and pose remain unchanged",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-mediapipe-ultimate-pose.cjs,55,기존,missing torso confidence and invalid thresholds fail closed,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-mediapipe-ultimate-pose.cjs,64,기존,zero-length or antiparallel limb segments are rejected without modifying the pose,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-mediapipe-ultimate-pose.cjs,71,기존,a bent arm and leg from the real GLB produce matching segment directions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-no-supabase-storage.cjs,27,기존,"no Supabase Storage call exists in app, lib, components or proxy",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-no-supabase-storage.cjs,40,기존,the removed Supabase Storage helpers stay removed,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-no-supabase-storage.cjs,48,기존,the dev server gets a local R2 binding so next dev never needs Supabase Storage,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-no-supabase-storage.cjs,53,기존,the historical copy tool is marked as such,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-payapp.cjs,20,기존,config needs every key and a full app URL,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-payapp.cjs,29,기존,"a correctly signed feedback call passes, in either hash case",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-payapp.cjs,37,기존,"any wrong seller id, link key, link value or hash is rejected",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-payapp.cjs,49,기존,pay states,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,57,기존,the photo's height angle reaches the camera; left-right stays in the figures' yaw,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,66,기존,"the head and pelvis land where the photo has them: size, placement and margins",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,90,기존,a back view keeps the figure turned away from the front camera,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,99,기존,a canvas narrower than the frame and a photo of another shape keep the composition,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,115,기존,the estimated lens sets the field of view,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,124,기존,two people land at their own places,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,137,기존,a close-up keeps the visible head where the photo has it when guessed cropped points disagree,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,148,기존,anchors too close together take the distance from the standing height,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,155,기존,answers without anchors fall back to the framing presets,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-camera.cjs,163,기존,nothing to frame gives no camera,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,137,기존,off: both model requests are byte-for-byte the pre-feature ones and nothing else is called,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,168,기존,"on: the observer names the pose in index words, and close examples replace the fixed list",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,227,기존,"on: no usable key, nothing close, an error or a missing migration keep the fixed examples",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,254,기존,on: the time budget gives up on a slow search and the analysis continues with the fixed list,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,267,기존,"on: two people each get their own close examples, labelled by person, at most four in all",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,286,기존,"feedback: a failed or missing feedback record leaves the analysis answer as it was, without an id",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-pose-rag-route.cjs,304,기존,feedback: an analysis that finds no person creates no feedback row,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,18,기존,"front view: left-to-right in the photo becomes -x to +x, reusing figure ids and scales",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,34,기존,"profile camera: people still line up left to right, turned to the photo's angle; the gap is clamped",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,45,기존,a person left out is skipped; one person stands at the center; airborne lifts the figure,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,55,기존,one person behind another stays behind instead of being pushed sideways,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,68,기존,parsePhotoAnalysis accepts the route's answer and rejects malformed people,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-photo-scene.cjs,76,기존,"parsePhotoAnalysis keeps screen anchors and the lens, and still reads answers without them",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,58,기존,"the chart takes no search input, so search, tags and clearing cannot change it",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,70,기존,"ranks, like counts and rise/fall come from the server, not from row positions",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,83,기존,the chart shows like counts with hearts,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,90,기존,"a public saved pose is a row with its name, thumbnail and workroom link",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,101,기존,"the API re-ranks after dropping private or deleted items: dense, ties kept, no gaps",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,118,기존,saved pose silhouettes come from the saved data only (no characters),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,125,기존,skeleton until the ranking answers; editorial picks only after an empty answer or an error,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,140,기존,"default poses come with the server state: nothing while loading, picks alone on error, ranked first when ready",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,176,기존,ranking SQL counts likes on public saved poses and results only (bootstrap/0011),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,205,기존,the API ranks by likes and returns an empty ranking on RPC errors,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,246,기존,editorial picks fill the rest unranked and never repeat a ranked pose,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-popular-chart.cjs,258,기존,public results keep the server rank and key and get no editorial filler,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-control-panel.cjs,1,기존,"작업실 세부조정 탭에서 인물 선택, 마네킹·카메라 도구 노출 확인",통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-pose-example-index.cjs,166,기존,the switch is the image stage's RAG_AUTO_INDEX; limits are clamped,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,174,기존,"one example per usable figure: unknown rigs, the untouched rest pose and repeats are left out",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,192,기존,a claimed job embeds each new figure once and stores the pose values under its lease,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,213,기존,"seeds, the owner's own repeats and already stored figures make no paid call",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,235,기존,"not eligible, wrong contract, no audit ledger: no paid call",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,252,기존,the pose stage and the image stage retry independently: neither repeats the other's paid call,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,298,기존,"busy, capped and finished claims, a stale work and a lost lease make no further call",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,313,기존,without the 0020 migration the job and the dispatcher report not_migrated quietly,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,325,기존,dispatch publishes due jobs and survives publish failures,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,336,기존,"the endpoint verifies the signature first, leaves jobs while off and chains the next job",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-index.cjs,362,기존,the reaper dispatches both stages separately; one failing does not stop the other,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,73,기존,"there are about fifty seeds with unique keys, meanings and poses",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,89,기존,every seed is reachable on the rig and its meaning holds under forward kinematics,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,103,기존,"each seed's deterministic stance word is the reviewed one, also after a rig round trip",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,126,기존,"left and right are the subject's own: the figure frame, the words and the observation agree",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,154,기존,"the stored rig pose drops the pelvis yaw, so a turned figure keeps its words",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,165,기존,the index text and the query text come from the same words,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-example-seeds.cjs,187,기존,a malformed or oversized example pose never reaches a prompt,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-ik-pins-ui.cjs,1,기존,축 이동·직접 입력·도달 불가·접지·고정과 드래그 1회당 실행 취소 검사,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-pose-rig-schema.cjs,15,기존,"new default has an independent, explicitly versioned rig pose",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-rig-schema.cjs,20,기존,saved figures preserve legacy bones without inventing rig coordinates,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-rig-schema.cjs,33,기존,figure rig pose round-trips and rejects invalid rig data,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-seed-backfill.mjs,15,기존,a first run embeds every seed for well under a cent,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-seed-backfill.mjs,27,기존,a rerun embeds only new or changed seeds and disables removed ones,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pose-seed-backfill.mjs,41,기존,"the script only writes and calls the provider under --apply, with the audit ledger checked first",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,57,기존,"rig facing: turn and joints decide front, side and back as the camera sees them",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,78,기존,"camera angle: high, eye level and low from the snapshot",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,84,기존,flag: off unless PRE_ANALYSIS_ENABLED is exactly true; model falls back to the photo pose model,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,97,기존,the analysis request carries the fixed scene data and the rig facing hint,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,106,기존,valid JSON is merged after the fixed directives and before the user's direction,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,121,기존,"invalid JSON, wrong figure mapping, API errors and timeouts fall back to no analysis",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,148,기존,"fixed inputs win: rig facing, camera angle, captured crop, figure order and image labels",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,185,기존,no style receives shading or color words its own direction forbids from the analysis,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,211,기존,mode: PRE_ANALYSIS_MODE off|facing|full wins; PRE_ANALYSIS_ENABLED=true still means full; default off,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,228,기존,mode off: no call and the prompt is byte-identical to a prompt built without any block,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,242,기존,mode facing: no call; the prompt is the off prompt plus exactly the facing block after Compose,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,273,기존,mode facing: one line per figure; figures without rig joints get none,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-pre-analysis.cjs,292,기존,mode full: a failed analysis falls back to the facing block; a good one carries no separate block,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,28,기존,framing: the shot follows which body points are inside the frame,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,47,기존,framing: half-body and full-body captures produce different prompts; old requests keep the old one,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,63,기존,one character on two figures is described as two figures that share one reference,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,84,기존,buildPromptFigures carries measured landmarks and maps a repeated character to one reference,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,107,기존,no style asks for shading its own direction forbids,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-prompt-directives.cjs,128,기존,"extra text is placed under a priority rule that protects pose, framing and mapping",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-audit.cjs,19,기존,stores minimal metadata and makes callback replays idempotent,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-audit.cjs,29,기존,rejects bad provider and invalid or negative counts,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-call-integration.cjs,53,기존,records ordered image inputs and the actual API parameters for generation,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-call-integration.cjs,87,기존,tracks a concept experiment with an explicit writer and actual output dimensions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-call-integration.cjs,103,기존,records each app-level retry as a separate provider attempt,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-provider-call-integration.cjs,119,기존,tracks the exact analysis input and only issues the full-mode call,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,147,기존,"feed, popular, feed detail and creator profile carry no owner or character id",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,177,기존,public payloads make no storage request (no per-row signing),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,186,기존,/api/public-images streams public pictures with short cache and only safe headers,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,214,기존,a public avatar routes through its version and a replaced version is refused,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,231,기존,"/api/public-images: private, deleted, unfinished, unknown or malformed → 404 without touching R2",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,257,기존,feed and profile cursors accept only the ISO times they hand out,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,263,기존,"/api/public-images: edge copy is keyed by kind+id, filled only by a 200, and answers 304",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-image-privacy.cjs,291,기존,/api/public-images: a public item whose picture is not in R2 is a 404 with no storage fallback,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-result-title.cjs,66,기존,one batched read gives trimmed titles of public results only,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-result-title.cjs,76,기존,a private result's title never reaches a public item,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-result-title.cjs,86,기존,"title when there is one, the automatic name when not",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-result-title.cjs,105,기존,before 0018 (no title column) the lookup is empty and the feed keeps working,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-public-result-title.cjs,119,기존,the answers and screens render the title as text and send no new owner field,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,73,기존,"configuration needs a token and both signing keys, or the dev server outside production",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,81,기존,enqueue publishes one deduplicated message to the run route with two attempts in total,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,92,기존,"an unsigned or forged delivery is rejected before any work, against the APP_URL route",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,102,기존,without QStash configured the route refuses to run,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,107,기존,"a claimed job runs once, is marked done and records the provider audit and its retrieval use",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,113,기존,a duplicate first delivery of an already claimed or finished job does nothing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,120,기존,"a failed first attempt answers 500 so QStash retries, without failing the row",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,127,기존,the retry resumes the job left processing; its failure is final and answered 200,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,135,기존,a retry of a job that already finished does nothing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,142,기존,a signed but malformed message is acknowledged and not retried,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,148,기존,the reaper accepts a signed QStash schedule call,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-jobs.cjs,158,추가,a failed final refund returns 500 and emits a fixed operation without job data,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-qstash-schedule-config.cjs,7,추가,schedule previews keep reap as the default and require explicit opt-in for publish,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-duo-style.cjs,46,추가,"every two-figure preset: two separate figures, one mapping line and one facing line each",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-duo-style.cjs,74,추가,"two figures: identity follows the character, position follows the figure",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-duo-style.cjs,98,추가,"style and background choices do not change the facing block, and the block does not change them",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-duo-style.cjs,134,추가,worker run: the background choice and the style picture reach the image call as chosen,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-duo-style.cjs,159,추가,search query: what a workshop scene's query text can tell apart (measured limits),신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-factorial.cjs,16,추가,"analysis mode and search switches change separate, additive parts of a generation",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-factorial.cjs,142,추가,a failed analysis with adopted examples: the facing block is used and the examples are not credited,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-factorial.cjs,167,추가,"an analysis that contradicts the rig is corrected, so a wrong answer cannot turn a figure around",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-photo-pose.cjs,33,추가,measured baseline of the word filter over the 52 seeds (tied similarity),신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-photo-pose.cjs,85,추가,"hand-written observations: intended seeds are adopted, impossible or unreadable poses keep the fixed examples",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-photo-pose.cjs,128,추가,"two people: each person's examples are labelled with that person, and swapping the people swaps the labels",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-suites.cjs,17,추가,"the table splits the checks into six areas, each with offline tests and named unverified cases",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-suites.cjs,42,추가,"the evaluated version is the code's: models, versions, thresholds and the production switches",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-suites.cjs,78,추가,"the recorded paid run is reproduced from its files, and it is not the evaluated image model",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-eval-suites.cjs,116,추가,the admin feedback summary groups by retrieval use only: which conditions it merges,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-matrix.cjs,6,기존,quality matrix covers stable single and two-figure scenarios,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,45,기존,without the QStash queue a quality retry is rejected before anything is created,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,59,기존,login and a valid identifier are required,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,67,기존,requires a key and rejects client-supplied pose or prompt,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,74,기존,"passes only authenticated owner, source id and idempotency key; dispatches once",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,83,기존,duplicate request with an already started job does not dispatch again,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,90,기존,historical three-person poses cannot bypass the current two-person limit,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,96,기존,two-person and legacy poses remain retryable,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-quality-retry-api.cjs,103,기존,maps policy errors without exposing DB details,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,50,기존,matches source and R2 object counts and bytes with stable opaque keys and retry verification,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,73,기존,same-size readback with a different hash is not published,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,84,기존,source size and version both have to match inventory,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,99,기존,an old snapshot cannot publish over a newer source or a protected mapping,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,117,기존,detects new source versions and R2 count or byte-size discrepancies on the final scan,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,131,기존,SQL inventory pages forward and publishes under a version lock with a legacy-only CAS,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-r2-copy.mjs,150,기존,"R2 REST uses raw PUT bytes, escapes segments, follows cursors and reports missing as null",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,215,기존,"the switch is off unless exactly true, and limits are clamped conservatively",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,228,기존,"a claimed job is analyzed once, embedded once and stored under its lease with one trace",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,268,기존,"duplicate delivery, concurrency, daily cap and finished jobs make no paid call",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,278,기존,"model, output, embedding and storage errors become bounded retries on the job only",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,302,기존,an audit write failure does not stop or repeat the paid calls (same policy as the backfill),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,309,기존,"deleted, unfinished, demo, concept or no-longer-eligible results are skipped without paid calls",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,335,기존,an image that is not a plain still picture fails permanently before any paid call,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,341,기존,"visibility removal, deletion or replacement during the paid calls is decided by the DB store",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,350,기존,a lost finish write is logged and left to lease expiry,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,357,기존,without the 0019 migration the job reports not_migrated and the dispatcher stays quiet,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,368,기존,dispatch does nothing while switched off,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,373,기존,"dispatch reconciles visibility, publishes due jobs and survives publish failures",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,393,기존,a reconcile error does not block publishing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,407,기존,the index endpoint verifies the signature before anything else,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,418,기존,the index endpoint leaves jobs pending while switched off and ignores malformed messages,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,434,기존,the index endpoint answers 2xx on failures (no QStash retry) and chains the next job after finishing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,460,기존,"the reaper keeps failing stuck generations when index dispatch fails, and dispatches only when switched on",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,482,기존,PNG metadata chunks are removed without re-encoding; animation and odd files are refused,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,497,기존,JPEG keeps the image segments and drops EXIF and comments at result sizes,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,513,기존,completion paths are untouched: the outbox is a DB trigger that can never fail the done update,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-auto-index.cjs,531,기존,the backfill uses the shared analysis contract instead of its own copy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,10,기존,preflight prices each eligible paid asset and halts above the $10 forecast,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,21,기존,same-owner repeated renders reuse one paid group; other owners and visibility remain separate,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,29,기존,usage-accounted cost includes documented cache hit and cache write rates,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,40,기존,the next request respects existing reservations and missing usage retains the cost bound,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,54,기존,verified render geometry overrides known rig directions without applying to unmatched figure counts,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-backfill.cjs,62,기존,plan is read-only and apply exits before paid calls when the DB audit table is missing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,144,기존,"flags off: no call, no line, no summary",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,150,기존,"adopted: counts, scopes and four-decimal scores",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,173,기존,no_candidates,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,173,기존,below_threshold,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,173,기존,filtered,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,173,기존,source_rejected,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,182,기존,below_threshold keeps the best score; a score between the thresholds differs by path,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,189,기존,no_query: the capture has no placed figure,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,202,기존,error at embedding,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,202,기존,error at shared_search,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,202,기존,error at owner_search,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,202,기존,error at source_check,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,211,기존,a failed owner search still adopts shared rows and names the stage,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,216,기존,image download failure keeps the analysis examples,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,223,기존,inactive: enabled in the environment but not usable here,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,229,기존,"timeout names the stage in flight, within the budget",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,236,기존,timeout on the image keeps the adopted examples,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,258,기존,runGeneration: the record matches what the model calls received,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,270,기존,runGeneration: flags off leaves no trace of RAG; concept art is inactive,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rag-logging.cjs,75,기존,RAG retrieval logging,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reaper-timeout.cjs,44,교체,reaper uses the DB timeout check and counts only rows that transitioned,통과,통과,기존 20·150분 경계는 0022 SQL로 이동. 라우트는 RPC와 실제 전이 수를 검증
+test-reaper-timeout.cjs,53,추가,one rolled-back refund does not strand the batch and requests delivery retry,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reaper-timeout.cjs,65,기존,reaper refuses calls without a valid QStash signature,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-few-shot.cjs,8,기존,GLB upper-arm rest offsets confirm the documented isolated shoulder Z signs,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-guide.cjs,21,기존,rig-local isolated limb direction examples agree with actual GLB offsets,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-guide.cjs,34,기존,"guide explicitly preserves local units, occlusion and camera uncertainty",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-observation.mjs,9,기존,only explicitly visible observations pass the visibility gate,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-observation.mjs,16,기존,"malformed, duplicate, unknown and extra observation fields fail closed",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-pose-route.cjs,16,기존,"route observes once, then estimates once, and omits non-visible joints",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-preview.cjs,10,기존,"support estimates map to scaled, bounded heights without altering the figure",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-reference-preview.cjs,18,기존,"pose, position, and scale changes invalidate the preview snapshot",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,86,기존,pressing the chosen rating again cancels it; the other one switches,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,93,기존,"generation: the owner rates, changes and cancels; reading returns the same value",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,103,기존,generation: only the rating is sent; owner and retrieval use come from the server,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,114,기존,generation: signed out is 401; someone else's or an unknown id is 404 and changes nothing,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,129,기존,"generation: concept art, demo and unfinished results offer no feedback",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,135,기존,"before 0021: reading says unavailable, rating answers 503, nothing is logged",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,144,기존,a database failure answers with catalogue copy and logs no member id,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,153,기존,"photo analysis: the owner rates, changes and cancels; someone else's id is 404",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,169,기존,"generation record: what actually reached the image call, decided from the run's audit",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,183,기존,"generation record: never throws, silent before 0021, logs codes only",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,200,기존,"photo record: the adopted count from the server's retrieval, null on failure or a slow database",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-feedback.cjs,221,기존,"screens send the rating only, and the admin summary is admin-only and reads no member data",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-thumbs.cjs,57,기존,gallery pages by created_at and links each page with two bounded map lookups,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-thumbs.cjs,85,기존,gallery rejects a bad cursor,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-thumbs.cjs,89,기존,thumbnails live in the owner's folder so account deletion removes them,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-thumbs.cjs,93,기존,only a small WebP is accepted as a thumbnail,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,78,기존,"title rule: trimmed, one line, up to 40 characters, empty is null",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,89,기존,"the owner sets, changes and removes a title",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,100,기존,"signed out, other members, unfinished results and bad input write nothing",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,116,기존,a database failure answers with catalogue copy and is logged,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,123,기존,"before 0018 the list still answers, without titles; saving says to try later",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-result-title.cjs,135,기존,other list errors are not swallowed by the fallback,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,43,기존,a finished generation maps to its whole scene,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,63,기존,a deleted character leaves its figure unassigned and is counted,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,73,기존,"old rows without a camera, landmarks or style still open; a pre-QA-01 default camera opens as the default framing",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,85,기존,"concept art, broken poses, the old rig and 3-figure scenes do not open",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,98,기존,"a quality retry, a verbatim copy of its source, opens the same scene as the root",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,106,기존,"the stored row is never changed, and editing the scene afterwards does not reach it",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,117,기존,the next workroom scene keeps the current pose.camera; the view goes through restore(),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,127,기존,only a changed scene or a typed instruction counts as edited,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,191,기존,the owner gets the scene; deleted characters come back unassigned; nothing is written,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,204,기존,a retry row opens like its root,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,208,기존,"another user's generation is 404, signed-out is 401, bad ids and unfinished rows are 404",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-resume-workshop.cjs,220,기존,concept art answers 409 with a stable code,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rig-contact-geometry.cjs,11,기존,"segment distance handles crossing, parallel and point segments",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rig-contact-geometry.cjs,16,기존,overlap reporting respects adjacent-joint exclusions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rig-contact-geometry.cjs,22,기존,contact target is tangent even when current point lies on capsule axis,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rig-contact-geometry.cjs,29,기존,translation cannot tunnel through thin stationary proxy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-rig-contact-geometry.cjs,37,기존,blocked starts and iteration exhaustion are explicit,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-runner-physics.cjs,13,기존,"same height, about 20% less time up and down",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-runner-physics.cjs,37,기존,"each obstacle can be cleared at every speed, also on slow frames",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-runner-physics.cjs,49,기존,two pencils at the closest spacing can both be cleared,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-saved-poses-api.cjs,29,기존,payloads are checked with the browser's saved pose schema,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-saved-poses-api.cjs,38,기존,thumbnails must be small images,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-saved-poses-api.cjs,44,기존,public reads hide the owner's characters,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-saved-poses-api.cjs,50,기존,"browser import keeps valid saves only, all private",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-browser.cjs,9,추가,"browser: nothing is sent without consent, one sanitized event with it, none after withdrawal",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-browser.cjs,59,추가,the SDK never reached the network,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,11,추가,"reporting is off unless enabled, DSN and environment are all valid",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,27,추가,browser reports need an explicit yes,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,32,추가,an event is rebuilt from the allowlist and nothing else survives,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,59,추가,"events without an exception, and non-error events, are dropped",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,73,추가,the envelope keeps only error events under a rebuilt header,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,95,추가,a filter that throws drops the event instead of sending the original,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,114,추가,the hardened options collect nothing by default,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,136,추가,the budget caps events per window,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,147,추가,reportHandledError drops everything until a sink exists and never throws,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,178,추가,the SDK never reached the network,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-reporting.cjs,180,추가,stack frames cannot send home directories or a dynamic page path,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-worker.cjs,8,추가,"worker: off by default, and when on sends only sanitized events",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sentry-worker.cjs,88,추가,the SDK never reached the network,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-seo-sitemap-feed.cjs,41,기존,every sitemap entry carries a real calendar date,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-seo-sitemap-feed.cjs,50,기존,feed slugs exist only when public,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-seo-sitemap-feed.cjs,66,기존,examples and malformed slugs are decided without the database,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-seo-sitemap-feed.cjs,72,기존,a lookup error lets the page try instead of a false 404,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-server-log.cjs,13,기존,"failure logs keep the cause and drop keys, emails, image data and signed queries",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-server-log.cjs,22,기존,a schema failure names the failing path without the received value,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-server-log.cjs,29,기존,timeouts and conflicts are still tried three times,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-accounting.cjs,31,추가,[고정] 유료 포즈 실패: 실패 기록과 20크레딧 반환이 한 번만 반영된다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 유료 컨셉 실패: 차감한 10크레딧만 돌려준다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 무료 생성 실패: 무료 1회만 돌아오고 유료 잔액은 생기지 않는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 무차감(시연) 실패: 원장 행이 하나도 생기지 않는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 완료 건에는 실패·반환이 적용되지 않는다 (직렬: 완료 → 실패 통지 → 회수),신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 실패가 먼저면 늦은 완료가 덮어쓰지 못한다 (직렬: 실패 → 완료 저장),신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,"[고정] 회수 기한: 대기 20분·실행 150분 전에는 회수하지 않고, 결과가 있으면 회수하지 않는다",신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 이용권이 끝난 뒤 실패한 유료 생성은 쓸 수 있는 유료 잔액을 만들지 않는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 돈과 종료 함수는 브라우저 역할이 실행·수정할 수 없다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,[목표] 종료 RPC가 있고 서버 역할만 실행한다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,"[목표] 반환 기록 중 오류가 나면 실패 상태도 함께 되돌아가고, 재처리로 정확히 한 번 반환된다",신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,[목표] 취소된 이용권에서 차감한 생성이 실패해도 새 이용권 잔액에 더해지지 않는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,35,추가,[기준선] 128dad5: 실패만 커밋되면 회수 조건이 그 행을 다시 찾지 못해 20크레딧이 남지 않는다,신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-accounting.cjs,35,추가,[기준선] 128dad5: 취소 뒤 재구매한 회원의 옛 생성이 실패하면 새 잔액이 20 늘어난다,신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-accounting.cjs,31,추가,"[고정] 정상 통지: 주문량 = 원장 지급량 = 지갑 = 환불 기준량, 반복 통지는 추가 지급 0",신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 검증 실패한 통지는 지급하지 않는다: 금액 불일치·다른 거래번호·없는 주문,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 부분 사용 뒤 환불 기준: 가격 × 남은 수량 ÷ 주문량,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,"[고정] 취소 통지: 이용권과 남은 잔액을 한 번만 회수하고, 순서가 뒤집혀도 지급하지 않는다",신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 이용 중에 결제된 두 번째 주문은 지급 없이 환불 대상으로 남는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,31,추가,[고정] 지난 주문의 취소는 현재 이용권과 잔액을 바꾸지 않는다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,[목표] 주문 뒤 월 지급량을 늘린 경우에도 주문한 수량만 지급한다 (차이 0),신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,[목표] 주문 뒤 월 지급량을 줄인 경우에도 주문한 수량만 지급한다 (차이 0),신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,33,추가,[목표] 주문 뒤 가격이 바뀌어도 주문 금액으로 결제된 통지는 주문 조건대로 완료된다,신규,통과,"메모리 PGlite 단일 연결, 동시 잠금 경합 제외"
+test-sprint-independent-accounting.cjs,35,추가,"[기준선] 128dad5: 주문 뒤 월 지급량만 1,100으로 바꾸면 지갑이 주문량보다 100 많다",신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-accounting.cjs,35,추가,[기준선] 128dad5: 주문 뒤 가격이 바뀌면 결제 통지가 계속 오류로 끝나 주문이 대기 상태로 남는다,신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-guards.cjs,19,추가,[고정] markFailed: 실패로 전이된 행에만 반환을 요청하고 실패 이벤트를 한 번 보낸다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,20,추가,"[목표] markFailed: 상태 변경과 반환이 DB 호출 한 번이고, 그 호출의 오류는 호출자에게 전달된다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,21,추가,[기준선] 128dad5 markFailed: 반환 RPC 오류를 확인하지 않아 정상 종료하고 실패 이벤트까지 보낸다,신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-guards.cjs,19,추가,[고정] 회수 경로: 서명이 확인되지 않으면 401이고 DB에 손대지 않는다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 회수 경로: 서명된 호출은 대상 작업에 반환을 요청하고 건수를 답한다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,20,추가,"[목표] 회수 경로: 반환이 실패하면 성공으로 답하지 않고, 상태만 바꾸는 직접 UPDATE가 없다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,21,추가,[기준선] 128dad5 회수 경로: 반환 RPC가 실패해도 200과 회수 건수를 답한다,신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-guards.cjs,19,추가,"[고정] 주문 접수: 로그인하지 않으면 401, 결제가 닫힌 계정은 503 — 어느 쪽도 주문을 만들지 않는다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 주문 접수: 약관 동의가 정확히 true가 아니면 400이고 서버가 대신 동의하지 않는다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 주문 접수: 브라우저가 보낸 가격·수량·회원 ID는 받지 않는다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 주문 접수: 주문 행과 결제창 금액은 세션 회원과 서버 카탈로그에서만 나온다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,"[고정] 주문 조회: 본인 200, 비로그인 401, 타인·없는 주문 404 — 거절 응답에 주문 내용이 없다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 관리자 환불: 관리자 권한(app_metadata)이 없으면 404이고 주문 조회·외부 취소 호출이 0건이다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 결제 통지: 검증되지 않은 통지는 403이고 DB·외부 호출이 0건이다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 결제 통지: 검증된 완료 통지는 주문 ID·거래번호·통지 금액으로 완료 RPC를 한 번 호출한다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,"[고정] 결제 통지: 금액 불일치는 지급 없이 끝내고, 일시 오류는 재시도를 요청하며, 중복 통지는 환불을 부르지 않는다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 서버 수집: 계정에 거부가 기록돼 있거나 동의 조회가 예외로 끝나면 전송 0건이다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 서버 수집: 동의한 회원의 전송에도 이메일·IP가 실리지 않는다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] 서버 수집: 철회는 늦어도 5분 뒤부터 반영되고 회원별로 따로 판단한다,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,20,추가,"[목표] 서버 수집: 철회 직후의 전송도 0건이고, 동의 조회가 오류 응답이면 보내지 않는다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,21,추가,"[기준선] 128dad5 서버 수집: 철회 뒤 5분 안에는 계속 전송하고, 조회 오류 응답·선택 기록 없음은 허용으로 본다",신규,제외,수정 전 결함 재현에만 사용. 이전 코드에서 SPRINT_MODE=baseline으로 실행
+test-sprint-independent-guards.cjs,19,추가,"[고정] 브라우저 수집: 명시적 선택이 우선하고, 선택이 없으면 국내(KR)로 확인된 방문자만 허용한다",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,[고정] API 경로·메서드가 모두 분류돼 있다 (미분류 0건),신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-independent-guards.cjs,19,추가,"[고정] 분류별 가드가 소스에 있다: 세션 401·본인 ID 사용, 서명·관리자 확인, 공개 경로의 쓰기 금지",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,34,추가,"PAY-01 refuses supplied account, amounts, non-paid plan or missing consent before RPC",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,40,추가,"PAY-01 orders in one RPC, using only the authenticated account and DB-approved amount",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,50,추가,"PAY-01 legacy checkout is pinned to its original quote and rejects drift, active and admin",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,59,추가,catalog exposes only public paid offers and valid generation prices,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,75,추가,"verified payment rejects bad amounts, asks once for cancellation and keeps provider fields out of logs",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-orders.cjs,92,추가,"HTTP retries transient completion failures, acknowledges a permanent amount mismatch",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-sources.cjs,8,추가,paid offer metadata follows the validated catalog and static home never quotes stale prices,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-sources.cjs,18,추가,character and concept uploads use one MIME and size policy,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-policy-sources.cjs,30,추가,dynamic credit guidance uses current costs and a failed sync logs no character data,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST account/delete,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET characters,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST characters,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE characters/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET characters/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PATCH characters/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST characters/[id]/adopt-concept,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST characters/from-concept,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET collections,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST collections,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST generate,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET generations,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE generations/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET generations/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET generations/[id]/feedback,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PUT generations/[id]/feedback,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST generations/[id]/retry,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET generations/[id]/scene,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PUT generations/[id]/thumb,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PATCH generations/[id]/title,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PATCH generations/[id]/visibility,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET hourly-usage,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET payments/history,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST payments/payapp/orders,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET payments/payapp/orders/[orderId],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET private-images/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET profile,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PATCH profile,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE profile/avatar,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PUT profile/avatar,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET quota,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST reference-pose,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · PUT reference-pose/[id]/feedback,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET saved-poses,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST saved-poses,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE saved-poses/[id],신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST saved-poses/import,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET usage/history,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET wallet,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · GET wallet/ledger,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST generations/[id]/like,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE generations/[id]/like,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST saved-poses/[id]/like,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · DELETE saved-poses/[id]/like,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,AUTH-01 expired session · POST admin/payments/[orderId]/refund,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/failed,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/publish,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/index,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/pose-example,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/reap,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-auth.cjs,32,추가,LIMIT-01 unsigned job · POST jobs/run,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,66,추가,IMG-01 result unlink blocks cached body and 304,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,66,추가,IMG-01 result delete blocks cached body and 304,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,66,추가,IMG-01 saved hide blocks cached body and 304,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,66,추가,IMG-01 saved delete blocks cached body and 304,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,66,추가,IMG-01 avatar replace blocks cached body and 304,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,99,추가,IMG-01 private image sharing requires the saved pose to have the same owner,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,107,추가,DATA-01 composition-only saved pose excludes internal references and private instructions,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,117,추가,DATA-01 optional analytics rechecks account consent and fails closed on lookup errors,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,131,추가,DATA-01 revocation survives failed local storage writes during this visit,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-boundaries.cjs,139,추가,LIMIT-01 thumbnail byte bounds include the limit but exclude the next byte,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-session.cjs,9,추가,AUTH-01 each API route and method has an access category,신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-sprint-privacy-session.cjs,24,추가,"AUTH-01 session restore keeps data, logout and account switches discard the prior account's query",신규,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-two-bone-ik.cjs,15,기존,solves a reachable knee toward the preferred bend direction,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-two-bone-ik.cjs,24,기존,mirrored bend direction yields mirrored joint without changing target,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-two-bone-ik.cjs,31,기존,clamps beyond reach and at the maximum bend,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-two-bone-ik.cjs,43,기존,singular target and parallel bend remain finite and preserve limb lengths,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-two-bone-ik.cjs,52,기존,rejects invalid values,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-commands.cjs,17,기존,scale validates and reports clamping,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-commands.cjs,23,기존,"ground aligns lowest supplied point, not omitted geometry",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-commands.cjs,30,기존,"squat preserves ankle local horizontal coordinate, foot pitch, and joint limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-commands.cjs,46,기존,squat reports clamp and replaces only leg joints immutably,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-commands.cjs,59,기존,real GLB rest bone transforms keep ankles stationary after pelvis translation,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-duo-presets.cjs,13,기존,all existing scene choices have unique new-rig compositions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-duo-presets.cjs,19,기존,"both figures use valid, bounded Ultimate Bony joint rotations",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-grounding.cjs,10,기존,repeated pose changes keep a skinned mesh on the floor without accumulating root displacement,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-grounding.cjs,47,기존,"hips drag: the root follows the hips, then its height is the solved pose's lowest point",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-grounding.cjs,57,기존,lowestVertexY reads every visible mesh in world space,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-handle-ui.cjs,1,기존,새 리그 핸들 조작과 화면 표시를 브라우저로 검증,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-ultimate-joint-segments.cjs,103,기존,"the workroom lists all 54 rig joints, each once, with the spine and neck joints in model order",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,114,기존,"every listed joint moves the mannequin on each axis it may turn, and the pieces it moves are its own",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,145,기존,every visible piece of the mannequin follows some listed joint,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,156,기존,"the head ring still hands its overflow to neck 2 and neck 1, now that both are listed",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,167,기존,bone lines run from a node to one of its descendants; the four limb lines taper from the joint that moves them,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,192,기존,point sizes follow importance and the base set is the brief's 13,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-joint-segments.cjs,203,기존,bend sliders start straight at their left end on both sides; stored signs stay,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,51,기존,"wrist_l: targets made by forward kinematics are reached, inside the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,51,기존,"wrist_r: targets made by forward kinematics are reached, inside the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,51,기존,"ankle_l: targets made by forward kinematics are reached, inside the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,51,기존,"ankle_r: targets made by forward kinematics are reached, inside the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,71,기존,the elbow keeps its forearm twist and only bends,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,81,기존,an unreachable target stretches the limb toward it and reports the miss,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,95,기존,"a target behind the limits is a miss judged on the real pose, never past the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,107,기존,the knee bends forward and the elbow backward (pole vectors),통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,126,기존,dragging in small steps changes the angles smoothly,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,142,기존,the hand keeps its world rotation while the arm moves,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,157,기존,a shoulder turned past 90° picks the Euler form inside the limits,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limb-ik.cjs,165,기존,another rig and bad input are left alone,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limits.cjs,14,기존,all 54 joints have finite bounds containing the rest pose,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limits.cjs,25,기존,clamp uses radians and blocks reverse knees and elbows,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-limits.cjs,33,기존,toes lift 60 and curl 30 on X only; clavicles reach about ±30,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-pose-storage.cjs,1,기존,저장된 자세의 읽기·복원 및 모델별 저장 형식 검증,통과,통과,스크립트가 오류 없이 종료하면 1건 통과
+test-ultimate-presets.cjs,14,기존,all legacy built-ins have a separately authored new-rig counterpart,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-presets.cjs,18,기존,"all new-rig poses parse, are unique, and stay within joint limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-presets.cjs,36,기존,preset application replaces prior joints and returns independent copies,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,47,기존,"each of the 54 joints is driven by exactly one control, with GLB-consistent parents",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,62,기존,limb rest directions equal the GLB bone directions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,87,기존,a positive semantic value moves the real rig the way its channel says,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,113,기존,group controls spread evenly and stay inside the editor limits,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,124,기존,every built-in preset survives describe -> solve with the same limb directions,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,147,기존,"natural defaults: a hanging straight arm has no elbow bend or twist, a missing part is untouched",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,160,기존,impossible or malformed input is rejected instead of approximated,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,171,기존,the prompt names every control and stays compact,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-data-map.cjs,178,기존,every reference example sent to the model solves on the rig without a rejected part,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,37,기존,wrist_l solves a target from the actual GLB joint hierarchy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,37,기존,wrist_r solves a target from the actual GLB joint hierarchy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,37,기존,ankle_l solves a target from the actual GLB joint hierarchy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,37,기존,ankle_r solves a target from the actual GLB joint hierarchy,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,59,기존,unreachable target is reported and another rig is unaffected,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-ik.cjs,69,기존,disabling IK limits preserves an existing out-of-range knee pose,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-pins.cjs,45,기존,a pin round-trips through world space and survives moving the whole figure,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-pins.cjs,59,기존,"turning the hips re-solves a pinned foot back onto its pin, inside the limits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-pins.cjs,79,기존,lowering the hips with both feet pinned bends the knees; a pin out of reach is reported,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-pins.cjs,94,기존,lowering the hips past the ankle's bend reports the feet that cannot stay flat,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-pins.cjs,109,기존,withoutPins drops only the named figures and keeps the same map when nothing changes,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,32,기존,"the panel lists every rig joint, the waist and neck joints and ring and little fingers included",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,57,기존,mirror swaps _l and _r and negates Y and Z,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,74,기존,"flip twice is the original pose, and every preset stays valid and in range when flipped",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,93,기존,copy one side onto the other,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,112,기존,"reset goes back to the standing preset, not the T pose",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,126,기존,hand shapes set every knuckle of one hand on the curl axis,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,155,기존,grip blends open to fist and reads back,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig-tools.cjs,168,기존,on the real GLB hierarchy a flipped pose is the mirror image of the original,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig.mjs,21,기존,explicit rig pose round-trips without sharing mutable joint data,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig.mjs,32,기존,legacy and ambiguous data cannot be silently treated as ultimate poses,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig.mjs,39,기존,"invalid joint IDs, rotation units and non-finite vectors are rejected",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-ultimate-rig.mjs,48,기존,mapping points to unique GLB bone nodes with identity rest rotation,제외,통과,개인 다운로드 경로 대신 제품 GLB의 실제 본을 대조
+test-undo-history.cjs,10,기존,undo and redo walk the recorded states; a new edit drops the redo branch,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-undo-history.cjs,27,기존,only the last 80 steps are kept,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-unload-guard.cjs,22,기존,"an attached guard asks before leaving, and a detached one does not",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-unload-guard.cjs,36,기존,preventUnload sets both the standard and the legacy signal,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-unload-guard.cjs,43,기존,"the workshop guards only the request window, and the provider stores the job id at once",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-usage-history-api.cjs,49,기존,requires login and a valid cursor,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-usage-history-api.cjs,56,기존,"merges generations and photo analyses by time, with cast, retry, thumbnail and credits",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-usage-history-api.cjs,81,기존,pages with one cursor across both sources,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-visual-rag.cjs,48,기존,the fixed English embedding summary includes vetted geometry and discards untrusted text,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-visual-rag.cjs,74,기존,"ranking bounds scores, removes duplicate content, and keeps owner rows out of shared image selection",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-visual-rag.cjs,97,기존,seven workshop fixtures compare flag configurations without external HTTP or paid image generation,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-workshop-tabs.cjs,27,기존,a style adds an art-direction line; scenes without a style keep the old prompt,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-workshop-tabs.cjs,50,기존,"image-style-request: tones, the style reference image and the background switch",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-workshop-tabs.cjs,89,기존,a color-coded render names each mannequin by color and keeps the tint off the characters,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-workshop-tabs.cjs,101,기존,saved poses validate per scope and tags are cleaned,통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖
+test-workshop-tabs.cjs,112,기존,"silhouettes follow the pose: raised arms go above the head, a squat is shorter",통과,통과,테스트 본문의 단언이 성공 기준. 실제 외부 서비스는 범위 밖

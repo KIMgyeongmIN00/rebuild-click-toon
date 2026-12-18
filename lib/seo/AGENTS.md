@@ -6,5 +6,5 @@
 
 ## 규칙
 - `PUBLIC_PAGES[].lastModified`는 그 페이지 내용(문구·가격·약관)이 실제로 바뀐 날짜. 그 페이지를 고칠 때만 올리고, 배포마다 바꾸지 않는다.
-- 홈 JSON-LD의 요금제 `offers.availability`는 결제 공개 상태와 맞춘다(지금 `InStock`). 결제를 닫으면 함께 바꾼다.
+- 홈 JSON-LD에는 무료 조건만 둔다. 유료 Offer는 결제가 열려 있고 판매 목록이 유효할 때만 /pricing에서 같은 목록으로 만든다.
 - 공개되지 않은 `/feed/{id}`는 404(`lib/server/feed.ts`의 `feedSlugExists`).

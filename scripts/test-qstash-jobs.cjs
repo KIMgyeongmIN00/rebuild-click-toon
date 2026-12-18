@@ -14,9 +14,9 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
 ).outputText, filename);
 
 const generationId = "11111111-2222-4333-8444-555555555555";
-let published, verifyCalls, signatureValid, claim, rowStatus, runImpl, calls, reapQueryName;
+let failWrite, published, verifyCalls, signatureValid, claim, rowStatus, runImpl, calls, reapQueryName;
 beforeEach(() => {
-  published = []; verifyCalls = []; signatureValid = true; claim = true; rowStatus = "processing";
+  failWrite = false; published = []; verifyCalls = []; signatureValid = true; claim = true; rowStatus = "processing";
   calls = []; reapQueryName = null;
   runImpl = async () => ({ resultPath: "c/x.png", model: "m", prompt: "p", audit: { provider: "openai", model: "m", requestId: null, durationMs: 5, usage: null } });
 });
@@ -38,7 +38,7 @@ Module._load = function (name, ...args) {
     "@/lib/generation/finalize": {
       markProcessing: async () => { calls.push("claim"); return claim; },
       markDone: async (id, out) => { calls.push(["done", id, out.resultPath]); },
-      markFailed: async (id, message) => { calls.push(["failed", id, message]); },
+      markFailed: async (id, message) => { if (failWrite) throw new Error("fixture"); calls.push(["failed", id, message]); },
     },
     "@/lib/generation/provider-audit": { recordProviderAudit: async (id, audit) => { calls.push(["audit", id, audit.provider]); } },
     "@/lib/server/result-feedback": { recordGenerationRag: async (id, audit) => { calls.push(["rag", id, audit.provider]); } },
@@ -153,4 +153,18 @@ test("the reaper accepts a signed QStash schedule call", async () => {
   signatureValid = false;
   const forged = await withEnv(env, () => { calls.push("reap"); return reap.POST(request("{}")); });
   assert.equal(forged.status, 401);
+});
+
+test("a failed final refund returns 500 and emits a fixed operation without job data", async () => {
+  const reporting = require("../lib/observability/report.ts");
+  const seen = [];
+  reporting.setErrorSink(({ tags }) => seen.push(tags));
+  try {
+    runImpl = async () => { throw new Error("fixture"); };
+    failWrite = true;
+    const response = await deliver({ "upstash-retried": "1" });
+    assert.equal(response.status, 500);
+    assert.ok(seen.some(tags => tags.operation === "generation.fail_atomic"));
+    assert.doesNotMatch(JSON.stringify(seen), new RegExp(generationId + "|fixture"));
+  } finally { reporting.setErrorSink(null); }
 });

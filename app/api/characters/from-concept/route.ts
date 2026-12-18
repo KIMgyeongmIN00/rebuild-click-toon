@@ -1,3 +1,4 @@
+import { ALLOWED_MIME, MAX_BYTES } from "@/lib/storage/character-upload";
 import { after, NextRequest, NextResponse } from "next/server";
 import { trackServer } from "@/lib/analytics/server";
 import { nanoid } from "nanoid";
@@ -17,9 +18,6 @@ import { logFailure } from "@/lib/server/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30; // 시연 모드 after() 백그라운드 작업(지연+업로드) 여유
-
-const ALLOWED_MIME = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 10 * 1024 * 1024;
 
 // Outbox publishing (0023): on only with GENERATION_EXECUTION_LEASE and GENERATION_OUTBOX_PUBLISH.
 const outboxPublish = () => process.env.GENERATION_EXECUTION_LEASE === "true" && process.env.GENERATION_OUTBOX_PUBLISH === "true";
