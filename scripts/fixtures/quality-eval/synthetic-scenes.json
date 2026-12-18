@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "note": "스프린트 K 합성 장면. 실제 사용자 장면·사진·캐릭터가 아니다. 작업실 프리셋(lib/pose/ultimate-rig-presets.ts)과 좌표만으로 만든다. 기존 7개 캡처(docs/rebuild/features/generation/verification/2026-12-06-pre-analysis-ab/fixtures)와 겹치지 않는 조건만 둔다. 캡처 landmarks가 없으므로 잘림(FRAMING) 지시는 평가하지 않는다. expect는 리그 계산(lib/generation/scene-facing.ts)이 내야 하는 값이다.",
+  "units": { "rotationYDeg": "도, +는 가슴이 화면 오른쪽(월드 +X)으로 돈다", "position": "월드 단위 [x, y, z]" },
+  "characters": {
+    "a": { "name": "합성 인물 A", "mainConcept": "합성 평가용 인물 A.", "outfit": "회색 후드, 검은 바지.", "gender": "female" },
+    "b": { "name": "합성 인물 B", "mainConcept": "합성 평가용 인물 B.", "outfit": "흰 셔츠, 청바지.", "gender": "male" }
+  },
+  "scenes": [
+    {
+      "id": "back_3q_low",
+      "label": "1인 뒤 3/4, 로우앵글",
+      "aspect": "3:4",
+      "camera": { "position": [0, 0.3, 2.4], "target": [0, 1.2, 0], "fov": 50 },
+      "figures": [{ "id": "f1", "character": "a", "preset": "relaxed", "rotationYDeg": 140, "position": [0, 0, 0] }],
+      "expect": { "cameraAngle": "low", "figures": [{ "body": "back_3q_to_image_right" }] }
+    },
+    {
+      "id": "sit_floor_high",
+      "label": "1인 양반다리, 하이앵글",
+      "aspect": "1:1",
+      "camera": { "position": [0.4, 3.0, 2.0], "target": [0, 0.5, 0], "fov": 50 },
+      "figures": [{ "id": "f1", "character": "a", "preset": "sit_floor", "rotationYDeg": 0, "position": [0, 0, 0] }],
+      "expect": { "cameraAngle": "high", "figures": [{ "body": "front" }] }
+    },
+    {
+      "id": "profile_left_run_wide",
+      "label": "1인 달리기 측면(화면 왼쪽 향함), 16:9",
+      "aspect": "16:9",
+      "camera": { "position": [0, 1.0, 3.2], "target": [0, 0.9, 0], "fov": 50 },
+      "figures": [{ "id": "f1", "character": "b", "preset": "run", "rotationYDeg": -90, "position": [0, 0, 0] }],
+      "expect": { "cameraAngle": "eye_level", "figures": [{ "body": "profile_to_image_left" }] }
+    },
+    {
+      "id": "duo_swapped",
+      "label": "2인 좌우 반전(왼쪽 뒷모습, 오른쪽 정면 손 흔들기) — 기존 duo_front_back의 반대 배치",
+      "aspect": "3:4",
+      "camera": { "position": [0, 1.0, 3.0], "target": [0, 0.88, 0], "fov": 50 },
+      "figures": [
+        { "id": "f1", "character": "a", "preset": "base", "rotationYDeg": 180, "position": [-0.6, 0, 0] },
+        { "id": "f2", "character": "b", "preset": "wave", "rotationYDeg": 0, "position": [0.6, 0, 0] }
+      ],
+      "expect": { "cameraAngle": "eye_level", "figures": [{ "body": "back" }, { "body": "front" }] }
+    },
+    {
+      "id": "duo_same_character_facing",
+      "label": "2인 같은 캐릭터가 서로 마주 봄",
+      "aspect": "4:3",
+      "camera": { "position": [0, 1.0, 3.0], "target": [0, 0.88, 0], "fov": 50 },
+      "figures": [
+        { "id": "f1", "character": "a", "preset": "point", "rotationYDeg": 90, "position": [-0.7, 0, 0] },
+        { "id": "f2", "character": "a", "preset": "arms_crossed", "rotationYDeg": -90, "position": [0.7, 0, 0] }
+      ],
+      "expect": { "cameraAngle": "eye_level", "figures": [{ "body": "profile_to_image_right" }, { "body": "profile_to_image_left" }] }
+    },
+    {
+      "id": "duo_depth_overlap",
+      "label": "2인 앞뒤 겹침(앞 인물이 뒤 인물을 일부 가림)",
+      "aspect": "3:4",
+      "camera": { "position": [0, 1.0, 3.0], "target": [0, 0.88, 0], "fov": 50 },
+      "figures": [
+        { "id": "f1", "character": "a", "preset": "relaxed", "rotationYDeg": 0, "position": [-0.1, 0, 0.6] },
+        { "id": "f2", "character": "b", "preset": "open_arms", "rotationYDeg": 0, "position": [0.2, 0, -0.6] }
+      ],
+      "expect": { "cameraAngle": "eye_level", "figures": [{ "body": "front" }, { "body": "front" }] }
+    }
+  ]
+}

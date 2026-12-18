@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "note": "스프린트 K 평가표. AI 품질 검증을 여섯 영역으로 나누고, 영역마다 바꾸는 변수·오프라인 검증(모의, 비과금)·판정 기준·아직 확인하지 못한 사례를 적는다. scripts/test-quality-eval-suites.cjs가 이 파일을 코드·기록과 대조한다. 기존 docs/rebuild/ai-test-results/quality-matrix.json(사람 채점 5개 사례)은 그대로 두고 matrixCases로 연결한다.",
+  "measuredOn": "2026-12-18",
+  "baseSha": "7479703",
+  "baseline": {
+    "evaluated": {
+      "note": "평가 대상 버전. 코드 기본값이며 환경 변수 덮어쓰기는 없다(wrangler.jsonc vars에 OPENAI_*_MODEL 없음).",
+      "imageModel": "gpt-image-2.6-sunburst",
+      "analysisModel": "gpt-6.1-terra",
+      "embeddingModel": "text-embedding-3-small",
+      "sceneAnalysisVersion": 1,
+      "poseSummaryVersion": 1,
+      "rateVersion": "public-standard-2026-12-07",
+      "visualSearch": { "analysisThreshold": 0.8, "analysisExamples": 2, "generationThreshold": 0.85, "generationCandidates": 3 },
+      "photoPoseSearch": { "minSimilarity": 0.5, "minAgreement": 0.7, "minKnownWords": 5, "perPerson": 2, "maxExamples": 4, "candidates": 12 }
+    },
+    "production": {
+      "note": "wrangler.jsonc vars에 적힌 운영 설정. 운영 Worker에 실제로 적용됐는지는 이 평가에서 확인하지 않았다.",
+      "PRE_ANALYSIS_MODE": "full",
+      "PRE_ANALYSIS_RAG": "true",
+      "GENERATION_RAG": "true",
+      "PHOTO_POSE_RAG": "true"
+    },
+    "recordedEvidence": {
+      "note": "유료 호출로 남긴 유일한 채점 기록. 이미지 모델이 평가 대상 버전과 다르다. 현행 이미지 모델의 채점 기준선은 없다.",
+      "path": "docs/rebuild/features/generation/verification/2026-12-06-pre-analysis-ab",
+      "gitSha": "a1a1b19",
+      "imageModel": "gpt-image-2",
+      "analysisModel": "gpt-6.1-terra",
+      "sameImageModelAsEvaluated": false,
+      "scenes": 7,
+      "samplesPerSceneAndMode": 1,
+      "runs": 21,
+      "scoring": "scoring.claude.csv",
+      "scorer": "Claude 1차 판정 1명. 사람 평가(scoring.csv)는 비어 있다.",
+      "accuracy": {
+        "off": { "facing_correct": "5/7", "head_correct": "4/7", "all_ok": "4/7" },
+        "facing": { "facing_correct": "7/7", "head_correct": "7/7", "all_ok": "7/7" },
+        "full": { "facing_correct": "7/7", "head_correct": "7/7", "all_ok": "7/7" }
+      },
+      "latencyMs": {
+        "off": { "n": 7, "mean": 70439, "p50": 62802, "max": 126124 },
+        "facing": { "n": 7, "mean": 60619, "p50": 61939, "max": 64305 },
+        "full": { "n": 7, "mean": 65724, "p50": 65445, "max": 69626 }
+      },
+      "costUsdMean": { "off": 0.1725, "facing": 0.1729, "full": 0.1767 },
+      "limits": "조건당 7장(장면당 1장)이라 p95는 최댓값과 같다. 지연 차이는 표본 한 건(off 126초)에 좌우된다. 검색 플래그는 이 기록에서 모두 꺼져 있었다."
+    }
+  },
+  "variables": {
+    "analysisMode": { "env": "PRE_ANALYSIS_MODE", "values": ["off", "facing", "full"], "effect": "이미지 프롬프트의 'Compose for' 뒤 블록(없음 / BODY DIRECTION / SCENE ANALYSIS)과 분석 호출 수(0/0/1)" },
+    "analysisSearch": { "env": "PRE_ANALYSIS_RAG", "values": ["false", "true"], "effect": "full 모드의 분석 요청 본문에 예시 JSON 최대 2건. off·facing에서는 inactive(호출 0건). 이미지 프롬프트에는 분석 응답을 거쳐서만 영향" },
+    "generationSearch": { "env": "GENERATION_RAG", "values": ["false", "true"], "effect": "이미지 입력 배열 끝에 참고 이미지 1장과 COMPOSITION REFERENCE 한 줄. 분석 모드와 무관" },
+    "photoPoseSearch": { "env": "PHOTO_POSE_RAG", "values": ["false", "true"], "effect": "사진 포즈 추정 요청의 고정 예시 4개를 가까운 예시(인물당 2, 최대 4)로 교체. 실패하면 고정 예시" }
+  },
+  "suites": [
+    {
+      "id": "generation",
+      "label": "생성(분석 모드)",
+      "variables": ["analysisMode"],
+      "offline": [
+        { "test": "scripts/test-pre-analysis.cjs", "checks": "리그 방향 계산, 모드별 프롬프트, 분석 검증과 대체" },
+        { "test": "scripts/test-prompt-directives.cjs", "checks": "잘림·인물 매핑·추가 지시 우선순위" },
+        { "test": "scripts/test-quality-eval-factorial.cjs", "checks": "13개 장면 x 12개 조건을 워커 경로로 실행해 모드가 바꾸는 부분만 분리. 분석 실패·리그와 어긋난 응답" }
+      ],
+      "criteria": ["몸·머리 방향이 리그 계산값과 일치", "분석 실패가 생성 실패로 이어지지 않음", "모드가 달라도 이미지 배열·크기·품질·배경 파라미터 동일"],
+      "unverified": [
+        { "id": "gen-current-model-baseline", "needs": "paid", "what": "현행 이미지 모델(gpt-image-2.6-sunburst)로 7개 장면 x 3개 모드를 같은 배치에서 다시 생성해 채점" },
+        { "id": "gen-human-scoring", "needs": "human", "what": "기존 21장의 사람 채점(scoring.csv가 비어 있음). pose_match는 Claude가 관대하게 봤다" },
+        { "id": "gen-repeat-variance", "needs": "paid", "what": "장면·조건당 3회 이상 반복해 한 장짜리 판정의 흔들림 확인" },
+        { "id": "gen-synthetic-scenes-render", "needs": "paid", "what": "합성 장면 6개는 캡처 PNG·landmarks가 없다. 작업실 캡처와 실제 생성 결과는 미확인" }
+      ]
+    },
+    {
+      "id": "search",
+      "label": "이미지 검색(분석 예시·구도 참고)",
+      "variables": ["analysisSearch", "generationSearch"],
+      "offline": [
+        { "test": "scripts/test-visual-rag.cjs", "checks": "요약문, 후보 선택, 7개 장면 x 7개 플래그 구성" },
+        { "test": "scripts/test-rag-logging.cjs", "checks": "운영 로그 한 줄과 결과 코드, 단계 실패·시간 초과" },
+        { "test": "scripts/test-rag-auto-index.cjs", "checks": "자동 색인 대기열" },
+        { "test": "scripts/test-quality-eval-factorial.cjs", "checks": "검색 변수 둘의 효과가 서로, 그리고 분석 모드와 섞이지 않음" },
+        { "test": "scripts/test-quality-eval-duo-style.cjs", "checks": "작업실 질의가 구분할 수 있는 장면 수(측정 한계)" }
+      ],
+      "criteria": ["플래그가 모두 꺼지면 검색 호출 0건", "채택 후보는 공개 자격을 다시 확인", "검색 실패·시간 초과가 생성을 막지 않음"],
+      "unverified": [
+        { "id": "search-real-similarity", "needs": "db", "what": "실제 코퍼스의 코사인 유사도 분포와 임계값 0.80·0.85의 적중률. 오프라인 점수는 고정값이다" },
+        { "id": "search-same-intent", "needs": "human", "what": "채택 후보가 같은 의도인지(초기 기준 90%). 질의가 자세를 거의 구분하지 못해 사람 확인이 필요" },
+        { "id": "search-quality-gain", "needs": "paid", "what": "예시·참고 이미지가 실제 결과를 낫게 하는지. 조건을 가린 짝 비교" },
+        { "id": "search-latency-cost", "needs": "paid", "what": "검색 on/off의 p50·p95와 참고 이미지 한 장의 추가 입력 토큰 비용" },
+        { "id": "search-revocation", "needs": "db", "what": "삭제·공개 해제 직후 검색 제외(H의 공개 범위 수정 뒤 확인)" }
+      ]
+    },
+    {
+      "id": "photo_pose",
+      "label": "사진 포즈",
+      "variables": ["photoPoseSearch"],
+      "offline": [
+        { "test": "scripts/test-photo-pose-rag-route.cjs", "checks": "꺼짐일 때 요청 바이트 동일, 켜짐일 때 예시 교체와 대체" },
+        { "test": "scripts/test-pose-example-seeds.cjs", "checks": "시드 52개의 뜻을 관절 위치로 검증, 좌우" },
+        { "test": "scripts/test-pose-example-index.cjs", "checks": "예시 색인 작업" },
+        { "test": "scripts/test-photo-scene.cjs", "checks": "사진 속 인물 배치" },
+        { "test": "scripts/test-photo-camera.cjs", "checks": "사진 구도를 작업실 카메라로" },
+        { "test": "scripts/test-reference-pose-route.cjs", "checks": "관찰 1회·추정 1회" },
+        { "test": "scripts/test-quality-eval-photo-pose.cjs", "checks": "어휘 필터의 측정 기준선(자기 검색·좌우 반전·허리 위), 합성 관찰 11건, 2인 라벨" }
+      ],
+      "criteria": ["검색이 실패하면 고정 예시 4개로 복귀", "예시 문구에는 검수된 시드 뜻과 고정 어휘만", "인물별 예시가 다른 인물에게 붙지 않음"],
+      "unverified": [
+        { "id": "photo-real-accuracy", "needs": "real_photo", "what": "시드와 겹치지 않고 사용이 허용된 평가 사진으로 관절 각도 오차·좌우 혼동·몸과 머리 방향·잘림 집계" },
+        { "id": "photo-observer-vocabulary", "needs": "paid", "what": "관찰 모델이 실제로 고정 어휘를 얼마나 정확히 내는지. 오프라인 사례는 사람이 적은 poseKey다" },
+        { "id": "photo-fixed-vs-retrieved", "needs": "paid", "what": "같은 사진에서 고정 예시와 검색 예시의 결과 비교와 폴백률" },
+        { "id": "photo-privacy", "needs": "human", "what": "업로드 사진의 보관·삭제 안내와 실제 처리(처리방침 문구 확정 전)" }
+      ]
+    },
+    {
+      "id": "duo",
+      "label": "2인 구도",
+      "variables": ["analysisMode"],
+      "matrixCases": ["duo-separated", "duo-contact"],
+      "offline": [
+        { "test": "scripts/test-ultimate-duo-presets.cjs", "checks": "2인 프리셋 15개의 관절 범위" },
+        { "test": "scripts/test-prompt-directives.cjs", "checks": "한 캐릭터가 두 인물을 맡는 경우" },
+        { "test": "scripts/test-workshop-tabs.cjs", "checks": "식별색 안내" },
+        { "test": "scripts/test-quality-eval-duo-style.cjs", "checks": "프리셋 15개 전부: 인물 구분, 매핑, 방향 줄, 캐릭터 교체·중복" },
+        { "test": "scripts/test-quality-eval-factorial.cjs", "checks": "2인 장면 4개(캡처 1, 합성 3)의 12개 조건" }
+      ],
+      "criteria": ["인물 수 2 고정", "화면 위치는 인물에, 정체성은 캐릭터에 따른다", "인물마다 방향 줄 한 개"],
+      "unverified": [
+        { "id": "duo-contact-render", "needs": "paid", "what": "악수·포옹처럼 손이 닿는 구도의 실제 결과(손 위치, 팔 주인 혼동)" },
+        { "id": "duo-overlap-order", "needs": "paid", "what": "앞뒤로 겹친 인물의 앞뒤 순서와 식별색이 의상에 묻는지(QA-01·02·11)" },
+        { "id": "duo-capture-landmarks", "needs": "device", "what": "합성 2인 장면의 실제 작업실 캡처(landmarks, 잘림 지시). 로컬 서버와 브라우저 필요" }
+      ]
+    },
+    {
+      "id": "style",
+      "label": "그림 스타일·배경",
+      "variables": ["analysisMode", "generationSearch"],
+      "matrixCases": ["single-standing", "single-bent", "single-occluded"],
+      "offline": [
+        { "test": "scripts/test-workshop-tabs.cjs", "checks": "스타일 지시문, 예시 그림, 배경 전환" },
+        { "test": "scripts/test-prompt-directives.cjs", "checks": "스타일이 금지한 명암을 요구하지 않음" },
+        { "test": "scripts/test-pre-analysis.cjs", "checks": "분석이 스타일이 금지한 색·명암 단어를 넣지 않음" },
+        { "test": "scripts/test-quality-eval-duo-style.cjs", "checks": "스타일 24개 x 배경 3개에서 방향 블록 동일, 참고 이미지 번호, 배경 파라미터" }
+      ],
+      "criteria": ["스타일 지시 한 줄, 배경 지시 한 줄", "투명 배경은 파라미터로 전달", "옛 스타일 ID도 계속 읽힌다"],
+      "unverified": [
+        { "id": "style-render", "needs": "paid", "what": "강조 선화·기본 선화·러프 스케치 등 실제 결과의 스타일 일치와 PNG 알파" },
+        { "id": "style-reference-bleed", "needs": "paid", "what": "스타일 예시 그림이나 구도 참고 이미지의 인물·색이 결과에 묻는지" }
+      ]
+    },
+    {
+      "id": "feedback",
+      "label": "결과 피드백",
+      "variables": ["analysisSearch", "generationSearch", "photoPoseSearch"],
+      "offline": [
+        { "test": "scripts/test-result-feedback.cjs", "checks": "등록·변경·취소, 권한, 0021 미적용, 기록 함수" },
+        { "test": "scripts/test-photo-pose-rag-route.cjs", "checks": "사진 분석의 피드백 행" },
+        { "test": "scripts/test-quality-eval-factorial.cjs", "checks": "12개 조건이 피드백 기록에서 어떻게 나뉘고 무엇이 합쳐지는지" },
+        { "test": "scripts/test-quality-eval-suites.cjs", "checks": "관리자 집계의 묶음 규칙" }
+      ],
+      "criteria": ["검색 사용 여부는 서버 실행 기록에서만", "분석이 실패하면 예시 수를 결과에 넣지 않음", "타인 결과 접근 불가"],
+      "unverified": [
+        { "id": "feedback-db-aggregation", "needs": "db", "what": "격리 DB에서 0021 적용 뒤 등록→변경→취소가 관리자 집계와 일치하는지(0021_result_feedback_verify.sql)" },
+        { "id": "feedback-screens", "needs": "device", "what": "사진 팝업·작업실·내 작품 세 화면의 동기화와 실패 시 화면 복구(1280px·390px)" },
+        { "id": "feedback-mode-attribution", "needs": "human", "what": "피드백 기록에 분석 모드가 없다. 모드를 바꾸는 실험을 하려면 기간으로 나누거나 기록 항목을 추가해야 한다(결정 필요)" }
+      ]
+    }
+  ]
+}
