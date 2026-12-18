@@ -229,26 +229,8 @@ npx tsc --noEmit && npm run lint && npm test
 - **H(공개 범위)** — 삭제·공개 해제 직후 검색 제외는 H의 수정 뒤 격리 DB에서 확인한다. 이번에는 자격 재확인이 항상 통과하는 가짜만 썼다.
 - **동작 변경** — 발견 3~5는 J·H가 끝난 뒤 결정에 따라 진행한다. 이번에 코드 동작은 바꾸지 않았다.
 
-## 문서 수정안
+## 통합 검증
 
 적은 날: 2026-12-18
 
-직접 고치지 않았다. 통합 담당자가 반영한다.
-
-- `docs/rebuild/common/README.md` 목록에 한 줄: `| [스프린트 K · AI 품질·피드백 검증 결과](sprint-K.md) | 오프라인 검증 완료 · 유료·실사진 검증 미수행 |`
-- `scripts/AGENTS.md` 테스트 절에: "`quality-eval-harness.cjs`는 `test-quality-eval-*.cjs`가 쓰는 모의 실행기다(`test-` 접두사 없음). 합성 입력과 평가표는 `scripts/fixtures/quality-eval/`. 모델·버전·임계값·시드·검색 요약 템플릿을 바꾸면 `test-quality-eval-*.cjs`의 고정 수치와 `suites.json`을 다시 측정해 고친다."
-- `docs/rebuild/ai-test-results/AGENTS.md`에: "영역별 평가표는 `scripts/fixtures/quality-eval/suites.json`이고 이 폴더의 사례는 그 표의 `matrixCases`로 연결된다."
-- `lib/rag/AGENTS.md` 테스트 줄에 `scripts/test-quality-eval-factorial.cjs scripts/test-quality-eval-duo-style.cjs scripts/test-quality-eval-photo-pose.cjs` 추가.
-- `lib/generation/AGENTS.md` 규칙에: "모드와 검색 플래그의 결합을 바꾸면 `scripts/test-quality-eval-factorial.cjs`를 같이 고친다."
-- [품질 검증 계획](2026-12-16-quality-research.md)의 "중간·종료 기록"에: "5·6번의 오프라인 결과는 [스프린트 K](sprint-K.md). 새 테스트 15건은 기존 79건과 따로 센다."
-- `scripts/test-rag-logging.cjs`의 `/v1/responses` 스텁에 `object: "response"`를 넣을지는 그 테스트 소유자가 정한다(발견 2).
-
-## 되돌리는 법
-
-적은 날: 2026-12-18
-
-기존 파일은 하나도 바뀌지 않았다. 아래 추가 파일만 지우면 된다.
-
-```sh
-rm -r scripts/fixtures/quality-eval scripts/quality-eval-harness.cjs scripts/test-quality-eval-*.cjs docs/rebuild/common/sprint-K.md
-```
+통합하면서 기존 로그 테스트의 모의 응답에 `object: "response"`를 추가했다. 기존 로그 검증과 새 합성 입력 검증을 함께 통과했다. 실제 응답 품질은 검증 범위에서 제외했다. 평가 자료와 하네스는 `a1535f4`에서 추가했으며 되돌릴 때는 관련 문서 링크와 하네스를 참조하는 테스트를 함께 확인한다.

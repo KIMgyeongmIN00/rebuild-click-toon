@@ -22,6 +22,15 @@ async function open(browser, viewport, route) {
   page.on("pageerror", (error) => errors.push(error.message));
   // Nothing leaves the machine: only the local app answers.
   await page.route((url) => url.origin !== origin, (request) => request.abort());
+  // Operator examples render only after the last feed page.
+  if (route === "/") {
+    await page.route((url) => url.origin === origin && url.pathname === "/api/compositions/counts",
+      (request) => request.fulfill({ json: { counts: {} } }));
+    await page.route((url) => url.origin === origin && url.pathname === "/api/feed",
+      (request) => request.fulfill({ json: { items: [], next: null } }));
+    await page.route((url) => url.origin === origin && url.pathname === "/api/compositions/popular",
+      (request) => request.fulfill({ json: { items: [] } }));
+  }
   await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded", timeout: 60000 });
   return { page, errors, context };
 }

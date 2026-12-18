@@ -180,8 +180,8 @@ Tailwind 예:
 | 글꼴 | [루트 레이아웃](app/layout.tsx)의 Geist를 `--font-sans`에 연결 | Pretendard 자체 호스팅 |
 | 버튼·입력 | [Button](components/ui/button.tsx)·[Input](components/ui/input.tsx)·[Textarea](components/ui/textarea.tsx)는 `rounded-md`, 작은 버튼은 `rounded`. 호출부의 중복 `rounded-md`는 지웠다. 공통 컴포넌트를 쓰지 않는 버튼(작업실 도구 막대의 캡슐 등)은 화면별 검수 대상 | 기본 `rounded-md`, 작은 버튼 `rounded` |
 | 카드 | [Card](components/ui/card.tsx)는 `rounded-lg`. 화면에서 직접 쓴 `rounded-2xl`·`rounded-3xl`이 58줄(33개 파일) 남아 있다. | `rounded-lg` |
-| 자간 | [요금제](<app/(app)/pricing/page.tsx>)의 양수 임의 자간 1회만 남았다(결제 화면 작업과 함께 고친다). | `tracking-normal` 또는 `tracking-tight` |
+| 자간 | [요금제](<app/(app)/pricing/page.tsx>)까지 포함해 화면의 넓은 자간을 제거했다. | `tracking-normal` 또는 `tracking-tight` |
 | 그라데이션 | [홈 피드](components/home/composition-feed.tsx)의 호버 오버레이와 "운영 예시" 표시는 `--gradient-scrim`·`--foreground` 80%를 쓴다. | `--foreground` 투명도 단계 |
-| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입의 폼 쪽 문구는 왼쪽 정렬이고, 로그인 브랜드 면의 로고와 그 아래 한 줄만 가운데다. [요금제](<app/(app)/pricing/page.tsx>)와 결제 결과·빈 상태 등에 가운데 정렬 문구가 남아 있다(`text-center` 40줄, 28개 파일 — 카드 캡션 포함). | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
+| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입의 폼 쪽 문구는 왼쪽 정렬이고, 로그인 브랜드 면의 로고와 그 아래 한 줄만 가운데다. [요금제](<app/(app)/pricing/page.tsx>)와 결제 결과는 왼쪽으로 맞췄다. 빈 상태 등에 가운데 정렬 문구가 남아 있다(`text-center` 35줄, 25개 파일 — 카드 캡션 포함). | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
 | 이미지 | [홈 예시 카드](lib/home/example-feed.ts)는 WebP, 상세·대표 이미지는 JPG다. 스타일 썸네일 17개와 예시 캐릭터 3개도 JPG다. | 표시용은 고화질 WebP. 모델 입력과 생성 결과는 5장 기준 유지 |
 | 별점·후기·알약 라벨·이모지 | 화면별 검수 필요 | 3장의 금지 요소 제거. 운영 예시 등 출처 표시는 유지 |

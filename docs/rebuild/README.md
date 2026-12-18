@@ -1,6 +1,6 @@
 # 클릭툰 리빌드 문서 색인
 
-스프린트 검증 기록 — [차감 반환](common/sprint-B.md) · [권한과 동의](common/sprint-CH.md) · [결제 조건](common/sprint-EF.md) · [정리 후보](common/sprint-L.md) · [독립 수용 테스트](common/sprint-independent.md)
+스프린트 검증 기록 — [차감 반환](common/sprint-B.md) · [권한과 동의](common/sprint-CH.md) · [결제 조건](common/sprint-EF.md) · [정리 후보](common/sprint-L.md) · [독립 수용 테스트](common/sprint-independent.md) · [디자인](common/sprint-G.md) · [AI 품질](common/sprint-K.md)
 
 [7개 차수별 복잡도와 세션 인계](common/2026-12-17-session-handoff.md) · 병렬 시작 조건과 작업별 검증 범위
 

@@ -38,7 +38,7 @@ async function fixtureFetch(input, init) {
     return Response.json({ data: [{ embedding: vector }], usage: { prompt_tokens: 40, total_tokens: 40 } });
   }
   if (url.pathname === "/v1/responses") {
-    return Response.json({ output: [{ type: "message", content: [{ type: "output_text", text: "{}" }] }] });
+    return Response.json({ object: "response", output: [{ type: "message", content: [{ type: "output_text", text: "{}" }] }] });
   }
   if (url.pathname === "/v1/images/edits") return Response.json({ data: [{ b64_json: png.toString("base64") }] });
   if (url.pathname === "/rest/v1/ai_call_events") {

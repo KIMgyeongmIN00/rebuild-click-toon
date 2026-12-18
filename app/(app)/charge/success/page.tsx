@@ -66,7 +66,7 @@ function Waiting() {
 
   if (framed) return null;
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-6 py-16 text-center">
+    <main className="mx-auto flex w-full max-w-md flex-col items-start gap-4 px-6 py-16 text-left">
       {status === "paid" ? <CircleCheck size={40} className="text-[var(--accent)]" /> : status === "waiting" ? <RefreshCw size={36} className="animate-spin text-[var(--muted)]" /> : <CircleAlert size={40} className="text-[var(--danger)]" />}
       <h1 className="text-xl font-semibold">
         {status === "paid" ? "결제가 완료됐어요" : status === "waiting" ? "결제를 확인하고 있어요" : status === "late" ? "결제 확인이 늦어지고 있어요" : status === "missing" ? "주문을 찾지 못했어요" : "결제가 완료되지 않았어요"}

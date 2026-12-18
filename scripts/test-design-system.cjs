@@ -26,14 +26,6 @@ function matches(files, pattern) {
 
 const screens = [...tsxFiles("app"), ...tsxFiles("components")];
 
-// 결제·정책 중앙화(F) 세션이 소유한 화면. 여기 남은 항목은 F 계약 뒤에 맞춘다.
-const OWNED_BY_PAYMENTS = [
-  "app/(app)/pricing/page.tsx",
-  "components/account/plan-panel.tsx",
-  "components/payments/payapp-button.tsx",
-];
-const outsidePayments = (hits) => hits.filter((hit) => !OWNED_BY_PAYMENTS.some((file) => hit.startsWith(`${file}:`)));
-
 const rounded = (source) => source.match(/(?<![\w-])rounded(?:-[a-z0-9]+)*(?![\w-])/g) ?? [];
 
 function rootTokens(css) {
@@ -90,10 +82,18 @@ test("callers do not restate the shared button radius", () => {
   assert.deepEqual(pinned, []);
 });
 
-test("no wide letter spacing outside the payment screens", () => {
+test("no wide letter spacing across all screens", () => {
   const wide = matches(screens, /tracking-(?:wide[a-z]*|\[0?\.\d+em\])/g);
-  assert.deepEqual(outsidePayments(wide), []);
+  assert.deepEqual(wide, []);
   assert.doesNotMatch(read("components/ui/label.tsx"), /tracking-/);
+});
+
+test("pricing and payment result copy stays left aligned", () => {
+  for (const route of ["pricing", "charge/success", "charge/fail"]) {
+    const screen = read(`app/(app)/${route}/page.tsx`);
+    assert.doesNotMatch(screen, /text-center/);
+    assert.match(screen, /text-left/);
+  }
 });
 
 test("the sign-in screens use tokens, not literal colors", () => {
