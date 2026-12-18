@@ -4,9 +4,9 @@ import { copyImage } from "@/lib/storage/images";
 import { markProcessing, markDone, markFailed } from "@/lib/generation/finalize";
 import type { JobQueue, GenerationJob } from "./queue";
 
-// 시연용 지정 결과 이미지는 스토리지 results/_demo/* 에 미리 올려둔다
-// (scripts/seed-demo.mjs 가 업로드). 데모 작업은 이를 결과 경로로 "복사"만 한다.
-// 이미지 저장소 어댑터가 현재 바인딩에 맞춰 원본 읽기와 결과 저장을 수행한다.
+// 시연용 지정 결과 이미지는 논리 경로 results/_demo/* 로 R2 객체와 경로 매핑이 미리
+// 준비돼 있어야 한다 (scripts/AGENTS.md). 데모 작업은 이를 결과 경로로 "복사"만 한다.
+// 이미지 저장소 어댑터(lib/storage/images.ts)가 매핑으로 원본을 읽고 결과를 저장한다.
 const DEMO_PREFIX = "_demo";
 const DEMO_IMAGES = {
   sketch: "pose-a.png", // A = 스케치
