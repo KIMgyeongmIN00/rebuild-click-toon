@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { PlanOffer } from "@/lib/payments/monthly-plans";
 import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 type PayAppSdk = {
@@ -40,7 +41,6 @@ function loadScript(src: string): Promise<PayAppSdk> {
  */
 const POPUP = "clicktoon-payapp";
 type Started = { orderId: string; script: string; params: Record<string, string> };
-type Plan = { id: string; name: string; price: number; credits: number };
 
 function openPopup(): Window | null {
   const width = 480, height = 760;
@@ -49,7 +49,7 @@ function openPopup(): Window | null {
   return window.open("about:blank", POPUP, `popup=yes,width=${width},height=${height},left=${Math.round(left)},top=${Math.round(top)}`);
 }
 
-export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean }) {
+export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; signedIn: boolean; priceNote: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -120,7 +120,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
     popup.current = openPopup();
     setBusy(true);
     try {
-      const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, agreed: true }) });
+      const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, version: plan.version, agreed: true }) });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { popup.current?.close(); toast.error(serverMessage(response.status, body, FRIENDLY.paymentStart)); setBusy(false); return; }
       const order: Started = { orderId: body.orderId, script: body.script, params: body.params };
@@ -161,7 +161,7 @@ export function PayAppButton({ plan, signedIn }: { plan: Plan; signedIn: boolean
             {[
               ["상품", `클릭툰 ${plan.name} 1개월 이용권`],
               ["결제 금액", `${price}원 (부가세 포함, 1회 결제)`],
-              ["제공 내용", `크레딧 ${plan.credits.toLocaleString("ko-KR")}개 (포즈 이미지 생성 1회 20크레딧 · AI 컨셉아트 1회 10크레딧)`],
+              ["제공 내용", `크레딧 ${plan.credits.toLocaleString("ko-KR")}개 (${priceNote})`],
               ["이용 기간", "결제가 확인된 때부터 1개월. 자동으로 갱신되거나 다시 결제되지 않아요."],
               ["크레딧 소멸", "이용 기간이 끝나면 남은 유료 크레딧은 사라져요."],
               ["재구매", "이용 기간 중에는 다른 플랜을 살 수 없어요."],

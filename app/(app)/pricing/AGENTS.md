@@ -7,7 +7,7 @@
 ## 규칙
 - `force-dynamic`. 결제 공개 여부는 `paymentsOpenFor(payAppConfig(), email)`(`lib/payments/payapp.ts`).
 - 활성 이용권이 있으면 그 상태를 보여 주고, 없으면 플랜마다 `PayAppButton`(`components/payments`).
-- 카드 문구: "N 크레딧 (포즈 생성 N/20회분)", 포즈 20·컨셉아트 10 크레딧 안내. 수치는 `lib/payments` 정의와 일치.
+- 카드의 가격·지급량·포즈 생성 가능 횟수와 구매 확인 문구는 `readPlanCatalog`에서 가져온다. 판매 목록 검증 실패 시 결제 버튼을 숨긴다.
 - 비로그인 결제 클릭 → `/login?next=/pricing`.
 
 ## 같이 바꿀 것

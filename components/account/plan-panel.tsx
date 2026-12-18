@@ -4,13 +4,22 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PLANS } from "@/lib/payments/monthly-plans";
+import type { PlanCatalog } from "@/lib/payments/monthly-plans";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { quotaQuery } from "@/lib/data/queries";
-import { PRICE_NOTE } from "@/lib/quota";
+import { priceNote } from "@/lib/quota";
 
 /** S27 플랜: the current plan and the one-month passes, bought on /pricing. */
 export function PlanPanel() {
   const quota = useQuery(quotaQuery).data;
+  const { data: catalog, isError } = useQuery({
+    queryKey: ["payment-plans"],
+    queryFn: async (): Promise<PlanCatalog> => {
+      const response = await fetch("/api/payments/plans", { cache: "no-store" });
+      if (!response.ok) throw new Error(FRIENDLY.planInfo);
+      return response.json();
+    },
+  });
   const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? "무료 생성 10회 · 쓴 1회는 24시간 뒤 다시 채워져요" : `${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧 · 1개월 이용권`;
   const until = quota?.plan.kind === "paid" && quota.plan.periodEnd ? new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR") : null;
   return (
@@ -31,21 +40,23 @@ export function PlanPanel() {
 
       <section aria-labelledby="plans-title" className="space-y-2">
         <h2 id="plans-title" className="text-sm font-semibold">1개월 이용권</h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {PLANS.map((plan) => (
-            <li key={plan.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] p-4">
-              <div>
-                <p className="font-semibold">{plan.name}</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-xs font-normal text-[var(--muted)]"> / 1개월 · 부가세 포함</span></p>
-              </div>
-              <p className="flex items-center gap-1 text-sm"><Check size={14} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
-              <Link href="/pricing" className="mt-auto"><Button type="button" size="sm" className="w-full">요금제에서 구매하기</Button></Link>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs leading-relaxed text-[var(--muted)]">
-          크레딧은 유료 이용권에서만 쓰는 단위예요. {PRICE_NOTE}. 이용권은 자동으로 갱신되지 않고, 이용 중에는 다른 이용권을 살 수 없어요.
-        </p>
+        {!catalog ? <p role="status">{isError ? FRIENDLY.planInfo : "요금제를 불러오고 있어요."}</p> : <>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {catalog.plans.map((plan) => (
+              <li key={plan.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] p-4">
+                <div>
+                  <p className="font-semibold">{plan.name}</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-xs font-normal text-[var(--muted)]"> / 1개월 · 부가세 포함</span></p>
+                </div>
+                <p className="flex items-center gap-1 text-sm"><Check size={14} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / catalog.cost)}회분)</p>
+                <Link href="/pricing" className="mt-auto"><Button type="button" size="sm" className="w-full">요금제에서 구매하기</Button></Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            크레딧은 유료 이용권에서만 쓰는 단위예요. {priceNote(catalog)}. 이용권은 자동으로 갱신되지 않고, 이용 중에는 다른 이용권을 살 수 없어요.
+          </p>
+        </>}
       </section>
     </div>
   );

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
-import { PLANS } from "@/lib/payments/monthly-plans";
+import { legacyQuote, PLANS } from "@/lib/payments/monthly-plans";
 import { paymentUnavailable } from "@/lib/payments/beta-disabled";
 import { PAYAPP_SCRIPT, payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
@@ -23,31 +23,25 @@ export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: FRIENDLY.paymentLogin }, { status: 401 });
   if (!paymentsOpenFor(config, user.email)) return paymentUnavailable();
-  const parsed = z.object({ planId: z.enum(PLANS.map((plan) => plan.id) as [string, ...string[]]), agreed: z.literal(true) }).strict().safeParse(await req.json().catch(() => null));
+  const parsed = z.object({ planId: z.enum(PLANS.map((plan) => plan.id) as [string, ...string[]]), agreed: z.literal(true), version: z.string().min(1).max(256).optional() }).strict().safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: FRIENDLY.planPick }, { status: 400 });
   const plan = PLANS.find((item) => item.id === parsed.data.planId)!;
   const sb = serverSupabase();
 
-  const current = await sb.from("user_plans").select("plan_id").eq("user_id", user.id).maybeSingle();
-  if (current.data?.plan_id === "admin") return NextResponse.json({ error: FRIENDLY.planAdmin, code: "ADMIN_PLAN_ACTIVE" }, { status: 409 });
-  // One pass at a time: a new one can be bought after the current one ends.
-  const active = await sb.rpc("active_paid_order", { p_owner: user.id });
-  if (active.error) return NextResponse.json({ error: FRIENDLY.planCheck }, { status: 503 });
-  if (active.data) return NextResponse.json({ error: FRIENDLY.planActive, code: "PLAN_ACTIVE" }, { status: 409 });
-  // The price must match the DB catalog, which activate_paid_plan checks again.
-  const catalog = await sb.from("plans").select("price_krw,monthly_credits").eq("id", plan.id).eq("kind", "paid").maybeSingle();
-  if (!catalog.data || catalog.data.price_krw !== plan.price) {
-    console.error("[payapp/orders] catalog mismatch", plan.id);
-    return NextResponse.json({ error: FRIENDLY.planInfo }, { status: 503 });
-  }
-
   const orderId = `pa_${randomUUID().replace(/-/g, "")}`;
-  const { error } = await sb.from("payment_orders").insert({
-    order_id: orderId, user_id: user.id, pack_id: plan.id, amount: plan.price, credits: catalog.data.monthly_credits, status: "pending", provider: "payapp",
+  const { data, error } = await sb.rpc("create_payapp_order", {
+    p_owner: user.id,
+    p_order_id: orderId,
+    p_plan: plan.id,
+    p_version: parsed.data.version ?? legacyQuote(plan),
   });
-  if (error) {
+  if (error || !data) {
+    const code = error?.message;
+    if (code === "ADMIN_PLAN_ACTIVE") return NextResponse.json({ error: FRIENDLY.planAdmin, code }, { status: 409 });
+    if (code === "PLAN_ACTIVE") return NextResponse.json({ error: FRIENDLY.planActive, code }, { status: 409 });
+    if (code === "PLAN_CHANGED") return NextResponse.json({ error: FRIENDLY.planChanged, code }, { status: 409 });
     logFailure("payapp/orders", error);
-    return NextResponse.json({ error: FRIENDLY.orderFailed }, { status: 500 });
+    return NextResponse.json({ error: FRIENDLY.orderFailed }, { status: 503 });
   }
   return NextResponse.json({
     orderId,
@@ -55,8 +49,8 @@ export async function POST(req: Request) {
     params: {
       userid: config.userid,
       shopname: config.shopname,
-      goodname: `클릭툰 ${plan.name} 1개월`,
-      price: String(plan.price),
+      goodname: `클릭툰 ${data.name} 1개월`,
+      price: String(data.price),
       feedbackurl: `${config.appUrl}/api/payments/payapp/feedback`,
       // PayApp POSTs to returnurl, so it goes through a route that turns it into a GET.
       returnurl: `${config.appUrl}/api/payments/payapp/return?order=${orderId}`,
