@@ -13,6 +13,7 @@
 | --- | --- |
 | `generation_credit_cost(kind)`, `charge_generation_credit` | 차감액·버킷 선택 (0010) |
 | `credit_status` | 잔액·`cost`·`conceptCost`·플랜 |
+| `payapp_catalog`, `create_payapp_order` | 공개 판매 조건, 표시 버전 비교와 주문 생성(0025) |
 | `complete_payapp_order`, `cancel_payapp_order`, `active_paid_order` | 주문 완료·취소·활성 이용권 |
 | `payapp_refund_quote` | 환불 금액 (0007) |
 | `credit_topup`, `credit_refund` | 지급·반환 |
@@ -21,7 +22,8 @@
 | 파일 | 상태 |
 | --- | --- |
 | `payapp.ts` | **현행.** `payAppConfig`(키 4개와 HTTP(S) `APP_URL` 필요), `verifyFeedback`, `PAY_STATE`, `paymentsOpenFor`(`PAYAPP_OPEN`, 현재 `all`), `cancelPayment` |
-| `monthly-plans.ts` | 요금제 화면 표시·주문 가능 목록 (주문 시 DB `plans`와 가격만 대조, 월 크레딧은 DB 기준) |
+| `monthly-plans.ts` | 지원 플랜·정렬·설명과 구버전 결제 조건 |
+| `catalog.ts` | 공개 판매 목록 검증. 주문은 DB의 현재 가격·지급량을 확정하고 통지는 주문량만 지급 |
 | `beta-disabled.ts` | `paymentUnavailable()` — 결제를 열 수 없을 때 503 |
 
 설정 절차: `docs/rebuild/features/payments/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.
