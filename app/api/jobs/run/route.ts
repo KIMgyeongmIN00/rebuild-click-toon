@@ -4,7 +4,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { markDone, markFailed, markProcessing } from "@/lib/generation/finalize";
 import { recordProviderAudit } from "@/lib/generation/provider-audit";
 import { runGeneration } from "@/lib/generation/run";
-import { QSTASH_MAX_RETRIES, QSTASH_RUN_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
+import { executionLeaseEnabled, QSTASH_MAX_RETRIES, QSTASH_RUN_PATH, qstashConfigured, verifyQstashRequest } from "@/lib/jobs/qstash";
 import { logFailure } from "@/lib/server/log";
 import { recordGenerationRag } from "@/lib/server/result-feedback";
 
@@ -46,6 +46,13 @@ export async function POST(req: NextRequest) {
 
   const retried = Number(req.headers.get("upstash-retried") ?? "0");
   const finalAttempt = !Number.isFinite(retried) || retried >= QSTASH_MAX_RETRIES;
+
+  if (executionLeaseEnabled()) {
+    // 0023: one execution holds the job; a redelivery never repeats the paid request.
+    const { runLeasedDelivery } = await import("@/lib/jobs/leased-run");
+    const response = await runLeasedDelivery(generationId, { retried: Number.isFinite(retried) ? retried : 0, finalAttempt });
+    return NextResponse.json(response.body, { status: response.status });
+  }
 
   try {
     // queued -> processing claims the job. A retry finds the row still

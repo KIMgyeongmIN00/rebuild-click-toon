@@ -63,7 +63,22 @@ export type GenerationRunResult = {
   };
 };
 
-export async function runGeneration(generationId: string): Promise<GenerationRunResult> {
+/**
+ * Checkpoints of a leased execution (lib/jobs/leased-run.ts). Without hooks the run behaves
+ * as before. A hook that throws stops the run at that point.
+ */
+export type GenerationRunHooks = {
+  /** Immediately before the paid image request; throws when this execution lost the job. */
+  beforeSubmit?: () => Promise<void>;
+  /** Before the upload, with the path and bytes about to be stored. */
+  beforeStore?: (result: { resultPath: string; model: string; prompt: string; bytes: Uint8Array }) => Promise<void>;
+  /** The upload reported an error. True when the object is nevertheless stored intact. */
+  storeFailed?: (resultPath: string) => Promise<boolean>;
+  /** The upload is confirmed. */
+  afterStore?: (resultPath: string) => Promise<void>;
+};
+
+export async function runGeneration(generationId: string, hooks: GenerationRunHooks = {}): Promise<GenerationRunResult> {
   const traceId = randomUUID();
   const sb = serverSupabase();
 
@@ -92,6 +107,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
     const dims = CANVAS_SIZES["3:4"];
     const referenceImage = await downloadRef(character.ref_path);
     ragSummary = inactiveVisualRag({ generationId, traceId }, ragEnabled);
+    await hooks.beforeSubmit?.();
     providerStartedAt = Date.now();
     result = await adapter.generateConcept({
       generationId,
@@ -168,6 +184,7 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
       });
     }
 
+    await hooks.beforeSubmit?.();
     providerStartedAt = Date.now();
     result = await adapter.generate({
       generationId,
@@ -195,11 +212,14 @@ export async function runGeneration(generationId: string): Promise<GenerationRun
   const ext = imageExtension(result.mime);
   if (!ext) throw new Error("unsupported provider image MIME type");
   const resultPath = `${gen.character_id}/${nanoid(12)}.${ext}`;
+  await hooks.beforeStore?.({ resultPath, model: result.model, prompt: result.prompt, bytes: result.buffer });
   const up = await uploadImage(RESULT_BUCKET, resultPath, result.buffer, {
     contentType: result.mime,
     upsert: false,
   });
-  if (up.error) throw up.error;
+  // An upload error can hide a committed object; the hook decides which it was.
+  if (up.error && !(await hooks.storeFailed?.(resultPath))) throw up.error;
+  await hooks.afterStore?.(resultPath);
 
   return {
     resultPath,
