@@ -15,7 +15,7 @@ export function DuoPresetsPanel({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+        <div className="text-[10px] uppercase text-[var(--muted)]">
           2인 구도 프리셋
         </div>
         {figureCount > 2 && (

@@ -7,7 +7,7 @@ import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
 export function AgreementFields({ value, onChange }: { value: Record<AgreementId, boolean>; onChange: (next: Record<AgreementId, boolean>) => void }) {
   const all = AGREEMENTS.every((item) => value[item.id]);
   return (
-    <fieldset className="space-y-2 rounded-2xl border border-[var(--border)] p-4">
+    <fieldset className="space-y-2 rounded-lg border border-[var(--border)] p-4">
       <legend className="px-1 text-xs font-medium">약관 동의</legend>
       <label className="flex items-center gap-2 border-b border-[var(--border)] pb-2 text-sm font-medium">
         <input type="checkbox" checked={all} onChange={(event) => onChange(Object.fromEntries(AGREEMENTS.map((item) => [item.id, event.target.checked])) as Record<AgreementId, boolean>)} />

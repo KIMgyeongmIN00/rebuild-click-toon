@@ -41,7 +41,7 @@ export function FigureControls({
   return (
     <div className="space-y-3">
       <div className="space-y-2">
-        <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+        <div className="text-[10px] uppercase text-[var(--muted)]">
           조작 모드
         </div>
         <div className="grid grid-cols-3 gap-1">

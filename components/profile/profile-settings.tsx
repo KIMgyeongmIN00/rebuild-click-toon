@@ -35,7 +35,7 @@ export function ProfileSettings() {
     return (
       <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
         <p className="text-sm text-[var(--muted)]">프로필을 불러오지 못했어요.</p>
-        <Button variant="outline" size="sm" className="rounded-md" onClick={() => void profile.refetch()}>다시 불러오기</Button>
+        <Button variant="outline" size="sm" onClick={() => void profile.refetch()}>다시 불러오기</Button>
       </div>
     );
   }
@@ -102,11 +102,11 @@ export function ProfileSettings() {
           <CreatorAvatar author={author} className="h-20 w-20" />
           <div className="flex flex-wrap gap-2">
             <input ref={file} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={pick} />
-            <Button variant="outline" className="rounded-md ps-3 pe-4" disabled={uploading} onClick={() => file.current?.click()}>
+            <Button variant="outline" className="ps-3 pe-4" disabled={uploading} onClick={() => file.current?.click()}>
               <ImagePlus aria-hidden="true" /> {uploading ? "저장하는 중…" : author.avatar ? "사진 바꾸기" : "사진 올리기"}
             </Button>
             {author.avatar && (
-              <Button variant="ghost" className="rounded-md ps-3 pe-4" disabled={uploading} onClick={removeAvatar}>
+              <Button variant="ghost" className="ps-3 pe-4" disabled={uploading} onClick={removeAvatar}>
                 <Trash2 aria-hidden="true" /> 지우기
               </Button>
             )}
@@ -123,7 +123,7 @@ export function ProfileSettings() {
             <Input id="nickname-input" value={value} maxLength={NICKNAME_MAX} placeholder={defaultCreatorName(author.id)} autoComplete="nickname"
               aria-invalid={!!error} aria-describedby="nickname-help" className="rounded-md sm:max-w-xs"
               onChange={(event) => { setDraft(event.target.value); setError(null); }} />
-            <Button type="submit" className="rounded-md" disabled={saving || !changed}>{saving ? "저장하는 중…" : "저장하기"}</Button>
+            <Button type="submit" disabled={saving || !changed}>{saving ? "저장하는 중…" : "저장하기"}</Button>
           </div>
           <p id="nickname-help" className="text-xs leading-relaxed text-[var(--muted)]">
             한글·영문·숫자·_ {NICKNAME_MIN}~{NICKNAME_MAX}자. 비워 두면 &lsquo;{defaultCreatorName(author.id)}&rsquo;로 보여요. 이메일은 다른 사람에게 보이지 않아요.

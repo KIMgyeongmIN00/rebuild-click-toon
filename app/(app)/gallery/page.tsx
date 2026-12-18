@@ -89,7 +89,7 @@ export default function GalleryPage() {
     <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-[var(--accent)]">MY COLLECTION</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--accent)]">MY COLLECTION</p>
           <h1 className="text-3xl font-semibold tracking-tight">내 작품</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">내 계정에서 만든 이미지를 한곳에 모아보세요.</p>
         </div>

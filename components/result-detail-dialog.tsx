@@ -132,7 +132,7 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
             <h2 id={titleId} className="line-clamp-2 break-words text-lg font-semibold leading-snug tracking-tight">{item.title || item.character_name}</h2>
             <p className="truncate text-xs text-[var(--muted)]">{meta}</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" aria-label="닫기" onClick={onClose} className="h-10 w-10 shrink-0 rounded-md text-[var(--muted)] hover:text-[var(--foreground)]">
+          <Button type="button" variant="ghost" size="icon" aria-label="닫기" onClick={onClose} className="h-10 w-10 shrink-0 text-[var(--muted)] hover:text-[var(--foreground)]">
             <X aria-hidden="true" />
           </Button>
         </header>
@@ -143,11 +143,11 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
           <div className="divide-y divide-[var(--border)] md:min-h-0 md:overflow-y-auto md:overscroll-contain md:border-l md:border-[var(--border)]">
             <div className="flex flex-col gap-2 p-5 text-sm">
               {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
-              <Link href={`/workshop?resume=${item.id}`} className={cn(buttonVariants({ size: "lg" }), "w-full rounded-md ps-3 pe-4")}>
+              <Link href={`/workshop?resume=${item.id}`} className={cn(buttonVariants({ size: "lg" }), "w-full ps-3 pe-4")}>
                 <PencilRuler aria-hidden="true" />
                 작업실에서 이어하기
               </Link>
-              <Button type="button" variant="secondary" size="lg" disabled={downloading} onClick={onDownload} className="w-full rounded-md ps-3 pe-4">
+              <Button type="button" variant="secondary" size="lg" disabled={downloading} onClick={onDownload} className="w-full ps-3 pe-4">
                 <Download aria-hidden="true" />
                 {downloading ? "내려받는 중…" : "원본 내려받기"}
               </Button>

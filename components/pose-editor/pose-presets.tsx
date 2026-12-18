@@ -43,7 +43,7 @@ export function PosePresets({
     <div className="space-y-4">
       {/* Built-in presets — 그룹별로 나눠 스캔 가능하게 */}
       <div className="space-y-3">
-        <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+        <div className="text-[10px] uppercase text-[var(--muted)]">
           자세 프리셋
         </div>
         {PRESET_GROUPS.map((g) => (
@@ -69,7 +69,7 @@ export function PosePresets({
 
       {/* Save current pose */}
       <div>
-        <div className="mb-1 text-[10px] uppercase tracking-wide text-[var(--muted)]">
+        <div className="mb-1 text-[10px] uppercase text-[var(--muted)]">
           현재 자세 저장
         </div>
         <div className="flex gap-1">
@@ -97,7 +97,7 @@ export function PosePresets({
       {/* Saved poses list */}
       {saved.length > 0 && (
         <div>
-          <div className="mb-1 text-[10px] uppercase tracking-wide text-[var(--muted)]">
+          <div className="mb-1 text-[10px] uppercase text-[var(--muted)]">
             저장한 자세
           </div>
           <div className="space-y-1">

@@ -30,7 +30,7 @@ export function SceneFigures({
 
   return (
     <div className="space-y-2">
-      <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">장면 구성 · {figures.length}/{MAX_FIGURES}</div>
+      <div className="text-[10px] uppercase text-[var(--muted)]">장면 구성 · {figures.length}/{MAX_FIGURES}</div>
       <ul className="grid grid-cols-3 gap-2">
         {figures.map((figure, index) => {
           const character = figure.characterId ? byId.get(figure.characterId) : null;

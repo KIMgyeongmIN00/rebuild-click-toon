@@ -50,8 +50,8 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "확인
         {description && <div id={`${id}-desc`} className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{description}</div>}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           {/* 취소가 DOM에서 먼저 와서 처음 포커스를 받는다 — Enter 한 번으로 실행되지 않게. */}
-          <Button type="button" variant="secondary" className="h-10 rounded-md sm:h-9" onClick={onCancel}>{cancelLabel}</Button>
-          <Button type="button" variant={tone === "danger" ? "danger" : "default"} className="h-10 rounded-md sm:h-9" onClick={onConfirm}>{confirmLabel}</Button>
+          <Button type="button" variant="secondary" className="h-10 sm:h-9" onClick={onCancel}>{cancelLabel}</Button>
+          <Button type="button" variant={tone === "danger" ? "danger" : "default"} className="h-10 sm:h-9" onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
     </div>

@@ -18,6 +18,14 @@
   --axis-x: #d64545;
   --axis-y: #3b9a4b;
   --axis-z: #3d6fd6;
+  /* Text protection over pictures: foreground steps only. The last stop keeps white text at
+     4.5:1 even over a white picture (80% → 6.0:1; 65% would be 3.9:1). */
+  --gradient-scrim: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--foreground) 5%, transparent),
+    color-mix(in srgb, var(--foreground) 25%, transparent) 50%,
+    color-mix(in srgb, var(--foreground) 80%, transparent)
+  );
 }
 
 @theme inline {

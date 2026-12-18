@@ -47,7 +47,7 @@ export default function CharactersPage() {
     <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">MY CHARACTERS</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--accent)]">MY CHARACTERS</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">캐릭터 보관함</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">나만의 캐릭터를 모아두고 장면에 불러와 보세요.</p>
         </div>

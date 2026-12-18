@@ -84,8 +84,8 @@ function Signup() {
       <div className="w-full max-w-[420px]">
         <Link href={`/login?next=${encodeURIComponent(next)}`} className="mb-8 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> 로그인으로 돌아가기</Link>
         {sentTo ? (
-          <div className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
-            <MailCheck size={36} className="mx-auto text-[var(--accent)]" aria-hidden="true" />
+          <div className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+            <MailCheck size={36} className="text-[var(--accent)]" aria-hidden="true" />
             <h1 className="text-xl font-semibold">메일함을 확인해 주세요</h1>
             <p className="text-sm leading-relaxed text-[var(--muted)]"><b className="text-[var(--foreground)]">{sentTo}</b>로 인증 메일을 보냈어요. 메일의 링크를 누르면 가입이 끝나고 바로 이어서 쓸 수 있어요.</p>
             <p className="text-xs text-[var(--muted)]">메일이 안 보이면 스팸함도 확인해 주세요.</p>
@@ -93,7 +93,7 @@ function Signup() {
         ) : (
           <>
             <div className="mb-6">
-              <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-[var(--accent)]">JOIN CLICKTOON</p>
+              <p className="mb-2 text-xs font-semibold text-[var(--accent)]">JOIN CLICKTOON</p>
               <h1 className="text-2xl font-semibold tracking-tight">이메일로 가입하기</h1>
               <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 AI 생성 10회를 쓸 수 있고, 쓴 만큼 24시간 뒤 다시 채워져요.</p>
             </div>
@@ -116,8 +116,8 @@ function Signup() {
                 <UserPlus size={15} /> {busy ? "가입하는 중…" : "가입하기"}
               </Button>
             </form>
-            {error && <p role="alert" className="mt-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-center text-xs text-[var(--danger)]">{error}</p>}
-            <p className="mt-6 text-center text-xs text-[var(--muted)]">이미 계정이 있나요? <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">로그인</Link></p>
+            {error && <p role="alert" className="mt-4 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs text-[var(--danger)]">{error}</p>}
+            <p className="mt-6 text-xs text-[var(--muted)]">이미 계정이 있나요? <Link href={`/login?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">로그인</Link></p>
           </>
         )}
       </div>
