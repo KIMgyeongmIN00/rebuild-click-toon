@@ -1,0 +1,26 @@
+루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
+
+# lib/observability/ — 오류 수집 (Sentry)
+
+기본은 꺼짐이다. 스위치·DSN·환경 이름이 모두 맞아야 켜지고, 브라우저는 방문자가 명시적으로 허용해야 보낸다.
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `config.ts` | 켜짐 판정(`reportingConfig`)과 브라우저 동의 판정. SDK를 import하지 않는다 |
+| `sanitize.ts` | 전송 허용 목록. 이벤트를 허용 필드만으로 다시 만든다 |
+| `report.ts` | 앱 코드가 쓰는 유일한 호출 `reportHandledError`, Next 요청 오류용 `reportRequestError`. SDK를 import하지 않는다 |
+| `sdk-options.ts` | 브라우저·Worker 공통 SDK 설정(수집 항목 전부 끔, 전송 직전 재검사) |
+| `browser.ts` | 브라우저 SDK 시작. 루트 `instrumentation-client.ts`가 동의 후에만 동적으로 불러온다 |
+| `worker.ts`, `worker-sdk.ts` | Worker 진입점(루트 `worker.ts`)용 래퍼. 켜진 요청이 처음 올 때만 SDK 모듈을 실행한다 |
+
+## 규칙
+- 앱 코드는 `report.ts`만 import한다. `@sentry/*`를 직접 import하지 않는다.
+- `reportHandledError`의 `operation`·`code`는 코드에 적은 고정 소문자 이름만. ID, 사용자 입력, 오류 원문, URL을 넣지 않는다. 형식이 어긋나면 고쳐 보내지 않고 버린다.
+- 보낼 필드를 늘리려면 `sanitize.ts`의 허용 목록과 `scripts/test-sentry-reporting.cjs`의 기대값을 같은 커밋에서 바꾼다. 오류 메시지, 요청 본문, 프롬프트, 이미지, 쿠키, 쿼리, 사용자 식별자는 추가하지 않는다.
+- Replay, 추적(tracing), 로그, 기본 통합은 켜지 않는다. SDK 네임스페이스 전체를 값으로 넘기지 않는다(번들이 커진다).
+- 설정 이름: 브라우저 `NEXT_PUBLIC_SENTRY_ENABLED`·`_DSN`·`_ENVIRONMENT`·`_RELEASE`(빌드 때 고정), Worker `SENTRY_ENABLED`·`SENTRY_DSN`·`SENTRY_ENVIRONMENT`·`SENTRY_RELEASE`. 환경 이름은 `production`·`preview`·`development`·`test`만.
+- 켜기, 실제 수신 확인, 릴리스·소스맵·알림 설정은 사용자 승인 후.
+
+## 테스트
+- `scripts/test-sentry-reporting.cjs`(정책·허용 목록), `test-sentry-browser.cjs`, `test-sentry-worker.cjs`(실제 SDK + 메모리 transport). 공용 준비는 `scripts/sentry-test-kit.cjs`.
+- `scripts/e2e-sentry-smoke.cjs` — 로컬 수집기로 빌드된 Worker와 브라우저를 검증. `npm test`에 포함되지 않는다. 실행법은 파일 머리 주석.
