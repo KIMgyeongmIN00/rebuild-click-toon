@@ -246,7 +246,7 @@ function Meta({
 }) {
   return (
     <div className={className}>
-      <dt className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+      <dt className="text-[10px] uppercase text-[var(--muted)]">
         {label}
       </dt>
       <dd className="text-sm">{value}</dd>

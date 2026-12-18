@@ -15,7 +15,7 @@ export function CanvasSizeSelector({
 
   return (
     <div className="space-y-2">
-      <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+      <div className="text-[10px] uppercase text-[var(--muted)]">
         캔버스 크기 (출력 비율)
       </div>
       <div className="grid grid-cols-5 gap-1">

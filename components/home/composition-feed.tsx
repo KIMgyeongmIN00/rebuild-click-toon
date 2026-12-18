@@ -351,11 +351,11 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
               ? <img ref={pictureRef} src={card.image} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} className="absolute inset-0 h-full w-full object-contain p-3" />
               : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
         </PictureAction>
-        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[10px] text-white">운영 예시</span>}
+        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--foreground)]/80 px-2 py-1 text-[10px] text-[var(--accent-fg)]">운영 예시</span>}
         {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">자세</span>}
         {card.kind === "preset" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">기본 구도</span>}
         {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/5 via-black/20 to-black/65 opacity-0 transition group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-[image:var(--gradient-scrim)] opacity-0 transition group-hover:opacity-100" />
         {card.target && <>
         <button type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
           className="peer absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-white drop-shadow transition group-hover:block focus-visible:block">

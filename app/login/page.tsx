@@ -83,7 +83,7 @@ function Login() {
       <div className="w-full max-w-[390px]">
         <Link href="/workshop" className="mb-10 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> 작업실로 돌아가기</Link>
         <div className="mb-8">
-          <p className="mb-3 text-xs font-semibold tracking-[0.16em] text-[var(--accent)]">WELCOME TO CLICKTOON</p>
+          <p className="mb-3 text-xs font-semibold text-[var(--accent)]">WELCOME TO CLICKTOON</p>
           <h1 className="text-3xl font-semibold tracking-tight">다시 만나 반가워요</h1>
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
             로그인하고 나만의 장면을 이어서 만들어 보세요.
@@ -146,12 +146,12 @@ function Login() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-[var(--muted)]">
+        <p className="mt-5 text-xs text-[var(--muted)]">
           처음이세요? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">이메일로 가입하기</Link>
         </p>
 
         {(error || oauthError) && (
-          <p role="alert" className="mt-4 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-center text-xs text-[var(--danger)]">
+          <p role="alert" className="mt-4 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs text-[var(--danger)]">
             {error ?? FRIENDLY.loginFailed}
           </p>
         )}
@@ -163,7 +163,7 @@ function Login() {
           initial={reducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: reducedMotion ? 0 : 0.65, duration: 0.9, ease: "easeOut" }}
-          className="absolute inset-0 bg-[#ebe4ef]"
+          className="absolute inset-0 bg-[var(--surface-2)]"
         />
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, x: "-25vw", y: 12 }}
@@ -174,7 +174,7 @@ function Login() {
           <svg role="img" aria-label="ClickToon 클릭툰" viewBox="150 790 1880 730" className="w-full">
             <image href="/brand/clicktoon-logo-original.png" width="2250" height="2135" />
           </svg>
-          <p className="mt-3 text-sm leading-relaxed tracking-wide text-[#756487] md:mt-6">상상하던 장면, 클릭으로 시작해요.</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--accent)] md:mt-6">상상하던 장면, 클릭으로 시작해요.</p>
         </motion.div>
       </section>
     </main>

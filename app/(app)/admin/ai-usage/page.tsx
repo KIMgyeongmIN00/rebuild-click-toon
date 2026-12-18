@@ -166,7 +166,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
             spellCheck={false} autoComplete="off" aria-invalid={invalidId} aria-describedby={invalidId ? "ai-lookup-error" : undefined}
             className="h-10 rounded-md" />
         </div>
-        <Button type="submit" className="h-10 rounded-md">조회</Button>
+        <Button type="submit" className="h-10">조회</Button>
         {(lookupId || invalidId) && <Link href="/admin/ai-usage" prefetch={false} className={`inline-flex min-h-10 items-center rounded px-2 text-sm underline underline-offset-4 ${focus}`}>전체 조회</Link>}
         {invalidId && <p id="ai-lookup-error" role="alert" className="w-full text-sm text-[var(--danger)]">36자리 ID를 입력해 주세요.</p>}
       </form>

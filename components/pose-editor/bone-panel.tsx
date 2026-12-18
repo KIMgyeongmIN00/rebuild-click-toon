@@ -35,7 +35,7 @@ export function BonePanel({
       <div className="space-y-2">
         {GROUPS.map((g) => (
           <div key={g}>
-            <div className="mb-1 text-[10px] uppercase tracking-wide text-[var(--muted)]">
+            <div className="mb-1 text-[10px] uppercase text-[var(--muted)]">
               {g}
             </div>
             <div className="flex flex-wrap gap-1">

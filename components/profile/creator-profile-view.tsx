@@ -41,7 +41,7 @@ export function CreatorProfileView({ creator }: { creator: PublicAuthor }) {
         ) : works.isError && !items.length ? (
           <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
             <p className="text-sm text-[var(--muted)]">작품을 불러오지 못했어요.</p>
-            <Button variant="outline" size="sm" className="rounded-md" onClick={() => void works.refetch()}>다시 불러오기</Button>
+            <Button variant="outline" size="sm" onClick={() => void works.refetch()}>다시 불러오기</Button>
           </div>
         ) : !items.length ? (
           <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
@@ -61,7 +61,7 @@ export function CreatorProfileView({ creator }: { creator: PublicAuthor }) {
             {works.isFetchNextPageError && (
               <div role="alert" className="flex items-center justify-center gap-3 pt-2 text-sm text-[var(--muted)]">
                 <span>작품을 더 불러오지 못했어요.</span>
-                <Button variant="outline" size="sm" className="rounded-md" onClick={() => void works.fetchNextPage()}>다시 불러오기</Button>
+                <Button variant="outline" size="sm" onClick={() => void works.fetchNextPage()}>다시 불러오기</Button>
               </div>
             )}
             {works.hasNextPage && <div ref={sentinel} aria-hidden="true" className="h-px" />}

@@ -31,7 +31,7 @@ export function RenderModeSelector({
 }) {
   return (
     <div className="space-y-2">
-      <div className="text-[10px] uppercase tracking-wide text-[var(--muted)]">
+      <div className="text-[10px] uppercase text-[var(--muted)]">
         출력 모드
       </div>
       <div className="grid grid-cols-2 gap-2">

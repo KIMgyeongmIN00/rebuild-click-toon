@@ -50,7 +50,7 @@ function MyPageTabs() {
   return (
     <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
       <div className="mb-8">
-        <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-[var(--accent)]">MY ACCOUNT</p>
+        <p className="mb-2 text-xs font-semibold text-[var(--accent)]">MY ACCOUNT</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">마이페이지</h1>
       </div>
       <div className="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">

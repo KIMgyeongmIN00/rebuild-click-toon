@@ -38,7 +38,7 @@ export function ResultTitleForm({ id, title, onSaved, className = "space-y-2 tex
           placeholder="제목을 붙여 보세요" autoComplete="off" aria-invalid={!parsed.success} aria-describedby="result-title-hint"
           className="h-10 min-w-0 rounded-md"
         />
-        <Button type="submit" variant="secondary" size="lg" disabled={saving || !parsed.success || unchanged} className="rounded-md px-4">
+        <Button type="submit" variant="secondary" size="lg" disabled={saving || !parsed.success || unchanged} className="px-4">
           {saving ? "저장 중…" : "저장"}
         </Button>
       </div>

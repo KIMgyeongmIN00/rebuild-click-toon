@@ -51,10 +51,10 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 | 용도 | 규칙 |
 | --- | --- |
 | 브랜드 면(히어로 배경, 강조 띠) | `--accent` → `--surface-2`, 또는 `--surface-2` → `--background`. 은은하게, 면 하나에 한 번 |
-| 이미지 위 글자 보호(오버레이) | `--foreground`의 투명도 단계(`/0` → `/60`). `black/65` 대신 |
+| 이미지 위 글자 보호(오버레이) | `--gradient-scrim`(`--foreground` 5% → 25% → 80%). 흰 글자가 놓이는 마지막 단계는 흰 그림 위에서도 4.5:1이 되도록 80%다(65%는 3.9:1). `black/65` 대신 |
 | 버튼·입력·카드 테두리 | 그라데이션 쓰지 않는다. 단색 토큰만 |
 
-- 자주 쓰면 `app/globals.css`에 `--gradient-brand`, `--gradient-scrim` 같은 역할 이름으로 정의해 재사용한다.
+- `--gradient-scrim`은 `app/globals.css`에 있다(`bg-[image:var(--gradient-scrim)]`). 브랜드 면도 자주 쓰면 `--gradient-brand` 같은 역할 이름으로 정의해 재사용한다.
 - 그라데이션 위 글자는 대비 4.5:1을 가장 밝은 지점 기준으로 확인한다.
 
 ### 글꼴 (개편)
@@ -172,16 +172,16 @@ Tailwind 예:
 
 ## 9. 개편 적용 현황
 
-2026-12-16 소스 대조 기준이다. 2026-11-28에 정한 개편 목표는 유지한다. 화면을 고칠 때 해당 항목부터 맞추고 [동기화 체크리스트](docs/rebuild/features/design-system/README.md#개편-동기화)와 이 표를 함께 갱신한다.
+2026-12-18 소스 대조 기준이다(`scripts/test-design-system.cjs`·`test-design-system-ui.cjs`가 지킨다). 2026-11-28에 정한 개편 목표는 유지한다. 화면을 고칠 때 해당 항목부터 맞추고 [동기화 체크리스트](docs/rebuild/features/design-system/README.md#개편-동기화)와 이 표를 함께 갱신한다.
 
 | 항목 | 현재 코드 | 목표 |
 | --- | --- | --- |
-| 색상 | [CSS](app/globals.css)의 `:root` 16개 값은 2장과 일치한다. [로그인](app/login/page.tsx)은 일부 색을 직접 지정한다. | 같은 값도 역할별 토큰으로 참조 |
+| 색상 | [CSS](app/globals.css)의 `:root` 16개 값은 2장과 일치한다. 로그인·가입은 토큰만 쓴다. 그 밖의 `app`·`components` TSX에 `black`/`white` 유틸리티 64줄(30개 파일), 16진수 직접 지정 41줄(15개 파일)이 남아 있다. | 같은 값도 역할별 토큰으로 참조 |
 | 글꼴 | [루트 레이아웃](app/layout.tsx)의 Geist를 `--font-sans`에 연결 | Pretendard 자체 호스팅 |
-| 버튼·입력 | [Button](components/ui/button.tsx) 기본·큰 버튼과 [Input](components/ui/input.tsx)·[Textarea](components/ui/textarea.tsx)는 `rounded-xl`, 작은 버튼은 `rounded-lg`. [확인 창](components/ui/confirm-dialog.tsx)은 버튼에 `rounded-md`를 별도 적용 | 기본 `rounded-md`, 작은 버튼 `rounded` |
-| 카드 | [Card](components/ui/card.tsx)는 `rounded-2xl` | `rounded-lg` |
-| 자간 | `app`·`components`의 TSX 16개 파일에서 `tracking-wide` 14회, 양수 임의 자간 5회 | `tracking-normal` 또는 `tracking-tight` |
-| 그라데이션 | [홈 피드](components/home/composition-feed.tsx)의 호버 오버레이는 `from-black/5 via-black/20 to-black/65` | `--foreground` 투명도 단계 |
-| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입·[요금제](<app/(app)/pricing/page.tsx>)에 가운데 정렬 문구가 남아 있다. | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
+| 버튼·입력 | [Button](components/ui/button.tsx)·[Input](components/ui/input.tsx)·[Textarea](components/ui/textarea.tsx)는 `rounded-md`, 작은 버튼은 `rounded`. 호출부의 중복 `rounded-md`는 지웠다. 공통 컴포넌트를 쓰지 않는 버튼(작업실 도구 막대의 캡슐 등)은 화면별 검수 대상 | 기본 `rounded-md`, 작은 버튼 `rounded` |
+| 카드 | [Card](components/ui/card.tsx)는 `rounded-lg`. 화면에서 직접 쓴 `rounded-2xl`·`rounded-3xl`이 58줄(33개 파일) 남아 있다. | `rounded-lg` |
+| 자간 | [요금제](<app/(app)/pricing/page.tsx>)의 양수 임의 자간 1회만 남았다(결제 화면 작업과 함께 고친다). | `tracking-normal` 또는 `tracking-tight` |
+| 그라데이션 | [홈 피드](components/home/composition-feed.tsx)의 호버 오버레이와 "운영 예시" 표시는 `--gradient-scrim`·`--foreground` 80%를 쓴다. | `--foreground` 투명도 단계 |
+| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입의 폼 쪽 문구는 왼쪽 정렬이고, 로그인 브랜드 면의 로고와 그 아래 한 줄만 가운데다. [요금제](<app/(app)/pricing/page.tsx>)와 결제 결과·빈 상태 등에 가운데 정렬 문구가 남아 있다(`text-center` 40줄, 28개 파일 — 카드 캡션 포함). | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
 | 이미지 | [홈 예시 카드](lib/home/example-feed.ts)는 WebP, 상세·대표 이미지는 JPG다. 스타일 썸네일 17개와 예시 캐릭터 3개도 JPG다. | 표시용은 고화질 WebP. 모델 입력과 생성 결과는 5장 기준 유지 |
 | 별점·후기·알약 라벨·이모지 | 화면별 검수 필요 | 3장의 금지 요소 제거. 운영 예시 등 출처 표시는 유지 |
