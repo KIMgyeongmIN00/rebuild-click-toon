@@ -14,13 +14,20 @@ function read(key: string): string | null {
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 
+// A failed write must not leave an earlier grant active for the rest of this visit.
+let deniedInMemory = false;
+
 export function readConsent(): Consent | null {
+  if (deniedInMemory) return "denied";
   const value = read(CONSENT_KEY);
   return value === "granted" || value === "denied" ? value : null;
 }
 
 export function writeConsent(value: Consent) {
-  try { window.localStorage.setItem(CONSENT_KEY, value); } catch { /* lasts for this visit */ }
+  try {
+    window.localStorage.setItem(CONSENT_KEY, value);
+    deniedInMemory = false;
+  } catch { deniedInMemory = true; }
   window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 

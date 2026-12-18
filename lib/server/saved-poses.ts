@@ -67,11 +67,14 @@ export async function toEntries(rows: SavedPoseRow[]): Promise<(SavedScene & { r
  * Owner-only views (gallery, workshop) use toEntries.
  */
 export function toPublicEntry(row: SavedPoseRow): SavedScene & { resultUrl?: string | null; description?: string | null } {
+  // Older rows may predate the current settings schema. Keep any valid figures in that case.
+  const data = cleanPayload(row.scope, { ...row.data, scope: row.scope }) ??
+    (row.scope === "scene" ? cleanPayload("scene", { figures: row.data?.figures }) ?? { figures: [] } : {});
   return {
-    ...(row.data as object), id: row.id, name: row.name, scope: row.scope, tags: row.tags ?? [], createdAt: Date.parse(row.created_at),
-    visibility: row.visibility, collectionId: row.collection_id,
+    ...data, id: row.id, name: row.name, scope: row.scope, tags: row.tags ?? [], createdAt: Date.parse(row.created_at),
+    visibility: row.visibility, collectionId: null,
     thumbUrl: row.thumb_path ? publicImageUrl("saved", row.id) : null,
-    resultGenerationId: row.result_generation_id,
+    resultGenerationId: row.visibility === "with_image" ? row.result_generation_id : null,
     resultUrl: row.visibility === "with_image" && row.result_generation_id ? publicImageUrl("result", row.result_generation_id) : null,
     description: row.description ?? null,
   } as SavedScene & { resultUrl?: string | null; description?: string | null };

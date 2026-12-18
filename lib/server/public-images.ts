@@ -29,10 +29,10 @@ export async function publicImageSource(kind: PublicImageKind, id: string): Prom
     const { data } = await sb.from("saved_poses").select("thumb_path").eq("id", id).is("deleted_at", null).neq("visibility", "private").maybeSingle();
     return data?.thumb_path ? { bucket: THUMB_BUCKET, path: data.thumb_path as string } : null;
   }
-  const { data } = await sb.from("generations").select("result_path,status,visibility").eq("id", id).maybeSingle();
+  const { data } = await sb.from("generations").select("owner,result_path,status,visibility").eq("id", id).maybeSingle();
   if (!data?.result_path || data.status !== "done") return null;
   if (data.visibility === "private") {
-    const shown = await sb.from("saved_poses").select("id").eq("result_generation_id", id).is("deleted_at", null).eq("visibility", "with_image").limit(1);
+    const shown = await sb.from("saved_poses").select("id").eq("result_generation_id", id).eq("owner", data.owner).is("deleted_at", null).eq("visibility", "with_image").limit(1);
     if (!shown.data?.length) return null;
   }
   return { bucket: RESULT_BUCKET, path: data.result_path as string };

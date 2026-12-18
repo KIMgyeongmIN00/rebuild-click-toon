@@ -45,8 +45,8 @@ Module._load = function (name, ...args) {
       failureCalls.push(params);
       return { data: transitionedRows, error: failureRpcError };
     },
-      // The account's analytics choice (cookie banner); no choice yet means allowed.
-      auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: {} } } }) } } }),
+      // CookieConsent synced the domestic policy to this account.
+      auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: { analytics_consent: true } } } }) } } }),
   };
   return originalLoad.call(this, name, ...args);
 };
