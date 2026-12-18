@@ -17,7 +17,6 @@ const structuredData = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      // TODO(seo): url → BRAND_URL (lib/seo/site.ts) once the clicktoon.site landing page is live.
       url: SITE_URL,
       logo: `${SITE_URL}/brand/clicktoon-logo-original.png`,
       sameAs: [] as string[],

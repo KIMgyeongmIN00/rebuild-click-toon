@@ -3,7 +3,7 @@
  * 개인정보 보호법 제30조 처리방침). Change them here only.
  */
 export const BUSINESS = {
-  /** TODO(confirm): 상호 정식 명칭 — the representative wrote "헤v브"; confirm the exact spelling. */
+  /** 상호 정식 표기는 확인 중이다. 확인 전에는 바꾸지 않는다 (docs/rebuild/features/payments/todo-details.md). */
   legalName: "헤v브",
   serviceName: "클릭툰",
   representative: "윤세나",

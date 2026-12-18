@@ -619,7 +619,7 @@ function SceneGizmo({
           // and store it as-is. We do NOT clamp or re-apply the quaternion here —
           // doing so forced a quaternion→Euler→quaternion round trip that snapped
           // the rotation at gimbal-lock and bent it onto the wrong axis. Per-axis
-          // human limits are applied only on the slider path (BonePanel).
+          // limits (limits.ts) are applied only when a preset or saved pose is applied.
           const rest = target.userData.restQuat as THREE.Quaternion | undefined;
           if (!rest) {
             onRotateBone(figureId, bone, [
