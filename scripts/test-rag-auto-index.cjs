@@ -122,6 +122,7 @@ function query(table) {
 }
 function rpcResult(name, args) {
   state.rpc.push([name, args]);
+  if (name === "generation_reap_candidates") return { data: [], error: null };
   if (name === "claim_visual_index_job") return { data: state.claimError ? null : [state.claim], error: state.claimError };
   if (name === "finish_visual_index_job") return { data: !state.finishError, error: state.finishError };
   if (name === "store_visual_index_result") return { data: state.storeError ? null : state.store, error: state.storeError };
@@ -457,21 +458,13 @@ test("the index endpoint answers 2xx on failures (no QStash retry) and chains th
 });
 
 test("the reaper keeps failing stuck generations when index dispatch fails, and dispatches only when switched on", async () => {
-  const reaped = [];
-  const generationsQuery = {
-    update(values) { reaped.push(values); return this; },
-    in() { return this; }, lt() { return this; }, is() { return this; },
-    select: async () => ({ data: [], error: null }),
-  };
-  const originalFrom = sb.from;
-  sb.from = (table) => table === "generations" ? generationsQuery : originalFrom(table);
   try {
     process.env.RAG_AUTO_INDEX = "true";
     state.reconcile = { data: null, error: { code: "08006" } };
     state.dispatch = { data: null, error: { code: "08006" } };
     const response = await reapRoute.POST(request({}));
     assert.equal(response.status, 200);
-    assert.equal(reaped.length, 2);
+    assert.equal(calls("generation_reap_candidates").length, 1);
     await flush();
     assert.ok(calls("take_visual_index_dispatch").length === 1);
 
@@ -479,9 +472,8 @@ test("the reaper keeps failing stuck generations when index dispatch fails, and 
     delete process.env.RAG_AUTO_INDEX;
     await reapRoute.POST(request({}));
     await flush();
-    assert.equal(state.rpc.filter(([name]) => name !== "credit_refund").length, 0);
+    assert.equal(state.rpc.filter(([name]) => name !== "generation_reap_candidates").length, 0);
   } finally {
-    sb.from = originalFrom;
     delete process.env.RAG_AUTO_INDEX;
   }
 });

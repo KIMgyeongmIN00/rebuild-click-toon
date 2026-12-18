@@ -10,22 +10,6 @@ import { logFailure } from "@/lib/server/log";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// QStash 작업 시도는 최대 15분, 최대 2회다. 여유 시간을 더해 고아 작업을 정리한다.
-// (워커 사망·타임아웃 등 결과 없는 유실 대비 — SDD D5 / 사용자 #8)
-// QStash 스케줄(scripts/qstash-schedules.mjs)이 QStash 서명으로만 호출한다.
-// 큐 대기가 무제한으로 길어지면 이 시간만으로 실제 실행 여부를 보장할 수 없다.
-const STUCK_MINUTES = 150;
-// A job is claimed (queued -> processing) as soon as QStash delivers it, which
-// takes seconds, and a failed first delivery is retried within about a minute.
-// A job still queued after this was never delivered (e.g. the publish after the
-// DB commit failed), so nothing will ever run it.
-const NEVER_STARTED_MINUTES = 20;
-
-const REAPS = [
-  { statuses: ["queued"], minutes: NEVER_STARTED_MINUTES, message: "시간 초과 — 작업이 시작되지 않음 (backstop reaper)" },
-  { statuses: ["queued", "processing"], minutes: STUCK_MINUTES, message: "시간 초과 — 워커 응답 없음 (backstop reaper)" },
-] as const;
-
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text();
@@ -50,23 +34,25 @@ export async function POST(req: NextRequest) {
     }));
 
     const sb = serverSupabase();
-    const data: { id: string; owner: string; kind: string; provider: string; created_at: string; updated_at: string }[] = [];
-    for (const reap of REAPS) {
-      const cutoff = new Date(Date.now() - reap.minutes * 60 * 1000).toISOString();
-      const { data: rows, error } = await sb
-        .from("generations")
-        .update({ status: "failed", error_message: reap.message, updated_at: new Date().toISOString() })
-        .in("status", [...reap.statuses])
-        .lt("updated_at", cutoff)
-        .is("result_path", null) // 결과가 이미 있으면(=완료) reap 금지 (안전 가드)
-        .select("id,owner,kind,provider,created_at,updated_at");
-      if (error) throw error;
-      data.push(...(rows ?? []));
-    }
-    // reaped 건 예약 크레딧 환불 (멱등; 차감 없었으면 no-op).
-    const ids = data.map((r) => r.id);
-    for (const id of ids) {
-      await sb.rpc("credit_refund", { p_generation: id });
+    // 0022 selects at most 40 jobs and rechecks the deadline under the row lock.
+    // A broken ledger must not roll back the rest of the batch.
+    const { data: candidates, error } = await sb.rpc("generation_reap_candidates");
+    if (error) throw error;
+    const pending: { id: string }[] = candidates ?? [];
+    const data: unknown[] = [];
+    let failures = 0;
+    for (let i = 0; i < pending.length; i += 8) {
+      const results = await Promise.allSettled(pending.slice(i, i + 8).map(async ({ id }) => {
+        const result = await sb.rpc("fail_generation_atomic", {
+          p_generation: id, p_message: null, p_reap: true,
+        });
+        if (result.error) throw result.error;
+        return result.data ?? [];
+      }));
+      for (const result of results) {
+        if (result.status === "fulfilled") data.push(...result.value);
+        else failures += 1;
+      }
     }
     after(async () => {
       for (let index = 0; index < data.length; index += 10) {
@@ -74,7 +60,8 @@ export async function POST(req: NextRequest) {
           trackGenerationOutcome(row, "failed", false, "timeout")));
       }
     });
-    return NextResponse.json({ reaped: ids.length });
+    if (failures) throw new Error("GENERATION_REAP_INCOMPLETE");
+    return NextResponse.json({ reaped: data.length });
   } catch (e) {
     logFailure("jobs/reap", e);
     return NextResponse.json(

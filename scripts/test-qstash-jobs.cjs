@@ -14,19 +14,13 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
 ).outputText, filename);
 
 const generationId = "11111111-2222-4333-8444-555555555555";
-let published, verifyCalls, signatureValid, claim, rowStatus, runImpl, calls, reapCutoff;
+let published, verifyCalls, signatureValid, claim, rowStatus, runImpl, calls, reapQueryName;
 beforeEach(() => {
   published = []; verifyCalls = []; signatureValid = true; claim = true; rowStatus = "processing";
-  calls = []; reapCutoff = null;
+  calls = []; reapQueryName = null;
   runImpl = async () => ({ resultPath: "c/x.png", model: "m", prompt: "p", audit: { provider: "openai", model: "m", requestId: null, durationMs: 5, usage: null } });
 });
 
-const reapQuery = {
-  update() { return this; }, in() { return this; },
-  lt(_field, value) { reapCutoff = value; return this; },
-  is() { return this; },
-  select() { return Promise.resolve({ data: [], error: null }); },
-};
 const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
@@ -39,9 +33,8 @@ Module._load = function (name, ...args) {
       },
     },
     "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} },
-    "@/lib/supabase/server": { serverSupabase: () => ({ from: (table) => table === "generations" && calls.at(-1) !== "reap"
-      ? { select() { return this; }, eq() { return this; }, async maybeSingle() { calls.push("read-status"); return { data: { status: rowStatus }, error: null }; } }
-      : reapQuery }) },
+    "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async (name) => { reapQueryName = name; return { data: [], error: null }; },
+      from: () => ({ select() { return this; }, eq() { return this; }, async maybeSingle() { calls.push("read-status"); return { data: { status: rowStatus }, error: null }; } }) }) },
     "@/lib/generation/finalize": {
       markProcessing: async () => { calls.push("claim"); return claim; },
       markDone: async (id, out) => { calls.push(["done", id, out.resultPath]); },
@@ -156,7 +149,7 @@ test("the reaper accepts a signed QStash schedule call", async () => {
   const response = await withEnv(env, () => { calls.push("reap"); return reap.POST(request("{}")); });
   assert.equal(response.status, 200);
   assert.equal(verifyCalls.at(-1).url, "https://app.example/api/jobs/reap");
-  assert.ok(reapCutoff, "reaper query ran");
+  assert.equal(reapQueryName, "generation_reap_candidates");
   signatureValid = false;
   const forged = await withEnv(env, () => { calls.push("reap"); return reap.POST(request("{}")); });
   assert.equal(forged.status, 401);

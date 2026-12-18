@@ -18,6 +18,8 @@
 
 0015는 2026-12-07 운영에 적용했다. 0017 AI 호출 추적 원장(`ai_call_events` 및 service-role 전용 기간·작업·모델별 집계 RPC)과 0018 내 작품 제목(`generations.title`, nullable. 공개 결과의 제목은 공개 화면에도 보인다)은 2026-12-08 운영에 적용했다.
 
+0022 실패 확정·크레딧 반환은 로컬 검증만 완료했다. 서버 전용 `fail_generation_atomic`·`generation_reap_candidates`·`generation_refund_audit`를 사용한다. 앱 전환 전 기존 유료 대기 건을 비우고 주문 연결을 확인한다. [검증 내역](../../docs/rebuild/common/sprint-B.md)
+
 ## 새 변경 절차
 1. 다음 번호로 `000N_<이름>.sql` + `000N_<이름>_verify.sql`.
 2. 마이그레이션:

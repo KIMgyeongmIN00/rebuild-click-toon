@@ -5,7 +5,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `run.ts` | `runGeneration`: 레퍼런스 다운로드 → 선택적 시각 참고 검색 → 생성 전 분석 모드(`PRE_ANALYSIS_MODE`)에 따른 방향 블록·분석 → `buildPrompt` → 어댑터 → R2 우선 `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
-| `finalize.ts` | 상태 전이. 비종료 상태에서만 진행(멱등), 실패 시 `credit_refund` |
+| `finalize.ts` | 상태 전이. 비종료 상태에서만 진행(멱등), 실패 시 `fail_generation_atomic`(0022)에서 전이와 차감 반환을 함께 확정 |
 | `characters.ts`, `figures.ts` | 장면에서 캐릭터 순서·피규어 정보 추출. 순서가 `[IMAGE 1..N]` |
 | `usage.ts`, `estimated-cost.ts`, `provider-audit.ts` | 모델이 보고한 토큰, 추정 원가, 감사 기록(검증된 메타만) |
 | `pre-analysis.ts` | QA-02 생성 전 분석. `PRE_ANALYSIS_MODE` = `off`(기본, 블록 없음) · `facing`(리그로 계산한 몸·머리 방향과 카메라 각도 블록만, 호출 없음) · `full`(분석 호출, 실패하면 facing 블록으로 대체). 옛 `PRE_ANALYSIS_ENABLED=true`는 full이다. 분석 호출(모델 `OPENAI_ANALYSIS_MODEL` → `OPENAI_POSE_MODEL` → 기본값), 20초 제한. 서버 검증(`validateSceneAnalysis`)이 피규어 번호·수, 리그 방향, 카메라 각도, 캡처 잘림을 스냅샷으로 고정한다. 절대 throw하지 않고 실패 사유를 `PreAnalysisRecord`로 남긴다 |

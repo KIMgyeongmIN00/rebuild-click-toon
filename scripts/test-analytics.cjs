@@ -27,6 +27,8 @@ const sdk = {
 };
 let transitionedRows = [];
 let dbSelection;
+let failureRpcError;
+const failureCalls = [];
 const query = {
   update() { return this; }, eq() { return this; }, in() { return this; },
   async select(selection) { dbSelection = selection; return { data: transitionedRows, error: null }; },
@@ -38,7 +40,11 @@ Module._load = function (name, ...args) {
     createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
   };
   if (name === "@/lib/supabase/server") return {
-    serverSupabase: () => ({ from: () => query, rpc: async () => ({ error: null }),
+    serverSupabase: () => ({ from: () => query, rpc: async (name, params) => {
+      assert.equal(name, "fail_generation_atomic");
+      failureCalls.push(params);
+      return { data: transitionedRows, error: failureRpcError };
+    },
       // The account's analytics choice (cookie banner); no choice yet means allowed.
       auth: { admin: { getUserById: async () => ({ data: { user: { user_metadata: {} } } }) } } }),
   };
@@ -207,6 +213,18 @@ test("generation result emits only on actual transition, not duplicate callbacks
   const failure = deliveries.at(-1).events[0];
   assert.equal(failure.properties.failure_type, "rate_limit");
   assert.ok(!JSON.stringify(failure).includes("secret"));
+});
+
+test("generation failure propagates the atomic RPC error and emits no event", async () => {
+  const before = deliveries.length;
+  failureRpcError = new Error("simulated rollback");
+  try {
+    await assert.rejects(markFailed("g3", "x".repeat(1400), false, "attempt"), /simulated rollback/);
+    assert.deepEqual(failureCalls.at(-1), {
+      p_generation: "g3", p_message: "x".repeat(1000), p_attempt_id: "attempt", p_reap: false,
+    });
+    assert.equal(deliveries.length, before);
+  } finally { failureRpcError = null; }
 });
 
 test("every event is documented and has a real call site; every declared location exists", () => {
