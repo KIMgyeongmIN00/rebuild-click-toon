@@ -101,3 +101,22 @@ test("HTTP retries transient completion failures, acknowledges a permanent amoun
   assert.equal(await (await send()).text(), "SUCCESS");
   assert.equal(refunds, 0);
 });
+
+test("payment failures that need a person reach the error reporter with fixed labels only", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const reporting = require("../lib/observability/report.ts");
+  const { POST } = require("../app/api/payments/payapp/feedback/route.ts");
+  const send = () => POST({text: async () => new URLSearchParams({
+    var1: "pa_" + "c".repeat(32), mul_no: "test-provider-id", pay_state: "4", price: "39000",
+  }).toString()});
+  const seen = [];
+  reporting.setErrorSink((item) => seen.push(item));
+  try {
+    for (const next of [{data:"needs_refund"}, {error:{message:"PRICE_MISMATCH pa_cccc"}}, {error:{message:"temporary"}}, {data:"paid"}]) {
+      response = next;
+      await send();
+    }
+  } finally { reporting.setErrorSink(null); }
+  assert.deepEqual(seen.map(({tags}) => tags.operation), ["payment.auto_refund", "payment.complete_rejected", "payment.complete"]);
+  assert.doesNotMatch(JSON.stringify(seen), /test-provider-id|pa_|PRICE_MISMATCH/);
+});

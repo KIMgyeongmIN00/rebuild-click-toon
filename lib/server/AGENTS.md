@@ -25,4 +25,4 @@
 
 - 서버 실패 로그는 `log.ts`의 `logFailure`를 쓴다. 오류 객체를 `console.error`에 그대로 넣지 않는다.
 
-큐의 `logFailure`는 고정된 작업 이름만 `reportHandledError`에 전달한다. 오류 원문·로그 문맥은 외부 보고에 섞지 않는다.
+`logFailure`는 `lib/observability/failures.ts` 목록에 있는 실패만 고정된 이름으로 `reportHandledError`에 전달한다. 오류 원문·로그 문맥은 외부 보고에 섞지 않는다.

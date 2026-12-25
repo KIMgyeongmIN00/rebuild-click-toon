@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { PAY_STATE, cancelPayment, payAppConfig, verifyFeedback } from "@/lib/payments/payapp";
+import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,13 +39,14 @@ export async function POST(req: Request) {
     if (error) {
       // A wrong price or a different payment is never retried into success; anything else is retried by PayApp.
       const final = /PRICE_MISMATCH|ORDER_NOT_FOUND|ORDER_ALREADY_PAID_OTHER|ORDER_NOT_PENDING|ADMIN_PLAN_ACTIVE/.test(error.message);
-      console.error("[payapp/feedback] complete failed");
+      // Only the DB code: the message may carry order or provider values.
+      logFailure(final ? "payapp/feedback complete rejected" : "payapp/feedback complete failed", { code: error.code });
       return final ? reply("SUCCESS") : reply("FAIL", 500);
     }
     if (data === "needs_refund") {
       // Two windows paid while a pass was active: refund this one in full right away.
       const refund = await cancelPayment(config, mulNo, "이용 중인 플랜이 있어 결제를 자동 취소합니다.");
-      if (!refund.ok) console.error("[payapp/feedback] auto refund failed — refund manually");
+      if (!refund.ok) logFailure("payapp/feedback auto refund failed", "refund manually");
       else console.warn("[payapp/feedback] second pass refunded");
       return reply("SUCCESS");
     }
@@ -55,7 +57,7 @@ export async function POST(req: Request) {
   if (PAY_STATE.canceled.has(state) || PAY_STATE.partialCancel.has(state)) {
     const { data, error } = await sb.rpc("cancel_payapp_order", { p_order_id: orderId, p_mul_no: mulNo, p_reason: form.get("cancelmemo") || `pay_state ${state}` });
     if (error) {
-      console.error("[payapp/feedback] cancel failed");
+      logFailure("payapp/feedback cancel failed", { code: error.code });
       return /ORDER_NOT_FOUND|ORDER_ALREADY_PAID_OTHER/.test(error.message) ? reply("SUCCESS") : reply("FAIL", 500);
     }
     if (data === "paid_canceled") console.warn("[payapp/feedback] paid order canceled — plan and credits taken back");
