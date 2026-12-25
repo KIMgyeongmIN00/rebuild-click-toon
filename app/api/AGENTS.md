@@ -29,7 +29,7 @@
 | `dev/ultimate-rig` | 개발 전용 |
 
 ## 규칙
-1. 사용자 API는 맨 위에서 `getSessionUser()`(`lib/supabase/session.ts`). 없으면 401.
+1. 사용자 API는 맨 위에서 `getSessionUser()`(`lib/supabase/session.ts`). 없으면 401. 새로 만드는 `POST`는 이어서 `hasRequiredAgreements`를 확인한다(403 `AGREEMENTS_REQUIRED`, `scripts/test-sprint-privacy-auth.cjs`).
 2. 관리자 환불은 `isAdmin(user)`가 아니면 404. 시연 토글은 전용 비밀값이 없거나 다르면 404.
 3. 서버 간 호출은 서명 검증 전에 아무것도 쓰지 않는다.
 4. 입력은 zod로 파싱. 클라이언트가 보낸 금액·크레딧·플랜·소유자 ID는 쓰지 않고 서버에서 다시 구한다.

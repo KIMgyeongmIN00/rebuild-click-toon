@@ -17,7 +17,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
 let response, calls, refunds;
 const load = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "@/lib/supabase/session") return { getSessionUser: async () => ({ id: "member" }) };
+  if (name === "@/lib/supabase/session") return { getSessionUser: async () => ({ id: "member", user_metadata: { agreements: { age14: true, terms: true, privacy: true } } }) };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => ({
     rpc: async (fn, params) => { calls.push({fn, params}); return response; },
   }) };

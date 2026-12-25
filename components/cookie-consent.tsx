@@ -2,18 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { analyticsConsented, CONSENT_EVENT, readConsent, readCountry, writeConsent, writeCountry } from "@/lib/analytics/consent";
+import { syncAccountConsent } from "@/lib/analytics/account-consent";
+import { CONSENT_EVENT, readConsent, readCountry, writeConsent, writeCountry } from "@/lib/analytics/consent";
 import { browserSupabase } from "@/lib/supabase/browser";
-
-/** Keeps the account's copy of the choice in step, so server-side events honour it too. */
-async function syncAccountConsent() {
-  if (!readConsent() && !readCountry()) return;
-  const supabase = browserSupabase();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return;
-  const allowed = analyticsConsented();
-  if (data.user.user_metadata?.analytics_consent !== allowed) await supabase.auth.updateUser({ data: { analytics_consent: allowed } });
-}
 
 /**
  * Cookie banner for visitors from abroad (GDPR-style opt-in). Both choices are equally
@@ -23,10 +14,24 @@ export function CookieConsent() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const sync = () => { void syncAccountConsent().catch(() => undefined); };
+    const sync = () => { void syncAccountConsent(() => browserSupabase().auth); };
     sync();
     window.addEventListener(CONSENT_EVENT, sync);
-    return () => window.removeEventListener(CONSENT_EVENT, sync);
+    // Signing in does not reload the page. Supabase must not be called inside its own callback.
+    let account: string | null = null;
+    const { data: { subscription } } = browserSupabase().auth.onAuthStateChange((event, session) => {
+      const next = session?.user.id ?? null;
+      if (event === "SIGNED_IN" && next !== account) setTimeout(sync, 0);
+      account = next;
+    });
+    return () => { window.removeEventListener(CONSENT_EVENT, sync); subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    // The account's stored choice may arrive after the banner opened.
+    const hide = () => { if (readConsent()) setShow(false); };
+    window.addEventListener(CONSENT_EVENT, hide);
+    return () => window.removeEventListener(CONSENT_EVENT, hide);
   }, []);
 
   useEffect(() => {

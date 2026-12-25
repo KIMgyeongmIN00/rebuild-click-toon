@@ -8,12 +8,13 @@ const Module = require("node:module");
 const ts = require("typescript");
 const policy = require("./sprint-privacy-routes.json");
 const calls = [];
+let user = null;
 const blocked = name => () => { calls.push(name); throw new Error("unexpected " + name); };
 global.fetch = blocked("fetch");
 const services = {
   "next/server": { NextResponse: Response, after: blocked("after") },
   "@/lib/supabase/server": { serverSupabase: blocked("service database"), RESULT_BUCKET: "results", REF_BUCKET: "refs" },
-  "@/lib/supabase/session": { getSessionUser: async () => null },
+  "@/lib/supabase/session": { getSessionUser: async () => user },
   "@opennextjs/cloudflare": { getCloudflareContext: blocked("storage") },
   "@/lib/payments/payapp": { payAppConfig: () => ({}), paymentsOpenFor: blocked("payment") },
   "@/lib/jobs/qstash": { qstashConfigured: () => true, verifyQstashRequest: async () => false },
@@ -40,5 +41,26 @@ for (const spec of [...policy.memberOwn, ...policy.memberInteraction, ...policy.
     assert.deepEqual(calls, []);
     const text = await response.text();
     if (text) assert.deepEqual(Object.keys(JSON.parse(text)), ["error"]);
+  });
+}
+
+// Signed in, but the required agreements (terms, privacy, 14 or older) were never accepted.
+const CREATES = ["POST generate", "POST characters", "POST characters/from-concept", "POST generations/[id]/retry",
+  "POST payments/payapp/orders", "POST reference-pose", "POST saved-poses", "POST saved-poses/import"];
+for (const spec of CREATES) {
+  test("AUTH-02 required agreements · " + spec, async (t) => {
+    t.after(() => { user = null; });
+    const [method, route] = spec.split(" ");
+    const handler = require("../app/api/" + route + "/route.ts")[method];
+    for (const agreements of [undefined, { terms: true, privacy: true, photo: true }, { age14: "true", terms: true, privacy: true }]) {
+      user = { id: "fixture", user_metadata: { agreements } };
+      const req = new Request("https://fixture.invalid/", { method, headers: { origin: "https://fixture.invalid" } });
+      req.nextUrl = new URL(req.url);
+      calls.length = 0;
+      const response = await handler(req, { params: Promise.resolve({}) });
+      assert.equal(response.status, 403);
+      assert.equal((await response.json()).code, "AGREEMENTS_REQUIRED");
+      assert.deepEqual(calls, []);
+    }
   });
 }

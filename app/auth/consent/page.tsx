@@ -1,9 +1,10 @@
 "use client";
-import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AgreementFields } from "@/components/legal/agreement-fields";
-import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
+import { agreementRecord, agreementsToAsk, type Agreement, type Agreements } from "@/lib/legal/agreements";
+import { BUSINESS } from "@/lib/legal/business";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 
@@ -12,23 +13,38 @@ export default function ConsentPage() {
 }
 
 /**
- * Accounts without the required agreements (Google sign-in, or created before the
- * age check) land here from the proxy before using the service.
+ * The proxy sends every page here until the signed-in account has accepted each required
+ * agreement at its current version: first Google sign-in, older accounts, and everyone after
+ * a document changes (lib/legal/agreements.ts). The only ways out are agreeing and signing out.
  */
 function Consent() {
-  const router = useRouter();
   const nextRaw = useSearchParams().get("next") ?? "/";
   const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.startsWith("/auth/consent") ? nextRaw : "/";
-  const [agreed, setAgreed] = useState<Record<AgreementId, boolean>>({ age14: false, terms: false, privacy: false, photo: false });
+  const [agreed, setAgreed] = useState<Agreements>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = AGREEMENTS.every((item) => !item.required || agreed[item.id]);
+  const [account, setAccount] = useState<{ metadata: unknown; items: Agreement[] } | null>(null);
+  const ready = !!account && account.items.every((item) => !item.required || agreed[item.id]);
+  const again = !!(account?.metadata as { agreements?: Agreements } | undefined)?.agreements;
+
+  useEffect(() => {
+    void browserSupabase().auth.getUser().then(({ data, error }) => {
+      if (!data.user) {
+        if (!error || error.name === "AuthSessionMissingError") window.location.replace("/login");
+        else setError(FRIENDLY.consentLoad);
+        return;
+      }
+      const items = agreementsToAsk(data.user.user_metadata);
+      if (!items.length) window.location.replace(next);
+      else setAccount({ metadata: data.user.user_metadata, items });
+    }).catch(() => setError(FRIENDLY.consentLoad));
+  }, [next]);
 
   async function submit() {
-    if (!ready) return;
+    if (!ready || !account) return;
     setBusy(true);
     setError(null);
-    const { error } = await browserSupabase().auth.updateUser({ data: { agreements: { ...agreed }, agreed_at: new Date().toISOString() } });
+    const { error } = await browserSupabase().auth.updateUser({ data: agreementRecord(account.metadata, account.items, agreed) });
     if (error) { setBusy(false); setError(FRIENDLY.consentSave); return; }
     // The proxy reads the session cookie; refresh it so the next page sees the new agreements.
     await browserSupabase().auth.refreshSession();
@@ -38,20 +54,20 @@ function Consent() {
 
   async function leave() {
     await browserSupabase().auth.signOut();
-    router.replace("/");
+    window.location.replace("/");
   }
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-5 px-6 py-12">
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">서비스 이용 동의</h1>
-        <p className="text-sm text-[var(--muted)]">클릭툰을 이용하려면 아래 필수 항목에 동의해 주세요. 약관과 개인정보 처리방침이 새로 정리되었어요.</p>
+        <p className="text-sm text-[var(--muted)]">{again ? "새로 추가되거나 바뀐 항목이 있어요. 계속 이용하려면 확인하고 동의해 주세요." : "클릭툰을 이용하려면 아래 필수 항목에 동의해 주세요."}</p>
       </div>
-      <AgreementFields value={agreed} onChange={setAgreed} />
+      {account && <AgreementFields items={account.items} value={agreed} onChange={setAgreed} />}
       {error && <p role="alert" className="text-xs text-[var(--danger)]">{error}</p>}
       <Button className="h-12 w-full" disabled={!ready || busy} onClick={() => void submit()}>{busy ? "저장하는 중…" : "동의하고 계속하기"}</Button>
-      <button type="button" onClick={() => void leave()} className="text-xs text-[var(--muted)] underline underline-offset-2">동의하지 않고 로그아웃</button>
-      <p className="text-[11px] text-[var(--muted)]">만 14세 미만이라면 이용할 수 없어요. 계정 삭제를 원하면 로그인 후 마이페이지 &gt; 계정에서 탈퇴하거나 clicktoon@clicktoon.site로 요청해 주세요.</p>
+      <button type="button" onClick={() => void leave()} className="text-xs text-[var(--muted)] underline underline-offset-2">로그아웃</button>
+      <p className="text-[11px] text-[var(--muted)]">만 14세 미만이라면 이용할 수 없어요. 계정 삭제를 원하면 {BUSINESS.email}로 요청해 주세요.</p>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { cleanPayload } from "@/lib/server/saved-poses";
@@ -18,6 +19,7 @@ const itemSchema = z.object({ name: z.string().trim().min(1).max(40), scope: z.e
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
   const body = await req.json().catch(() => null);
   const items = z.array(z.unknown()).max(100).safeParse(body?.items);
   if (!items.success) return NextResponse.json({ error: FRIENDLY.poseSaveRead }, { status: 400 });

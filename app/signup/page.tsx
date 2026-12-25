@@ -7,7 +7,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AGREEMENTS, type AgreementId } from "@/lib/legal/agreements";
+import { agreementRecord, AGREEMENTS, type Agreements } from "@/lib/legal/agreements";
 import { AgreementFields } from "@/components/legal/agreement-fields";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 
@@ -37,7 +37,7 @@ function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [agreed, setAgreed] = useState<Record<AgreementId, boolean>>({ age14: false, terms: false, privacy: false, photo: false });
+  const [agreed, setAgreed] = useState<Agreements>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -56,7 +56,7 @@ function Signup() {
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-        data: { agreements: { age14: true, terms: true, privacy: true, photo: agreed.photo }, agreed_at: new Date().toISOString(), signup_flow: "email-temporary" },
+        data: { ...agreementRecord(null, AGREEMENTS, agreed), signup_flow: "email-temporary" },
       },
     });
     setBusy(false);

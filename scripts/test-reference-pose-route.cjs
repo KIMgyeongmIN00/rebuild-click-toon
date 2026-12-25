@@ -49,7 +49,7 @@ test("route observes once, then estimates once, and omits non-visible joints", a
       } };
     } },
     "@/lib/server/ai-call-tracking": { trackOpenAICall: async (options, call) => { aiCalls.push(options); return call(); } },
-    "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { photo: true } } }) },
+    "@/lib/supabase/session": { getSessionUser: async () => ({ id: "test-user", user_metadata: { agreements: { age14: true, terms: true, privacy: true, photo: true } } }) },
     "@/lib/supabase/server": { serverSupabase: () => ({ rpc: async () => { reservations++; return { error: null }; } }) },
     "@/lib/pose/reference-pose-usage": { recordReferencePoseUsage: async (row) => { usageRows.push(row); } },
     "@/lib/providers/models": require("../lib/providers/models.ts"),

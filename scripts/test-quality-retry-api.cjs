@@ -24,10 +24,10 @@ const db = {
 };
 const load = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
+  if (name === "@/lib/legal/agreements" || name === "@/lib/ui/friendly-error" || name === "@/lib/server/log") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   const mocks = {
     "@/lib/supabase/server": { serverSupabase: () => db },
-    "@/lib/supabase/session": { getSessionUser: async () => user },
+    "@/lib/supabase/session": { getSessionUser: async () => user && { user_metadata: { agreements: { age14: true, terms: true, privacy: true } }, ...user } },
     "@/lib/demo": { isDemoMode: async () => demo },
     "@/lib/jobs/demo": { demoQueue: queue },
     "@/lib/jobs/qstash": { qstashConfigured: () => qstash, makeQstashQueue: () => queue },

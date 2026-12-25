@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { isDemoMode } from "@/lib/demo";
 import { demoQueue } from "@/lib/jobs/demo";
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
+    if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
 
     const { id } = await ctx.params;
     if (!z.uuid().safeParse(id).success)

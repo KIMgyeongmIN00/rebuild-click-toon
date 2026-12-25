@@ -83,7 +83,7 @@ const sb = {
 const overrides = {
   openai: Object.assign(FakeOpenAI, { default: FakeOpenAI }),
   "@/lib/server/ai-call-tracking": { trackOpenAICall: async (options, call) => { state.aiCalls.push(options); return call(); } },
-  "@/lib/supabase/session": { getSessionUser: async () => ({ id: "owner-fixture", user_metadata: { agreements: { photo: true } } }) },
+  "@/lib/supabase/session": { getSessionUser: async () => ({ id: "owner-fixture", user_metadata: { agreements: { age14: true, terms: true, privacy: true, photo: true } } }) },
   "@/lib/supabase/server": { serverSupabase: () => sb },
   "@/lib/pose/reference-pose-usage": { recordReferencePoseUsage: async (row) => { state.usage.push(row); } },
   "@/lib/server/log": { logFailure: (scope, error, context) => { state.logs.push({ scope, error, context }); } },

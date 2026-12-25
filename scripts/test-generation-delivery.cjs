@@ -90,7 +90,7 @@ async function fakeRunGeneration(id, hooks = {}) {
 }
 
 const REAL = new Set(["@/lib/jobs/qstash", "@/lib/jobs/execution", "@/lib/jobs/leased-run", "@/lib/jobs/publish", "@/lib/jobs/dispatch",
-  "@/lib/server/log", "@/lib/ui/friendly-error"]);
+  "@/lib/server/log", "@/lib/ui/friendly-error", "@/lib/legal/agreements"]);
 const zod = require("zod");
 const mocks = {
     "@upstash/qstash": {
@@ -103,7 +103,7 @@ const mocks = {
     },
     "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} },
     "@/lib/supabase/server": { serverSupabase: () => db, RESULT_BUCKET: "results", REF_BUCKET: "refs" },
-    "@/lib/supabase/session": { getSessionUser: async () => w.user },
+    "@/lib/supabase/session": { getSessionUser: async () => w.user && { user_metadata: { agreements: { age14: true, terms: true, privacy: true } }, ...w.user } },
     "@/lib/generation/finalize": {
       markProcessing: async (id) => { w.log.push(["legacy-claim", id]); return true; },
       markDone: async (id, out) => { if (w.markDoneError) throw w.markDoneError; w.log.push(["done", { id, resultPath: out.resultPath, model: out.model, prompt: out.prompt }]); },

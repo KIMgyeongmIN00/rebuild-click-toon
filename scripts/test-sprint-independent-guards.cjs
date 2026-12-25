@@ -91,7 +91,7 @@ function world({ mocks = {}, env = {}, now = () => Date.now() } = {}) {
   return { load: (relative) => load(path.join(REPO, relative)), sent, logs, afterTasks, clock, context, mocks: base };
 }
 
-const USER = { id: "11111111-1111-4111-8111-111111111111", email: "member@example.invalid", app_metadata: {}, user_metadata: {} };
+const USER = { id: "11111111-1111-4111-8111-111111111111", email: "member@example.invalid", app_metadata: {}, user_metadata: { agreements: { age14: true, terms: true, privacy: true } } };
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const ROW = { id: "33333333-3333-4333-8333-333333333333", owner: USER.id, kind: "pose", provider: "openai",
   created_at: "2026-12-18T00:00:00.000Z", updated_at: "2026-12-18T00:00:05.000Z" };

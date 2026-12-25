@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { identifyAnalytics, initAnalytics, track } from "@/lib/analytics/browser";
 import { analyticsPage } from "@/lib/analytics/config";
-import { CONSENT_EVENT } from "@/lib/analytics/consent";
+import { CONSENT_EVENT, followAccount } from "@/lib/analytics/consent";
 
 export function AnalyticsProvider() {
   const pathname = usePathname();
   const lastPage = useRef<string | null>(null);
+  const denialChecked = useRef<string | null>(null);
   const [identityReady, setIdentityReady] = useState(false);
   // Re-run when the visitor answers the cookie banner or changes the setting.
   const [consentVersion, setConsentVersion] = useState(0);
@@ -23,6 +24,12 @@ export function AnalyticsProvider() {
     if (!initAnalytics()) return;
     const { data: { subscription } } = browserSupabase().auth.onAuthStateChange((event, session) => {
       const nextId = session?.user.id ?? null;
+      // Known from the session already: send nothing while the full sync (cookie-consent.tsx) runs.
+      // Once per account, because the session copy can be older than the account.
+      if (nextId && denialChecked.current !== nextId) {
+        denialChecked.current = nextId;
+        if (session?.user.user_metadata?.analytics_consent === false) followAccount("denied");
+      }
       identifyAnalytics(nextId);
       setIdentityReady(true);
       if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && nextId) {

@@ -5,7 +5,20 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 // from wrangler.jsonc so image storage works without Supabase Storage.
 if (process.env.NODE_ENV === "development") void initOpenNextCloudflareForDev();
 
+// Pages may not be shown inside another site (clickjacking). script-src and the other fetch
+// directives are left out on purpose: PayApp's script and the 3D editor need their own review.
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  // API routes set their own: the image routes use a stricter Content-Security-Policy.
+  headers: async () => [{ source: "/((?!api/).*)", headers: SECURITY_HEADERS }],
   // Public ingestion configuration, not an API secret. Explicit env values override
   // these defaults; only Vercel production collects analytics automatically.
   env: {

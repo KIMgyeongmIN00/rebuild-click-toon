@@ -21,6 +21,7 @@ export const FRIENDLY = {
   contentBlocked: "AI가 이 장면은 그리기 어렵대요. 포즈나 추가 지시를 조금 바꿔서 다시 시도해 주세요.",
   stillRunning: "아직 만들고 있어요. 완료되면 내 작품에서 확인할 수 있어요.",
   stillRunningConcept: "아직 컨셉아트를 그리고 있어요. 완료되면 캐릭터 페이지에서 확인할 수 있어요.",
+  agreementsRequired: "필수 약관에 동의한 뒤 이용할 수 있어요. 화면을 새로고침해 주세요.",
   login: "로그인이 풀렸어요. 다시 로그인한 뒤 시도해 주세요.",
   inProgress: "이미 만들고 있는 이미지가 있어요. 끝나면 다시 시도해 주세요.",
   hourlyGeneration: "새 이미지는 1시간에 3번까지 만들 수 있어요. 잠시 쉬었다가 다시 시도해 주세요.",
@@ -84,6 +85,7 @@ export const FRIENDLY = {
   poseCurrent: "지금 포즈를 읽지 못했어요. 새로고침한 뒤 다시 시도해 주세요.",
   photoConsentRequired: "사진 처리 방식에 동의한 뒤 사진을 올릴 수 있어요.",
   photoConsentCheck: "사진 처리 방식에 동의해 주세요.",
+  consentLoad: "동의할 항목을 불러오지 못했어요. 화면을 새로고침해 주세요.",
   consentSave: "동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
 
   // Gallery, feed and profile

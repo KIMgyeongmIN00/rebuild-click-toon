@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { legacyQuote, PLANS } from "@/lib/payments/monthly-plans";
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
   if (!config) return paymentUnavailable();
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: FRIENDLY.paymentLogin }, { status: 401 });
+  if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
   if (!paymentsOpenFor(config, user.email)) return paymentUnavailable();
   const parsed = z.object({ planId: z.enum(PLANS.map((plan) => plan.id) as [string, ...string[]]), agreed: z.literal(true), version: z.string().min(1).max(256).optional() }).strict().safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: FRIENDLY.planPick }, { status: 400 });

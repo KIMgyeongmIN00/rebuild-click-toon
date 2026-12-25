@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { cleanPayload, decodeThumb, SAVED_POSE_COLUMNS, saveRequestSchema, toEntries, uploadThumb, type SavedPoseRow } from "@/lib/server/saved-poses";
@@ -29,6 +30,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
   const parsed = saveRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: FRIENDLY.poseSaveCheck }, { status: 400 });
   const input = parsed.data;

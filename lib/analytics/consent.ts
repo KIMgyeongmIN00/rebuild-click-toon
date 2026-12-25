@@ -23,12 +23,40 @@ export function readConsent(): Consent | null {
   return value === "granted" || value === "denied" ? value : null;
 }
 
-export function writeConsent(value: Consent) {
+function store(value: Consent) {
   try {
     window.localStorage.setItem(CONSENT_KEY, value);
     deniedInMemory = false;
   } catch { deniedInMemory = true; }
   window.dispatchEvent(new Event(CONSENT_EVENT));
+}
+
+// What the visitor just pressed, until it is saved on the account (account-consent.ts).
+let pending: Consent | null = null;
+export function pendingChoice(): Consent | null { return pending; }
+export function settleChoice(choice: Consent | null) { if (pending === choice) pending = null; }
+
+// Marks the stored choice as one the account already has, so a later change on another device wins.
+const SYNCED_KEY = "clicktoon:cookie-consent-synced";
+export function choiceIsSynced(): boolean { return read(SYNCED_KEY) === "1"; }
+export function markChoiceSynced(synced: boolean) {
+  try {
+    if (synced) window.localStorage.setItem(SYNCED_KEY, "1"); else window.localStorage.removeItem(SYNCED_KEY);
+  } catch { /* Asked of the account again next visit. */ }
+}
+
+/** The visitor pressed a button. Never call this for a remembered or assumed value. */
+export function writeConsent(value: Consent) {
+  pending = value;
+  markChoiceSynced(false);
+  store(value);
+}
+
+/** This browser follows the signed-in account's stored choice, unless a new one is being saved. */
+export function followAccount(value: Consent) {
+  if (pending) return;
+  markChoiceSynced(true);
+  if (readConsent() !== value) store(value);
 }
 
 /** Two-letter country, "KR" when unknown (local development has no country header). */

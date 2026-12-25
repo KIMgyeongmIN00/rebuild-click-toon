@@ -65,7 +65,7 @@ const mocks = {
     uploadImage: (bucket, ...args) => db.storage.from(bucket).upload(...args),
     removeImages: (bucket, paths) => db.storage.from(bucket).remove(paths),
   },
-  "@/lib/supabase/session": { getSessionUser: async () => user },
+  "@/lib/supabase/session": { getSessionUser: async () => user && { user_metadata: { agreements: { age14: true, terms: true, privacy: true } }, ...user } },
   "@/lib/server/result-images": { resultThumbPath: (owner, id) => `${owner}/${id}.thumb.webp` },
   "@/lib/providers": { adapters: { openai: {} } },
   "@/lib/providers/types": { GENERATION_PROVIDER: "openai", isActiveProvider: (value) => value === "openai" },
@@ -90,6 +90,7 @@ function load(file) {
 function handler(file) {
   const sandbox = { exports: {}, process: { env: {} }, console: { error: (...args) => logs.push(args) },
     require: (name) => name in mocks ? mocks[name]
+      : name === "@/lib/legal/agreements" ? load("lib/legal/agreements.ts")
       : name === "@/lib/ui/friendly-error" ? load("lib/ui/friendly-error.ts")
       : name === "@/lib/server/log" ? { logFailure: (scope, error) => logs.push([`[${scope}]`, error]) }
       : require(name) };

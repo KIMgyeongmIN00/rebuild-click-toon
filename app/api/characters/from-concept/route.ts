@@ -4,6 +4,7 @@ import { trackServer } from "@/lib/analytics/server";
 import { nanoid } from "nanoid";
 import { REF_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { removeImages, uploadImage } from "@/lib/storage/images";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { adapters } from "@/lib/providers";
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     const user = await getSessionUser();
     if (!user)
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
 
     const form = await req.formData();
     const file = form.get("file");

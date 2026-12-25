@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
 import { getSessionUser } from "@/lib/supabase/session";
-import { hasPhotoConsent } from "@/lib/legal/agreements";
+import { hasPhotoConsent, hasRequiredAgreements } from "@/lib/legal/agreements";
 import { serverSupabase } from "@/lib/supabase/server";
 import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
 import { createUltimateRigPose, parseUltimateRigPose } from "@/lib/pose/ultimate-rig";
@@ -99,6 +99,7 @@ export async function POST(request: Request) {
   if (!allowedOrigin(request.headers.get("origin"), request.url)) return new Response(null, { status: 403 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: FRIENDLY.login }, { status: 401 });
+  if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
   // Sending a photo to the AI provider needs the (optional) photo processing consent.
   if (!hasPhotoConsent(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.photoConsentRequired, code: "PHOTO_CONSENT_REQUIRED" }, { status: 403 });
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: FRIENDLY.poseUnavailable }, { status: 503 });

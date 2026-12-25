@@ -49,7 +49,7 @@ const queue = { enqueue: async () => {} };
 const load = Module._load;
 Module._load = function (name, ...args) {
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) }, after: () => {} };
-  if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
+  if (name === "@/lib/supabase/session") return { getSessionUser: async () => user && { user_metadata: { agreements: { age14: true, terms: true, privacy: true } }, ...user } };
   if (name === "@/lib/supabase/server") return { serverSupabase: () => db, REF_BUCKET: "refs" };
   if (name === "@/lib/storage/images") return {
     uploadImage: (bucket, ...args) => db.storage.from(bucket).upload(...args),
