@@ -792,22 +792,3 @@ function placeTip(element: HTMLDivElement | null, at: { x: number; y: number } |
   element.style.transform = `translate(${left.toFixed(0)}px, ${top.toFixed(0)}px)`;
   element.style.visibility = "visible";
 }
-
-/**
- * A limb segment as one shape: a circle of radius `r1` at `a` and of `r2` at `b`, joined by
- * their outer tangent lines (the body map's taper, in screen pixels).
- */
-export function taperPath(a: readonly [number, number], b: readonly [number, number], r1: number, r2: number): string {
-  const [ax, ay] = a;
-  const [bx, by] = b;
-  const d = Math.hypot(bx - ax, by - ay);
-  if (d < r1 - r2 + 0.5) {
-    // Seen end-on: the near circle covers the far one.
-    return `M${(ax + r1).toFixed(1)} ${ay.toFixed(1)}a${r1.toFixed(1)} ${r1.toFixed(1)} 0 1 0 ${(-2 * r1).toFixed(1)} 0a${r1.toFixed(1)} ${r1.toFixed(1)} 0 1 0 ${(2 * r1).toFixed(1)} 0Z`;
-  }
-  const theta = Math.atan2(by - ay, bx - ax);
-  const phi = Math.acos(Math.max(-1, Math.min(1, (r1 - r2) / d)));
-  const at = (x: number, y: number, r: number, angle: number) => `${(x + r * Math.cos(angle)).toFixed(1)} ${(y + r * Math.sin(angle)).toFixed(1)}`;
-  // Tangent points at theta ± phi; the far end's arc is the short way round, the near end's the long way.
-  return `M${at(ax, ay, r1, theta + phi)}L${at(bx, by, r2, theta + phi)}A${r2.toFixed(1)} ${r2.toFixed(1)} 0 0 0 ${at(bx, by, r2, theta - phi)}L${at(ax, ay, r1, theta - phi)}A${r1.toFixed(1)} ${r1.toFixed(1)} 0 1 0 ${at(ax, ay, r1, theta + phi)}Z`;
-}

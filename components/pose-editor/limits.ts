@@ -54,7 +54,3 @@ export function clampRotation(
     clamp(rot[2], l.z.min, l.z.max),
   ];
 }
-
-export function axisLocked(range: AxisRange): boolean {
-  return range.min === range.max;
-}

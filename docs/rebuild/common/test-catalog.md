@@ -201,11 +201,11 @@
 | 파일 | 형식 | 다루는 변수 | 구성 |
 | --- | --- | --- | --- |
 | [sprint-privacy-db](../../../scripts/sprint-privacy-db.cjs) | 격리 DB | `user.id`, 시간당 `created_at`, `characters.owner`, `generations.owner`, `corpus` | DB-01 역할 권한, LIMIT-01 동시 제출과 한도, OWN-01 타인 거부, RAG-01 공개 전환별 검색 |
-| [sprint-verify-db](../../../scripts/sprint-verify-db.cjs) | 격리 DB | 아래 SQL 8개 | SQL을 차례로 적용하고 검증 SQL이 `VERIFY_OK`를 내는지 확인 |
+| [sprint-verify-db](../../../scripts/sprint-verify-db.cjs) | 격리 DB | 아래 SQL 9개 | SQL을 차례로 적용하고 검증 SQL이 `VERIFY_OK`를 내는지 확인 |
 | [e2e-sentry-smoke](../../../scripts/e2e-sentry-smoke.cjs) | 브라우저 + 로컬 Worker | 오류 보고 | 빌드한 앱의 오류를 로컬 수집기로 받아 확인 |
 | [e2e-workshop-rig-loading](../../../scripts/e2e-workshop-rig-loading.cjs) | 브라우저 | 작업실 모델 로딩 | 모델을 늦게 불러오는 동안의 캡처 보호 확인 |
 
-### 검증 SQL (`supabase/bootstrap/*_verify.sql`, 27개)
+### 검증 SQL (`supabase/bootstrap/*_verify.sql`, 29개)
 
 가짜 행을 넣고 함수를 호출해 값을 비교한 뒤 모두 되돌린다. **자동**은 `sprint-verify-db`가 실행하고 나머지는 검사 DB에서 직접 실행한다.
 
@@ -237,6 +237,8 @@
 | 0026 | `withdrawn_accounts`, `former_user_id` | 자동 |
 | 0027 | `payment_orders.status`, `fail_code`, `payapp_notices` | 자동 |
 | 0028 | `saved_poses.visibility`, `result_generation_id`, 저장 자세·모음·좋아요의 테이블 권한 | 자동 |
+| 0029 | 지운 열과 함수가 없는지, 무료 차감·반환, 다시 만들기, 배달 실패 통지 | 자동 |
+| 0030 | `visual_index_jobs.source_revision`이 없는지, 색인 저장 함수의 권한 | 직접 |
 
 ## 실행 방법
 

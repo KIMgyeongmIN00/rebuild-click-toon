@@ -270,19 +270,3 @@ export function poseIntentToState(draft: PoseIntentDraft): PoseState {
     }),
   };
 }
-
-/** Relationship features derived from placements, for validation or LLM feedback. */
-export function interactionMetrics(a: PoseIntentFigure, b: PoseIntentFigure) {
-  const dx = b.placement.position[0] - a.placement.position[0];
-  const dz = b.placement.position[2] - a.placement.position[2];
-  const distanceXZ = Math.hypot(dx, dz);
-  const directionFromA = distanceXZ ? [dx / distanceXZ, dz / distanceXZ] : [0, 0];
-  const aFacing = [Math.sin(degToRad(a.placement.yawDegrees)), Math.cos(degToRad(a.placement.yawDegrees))];
-  const bFacing = [Math.sin(degToRad(b.placement.yawDegrees)), Math.cos(degToRad(b.placement.yawDegrees))];
-  return {
-    distanceXZ,
-    yawDifferenceDegrees: Math.abs(a.placement.yawDegrees - b.placement.yawDegrees),
-    aFacesB: aFacing[0] * directionFromA[0] + aFacing[1] * directionFromA[1],
-    bFacesA: -(bFacing[0] * directionFromA[0] + bFacing[1] * directionFromA[1]),
-  };
-}

@@ -28,12 +28,12 @@ A1~A3이 `app`, `components`, `lib`, `types`, `scripts`의 TS·TSX·CJS·MJS에�
 
 | ID | 대상 | 파일 도입 → 마지막 변경 | 호출부 제거 | 보존 경계·확인 조건 |
 | --- | --- | --- | --- | --- |
-| B1 | [bone-panel.tsx](../../../components/pose-editor/bone-panel.tsx) 159행 | `d5412c9` → `0fed310` | `a3291ed` | `BonePanel` 외부 언급은 A4 주석이다. 이전 형식 장면의 관절 선택·회전·복원을 먼저 재현한다. |
-| B2 | [render-mode.tsx](../../../components/pose-editor/render-mode.tsx) 65행 | `d5412c9` → `0fed310` | `931f6bf` | `RenderModeSelector`만 후보로 둔다. `renderMode` 필드와 [스타일 호환 변환](../../../lib/pose/paint-styles.ts)은 계속 사용한다. |
-| B3 | [ultimate-duo-presets-panel.tsx](../../../components/pose-editor/ultimate-duo-presets-panel.tsx) 19행 | `79ff0d9` → `0fed310` | `931f6bf` | 2인 프리셋 적용과 기존 인물 교체를 [현재 포즈 탭](../../../components/pose-editor/workshop/pose-tab.tsx)에서 확인한다. |
-| B4 | [ultimate-rig-controls.tsx](../../../components/pose-editor/ultimate-rig-controls.tsx) 49행 | `ccdaf70` → `2db437d` | `a3291ed` | `UltimateRigControls`와 `UltimatePoseControls` 두 export가 대상이다. [관절 카드](../../../components/pose-editor/workshop/joint-card.tsx)·새 리그 작업실의 초기화·회전·실행 취소를 검증한다. |
-| B5 | [ultimate-rig-presets.tsx](../../../components/pose-editor/ultimate-rig-presets.tsx) 19행 | `fb5ddde` → `0fed310` | `931f6bf` | 1인 자세 선택·적용을 확인한다. [같은 이름의 데이터 모듈](../../../lib/pose/ultimate-rig-presets.ts)과 기존 프리셋 ID는 유지한다. |
-| B6 | [seed-demo.mjs](../../../scripts/seed-demo.mjs) | `d5412c9` → `d5412c9` | R2 전용 전환 `f1967b8` | 수동 실행 도구다. 앱에서 참조되지 않아도 외부 운영 절차에서 직접 부를 수 있다. 운영자 검토 후 보관·폐기·R2용 대체 여부를 결정한다. 실행하지 않았다. |
+| B1 | bone-panel.tsx(삭제됨) 159행 | `d5412c9` → `0fed310` | `a3291ed` | `BonePanel` 외부 언급은 A4 주석이다. 이전 형식 장면의 관절 선택·회전·복원을 먼저 재현한다. |
+| B2 | render-mode.tsx(삭제됨) 65행 | `d5412c9` → `0fed310` | `931f6bf` | `RenderModeSelector`만 후보로 둔다. `renderMode` 필드와 [스타일 호환 변환](../../../lib/pose/paint-styles.ts)은 계속 사용한다. |
+| B3 | ultimate-duo-presets-panel.tsx(삭제됨) 19행 | `79ff0d9` → `0fed310` | `931f6bf` | 2인 프리셋 적용과 기존 인물 교체를 [현재 포즈 탭](../../../components/pose-editor/workshop/pose-tab.tsx)에서 확인한다. |
+| B4 | ultimate-rig-controls.tsx(삭제됨) 49행 | `ccdaf70` → `2db437d` | `a3291ed` | `UltimateRigControls`와 `UltimatePoseControls` 두 export가 대상이다. [관절 카드](../../../components/pose-editor/workshop/joint-card.tsx)·새 리그 작업실의 초기화·회전·실행 취소를 검증한다. |
+| B5 | ultimate-rig-presets.tsx(삭제됨) 19행 | `fb5ddde` → `0fed310` | `931f6bf` | 1인 자세 선택·적용을 확인한다. [같은 이름의 데이터 모듈](../../../lib/pose/ultimate-rig-presets.ts)과 기존 프리셋 ID는 유지한다. |
+| B6 | seed-demo.mjs(삭제됨) | `d5412c9` → `d5412c9` | R2 전용 전환 `f1967b8` | 수동 실행 도구다. 앱에서 참조되지 않아도 외부 운영 절차에서 직접 부를 수 있다. 운영자 검토 후 보관·폐기·R2용 대체 여부를 결정한다. 실행하지 않았다. |
 
 **검토란** — 각 ID에 대해 유지·삭제·대체 중 하나를 선택하고 판단 근거와 결정일을 남긴다. 미기입은 보존이다. B1~B5는 파일별로 선택하고 B6은 수동 실행처까지 확인한 후 결정한다. 미참조 파일의 행 수만으로 번들 감소나 성능 개선을 주장하지 않는다.
 

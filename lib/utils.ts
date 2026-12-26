@@ -13,7 +13,3 @@ export function dataUrlToBuffer(dataUrl: string): {
   if (!match) throw new Error("Invalid data URL");
   return { mime: match[1], buffer: Buffer.from(match[2], "base64") };
 }
-
-export function bufferToDataUrl(buffer: Buffer, mime = "image/png"): string {
-  return `data:${mime};base64,${buffer.toString("base64")}`;
-}

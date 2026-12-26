@@ -7,7 +7,6 @@
 // metadata block (WebP EXIF/XMP/ICCP chunks, JPEG APP1-APP15 and comment segments).
 
 export const MAX_AVATAR_BYTES = 100 * 1024;
-export const AVATAR_SIZE = 256;
 const MIN_SIDE = 32;
 const MAX_SIDE = 1024;
 

@@ -42,23 +42,23 @@
 
 | 변수 | 쓰는 곳 | 읽는 곳 |
 | --- | --- | --- |
-| `id` | api/generations/[id]/title, api/generations/[id]/visibility, lib/generation/finalize.ts | `begin_generation_submission`, `charge_generation_credit`, `claim_generation_execution`, `claim_generation_publish`, `confirm_generation_result`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `finish_generation_publish`, `generation_delivery_audit`, `generation_reap_candidates`, `generation_recovery_candidates`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_delivery_failure`, `record_generation_rag`, `release_generation_execution`, `release_generation_result`, `reserve_generation_result`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, `unlink_saved_pose_result`, admin/generations 화면, api/characters/[id]/adopt-concept, api/characters/[id], api/compositions/popular, api/generate, api/generations/[id]/like, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations, api/jobs/run, api/usage/history, lib/generation/finalize.ts, lib/generation/run.ts, lib/jobs/demo.ts, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/feed.ts, lib/server/public-images.ts |
+| `id` | api/generations/[id]/title, api/generations/[id]/visibility, lib/generation/finalize.ts | `begin_generation_submission`, `charge_generation_credit`, `claim_generation_execution`, `claim_generation_publish`, `confirm_generation_result`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `finish_generation_publish`, `generation_delivery_audit`, `generation_reap_candidates`, `generation_recovery_candidates`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_delivery_failure`, `record_generation_rag`, `release_generation_execution`, `release_generation_result`, `reserve_generation_result`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, `unlink_saved_pose_result`, admin/generations 화면, api/characters/[id]/adopt-concept, api/characters/[id], api/compositions/popular, api/generate, api/generations/[id]/like, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations, api/jobs/run, api/usage/history, lib/generation/finalize.ts, lib/generation/run.ts, lib/jobs/demo.ts, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/feed.ts, lib/server/public-images.ts |
 | `character_id` | `enqueue_metered_generation`, `enqueue_quality_retry` | `enqueue_metered_generation`, `enqueue_quality_retry`, `image_owner_can_read`, api/characters/[id]/adopt-concept, api/usage/history, lib/jobs/demo.ts |
-| `owner` | `enqueue_metered_generation`, `enqueue_quality_retry`, lib/generation/finalize.ts | `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `record_generation_rag`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, api/characters/[id]/adopt-concept, api/characters/[id], api/generate, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations/[id]/title, api/generations/[id]/visibility, api/generations, api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/public-images.ts |
+| `owner` | `enqueue_metered_generation`, `enqueue_quality_retry`, lib/generation/finalize.ts | `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `record_generation_rag`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, api/characters/[id]/adopt-concept, api/characters/[id], api/generate, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations/[id]/title, api/generations/[id]/visibility, api/generations, api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/public-images.ts |
 | `provider` | `enqueue_metered_generation`, `enqueue_quality_retry`, lib/generation/finalize.ts | `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, admin/generations 화면 |
-| `kind` | `enqueue_metered_generation`, `enqueue_quality_retry`, lib/generation/finalize.ts | `charge_generation_credit`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `match_pose_examples`, `record_generation_rag`, `store_pose_examples`, admin/generations 화면, api/generations/[id]/scene, api/usage/history, lib/jobs/demo.ts, lib/rag/index-job.ts, lib/rag/pose-example-index.ts |
-| `status` | `claim_generation_execution`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `release_generation_execution`, lib/generation/finalize.ts | `begin_generation_submission`, `claim_generation_execution`, `claim_generation_publish`, `confirm_generation_result`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `finish_generation_publish`, `generation_delivery_audit`, `generation_reap_candidates`, `generation_recovery_candidates`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_delivery_failure`, `record_generation_rag`, `release_generation_execution`, `release_generation_result`, `reserve_generation_result`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, admin/generations 화면, api/characters/[id]/adopt-concept, api/compositions/popular, api/generations/[id]/like, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations/[id]/title, api/generations/[id]/visibility, api/generations, api/jobs/run, api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/feed.ts, lib/server/public-images.ts |
+| `kind` | `enqueue_metered_generation`, `enqueue_quality_retry`, lib/generation/finalize.ts | `charge_generation_credit`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `match_pose_examples`, `record_generation_rag`, `store_pose_examples`, admin/generations 화면, api/generations/[id]/scene, api/usage/history, lib/jobs/demo.ts, lib/rag/index-job.ts, lib/rag/pose-example-index.ts |
+| `status` | `claim_generation_execution`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `release_generation_execution`, lib/generation/finalize.ts | `begin_generation_submission`, `claim_generation_execution`, `claim_generation_publish`, `confirm_generation_result`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `fail_generation_atomic`, `feedback_generation_owner`, `finish_generation_publish`, `generation_delivery_audit`, `generation_reap_candidates`, `generation_recovery_candidates`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_delivery_failure`, `record_generation_rag`, `release_generation_execution`, `release_generation_result`, `reserve_generation_result`, `saved_pose_result_is_own`, `store_pose_examples`, `store_visual_index_result`, admin/generations 화면, api/characters/[id]/adopt-concept, api/compositions/popular, api/generations/[id]/like, api/generations/[id]/retry, api/generations/[id], api/generations/[id]/scene, api/generations/[id]/thumb, api/generations/[id]/title, api/generations/[id]/visibility, api/generations, api/jobs/run, api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/feed.ts, lib/server/public-images.ts |
 | `model` | lib/generation/finalize.ts | `delete_account_v2`, `feedback_generation_owner`, `record_generation_rag`, `store_pose_examples`, admin/generations 화면, lib/rag/index-job.ts, lib/rag/pose-example-index.ts |
 | `prompt` | lib/generation/finalize.ts | — |
-| `pose` | `enqueue_metered_generation`, `enqueue_quality_retry` | `charge_generation_credit`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `feedback_generation_owner`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_rag`, `store_pose_examples`, api/compositions/popular, api/generations/[id]/retry, api/generations/[id]/scene, api/usage/history, lib/jobs/demo.ts, lib/rag/pose-example-index.ts |
+| `pose` | `enqueue_metered_generation`, `enqueue_quality_retry` | `charge_generation_credit`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `enqueue_quality_retry`, `feedback_generation_owner`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `record_generation_rag`, `store_pose_examples`, api/compositions/popular, api/generations/[id]/retry, api/generations/[id]/scene, api/usage/history, lib/jobs/demo.ts, lib/rag/pose-example-index.ts |
 | `figure_layout` | `enqueue_metered_generation`, `enqueue_quality_retry` | `enqueue_metered_generation`, `enqueue_quality_retry` |
-| `result_path` | lib/generation/finalize.ts | `confirm_generation_result`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `fail_generation_atomic`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `release_generation_result`, `reserve_generation_result`, `store_pose_examples`, `store_visual_index_result`, api/characters/[id]/adopt-concept, api/compositions/popular, api/generations/[id], api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/public-images.ts |
+| `result_path` | lib/generation/finalize.ts | `confirm_generation_result`, `creator_works_page_v2`, `delete_account_v2`, `fail_generation_atomic`, `generation_refund_audit`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, `release_generation_result`, `reserve_generation_result`, `store_pose_examples`, `store_visual_index_result`, api/characters/[id]/adopt-concept, api/compositions/popular, api/generations/[id], api/usage/history, lib/rag/index-job.ts, lib/rag/pose-example-index.ts, lib/server/public-images.ts |
 | `render_path` | `enqueue_metered_generation`, `enqueue_quality_retry` | `delete_account_v2`, `enqueue_quality_retry`, api/generate |
 | `extra_prompt` | `enqueue_metered_generation`, `enqueue_quality_retry` | `enqueue_metered_generation`, `enqueue_quality_retry`, api/generations/[id]/scene |
 | `error_message` | `fail_generation_atomic`, lib/generation/finalize.ts | api/usage/history |
 | `idempotency_key` | `enqueue_metered_generation`, `enqueue_quality_retry` | `enqueue_metered_generation`, `enqueue_quality_retry` |
 | `attempts` | `claim_generation_execution` | `claim_generation_execution`, `claim_generation_publish`, admin/generations 화면 |
-| `created_at` | lib/generation/finalize.ts | `claim_generation_publish`, `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `fail_generation_atomic`, `generation_delivery_audit`, `popular_by_likes`, `record_generation_delivery_failure`, admin/generations 화면, api/characters/[id], api/generations, api/usage/history |
+| `created_at` | lib/generation/finalize.ts | `claim_generation_publish`, `creator_works_page_v2`, `delete_account_v2`, `enqueue_metered_generation`, `fail_generation_atomic`, `generation_delivery_audit`, `popular_by_likes`, `record_generation_delivery_failure`, admin/generations 화면, api/characters/[id], api/generations, api/usage/history |
 | `updated_at` | `begin_generation_submission`, `claim_generation_execution`, `fail_generation_atomic`, `release_generation_execution`, lib/generation/finalize.ts | `fail_generation_atomic`, `generation_reap_candidates`, `store_pose_examples`, admin/generations 화면 |
 | `input_snapshot_required` | `enqueue_metered_generation`, `enqueue_quality_retry` | — |
 | `title` | api/generations/[id]/title | lib/server/feed.ts |
@@ -67,8 +67,8 @@
 | `execution_result_path` | `release_generation_result`, `reserve_generation_result` | `claim_generation_execution`, `confirm_generation_result`, `fail_generation_atomic`, `generation_delivery_audit`, `generation_refund_audit`, `release_generation_result`, `reserve_generation_result` |
 | `execution_stage` | `begin_generation_submission`, `claim_generation_execution`, `confirm_generation_result`, `release_generation_execution`, `release_generation_result`, `reserve_generation_result` | `begin_generation_submission`, `claim_generation_execution`, `generation_delivery_audit`, `release_generation_execution`, `reserve_generation_result` |
 | `execution_output` | `release_generation_result`, `reserve_generation_result` | `claim_generation_execution` |
-| `visibility` | api/generations/[id]/visibility | `creator_works`, `creator_works_page_v2`, `match_pose_examples`, `popular_by_likes`, `store_visual_index_result`, api/compositions/popular, api/generations/[id]/like, lib/server/feed.ts, lib/server/public-images.ts |
-| `published_at` | `generation_visibility_guard` | `creator_works`, `creator_works_page_v2` |
+| `visibility` | api/generations/[id]/visibility | `creator_works_page_v2`, `match_pose_examples`, `popular_by_likes`, `store_visual_index_result`, api/compositions/popular, api/generations/[id]/like, lib/server/feed.ts, lib/server/public-images.ts |
+| `published_at` | `generation_visibility_guard` | `creator_works_page_v2` |
 
 ## `generation_characters`
 
@@ -85,7 +85,6 @@
 | --- | --- | --- |
 | `id` | — | `claim_generation_execution`, `claim_generation_publish`, `enqueue_metered_generation`, `enqueue_quality_retry`, `finish_generation_publish`, `generation_delivery_audit`, `record_generation_delivery_failure`, `release_generation_execution`, `retry_generation_publish` |
 | `generation_id` | `enqueue_metered_generation`, `enqueue_quality_retry` | `claim_generation_execution`, `claim_generation_publish`, `enqueue_generation_for_publish`, `enqueue_metered_generation`, `enqueue_quality_retry`, `enqueue_quality_retry_for_publish`, `finish_generation_publish`, `generation_delivery_audit`, `record_generation_delivery_failure`, `release_generation_execution`, lib/jobs/demo.ts |
-| `payload` | `enqueue_metered_generation`, `enqueue_quality_retry` | — |
 | `status` | `claim_generation_publish`, `finish_generation_publish`, `retry_generation_publish`, lib/jobs/demo.ts | `claim_generation_execution`, `claim_generation_publish`, `enqueue_generation_for_publish`, `enqueue_metered_generation`, `enqueue_quality_retry`, `enqueue_quality_retry_for_publish`, `finish_generation_publish`, `generation_delivery_audit`, `record_generation_delivery_failure`, `release_generation_execution`, `retry_generation_publish` |
 | `attempts` | `claim_generation_publish` | `claim_generation_execution`, `claim_generation_publish`, `retry_generation_publish` |
 | `created_at` | — | `claim_generation_publish`, `enqueue_generation_for_publish`, `enqueue_metered_generation`, `enqueue_quality_retry_for_publish`, `generation_delivery_audit`, `record_generation_delivery_failure` |
@@ -106,8 +105,6 @@
 | `user_id` | `activate_paid_plan`, `charge_generation_credit`, `handle_new_user` | `activate_paid_plan`, `cancel_payapp_order`, `charge_generation_credit`, `credit_refund`, `credit_status`, `delete_account_v2`, `expire_paid_credits`, `fail_generation_atomic`, `handle_new_user`, `payapp_refund_quote`, api/wallet |
 | `balance` | `activate_paid_plan`, `cancel_payapp_order`, `charge_generation_credit`, `credit_refund`, `expire_paid_credits`, `fail_generation_atomic` | `activate_paid_plan`, `cancel_payapp_order`, `charge_generation_credit`, `credit_refund`, `credit_status`, `delete_account_v2`, `expire_paid_credits`, `fail_generation_atomic`, `payapp_refund_quote`, api/wallet |
 | `updated_at` | `activate_paid_plan`, `cancel_payapp_order`, `charge_generation_credit`, `credit_refund`, `expire_paid_credits` | `fail_generation_atomic` |
-| `free_balance` | `charge_generation_credit`, `credit_refund` | — |
-| `free_refilled_at` | — | — |
 
 ## `credit_ledger`
 
@@ -269,7 +266,7 @@
 | `content_type` | `publish_image_object` | — |
 | `byte_size` | `publish_image_object` | lib/storage/images.ts |
 | `sha256` | `publish_image_object` | lib/storage/images.ts |
-| `source_version` | `publish_image_object` | — |
+| `source_version` | `publish_image_object`, scripts/copy-image-storage-r2.mjs | scripts/copy-image-storage-r2.mjs, scripts/backfill-visual-embeddings.mjs |
 | `copy_state` | `publish_image_object`, `tombstone_image_objects` | `private_image_source`, `publish_image_object`, `store_visual_index_result`, `tombstone_image_objects`, lib/storage/images.ts |
 | `verified_at` | `publish_image_object` | — |
 
@@ -319,7 +316,6 @@
 | `next_attempt_at` | `finish_visual_index_job` | `claim_visual_index_job`, `finish_visual_index_job`, `take_visual_index_dispatch` |
 | `published_at` | `finish_visual_index_job`, `store_visual_index_result`, `take_visual_index_dispatch` | `take_visual_index_dispatch` |
 | `last_error` | `claim_visual_index_job`, `finish_visual_index_job`, `store_visual_index_result` | `claim_visual_index_job`, `visual_index_job_summary` |
-| `source_revision` | `store_visual_index_result` | — |
 | `created_at` | — | `take_visual_index_dispatch`, `visual_index_job_summary` |
 | `updated_at` | `claim_visual_index_job`, `finish_visual_index_job`, `store_visual_index_result`, `take_visual_index_dispatch` | — |
 | `completed_at` | `claim_visual_index_job`, `finish_visual_index_job`, `store_visual_index_result` | — |
@@ -404,7 +400,6 @@
 | --- | --- | --- |
 | `message_id` | `record_generation_delivery_failure` | `record_generation_delivery_failure` |
 | `outbox_id` | `record_generation_delivery_failure` | `generation_delivery_audit` |
-| `dlq_id` | `record_generation_delivery_failure` | — |
 | `seen_count` | — | `record_generation_delivery_failure` |
 | `first_seen_at` | — | — |
 | `last_seen_at` | — | `record_generation_delivery_failure` |
@@ -464,30 +459,30 @@
 
 | 변수 | 쓰는 곳 | 읽는 곳 |
 | --- | --- | --- |
-| `id` | api/saved-poses | `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, api/saved-poses/[id], api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
-| `owner` | api/saved-poses | `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, `match_pose_examples`, api/saved-poses/[id], api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
-| `name` | api/saved-poses | `creator_works`, `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts |
-| `scope` | api/saved-poses | `creator_works`, `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts |
-| `data` | api/saved-poses | `creator_works`, `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts, lib/server/public-images.ts |
-| `tags` | api/saved-poses | `creator_works`, `creator_works_page_v2`, lib/server/feed.ts |
+| `id` | api/saved-poses | `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, api/saved-poses/[id], api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
+| `owner` | api/saved-poses | `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, `match_pose_examples`, api/saved-poses/[id], api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
+| `name` | api/saved-poses | `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts |
+| `scope` | api/saved-poses | `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts |
+| `data` | api/saved-poses | `creator_works_page_v2`, api/compositions/popular, lib/server/feed.ts, lib/server/public-images.ts |
+| `tags` | api/saved-poses | `creator_works_page_v2`, lib/server/feed.ts |
 | `collection_id` | api/saved-poses | lib/server/feed.ts |
-| `thumb_path` | api/saved-poses | `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, api/compositions/popular, lib/server/feed.ts, lib/server/public-images.ts |
-| `visibility` | `unlink_saved_pose_result`, api/saved-poses | `creator_works`, `creator_works_page_v2`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, lib/server/feed.ts, lib/server/public-images.ts |
-| `result_generation_id` | `unlink_saved_pose_result`, api/saved-poses | `creator_works`, `creator_works_page_v2`, `match_pose_examples`, `saved_pose_result_is_own`, lib/server/feed.ts, lib/server/public-images.ts |
-| `created_at` | — | `creator_works`, `creator_works_page_v2`, `delete_account_v2`, `popular_by_likes`, api/saved-poses, lib/server/feed.ts |
+| `thumb_path` | api/saved-poses | `creator_works_page_v2`, `delete_account_v2`, `image_owner_can_read`, api/compositions/popular, lib/server/feed.ts, lib/server/public-images.ts |
+| `visibility` | `unlink_saved_pose_result`, api/saved-poses | `creator_works_page_v2`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, lib/server/feed.ts, lib/server/public-images.ts |
+| `result_generation_id` | `unlink_saved_pose_result`, api/saved-poses | `creator_works_page_v2`, `match_pose_examples`, `saved_pose_result_is_own`, lib/server/feed.ts, lib/server/public-images.ts |
+| `created_at` | — | `creator_works_page_v2`, `delete_account_v2`, `popular_by_likes`, api/saved-poses, lib/server/feed.ts |
 | `updated_at` | `unlink_saved_pose_result` | — |
-| `deleted_at` | api/saved-poses/[id] | `creator_works`, `creator_works_page_v2`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
-| `description` | api/saved-poses | `creator_works`, `creator_works_page_v2`, lib/server/feed.ts |
+| `deleted_at` | api/saved-poses/[id] | `creator_works_page_v2`, `image_owner_can_read`, `match_pose_examples`, `popular_by_likes`, api/compositions/popular, api/saved-poses/[id]/like, api/saved-poses/[id]/public, api/saved-poses, lib/server/feed.ts, lib/server/public-images.ts |
+| `description` | api/saved-poses | `creator_works_page_v2`, lib/server/feed.ts |
 
 ## `composition_uses`
 
 | 변수 | 쓰는 곳 | 읽는 곳 |
 | --- | --- | --- |
-| `id` | — | `creator_works`, `creator_works_page_v2`, api/compositions/use, lib/server/feed.ts |
-| `composition_key` | api/compositions/use | `creator_works`, `creator_works_page_v2`, api/compositions/counts, api/compositions/use, lib/server/feed.ts |
+| `id` | — | `creator_works_page_v2`, api/compositions/use, lib/server/feed.ts |
+| `composition_key` | api/compositions/use | `creator_works_page_v2`, api/compositions/counts, api/compositions/use, lib/server/feed.ts |
 | `user_id` | api/compositions/use | — |
 | `visitor_hash` | api/compositions/use | — |
-| `created_at` | — | `creator_works`, `creator_works_page_v2`, api/compositions/counts, api/compositions/use, lib/server/feed.ts |
+| `created_at` | — | `creator_works_page_v2`, api/compositions/counts, api/compositions/use, lib/server/feed.ts |
 
 ## `composition_likes`
 
@@ -495,9 +490,9 @@
 
 | 변수 | 쓰는 곳 | 읽는 곳 |
 | --- | --- | --- |
-| `saved_pose_id` | api/saved-poses/[id]/like | `creator_works`, `creator_works_page_v2`, `popular_by_likes`, api/feed, api/saved-poses/[id]/like, lib/server/feed.ts |
+| `saved_pose_id` | api/saved-poses/[id]/like | `creator_works_page_v2`, `popular_by_likes`, api/feed, api/saved-poses/[id]/like, lib/server/feed.ts |
 | `user_id` | api/saved-poses/[id]/like | api/feed, api/saved-poses/[id]/like, lib/server/feed.ts |
-| `created_at` | — | `creator_works`, `creator_works_page_v2`, `popular_by_likes` |
+| `created_at` | — | `creator_works_page_v2`, `popular_by_likes` |
 
 ## `generation_likes`
 
@@ -505,6 +500,6 @@
 
 | 변수 | 쓰는 곳 | 읽는 곳 |
 | --- | --- | --- |
-| `generation_id` | api/generations/[id]/like | `creator_works`, `creator_works_page_v2`, `popular_by_likes`, api/feed, api/generations/[id]/like, lib/server/feed.ts |
+| `generation_id` | api/generations/[id]/like | `creator_works_page_v2`, `popular_by_likes`, api/feed, api/generations/[id]/like, lib/server/feed.ts |
 | `user_id` | api/generations/[id]/like | api/feed, api/generations/[id]/like, lib/server/feed.ts |
-| `created_at` | — | `creator_works`, `creator_works_page_v2`, `popular_by_likes` |
+| `created_at` | — | `creator_works_page_v2`, `popular_by_likes` |

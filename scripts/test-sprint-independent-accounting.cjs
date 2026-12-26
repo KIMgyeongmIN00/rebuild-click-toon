@@ -59,9 +59,9 @@ before(async () => {
     create table public.creator_profiles(user_id uuid primary key references auth.users(id) on delete cascade,
       public_id text, nickname text, avatar_path text, created_at timestamptz default now());`);
   const all = fs.readdirSync(ROOT).filter((file) => /^\d{4}_.+\.sql$/.test(file) && !file.includes("verify")).sort();
-  // 0011~0021은 migrations/ 체인·pgvector가 필요해 격리 DB에 올리지 않는다(문서의 한계 참고).
+  // 0011~0021은 migrations/ 체인·pgvector가, 0030은 0019가 필요해 격리 DB에 올리지 않는다(문서의 한계 참고).
   const base = all.filter((file) => file < "0011");
-  sprintFiles = all.filter((file) => file >= "0022");
+  sprintFiles = all.filter((file) => file >= "0022" && !file.startsWith("0030"));
   for (const file of [...base, ...sprintFiles]) {
     try {
       await db.exec(fs.readFileSync(path.join(ROOT, file), "utf8"));
@@ -117,7 +117,7 @@ const complete = (id) => scalar(`with changed as (update public.generations set 
 const age = (id, minutes) => db.query("update public.generations set updated_at = now() - make_interval(mins => $2::int) where id = $1::uuid", [id, minutes]);
 
 async function books(user, generation) {
-  const wallet = await one("select balance, free_balance from public.wallets where user_id = $1::uuid", [user.id]);
+  const wallet = await one("select balance from public.wallets where user_id = $1::uuid", [user.id]);
   const status = await scalar("select public.credit_status($1::uuid)", [user.id]);
   const paidSum = await scalar("select coalesce(sum(delta), 0)::int from public.credit_ledger where user_id = $1::uuid and bucket = 'paid'", [user.id]);
   const out = { balance: wallet?.balance ?? 0, paidSum, shownPaid: status.paid, shownFree: status.free, status };

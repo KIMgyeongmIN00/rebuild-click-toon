@@ -39,5 +39,3 @@ export function balanceLabel(status: CreditStatus): string {
 export function priceNote({cost, conceptCost}: Pick<CreditStatus, "cost" | "conceptCost">) {
   return `포즈 이미지 생성 1회 ${cost}크레딧 · AI 컨셉아트 생성 1회 ${conceptCost}크레딧`;
 }
-
-export const PRICE_NOTE = priceNote({ cost: 20, conceptCost: 10 });

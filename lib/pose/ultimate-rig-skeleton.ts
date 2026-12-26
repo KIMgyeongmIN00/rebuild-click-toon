@@ -20,8 +20,6 @@ const DIGITS = [["Thumb", 3], ["Index", 3], ["Middle", 3], ["Ring", 3], ["Pinky"
 export const TAPER_WIDTH = {
   upperArm: [0.075, 0.03], forearm: [0.06, 0.025], thigh: [0.095, 0.04], shin: [0.075, 0.03],
 } as const;
-/** Thin connecting lines, in meters. */
-export const THIN_WIDTH = 0.012;
 
 function side(prefix: "Left" | "Right"): SkeletonSegment[] {
   const s = prefix === "Left" ? "l" : "r";

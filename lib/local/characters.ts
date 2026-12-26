@@ -65,16 +65,8 @@ export function listLocalCharacters(): Promise<LocalCharacter[]> {
   );
 }
 
-export function getLocalCharacter(id: string): Promise<LocalCharacter | undefined> {
-  return tx<LocalCharacter | undefined>("readonly", (s) => s.get(id));
-}
-
 export function deleteLocalCharacter(id: string): Promise<void> {
   return tx("readwrite", (s) => s.delete(id)).then(() => undefined);
-}
-
-export function isLocalId(id: string | null | undefined): boolean {
-  return !!id && id.startsWith("local:");
 }
 
 /** 로컬 캐릭터의 primary(정면 우선) 이미지 Blob. */

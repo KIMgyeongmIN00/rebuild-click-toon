@@ -147,3 +147,62 @@ A3은 [법무 지침](../../../lib/legal/AGENTS.md) 11행 "상호 정식 표기�
 ## 통합 검수에서 추가한 보존 후보 B7
 
 `lib/quota.ts`의 `PRICE_NOTE`는 앱·컴포넌트·라이브러리에서 선언 외 참조가 없다. 최초 `d78d406`(부모 `057a615`, 2026-11-28, Free plan in generations, credits for passes only: pose 20, concept art 10, 해당 파일 +19/−5)에서 도입했다. `eca8df5`(부모 `7479703`, 2026-12-18, Honor purchase terms across plan changes and repeated callbacks, +5/−1)에서 동적 함수로 분리했다. 삭제 지시가 없어 남겼다. 외부 소비자가 고정 단가 상수를 가져오는지 확인한 뒤 삭제 여부를 판단한다.
+
+## 현재 코드로 다시 확인한 결과
+
+적은 날: 2026-12-26
+
+기준은 `4fd14bf`다. 아래 의견은 삭제 전에 적었고, 실제 처리는 [삭제 결과](#삭제-결과와-전후-비교)에 있다. TS·TSX 355개 중 344개에 도달했고, 남은 11개는 12월 18일과 같은 파일이다. B1~B7의 참조도 그대로 0건이다.
+
+**B1의 보류 이유가 풀렸다.** 이전 모델 인물은 지금도 두 경로로 작업실에 들어올 수 있다. 공개된 옛 작품을 '이 구도로 만들기'로 열 때와, 이전 모델 인물이 담긴 저장 자세를 적용할 때다. 브라우저의 마지막 장면과 '작업실에서 이어하기'는 이전 모델을 걸러 낸다. 그래도 화면은 이미 `BonePanel` 대신 '새 모델로 전환' 안내를 보여 주므로, B1을 지워도 지금 동작은 바뀌지 않는다. 이전 모델을 그리는 `figure-mannequin.tsx`·`bones.ts`·`limits.ts`의 나머지는 계속 필요하다. 운영에 이런 작품과 자세가 몇 건인지는 조회하지 않았다.
+
+| ID | 대상 | 의견 | 조건 |
+| --- | --- | --- | --- |
+| B1 | `bone-panel.tsx` 159행 | 삭제 | `axisLocked`, `BONE_LABEL`, `GROUPS`, `bonesByGroup`은 삭제 뒤 참조가 0건인 것만 함께 지운다 |
+| B2~B5 | 쓰지 않는 작업실 UI 4개, 152행 | 삭제 | 데이터 모듈 `lib/pose/ultimate-rig-presets.ts`와 `renderMode` 필드는 유지 |
+| B6 | `scripts/seed-demo.mjs` | 삭제 | 대상을 생략하면 가장 최근 가입 계정에 쓰고, 올린 이미지는 앱이 읽지 못한다. 저장소 밖에서 쓰는지는 운영자만 안다 |
+| B7 | `lib/quota.ts`의 `PRICE_NOTE` | 삭제 | 생성 비용 20·10을 따로 적은 값이다. `priceNote()`는 유지 |
+
+### 새로 찾은 후보
+
+| ID | 대상 | 이력 | 의견 |
+| --- | --- | --- | --- |
+| C1 | 어디에서도 쓰지 않는 export 11개: `ALL_BONES`, `BONE_JOINT`, `getLocalCharacter`, `isLocalId`, `interactionMetrics`, `clearPose`, `bufferToDataUrl`(이상 `d5412c9`), `taperPath`, `THIN_WIDTH`(`56d8b9d` 도입, `e7df3a8`에서 호출 제거), `LIMB_EFFECTORS`(`4ee9cb9`), `walletQuery`(`c5b8851` 도입, `5f043f8`에서 호출 제거) | 앱·스크립트·테스트 참조 0건 | 삭제. `/api/wallet`은 외부 호출 여부를 모르므로 유지 |
+| C2 | `RESULT_THUMB_SIZE`(`361e9e7`), `AVATAR_SIZE`(`242beb5`) | 참조 0건. 480은 화면 쪽 `result-thumb.tsx`에 따로 적혀 있다 | 지금 지우지 않는다. 화면과 서버가 이 상수를 함께 읽게 할지는 값 중앙화 작업에서 정한다 |
+| C3 | DB 함수 `creator_works`(0012) | 앱은 `creator_works_page_v2`(0014)를 쓴다 | 유지. 지우려면 운영 DB 변경이 필요하고 옛 배포본이 부를 수 있다 |
+| C4 | [쓰지 않는 DB 변수 7개](test-conditions.md#저장하지만-판단에-쓰지-않는-변수) | `wallets.free_balance` 등 | 유지. 저장된 데이터의 열은 지우지 않는 규칙을 따른다 |
+
+감사·집계용 DB 함수(`generation_refund_audit`, `generation_delivery_audit`, `*_job_summary`)와 `purge_withdrawn_account`, `revoke_admin_plan`은 사람이 직접 실행하는 도구라 후보가 아니다. 테스트만 쓰는 export와 [보존 항목](2026-12-16-cleanup-research.md#앱에서-직접-참조하지-않아도-보존할-항목) 6개도 유지한다.
+
+## 삭제 결과와 전후 비교
+
+적은 날: 2026-12-26
+
+사용자가 B1~B7과 C1~C4 삭제를 승인했다.
+
+| ID | 결과 |
+| --- | --- |
+| B1~B5 | 파일 5개와 함께 고아가 된 `axisLocked`, `BONE_LABEL`, `GROUPS`, `bonesByGroup` 삭제 |
+| B6·B7·C1·C2 | 전부 삭제 |
+| C3 | `creator_works` 삭제를 [0029](../../../supabase/bootstrap/0029_drop_unused_columns.sql)에 작성. **운영 미적용** |
+| C4 | 열 7개 중 5개 삭제를 0029와 [0030](../../../supabase/bootstrap/0030_drop_index_source_revision.sql)에 작성. **운영 미적용** |
+
+**`image_object_map`의 두 열은 지우지 않았다.** C4에서 읽는 곳이 없다고 적은 것이 틀렸다. `source_version`은 이미지 색인·이전 스크립트가 읽고, `verified_at`은 확인된 이미지에 반드시 있어야 하는 값으로 제약에 걸려 있다.
+
+`/api/wallet`은 이제 화면에서 부르는 곳이 없지만 외부 호출 여부를 몰라 남겼다. 스키마를 추가만 한다는 [루트 규칙](../../../AGENTS.md) 9번의 예외는 0029·0030에만 해당한다.
+
+### 전후 비교
+
+삭제 전(`4fd14bf`)과 삭제 후를 각각 격리된 곳에서 실행했다. **서비스 동작이 달라진 곳은 찾지 못했다.**
+
+| 비교 | 방법 | 결과 |
+| --- | --- | --- |
+| DB | 0001~0028과 0001~0030에 같은 행동 70개 실행: 접수, 중복 요청, 실패 반환, 다시 만들기, 무료 소진과 회복, 결제·취소, 배달 실패, 색인, 탈퇴, 파기 | 결과와 34개 테이블의 남은 데이터가 같음. 열 5개와 함수 1개만 없어짐. 권한 변화 없음 |
+| 화면 | 운영 빌드 두 개에 같은 조작. 1280·390px, 회원·비회원, 주요 화면과 작업실 조작, 이전 모델 인물이 든 옛 작품 | 86장 모두 픽셀까지 같음. 저장된 자세와 API 요청도 같음 |
+| API | 회원·비회원으로 15개 주소씩 호출 | 상태 코드와 본문이 같음 |
+| 빌드 | 경로와 브라우저용 파일 대조 | 경로 같음. 파일 55개 중 5개가 바뀌었고 382바이트 감소. 확인한 차이는 삭제한 코드와 `bone-panel.tsx`만 쓰던 CSS 한 줄 |
+| 테스트 | 브라우저 테스트를 포함한 전체 822건 | 791 통과, 실패 0, 제외 31. 삭제 전과 같음 |
+
+HTML에서는 React가 붙이는 임시 번호만 2건 달랐다. 삭제 전 앱을 두 번 실행해도 생기는 차이다. DB 비교에서는 벡터 형식을 숫자 배열로 바꿔 실행했다.
+
+확인하지 않은 것: 운영 데이터, 실제 Cloudflare Worker, 실제 결제·이미지 생성, 저장소 밖에서 `seed-demo.mjs`나 지운 열을 쓰는 곳.

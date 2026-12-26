@@ -11,7 +11,6 @@ export function resultThumbPath(owner: string, generationId: string): string {
 }
 
 export const MAX_RESULT_THUMB_BYTES = 120 * 1024;
-export const RESULT_THUMB_SIZE = 480;
 
 type Row = { id: string; owner: string; status?: string | null; result_path?: string | null };
 export type ResultImage = { url: string | null; thumb: string | null };

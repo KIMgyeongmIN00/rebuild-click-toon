@@ -39,7 +39,6 @@ export const LIMB_CHAINS: Record<UltimateEffector, { upper: UltimateJointId; hin
   ankle_r: { upper: "hip_r", hinge: "knee_r", channel: 0, base: "root", pole: [-0.12, 0, 1] },
 };
 
-export const LIMB_EFFECTORS = Object.keys(LIMB_CHAINS) as UltimateEffector[];
 export function isLimbEffector(id: string | null | undefined): id is UltimateEffector {
   return !!id && id in LIMB_CHAINS;
 }

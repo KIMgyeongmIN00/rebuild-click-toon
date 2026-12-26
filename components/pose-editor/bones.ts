@@ -9,16 +9,6 @@ export type ControlBone = {
   joint: string; // Bony_* node name in the glb
 };
 
-export const GROUPS = [
-  "몸통",
-  "왼팔",
-  "왼손",
-  "오른팔",
-  "오른손",
-  "왼다리",
-  "오른다리",
-] as const;
-
 export const CONTROL_BONES: ControlBone[] = [
   // 몸통
   { name: "root", label: "엉덩이", group: "몸통", joint: "Bony_ROOTJ" },
@@ -69,18 +59,3 @@ export const CONTROL_BONES: ControlBone[] = [
   { name: "knee_r", label: "무릎", group: "오른다리", joint: "Bony_rKneeJ" },
   { name: "ankle_r", label: "발목", group: "오른다리", joint: "Bony_rAnkleJ" },
 ];
-
-export const ALL_BONES = CONTROL_BONES;
-export const BONE_LABEL: Record<string, string> = Object.fromEntries(
-  CONTROL_BONES.map((b) => [b.name, b.label]),
-);
-export const BONE_JOINT: Record<string, string> = Object.fromEntries(
-  CONTROL_BONES.map((b) => [b.name, b.joint]),
-);
-
-export function bonesByGroup(): Record<string, ControlBone[]> {
-  const out: Record<string, ControlBone[]> = {};
-  for (const g of GROUPS) out[g] = [];
-  for (const b of CONTROL_BONES) (out[b.group] ??= []).push(b);
-  return out;
-}

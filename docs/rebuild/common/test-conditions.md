@@ -6,7 +6,7 @@
 
 [테스트 목록과 형식](test-catalog.md) · [DB 변수 전체 색인](test-variable-index.md) · [권한·개인정보 검수](sprint-CH.md)
 
-코드와 DB에 실제로 있는 변수를 기준으로, 어떤 변수가 서로 엮여 있고 어떤 행동이 읽고 바꾸는지 정리했다. 기준은 `supabase/bootstrap` 0001~0028, `supabase/migrations` 0015·0016, `app`·`lib`·`components`다. 0026~0028은 아직 운영 DB에 적용하지 않았다.
+코드와 DB에 실제로 있는 변수를 기준으로, 어떤 변수가 서로 엮여 있고 어떤 행동이 읽고 바꾸는지 정리했다. 기준은 `supabase/bootstrap` 0001~0030, `supabase/migrations` 0015·0016, `app`·`lib`·`components`다. 0026~0030은 아직 운영 DB에 적용하지 않았다.
 
 - **1장**은 같은 변수가 되풀이해 쓰이는 방식이다. 새 기능의 테스트는 여기서 출발한다.
 - **2장**은 변수마다 엮인 변수와 쓰는 행동, **3장**은 반대로 행동마다 읽고 바꾸는 변수다.
@@ -197,7 +197,9 @@ flowchart LR
 
 ### 저장하지만 판단에 쓰지 않는 변수
 
-`wallets.free_balance`(갱신만 함), `wallets.free_refilled_at`, `job_outbox.payload`, `image_object_map.source_version`·`verified_at`, `visual_index_jobs.source_revision`, `job_delivery_failures.dlq_id`. 현재 함수와 API에서 읽는 곳을 찾지 못했다. 기록이나 과거 규칙용이므로 테스트의 판정 기준으로 쓰지 않는다. **무료 횟수는 `free_balance`가 아니라 원장으로 확인한다.**
+이전에 있던 5개(`wallets.free_balance`·`free_refilled_at`, `job_outbox.payload`, `visual_index_jobs.source_revision`, `job_delivery_failures.dlq_id`)는 0029·0030에서 지웠다. 두 SQL은 아직 운영 DB에 적용하지 않았으므로 운영에는 남아 있다. **무료 횟수는 원장으로 확인한다.**
+
+`image_object_map.source_version`은 여기에 해당하지 않는다. 앱은 읽지 않지만 `backfill-visual-embeddings.mjs`와 `copy-image-storage-r2.mjs`가 옛 저장소에서 옮긴 이미지인지 판단할 때 읽는다. `verified_at`은 `copy_state = verified`인 행에 반드시 있어야 하는 값이다.
 
 ## 5. 상태 흐름과 항상 지켜야 하는 것
 
@@ -236,7 +238,7 @@ flowchart LR
 | 빈틈 | 현재 상태 | 필요한 것 |
 | --- | --- | --- |
 | 차감·지급 회계 21건 | 기본 `npm test`에서 제외로 표시. 2026-12-26 직접 실행해 21건 통과 | `SPRINT_PGLITE_DIR`을 지정한 실행을 병합 전 절차에 넣기 |
-| 검증 SQL 27개 중 19개 | 자동 실행기는 0010·0015·0022·0023·0025~0028만 돌린다 | 벡터 기능을 갖춘 검사 DB |
+| 검증 SQL 29개 중 20개 | 자동 실행기는 0010·0015·0022·0023·0025~0029만 돌린다 | 벡터 기능을 갖춘 검사 DB |
 | 미완성 작품 공개(`RESULT_NOT_READY`), 이용권 없는 유료 차감(`GENERATION_MISSING_PASS`) | DB 규칙은 있으나 직접 확인하는 테스트가 없다 | 검증 SQL 추가 |
 | 피드 순위 SQL `feed_items` | API 테스트는 가짜 응답을 쓴다 | 검증 SQL 추가 |
 | 4장의 중복 값 | 가격과 캐릭터 업로드 기준만 일치를 검사한다 | 값을 한곳에서 읽거나 일치 검사 추가 |

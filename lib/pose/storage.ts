@@ -33,8 +33,3 @@ export function loadPose(): PoseState {
     return DEFAULT_POSE;
   }
 }
-
-export function clearPose() {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(ULTIMATE_POSE_STORAGE_KEY);
-}
