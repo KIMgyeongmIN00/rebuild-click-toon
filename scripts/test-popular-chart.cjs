@@ -55,11 +55,18 @@ const poses = [
 ];
 const id = (n) => `saved:00000000-0000-4000-8000-00000000000${n}`;
 
+test("the home page shows only the feed; the chart, search and ranking API are kept for later and say so", () => {
+  const view = fs.readFileSync("components/home/home-view.tsx", "utf8");
+  assert.match(view, /<CompositionFeed \/>/);
+  assert.doesNotMatch(view, /import .*(popular-poses|scene-search)/);
+  assert.match(fs.readFileSync("components/home/composition-feed.tsx", "utf8"), /<h1 id="feed-title"/, "the page keeps a top heading");
+  for (const file of ["components/home/popular-poses.tsx", "components/home/scene-search.tsx", "app/api/compositions/popular/route.ts"]) {
+    assert.match(fs.readFileSync(file, "utf8"), /\[현재 미사용 · 추후 사용\]/, file);
+  }
+});
+
 test("the chart takes no search input, so search, tags and clearing cannot change it", () => {
   assert.equal(chartRows.length, 3);
-  const view = fs.readFileSync("components/home/home-view.tsx", "utf8");
-  assert.match(view, /<PopularPoses \/>/);
-  assert.match(view, /<CompositionFeed query=\{query\} \/>/);
   const chart = fs.readFileSync("components/home/popular-poses.tsx", "utf8");
   assert.match(chart, /export function PopularPoses\(\)/);
   assert.doesNotMatch(chart, /\bquery\s*[=?:,)]|\bwords\b/);

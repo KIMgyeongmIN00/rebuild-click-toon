@@ -1,5 +1,8 @@
 "use client";
 
+// [현재 미사용 · 추후 사용] 2026-12-26 홈 화면을 피드만 남기도록 바꾸면서 화면에서 뺐다.
+// 순위 API(app/api/compositions/popular)와 집계 함수는 그대로 동작한다. 다시 쓰려면 home-view.tsx에 <PopularPoses />를 넣는다.
+
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Flame, Heart } from "lucide-react";

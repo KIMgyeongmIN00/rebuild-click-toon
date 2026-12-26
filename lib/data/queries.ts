@@ -159,6 +159,7 @@ export type PopularEntry = {
   /** Present for a public saved pose (saved:<id>): its name, thumbnail and silhouette figures. */
   saved?: { id: string; name: string; image: string | null; figures: SilhouetteFigure[] };
 };
+/** [현재 미사용 · 추후 사용] components/home/popular-poses.tsx만 쓰며, 2026-12-26부터 화면에 없다. */
 export const popularQuery = (window: "realtime" | "today" | "week", kind: "pose" | "result" = "pose") => queryOptions({
   queryKey: queryKeys.popular(window, kind),
   queryFn: async () => (await json<{ items: PopularEntry[] }>(`/api/compositions/popular?window=${window}&kind=${kind}`, () => new Error("popular"))).items,

@@ -120,7 +120,7 @@ const matches = (words: string[], texts: string[]) => !words.length || words.som
  * the detail window at /feed/{id}. A search that finds nothing offers other
  * compositions under "이런 포즈는 어때요?" (lib/feed/suggestions.ts).
  */
-export function CompositionFeed({ query }: { query: string }) {
+export function CompositionFeed({ query = "" }: { /** [현재 미사용 · 추후 사용] scene-search.tsx의 검색어. 2026-12-26부터 넘기는 화면이 없다. */ query?: string }) {
   const [sort, setSort] = useState<Sort>("popular");
   const [filter, setFilter] = useState<Filter>("전체");
   const [open, setOpen] = useState<DetailTarget | null>(null);
@@ -209,7 +209,8 @@ export function CompositionFeed({ query }: { query: string }) {
     <section id="feed" aria-labelledby="feed-title" className="scroll-mt-20 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h2>
+          {/* The page's only top heading since the hero went away. */}
+          <h1 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h1>
           <div role="tablist" aria-label="피드 정렬" className="flex gap-1">
             {SORTS.map((item) => (
               <button key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => setSort(item.id)}
@@ -234,7 +235,7 @@ export function CompositionFeed({ query }: { query: string }) {
           </div>
           {suggestions.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-base font-semibold">이런 포즈는 어때요?</h3>
+              <h2 className="text-base font-semibold">이런 포즈는 어때요?</h2>
               <FeedColumns columns={columns} sentinel={null} skeletons={0}
                 cards={suggestions.map(({ card, uses: used }) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={used} eager={false} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))} />
             </div>

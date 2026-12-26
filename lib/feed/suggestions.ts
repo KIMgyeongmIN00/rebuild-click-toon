@@ -2,6 +2,7 @@
  * "이런 포즈는 어때요?": what the home feed offers when a search finds nothing.
  * Plain string rules over compositions the browser already has (no AI, no embeddings).
  * Client-safe and pure.
+ * [현재 미사용 · 추후 사용] 홈 검색을 2026-12-26에 화면에서 빼서 지금은 표시되지 않는다.
  */
 export const SUGGESTION_LIMIT = 8;
 

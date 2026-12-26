@@ -1,3 +1,6 @@
+// [현재 미사용 · 추후 사용] 2026-12-26 홈 화면을 피드만 남기도록 바꾸면서 화면에서 뺐다.
+// popular-poses.tsx만 쓴다.
+
 import { RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
 import type { PopularEntry } from "@/lib/data/queries";
 import { compositionInfo, type CompositionInfo } from "./composition-info";

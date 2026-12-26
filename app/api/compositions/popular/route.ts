@@ -1,3 +1,6 @@
+// [현재 미사용 · 추후 사용] 2026-12-26부터 이 API를 부르는 화면이 없다(홈의 인기 순위를 뺐다).
+// 다시 쓸 예정이라 API와 DB 함수 popular_by_likes를 유지한다. 화면은 components/home/popular-poses.tsx.
+
 import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { publicTitles, resultScene, UUID } from "@/lib/server/feed";
