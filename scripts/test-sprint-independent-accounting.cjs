@@ -17,6 +17,7 @@ const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const applyFeedSchema = require("./isolated-feed-schema.cjs");
 
 const MODE = process.env.SPRINT_MODE || "";
 const PGLITE_DIR = process.env.SPRINT_PGLITE_DIR || "";
@@ -53,13 +54,19 @@ before(async () => {
   await db.exec(`create role anon; create role authenticated; create role service_role;
     create schema auth; create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
-    create schema storage; create table storage.buckets(id text primary key, name text, public boolean);`);
+    create schema storage; create table storage.buckets(id text primary key, name text, public boolean);
+    -- 0026·0027이 읽는 열만 둔다. 실제 테이블은 0012에 있다(sprint-verify-db.cjs와 같은 방식).
+    create table public.creator_profiles(user_id uuid primary key references auth.users(id) on delete cascade,
+      public_id text, nickname text, avatar_path text, created_at timestamptz default now());`);
   const all = fs.readdirSync(ROOT).filter((file) => /^\d{4}_.+\.sql$/.test(file) && !file.includes("verify")).sort();
   // 0011~0021은 migrations/ 체인·pgvector가 필요해 격리 DB에 올리지 않는다(문서의 한계 참고).
   const base = all.filter((file) => file < "0011");
   sprintFiles = all.filter((file) => file >= "0022");
   for (const file of [...base, ...sprintFiles]) {
-    try { await db.exec(fs.readFileSync(path.join(ROOT, file), "utf8")); }
+    try {
+      await db.exec(fs.readFileSync(path.join(ROOT, file), "utf8"));
+      if (file.startsWith("0001")) await applyFeedSchema(db);
+    }
     catch (error) { throw new Error(`${file} 적용 실패: ${error.message}`); }
   }
   hasFailRpc = !!(await scalar("select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1", [FAIL_RPC]));

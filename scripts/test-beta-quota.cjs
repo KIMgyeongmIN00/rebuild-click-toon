@@ -30,7 +30,7 @@ const query = {
   is() { return this; },
   delete() { return this; },
   eq() { return this; },
-  in() { return Promise.resolve({ data: owned ? [{ id: "char", owner: "user" }] : [], error: null }); },
+  in() { return Promise.resolve({ data: [{ id: "char", owner: owned ? "user" : "someone" }], error: null }); },
   insert() { return this; },
   single() { return Promise.resolve({ data: { id: "char" }, error: null }); },
   maybeSingle() { return Promise.resolve({ data: { render_path: "existing-render.png" }, error: null }); },

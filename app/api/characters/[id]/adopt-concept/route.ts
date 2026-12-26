@@ -6,6 +6,7 @@ import {
   serverSupabase,
 } from "@/lib/supabase/server";
 import { downloadImage, uploadImage } from "@/lib/storage/images";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
@@ -23,6 +24,7 @@ export async function POST(
     const user = await getSessionUser();
     if (!user)
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
     const { id } = await ctx.params;
     const body = await req.json();
     const generationId = String(body.generationId ?? "");

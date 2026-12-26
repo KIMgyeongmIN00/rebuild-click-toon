@@ -10,6 +10,7 @@
 ## 테스트 (`test-*.cjs`, `test-*.mjs`)
 - `npm test` 전체, 하나만 `node --test scripts/test-<이름>.cjs`. 브라우저 테스트는 실행 중인 로컬 앱이 필요하므로 전체 테스트 전에 별도 터미널에서 `npm run dev`로 `localhost:1059`를 준비한다.
 - `typescript.transpileModule`로 `.ts`를 require하고 실제 모듈을 불러 단언. `@/lib/...` 외부 의존은 스텁.
+- 테스트할 변수와 행동은 [변수로 보는 테스트 조건](../docs/rebuild/common/test-conditions.md)에서 찾고, 파일을 더하거나 빼면 [테스트 목록](../docs/rebuild/common/test-catalog.md)도 고친다.
 - 동작을 바꾸면 같은 커밋에서 테스트도. 실제 외부 API(OpenAI, PayApp, QStash) 호출 테스트는 만들지 않는다.
 - `quality-eval-harness.cjs`는 합성 장면을 실행한다. 모드·검색·모델을 바꾸면 `test-quality-eval-*.cjs`와 평가표를 함께 확인한다.
 - `sentry-test-kit.cjs`는 오류 보고 테스트의 합성 입력과 메모리 전송기를 준비한다.
@@ -52,4 +53,4 @@
 - `NEXT_PUBLIC_*`는 빌드 때 `.env.local`에서 코드에 박힌다(빌드한 PC의 값이 운영 값).
 - 이 파일에 변수를 더하거나 빼면 같은 커밋에서 이 목록도 고친다.
 
-격리 SQL 검사 `sprint-verify-db.cjs`는 메모리 PGlite에서 실행한다. 의존성 경로와 검증 범위는 [통합 검수 안내](../docs/rebuild/common/sprint-review.md)를 따른다.
+격리 SQL 검사 `sprint-verify-db.cjs`는 메모리 PGlite에서 실행한다. 피드 테이블과 Supabase 기본 권한은 `isolated-feed-schema.cjs`가 실제 SQL로 준비한다. 의존성 경로와 검증 범위는 [통합 검수 안내](../docs/rebuild/common/sprint-review.md)를 따른다.

@@ -45,8 +45,8 @@ for (const spec of [...policy.memberOwn, ...policy.memberInteraction, ...policy.
 }
 
 // Signed in, but the required agreements (terms, privacy, 14 or older) were never accepted.
-const CREATES = ["POST generate", "POST characters", "POST characters/from-concept", "POST generations/[id]/retry",
-  "POST payments/payapp/orders", "POST reference-pose", "POST saved-poses", "POST saved-poses/import"];
+// Every member POST needs them, except leaving the service.
+const CREATES = policy.memberOwn.filter(spec => spec.startsWith("POST ") && spec !== "POST account/delete");
 for (const spec of CREATES) {
   test("AUTH-02 required agreements · " + spec, async (t) => {
     t.after(() => { user = null; });

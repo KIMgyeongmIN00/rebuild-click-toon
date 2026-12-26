@@ -97,6 +97,29 @@ async function main() {
   console.log("LIMIT-01 PASS");
 
   const work = (await query("select id from generations order by id limit 1"))[0].id;
+
+  // The functions the routes rely on for ownership: a stranger is refused, then the owner succeeds.
+  const image = (await query(`insert into image_object_map(source_bucket,source_path,r2_key,content_type,byte_size,sha256,copy_state,verified_at)
+    values ('refs','fixture','refs/' || gen_random_uuid() || '.png','image/png',1,repeat('a',64),'verified',now()) returning id`))[0].id;
+  const rating = (await query("select create_photo_pose_feedback($1,false,'disabled',0) as id", [owner]))[0].id;
+  await query("update characters set ref_path='stranger' where id=$1", [stranger]);
+  const value = async (sql, values) => Object.values((await query(sql, values))[0])[0];
+  await db.exec("set role service_role");
+  for (const [viewer, own] of [[stranger, false], [owner, true]]) {
+    assert.equal((await query("select id from private_image_source($1,$2)", [image, viewer])).length, own ? 1 : 0);
+    assert.equal(await value("select get_generation_feedback($1,$2)", [viewer, work]) !== "not_found", own);
+    assert.equal(await value("select set_generation_feedback($1,$2,'good')", [viewer, work]) !== "not_found", own);
+    assert.equal(await value("select set_photo_pose_feedback($1,$2,'good')", [viewer, rating]) !== "not_found", own);
+    const retry = query("select enqueue_quality_retry($1,$2,'unit')", [viewer, work]);
+    if (own) await retry; else await assert.rejects(retry, /RETRY_NOT_FOUND/);
+  }
+  await assert.rejects(query("select enqueue_metered_generation($1,'openai','{}',null,null,'unit',$2,'pose',array[$1::uuid],null,false)", [owner, stranger]), /INVALID_CHARACTER_OWNER/);
+  assert.equal(await value("select soft_delete_character($1,$2)", [owner, stranger]), false);
+  assert.equal(await value("select soft_delete_character($1,$1)", [stranger]), true);
+  await db.exec("reset role");
+  await query("delete from generations where status='queued'");
+  console.log("OWN-01 PASS");
+
   const pose = POSE_EXAMPLE_SEEDS.find(s => s.key === "preset:wave").pose;
   await db.exec(`
     insert into pose_examples(source_kind,seed_key,generation_id,figure_index,owner_id,rig_version,pose_contract,

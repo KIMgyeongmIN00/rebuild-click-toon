@@ -41,6 +41,15 @@ export async function POST(req: NextRequest) {
   if (input.thumbDataUrl && !thumb) return NextResponse.json({ error: FRIENDLY.poseSaveRead }, { status: 400 });
 
   const sb = serverSupabase();
+  if (input.collectionId) {
+    // The foreign key alone would accept another member's collection.
+    const own = await sb.from("pose_collections").select("id").eq("id", input.collectionId).eq("owner", user.id).maybeSingle();
+    if (own.error) {
+      logFailure("saved-poses collection", own.error);
+      return NextResponse.json({ error: FRIENDLY.poseSaveFailed }, { status: 500 });
+    }
+    if (!own.data) return NextResponse.json({ error: FRIENDLY.poseSaveCheck }, { status: 400 });
+  }
   const inserted = await sb.from("saved_poses").insert({
     owner: user.id, name: input.name, scope: input.scope, data, tags: input.tags,
     collection_id: input.collectionId ?? null, visibility: input.visibility,

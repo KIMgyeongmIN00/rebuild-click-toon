@@ -6,6 +6,7 @@
 
 | 문서 | 상태 |
 | --- | --- |
+| [변수로 보는 테스트 조건](test-conditions.md) · [DB 변수 전체 색인](test-variable-index.md) · [테스트 목록과 형식](test-catalog.md) | 현행 · 변수 재사용 패턴, 연결, 행동별 변화와 전체 테스트 구성 |
 | [차감 반환](sprint-B.md) · [권한과 동의](sprint-CH.md) · [결제 조건](sprint-EF.md) · [정리 후보](sprint-L.md) · [독립 수용 테스트](sprint-independent.md) · [디자인](sprint-G.md) · [AI 품질](sprint-K.md) | 2026-12-18 로컬 검수 |
 | [7개 차수별 복잡도와 세션 인계](2026-12-17-session-handoff.md) | 병렬 작업 배정안 |
 | [P0~P2 스프린트 사전 조사](2026-12-17-sprint-research.md) | 스프린트 사전 조사 · 구현 전 |
