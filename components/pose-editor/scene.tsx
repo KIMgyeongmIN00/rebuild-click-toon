@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, TransformControls, Grid, Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -77,6 +77,8 @@ type Props = {
   pointerBlocked?: () => boolean;
   /** A 3D drag (a joint ring, the floor move ring) starts or ends: the page holds its undo history so the drag is one step. */
   onGesture?: (active: boolean) => void;
+  /** Whether every figure's model is in the scene (they load after the canvas appears). */
+  onReady?: (ready: boolean) => void;
 };
 /** The rendered view: its camera, the canvas element and each figure's root object (by figure id). */
 export type SceneFrame = { camera: THREE.Camera; canvas: HTMLCanvasElement; figureRoot: (figureId: string) => THREE.Object3D | null };
@@ -103,6 +105,7 @@ export function PoseScene({
   onFrame,
   pointerBlocked,
   onGesture,
+  onReady,
 }: Props) {
   const [dragging, setDraggingState] = useState(false);
   const setDragging = useCallback((active: boolean) => { setDraggingState(active); onGesture?.(active); }, [onGesture]);
@@ -209,6 +212,7 @@ export function PoseScene({
       />
 
       <Suspense fallback={null}>
+        {onReady && <ReadySignal onReady={onReady} />}
         {legacyFigures.length > 0 && <MannequinFigures
           figures={legacyFigures}
           selection={selection}
@@ -350,6 +354,18 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
       </mesh>
     </group>
   );
+}
+
+/**
+ * Inside the figures' Suspense boundary: true once every model is in the scene, false again while
+ * another one loads. A layout effect, because only those are undone when Suspense hides its children.
+ */
+function ReadySignal({ onReady }: { onReady: (ready: boolean) => void }) {
+  useLayoutEffect(() => {
+    onReady(true);
+    return () => onReady(false);
+  }, [onReady]);
+  return null;
 }
 
 /** Hands the overlay the view after each render, when every matrix (grounding included) is current. */

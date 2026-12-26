@@ -1,7 +1,7 @@
-import { Vector3 } from "three";
-import type { UltimateRigPose } from "./ultimate-rig";
-import { LIMB_CONTROLS } from "./ultimate-rig-data-map";
-import { worldQuaternion } from "./ultimate-rig-semantic-pose";
+import type { UltimateJointId, UltimateRigPose } from "./ultimate-rig";
+import { LIMB_CONTROLS, type LimbId, type Vec3 } from "./ultimate-rig-data-map";
+// No three.js here: the home page imports this file for its pose icons.
+import { along, jointRotation, normalize, rotate } from "./plain-rotation";
 
 /** A 2D stick figure: line segments and a head circle, y down, height about 1. */
 export type Silhouette = { lines: [number, number, number, number][]; head: { x: number; y: number; r: number } };
@@ -13,6 +13,9 @@ const UPPER_ARM = 0.17, FOREARM = 0.15, THIGH = 0.245, SHIN = 0.245;
 /** The rig is 1.7 scene units tall. */
 const SCENE_UNIT = 1 / 1.7;
 
+/** Unit direction of a limb's bone in the figure frame. */
+const limbDirection = (joints: UltimateRigPose["joints"], id: LimbId): Vec3 => normalize(rotate(LIMB_CONTROLS[id].rest, jointRotation(joints, id)));
+
 /**
  * Projects rig poses to a small drawing for preset cards. The rig's own
  * forward kinematics gives each bone's direction; bone lengths are fixed
@@ -23,31 +26,30 @@ export function poseSilhouette(figures: SilhouetteFigure[], viewDegrees = -30): 
   const view = viewDegrees * Math.PI / 180;
   return figures.map(({ pose, position = [0, 0, 0], rotationY = 0 }) => {
     const joints = pose.joints;
-    const yaw = (v: Vector3) => new Vector3(v.x * Math.cos(rotationY) + v.z * Math.sin(rotationY), v.y, -v.x * Math.sin(rotationY) + v.z * Math.cos(rotationY));
-    const place = (v: Vector3) => yaw(v).add(new Vector3(position[0] * SCENE_UNIT, position[1] * SCENE_UNIT, position[2] * SCENE_UNIT));
+    const place = ([x, y, z]: Vec3): Vec3 => along([x * Math.cos(rotationY) + z * Math.sin(rotationY), y, -x * Math.sin(rotationY) + z * Math.cos(rotationY)], position, SCENE_UNIT);
     // Screen right for a camera at `view` around the figure: [cos, 0, -sin] in [left, up, forward].
     // Rounded so server and browser render identical attributes (their Math
     // functions may differ in the last digits, which breaks hydration).
     const round = (value: number) => Math.round(value * 1e4) / 1e4 || 0;
-    const project = (v: Vector3): [number, number] => [round(v.x * Math.cos(view) - v.z * Math.sin(view)), round(-v.y)];
-    const axis = (id: Parameters<typeof worldQuaternion>[1], x: number, y: number, z: number) => new Vector3(x, y, z).applyQuaternion(worldQuaternion(joints, id));
-    const limb = (id: keyof typeof LIMB_CONTROLS) => new Vector3(...LIMB_CONTROLS[id].rest).applyQuaternion(worldQuaternion(joints, id)).normalize();
+    const project = ([x, y, z]: Vec3): [number, number] => [round(x * Math.cos(view) - z * Math.sin(view)), round(-y)];
+    const axis = (id: UltimateJointId, x: number, y: number, z: number) => rotate([x, y, z], jointRotation(joints, id));
+    const limb = (id: LimbId) => limbDirection(joints, id);
 
-    const pelvis = new Vector3(0, PELVIS, 0).applyQuaternion(worldQuaternion(joints, "root"));
-    const neck = pelvis.clone().addScaledVector(axis("chest", 0, 1, 0), SPINE);
-    const headCenter = neck.clone().addScaledVector(axis("head", 0, 1, 0), NECK + HEAD);
+    const pelvis = axis("root", 0, PELVIS, 0);
+    const neck = along(pelvis, axis("chest", 0, 1, 0), SPINE);
+    const headCenter = along(neck, axis("head", 0, 1, 0), NECK + HEAD);
     const lines: Silhouette["lines"] = [];
-    const segment = (a: Vector3, b: Vector3) => { const [x1, y1] = project(place(a)); const [x2, y2] = project(place(b)); lines.push([x1, y1, x2, y2]); };
+    const segment = (a: Vec3, b: Vec3) => { const [x1, y1] = project(place(a)); const [x2, y2] = project(place(b)); lines.push([x1, y1, x2, y2]); };
     segment(pelvis, neck);
     for (const side of ["l", "r"] as const) {
       const sign = side === "l" ? 1 : -1;
-      const shoulder = neck.clone().addScaledVector(axis("chest", sign, 0, 0), SHOULDER);
-      const elbow = shoulder.clone().addScaledVector(limb(`shoulder_${side}`), UPPER_ARM);
-      const wrist = elbow.clone().addScaledVector(limb(`elbow_${side}`), FOREARM);
+      const shoulder = along(neck, axis("chest", sign, 0, 0), SHOULDER);
+      const elbow = along(shoulder, limb(`shoulder_${side}`), UPPER_ARM);
+      const wrist = along(elbow, limb(`elbow_${side}`), FOREARM);
       segment(neck, shoulder); segment(shoulder, elbow); segment(elbow, wrist);
-      const hip = pelvis.clone().addScaledVector(axis("root", sign, 0, 0), HIP);
-      const knee = hip.clone().addScaledVector(limb(`hip_${side}`), THIGH);
-      const ankle = knee.clone().addScaledVector(limb(`knee_${side}`), SHIN);
+      const hip = along(pelvis, axis("root", sign, 0, 0), HIP);
+      const knee = along(hip, limb(`hip_${side}`), THIGH);
+      const ankle = along(knee, limb(`knee_${side}`), SHIN);
       segment(pelvis, hip); segment(hip, knee); segment(knee, ankle);
     }
     const [hx, hy] = project(place(headCenter));
@@ -105,17 +107,18 @@ export function poseAnchors(pose: UltimateRigPose): Record<PoseAnchorName, [numb
   // Silhouette y points down, so its largest y is the lowest point.
   const lowest = -Math.max(...figure.lines.flatMap(([, y1, , y2]) => [y1, y2]), figure.head.y + figure.head.r);
   const joints = pose.joints;
-  const pelvis = new Vector3(0, PELVIS, 0).applyQuaternion(worldQuaternion(joints, "root"));
-  const neck = pelvis.clone().addScaledVector(new Vector3(0, 1, 0).applyQuaternion(worldQuaternion(joints, "chest")), SPINE);
-  const headAxis = new Vector3(0, 1, 0).applyQuaternion(worldQuaternion(joints, "head"));
-  const head = neck.clone().addScaledVector(headAxis, HEAD_CENTER);
-  const headTop = neck.clone().addScaledVector(headAxis, HEAD_TOP);
-  const limb = (id: keyof typeof LIMB_CONTROLS) => new Vector3(...LIMB_CONTROLS[id].rest).applyQuaternion(worldQuaternion(joints, id)).normalize();
-  const feet = new Vector3();
+  const axis = (id: UltimateJointId, x: number, y: number, z: number) => rotate([x, y, z], jointRotation(joints, id));
+  const pelvis = axis("root", 0, PELVIS, 0);
+  const neck = along(pelvis, axis("chest", 0, 1, 0), SPINE);
+  const headAxis = axis("head", 0, 1, 0);
+  const head = along(neck, headAxis, HEAD_CENTER);
+  const headTop = along(neck, headAxis, HEAD_TOP);
+  let feet: Vec3 = [0, 0, 0];
   for (const side of ["l", "r"] as const) {
-    const hip = pelvis.clone().addScaledVector(new Vector3(side === "l" ? 1 : -1, 0, 0).applyQuaternion(worldQuaternion(joints, "root")), HIP);
-    feet.addScaledVector(hip.addScaledVector(limb(`hip_${side}`), THIGH).addScaledVector(limb(`knee_${side}`), SHIN), 0.5);
+    const hip = along(pelvis, axis("root", side === "l" ? 1 : -1, 0, 0), HIP);
+    const ankle = along(along(hip, limbDirection(joints, `hip_${side}`), THIGH), limbDirection(joints, `knee_${side}`), SHIN);
+    feet = along(feet, ankle, 0.5);
   }
-  const scene = (v: Vector3): [number, number, number] => [v.x / SCENE_UNIT, (v.y - lowest) / SCENE_UNIT, v.z / SCENE_UNIT];
+  const scene = ([x, y, z]: Vec3): Vec3 => [x / SCENE_UNIT, (y - lowest) / SCENE_UNIT, z / SCENE_UNIT];
   return { headTop: scene(headTop), head: scene(head), pelvis: scene(pelvis), feet: scene(feet) };
 }

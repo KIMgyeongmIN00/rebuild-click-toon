@@ -30,6 +30,7 @@
 | `pose-inspector.tsx`, `pose-debug-panel.tsx`, `ultimate-rig-lab.tsx` | 개발용 |
 
 ## 규칙
+- three·R3F를 쓰는 파일은 `next/dynamic`으로만 부른다(작업실 첫 묶음에 렌더러가 들어가지 않게). 그런 파일에서 작은 함수를 정적으로 가져오면 묶음 전체가 따라온다.
 - 프레임마다 새 객체를 만들지 않는다. GLB는 `useGLTF` 캐시.
 - 캡처 방식 변경: `lib/pose/capture-frame.ts`, `scripts/test-capture-frame.cjs`. 캡처는 같은 틱에 읽은 카메라와 새 리그 피규어의 `landmarks`(머리·가슴·골반 관절, 무릎 중점, 화면상 더 낮은 발목)를 함께 돌려준다(`lib/pose/capture-snapshot.ts`, `scripts/test-capture-snapshot.cjs`).
 - 배경 선택(`PoseState.background`: auto·white·transparent)은 `workshop/generation-drawer.tsx`가 라디오 카드로 보여 주고, 서버가 `lib/providers/openai.ts`·`prompt.ts`에서 API `background`와 BACKGROUND 문단으로 옮긴다. 값은 추가만 한다(옛 장면은 없음 = auto). 새 값을 더하면 `feed-detail.tsx`의 라벨도 같이 고친다.

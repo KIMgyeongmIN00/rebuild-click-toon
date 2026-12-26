@@ -7,7 +7,8 @@ import { ToolbarButton } from "@/components/pose-editor/toolbar-button";
 import { CanvasToolbar } from "./canvas-toolbar";
 import { dragsPoints, effectiveGizmo, gizmoCursor, GizmoBar, useGizmoKeys, type GizmoMode } from "./gizmo-bar";
 import { JointOverlay, type OverlayLink } from "./joint-overlay";
-import { imageFileFrom } from "@/components/pose-editor/photo-pose-flow";
+import { MannequinLoadingNote } from "./workshop-loading";
+import { imageFileFrom } from "@/lib/ui/image-file";
 import type { CameraAccess, CaptureScene, FigureTransformPatch } from "@/components/pose-editor/scene";
 import { controlJoint } from "@/lib/pose/ultimate-rig-controls-map";
 import type { FigurePins, PinMap } from "@/lib/pose/ultimate-rig-pins";
@@ -75,6 +76,8 @@ export function WorkshopCanvas({
   onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange, history, onPhotoRequest, result,
   gizmo, onGizmoChange: setGizmo, pins, onPinsChange, link: overlay, onGesture,
 }: Props) {
+  // False from the first paint until the mannequins stand in the scene (3D code, then a 1.7 MB model).
+  const [sceneReady, setSceneReady] = useState(false);
   const [rigHint, setRigHint] = useState<string | null>(null);
   // A drag that cannot reach: "팔" or "다리" while it misses (the note above the bar, in red).
   const [reachMiss, setReachMiss] = useState<string | null>(null);
@@ -123,7 +126,8 @@ export function WorkshopCanvas({
           onPhotoRequest(file);
         }}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-black" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
+        {/* The scene's own background colour (scene.tsx): it shows until the first 3D frame is drawn. */}
+        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eeeaf0]" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
           <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} onTransformFigure={onTransformFigure} active={!resultVisible}
             showPoints={showPoints} showFingerPoints={showFingerPoints} canDrag={dragsPoints(gizmo)} ik={ikDragging} limitJoints={limitJoints}
             moveMode={gizmo === "move"} pins={pins} onPinsChange={onPinsChange} onReachMiss={setReachMiss} onPointActive={setPointActive} link={overlay}>
@@ -148,8 +152,10 @@ export function WorkshopCanvas({
               onFrame={overlay.onFrame}
               pointerBlocked={overlay.pointerBlocked}
               onGesture={onGesture}
+              onReady={setSceneReady}
             />
           </JointOverlay>
+          {!sceneReady && !resultVisible && <MannequinLoadingNote />}
           <div
             aria-label={`출력 프레임 ${aspect}`}
             className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}

@@ -1,20 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ImagePlus } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { hasPhotoConsent } from "@/lib/legal/agreements";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { imageFileFrom } from "@/lib/ui/image-file";
 import { withTimeout } from "@/lib/ui/with-timeout";
 import { parsePhotoAnalysis, type PhotoAnalysis, type PhotoSceneChoice } from "@/lib/pose/photo-scene";
 import { FRIENDLY, FriendlyError, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import type { CharacterWithUrls } from "@/types/character";
 import { HourlyUsage } from "./hourly-usage";
-import { PhotoPoseReview } from "./photo-pose-review";
 import { FEEDBACK_ID_HEADER } from "@/lib/ui/result-feedback";
 import { BusyOverlay } from "./busy-overlay";
+
+// The review draws 3D figures. The upload popup must not wait for that code: it is
+// fetched while the photo is analyzed (20-30s), so it is ready when the review opens.
+const loadReview = () => import("./photo-pose-review").then((module) => module.PhotoPoseReview);
+const PhotoPoseReview = dynamic(loadReview, { ssr: false });
 
 /** What the review dialog hands back for the parent to build the scene. */
 export type PhotoPoseApply = { analysis: PhotoAnalysis; choices: PhotoSceneChoice[]; imageAspect: number };
@@ -81,16 +87,6 @@ function introSeen(userId: string): boolean {
 }
 function markIntroSeen(userId: string) {
   try { window.localStorage.setItem(seenKey(userId), "1"); } catch { /* storage blocked: it opens again next visit */ }
-}
-
-/** First image file in a drop or paste, if any. */
-export function imageFileFrom(data: DataTransfer | null): File | null {
-  if (!data) return null;
-  for (const file of Array.from(data.files)) if (file.type.startsWith("image/")) return file;
-  for (const item of Array.from(data.items ?? [])) {
-    if (item.kind === "file" && item.type.startsWith("image/")) return item.getAsFile();
-  }
-  return null;
 }
 
 type PhotoPoseFlowProps = {
@@ -182,6 +178,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       // The popup may have been closed meanwhile; no wait screen then.
       if (request !== generation.current) return;
       setBusy(true);
+      void loadReview().catch(() => undefined);
       if (!(await hasValidSignature(file))) throw new FriendlyError(FRIENDLY.poseUnreadable);
       // A browser that cannot decode the file throws a DOMException here.
       const upload = await prepareUpload(file).catch((error: unknown) => {

@@ -24,9 +24,11 @@ import { generationsLeft } from "@/lib/quota";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { WorkshopCanvas } from "@/components/pose-editor/workshop/workshop-canvas";
+import { WorkshopFallback } from "@/components/pose-editor/workshop/workshop-loading";
 import { AdjustTab } from "@/components/pose-editor/workshop/adjust-tab";
 import { createUltimateRigPose } from "@/lib/pose/ultimate-rig";
-import { imageFileFrom, type PhotoPoseApply, type PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
+import type { PhotoPoseApply, PhotoPoseRequest } from "@/components/pose-editor/photo-pose-flow";
+import { imageFileFrom } from "@/lib/ui/image-file";
 import { useUndoHistory } from "@/lib/ui/use-undo-history";
 import { createOverlayLink } from "@/components/pose-editor/workshop/joint-overlay";
 import { DEFAULT_GIZMO, type GizmoMode } from "@/components/pose-editor/workshop/gizmo-bar";
@@ -113,7 +115,7 @@ function hasFinalConsonant(word: string) {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<main className="min-h-dvh p-4" aria-busy="true"><p role="status" className="text-sm text-[var(--muted)]">작업실을 불러오는 중이에요.</p></main>}>
+    <Suspense fallback={<WorkshopFallback />}>
       <PoseGenerator />
     </Suspense>
   );

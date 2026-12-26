@@ -42,9 +42,8 @@ export function Nav() {
         aria-label="클릭툰 홈"
         className="w-32 shrink-0 pt-2 mix-blend-multiply"
       >
-        <svg aria-hidden="true" viewBox="150 790 1880 730" className="block w-full">
-          <image href="/brand/clicktoon-logo-original.png" width="2250" height="2135" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element -- already cut to the size it is shown at (3x) */}
+        <img src="/brand/clicktoon-logo-nav.webp" alt="" width={1880} height={730} className="block h-auto w-full" />
       </Link>
       <nav aria-label="주 메뉴" className="order-3 flex w-full items-center gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto sm:shrink-0 sm:overflow-visible">
         {TABS.map((t) => {

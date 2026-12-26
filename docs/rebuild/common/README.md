@@ -1,6 +1,6 @@
 # 공통 설계·운영
 
-[통합 검수 안내](sprint-review.md) · [테스트별 결과](sprint-coverage.csv) · [Sentry](sprint-A.md) · [성능](sprint-DI.md) · [큐 복구](sprint-J.md)
+[통합 검수 안내](sprint-review.md) · [테스트별 결과](sprint-coverage.csv) · [Sentry](sprint-A.md) · [성능](sprint-DI.md) · [성능 기준선](sprint-perf-baseline.md) · [큐 복구](sprint-J.md)
 
 여러 기능이 공유하는 아키텍처, 배포, 성능 측정과 운영 과제를 모았다. 측정 기록은 작성 당시의 환경·입력 조건을 함께 읽는다.
 

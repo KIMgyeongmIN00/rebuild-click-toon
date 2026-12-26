@@ -12,7 +12,7 @@ import { EXAMPLE_PICTURES, exampleCardImage, picturesFor, SITUATIONS } from "@/l
 import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem, type FeedPage } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
-import { mergePages } from "@/lib/feed/pagination";
+import { FEED_PAGE_SIZE, mergePages } from "@/lib/feed/pagination";
 import { countKeys, sharedUseKey } from "@/lib/feed/count-keys";
 import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggestions";
 import { FEATURED_DUO_IDS, RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
@@ -134,7 +134,7 @@ export function CompositionFeed({ query }: { query: string }) {
   const firstLoading = !hydrated || feed.isPending;
   const morePages = hydrated && feed.hasNextPage;
   const columns = useColumnCount();
-  const sentinel = useNearEnd<HTMLDivElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
+  const sentinel = useNearEnd<HTMLLIElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
   // Shared cards bring their own count (`uses`), so the count request does not grow with the feed.
   const keys = countKeys(EXAMPLE_USE_KEYS, sharedItems);
   const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
@@ -245,11 +245,11 @@ export function CompositionFeed({ query }: { query: string }) {
           {hydrated ? (
             <FeedColumns columns={columns} sentinel={morePages ? sentinel : null}
               cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))}
-              skeletons={firstLoading ? FIRST_SKELETONS : feed.isFetchingNextPage ? NEXT_SKELETONS : 0} />
+              skeletons={firstLoading || (morePages && !feed.isFetchNextPageError) ? FEED_PAGE_SIZE : 0} />
           ) : (
             // Before hydration the column count is unknown: equal-height placeholders in a CSS grid.
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {Array.from({ length: FIRST_SKELETONS }, (_, index) => <FeedCardSkeleton key={index} />)}
+              {Array.from({ length: FEED_PAGE_SIZE }, (_, index) => <FeedCardSkeleton key={index} />)}
             </ul>
           )}
         </div>
@@ -272,8 +272,6 @@ export function CompositionFeed({ query }: { query: string }) {
   );
 }
 
-const FIRST_SKELETONS = 8;
-const NEXT_SKELETONS = 4;
 const EAGER_CARDS = 4;
 /** Width the width/height attributes are computed at; CSS scales the box, the ratio stays. */
 const PICTURE_BOX_WIDTH = 480;
@@ -293,32 +291,32 @@ type PlacedCard = { key: string; ratio: number; node: ReactNode };
 /**
  * Masonry without CSS columns: each card goes to the shortest column by its reserved
  * height (`placeInColumns`), so a card never moves when pictures load or a page is appended.
- * Skeletons take the same slots (3:4 box, same caption) at the end.
+ * Skeletons take the same slots (3:4 box, same caption) at the end: a whole page of them for as
+ * long as more is coming, so the FAQ and footer below are not pushed down when the page lands.
+ * The first one is the sentinel that asks for that page. Their keys are list positions: a new page
+ * brings new skeletons instead of moving the visible ones down.
  */
-function FeedColumns({ cards, skeletons, columns, sentinel }: { cards: PlacedCard[]; skeletons: number; columns: number; sentinel: Ref<HTMLDivElement> | null }) {
+function FeedColumns({ cards, skeletons, columns, sentinel }: { cards: PlacedCard[]; skeletons: number; columns: number; sentinel: Ref<HTMLLIElement> | null }) {
   const all: PlacedCard[] = [
     ...cards,
-    ...Array.from({ length: skeletons }, (_, index) => ({ key: `skeleton-${index}`, ratio: DEFAULT_ASPECT, node: <FeedCardSkeleton /> })),
+    ...Array.from({ length: skeletons }, (_, index) => ({ key: `skeleton-${cards.length + index}`, ratio: DEFAULT_ASPECT, node: <FeedCardSkeleton ref={index === 0 ? sentinel : null} /> })),
   ];
   const placed = placeInColumns(all.map((card) => card.ratio), columns);
   return (
-    <>
-      <div className="flex items-start" style={{ gap: CARD_GAP }}>
-        {placed.map((indexes, column) => (
-          <ul key={column} className="flex min-w-0 flex-1 flex-col" style={{ gap: CARD_GAP }}>
-            {indexes.map((index) => <Fragment key={all[index].key}>{all[index].node}</Fragment>)}
-          </ul>
-        ))}
-      </div>
-      {sentinel && <div ref={sentinel} aria-hidden="true" className="h-px" />}
-    </>
+    <div className="flex items-start" style={{ gap: CARD_GAP }}>
+      {placed.map((indexes, column) => (
+        <ul key={column} className="flex min-w-0 flex-1 flex-col" style={{ gap: CARD_GAP }}>
+          {indexes.map((index) => <Fragment key={all[index].key}>{all[index].node}</Fragment>)}
+        </ul>
+      ))}
+    </div>
   );
 }
 
 /** Placeholder with the card's final shape: the same picture box (3:4) and the same fixed caption height. */
-function FeedCardSkeleton() {
+function FeedCardSkeleton({ ref }: { ref?: Ref<HTMLLIElement> }) {
   return (
-    <li aria-hidden="true" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+    <li ref={ref} aria-hidden="true" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
       <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: String(DEFAULT_ASPECT) }} />
       <div className="space-y-2 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
         <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />

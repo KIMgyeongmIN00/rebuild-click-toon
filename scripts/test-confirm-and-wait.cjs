@@ -72,6 +72,7 @@ const stubs = {
   "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "fragment" },
   react: React,
   "next/link": () => null,
+  "next/dynamic": () => () => null,
   "lucide-react": { ImagePlus: () => null },
   "@/components/ui/button": { Button },
   "./hourly-usage": { HourlyUsage: () => null },

@@ -13,7 +13,7 @@ Cloudflare `ASSETS` 바인딩으로 서빙. 서버 코드에서는 `new URL(path
 | --- | --- |
 | `examples/` | 시작용 예시 캐릭터 |
 | `ex-feed/`, `demo/` | 홈 예시 피드, 시연 이미지 |
-| `brand/` | 로고 |
+| `brand/` | 로고. 원본 PNG와 잘라 낸 파생본 `-nav`(메뉴)·`-wide`(로그인). 원본을 바꾸면 파생본도 갱신한다 |
 | `llms.txt` | AI 검색용 서비스 요약 — 가격·규칙이 바뀌면 고친다 |
 
 ## 규칙

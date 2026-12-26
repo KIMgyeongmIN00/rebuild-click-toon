@@ -18,6 +18,9 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 ).outputText, filename);
 
 const calls = [];
+let sdkLoads = 0;
+/** The SDK arrives on its own: let the dynamic import and what waited for it finish. */
+const settled = () => new Promise(setImmediate);
 const sdk = {
   init: (...args) => calls.push(["init", ...args]),
   get_property: () => undefined,
@@ -35,7 +38,7 @@ const query = {
 };
 const originalLoad = Module._load;
 Module._load = function (name, ...args) {
-  if (name === "mixpanel-browser") return sdk;
+  if (name.startsWith("mixpanel-browser")) { sdkLoads += 1; return sdk; }
   if (name === "@supabase/ssr") return {
     createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
   };
@@ -125,8 +128,39 @@ test("missing token or disabled flag prevents SDK initialization and all transpo
   process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = "false";
   browser.identifyAnalytics("u1");
   await trackServer("quota_limit_reached", { kind: "pose" }, { userId: "u1", eventKey: "test" });
+  await settled();
   assert.equal(calls.length, 0);
+  assert.equal(sdkLoads, 0, "the SDK is not even fetched");
   assert.equal(deliveries.length, 0);
+});
+
+test("a refusal while the SDK is on its way sends nothing; what waited goes out in order, as it was seen", async () => {
+  process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = "true";
+  storage.set("clicktoon:cookie-consent", "denied");
+  browser.track("login_started", { method: "google" });
+  await settled();
+  assert.equal(sdkLoads, 0);
+  storage.set("clicktoon:cookie-consent", "granted");
+  browser.track("login_started", { method: "google" });
+  storage.set("clicktoon:cookie-consent", "denied");
+  await settled();
+  assert.deepEqual([sdkLoads, calls.length], [1, 0]);
+
+  storage.delete("clicktoon:cookie-consent");
+  const before = Date.now() / 1000;
+  browser.identifyAnalytics("early-user");
+  browser.track("login_started", { method: "google" });
+  window.location.pathname = "/pricing";
+  await settled();
+  window.location.pathname = "/characters/private-id";
+  assert.deepEqual(calls.map(([name]) => name), ["init", "identify", "track"]);
+  const event = calls[2][2];
+  assert.equal(event.page, "/characters/:id", "the page it happened on");
+  assert.equal(event.is_authenticated, true);
+  assert.ok(event.time >= before && event.time <= Date.now() / 1000);
+  browser.identifyAnalytics(null);
+  browser.track("login_started", { method: "google" });
+  assert.equal(calls.at(-1)[2].time, undefined, "Mixpanel stamps immediate events itself");
 });
 
 test("event schema strips unapproved data and rejects invalid properties", () => {

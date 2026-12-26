@@ -5,6 +5,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `workshop-canvas.tsx` | 가운데 캔버스: 3D 장면, 관절 점, 출력 프레임, 결과 겹쳐 보기·비교, 툴바, 하단 가운데 고정 기즈모 바와 그 위 즉각 피드백 한 줄(도달 실패 > 장면 안내) |
+| `workshop-loading.tsx` | 로딩 안내: 서버 HTML의 작업실 윤곽(`WorkshopFallback`)과 마네킹이 올 때까지의 문구(`PoseScene onReady`). 윤곽은 `page.tsx`·`workshop-canvas.tsx`와 상자 크기가 같아야 밀리지 않는다 |
 | `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 IK/FK 칩, 버튼별 호버 툴팁(`modeTip`·`ikTip`, W 노트 포함), 단축키 |
 | `joint-overlay.tsx` | 3D 마네킹 위 관절 점(뼈 선 없음), 손·발·엉덩이 끌기(IK), W 축 화살표, 도달 실패 점선, 손·발 고정 유지(DOM SVG, 선택 인물만, 아래 "관절 점"·"끌기·고정") |
 | `canvas-toolbar.tsx`, `bone-broken-icon.tsx` | 캔버스 툴바: 되돌리기·다시·사진 · 보기 ▾(관절 점 상시 표시, 손가락 점) · 관절 회전 제한(켜짐 lucide `Bone`, 꺼짐 부러진 뼈) / 결과 보기 · `?` 안내(모드 설명 포함). `?` 키로 안내, Esc로 메뉴 닫기. 보기 메뉴·안내는 `data-own-keys`라 안에서 Q/W/E가 모드를 바꾸지 않는다 |

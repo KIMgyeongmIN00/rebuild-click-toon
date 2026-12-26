@@ -171,9 +171,8 @@ function Login() {
           transition={{ opacity: { duration: 0.55 }, y: { duration: 0.55 }, x: { delay: 0.65, duration: 0.9, ease: [0.22, 1, 0.36, 1] } }}
           className="relative w-full max-w-[580px] text-center mix-blend-multiply"
         >
-          <svg role="img" aria-label="ClickToon 클릭툰" viewBox="150 790 1880 730" className="w-full">
-            <image href="/brand/clicktoon-logo-original.png" width="2250" height="2135" />
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element -- already cut to the size it is shown at (2x) */}
+          <img src="/brand/clicktoon-logo-wide.webp" alt="ClickToon 클릭툰" width={1880} height={730} className="h-auto w-full" />
           <p className="mt-3 text-sm leading-relaxed text-[var(--accent)] md:mt-6">상상하던 장면, 클릭으로 시작해요.</p>
         </motion.div>
       </section>
