@@ -9,8 +9,8 @@ const { pgcrypto } = require("@electric-sql/pglite/contrib/pgcrypto");
 async function verify() {
   const dir = path.join(__dirname, "../supabase/bootstrap");
   const modules = fs.readdirSync(dir).filter((file) =>
-    /^(000[1-9]|0010|002[235])_.*\.sql$/.test(file) && !file.endsWith("_verify.sql")).sort();
-  assert.equal(modules.length, 13);
+    /^(000[1-9]|001[05]|002[23567])_.*\.sql$/.test(file) && !file.endsWith("_verify.sql")).sort();
+  assert.equal(modules.length, 16);
   const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
   const notices = [];
   const db = new PGlite({ extensions: { pgcrypto } });
@@ -18,7 +18,12 @@ async function verify() {
     await db.exec(`create role anon; create role authenticated; create role service_role;
       create schema auth; create table auth.users(id uuid primary key);
       create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
-      create schema storage; create table storage.buckets(id text primary key, name text, public boolean);`);
+      create schema storage; create table storage.buckets(id text primary key, name text, public boolean);
+      -- Only the columns account deletion reads; the real tables come from the older chain and 0012.
+      create table public.saved_poses(id uuid primary key, owner uuid references auth.users(id) on delete cascade,
+        name text, scope text, data jsonb, thumb_path text);
+      create table public.creator_profiles(user_id uuid primary key references auth.users(id) on delete cascade,
+        public_id text, nickname text, avatar_path text, created_at timestamptz default now());`);
     for (const file of modules) await db.exec(read(file));
     for (const file of modules.filter((name) => name >= "0010")) {
       notices.length = 0;

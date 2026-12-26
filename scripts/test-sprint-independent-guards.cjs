@@ -353,14 +353,14 @@ pin("결제 통지: 검증된 완료 통지는 주문 ID·거래번호·통지 �
   const hit = feedbackWorld();
   const response = await hit.post(hit.form());
   assert.deepEqual([response.status, response.body], [200, "SUCCESS"]);
-  assert.equal(hit.db.calls.length, 1);
-  const [{ name, args }] = hit.db.calls;
-  assert.equal(name, "complete_payapp_order");
+  assert.deepEqual(hit.db.calls.map((call) => call.name), ["complete_payapp_order", "record_payapp_notice"]); // 지급 1회와 통지 기록
+  const [{ args }] = hit.db.calls;
   assert.deepEqual([args.p_order_id, args.p_mul_no, args.p_price], [ORDER_ID, "700001", 39000]);
   assert.equal(hit.w.sent.length, 0);
 
   const foreign = feedbackWorld(); // 우리 형식이 아닌 주문 번호: 재시도시키지 않고 아무것도 하지 않는다.
   assert.equal((await foreign.post(foreign.form({ var1: "not-ours" }))).body, "SUCCESS");
+  assert.equal((await foreign.post(foreign.form({ var1: "not-ours", pay_state: "1" }))).body, "FAIL"); // 결제 전 확인은 거절한다.
   assert.equal(foreign.db.calls.length, 0);
 });
 

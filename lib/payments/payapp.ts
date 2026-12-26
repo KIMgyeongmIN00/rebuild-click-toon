@@ -71,14 +71,16 @@ function requestDate(now = new Date()) {
 /**
  * Cancels (refunds) a payment through PayApp's REST API. A partial amount cancels part of it.
  * PayApp then sends a cancel feedback call, which takes back the plan and credits.
+ * unpaidOnly cancels a request nobody has paid yet and fails, without a refund, once it is paid.
  */
-export async function cancelPayment(config: PayAppConfig, mulNo: string, memo: string, partialAmount?: number): Promise<{ ok: boolean; message: string }> {
+export async function cancelPayment(config: PayAppConfig, mulNo: string, memo: string, partialAmount?: number, unpaidOnly = false): Promise<{ ok: boolean; message: string }> {
   const requestdate = requestDate();
   const body = new URLSearchParams({
     cmd: "paycancel", userid: config.userid, linkkey: config.linkkey, requestdate,
     hash: createHash("sha256").update(`${config.userid}${requestdate}${config.requestkey}`).digest("hex"),
     mul_no: mulNo, cancelmemo: memo.slice(0, 100),
     partcancel: partialAmount ? "1" : "0", ...(partialAmount ? { cancelprice: String(partialAmount) } : {}),
+    ...(unpaidOnly ? { cancelmode: "ready" } : {}),
   });
   try {
     const response = await fetch("https://api.payapp.kr/oapi/v2", {

@@ -51,3 +51,12 @@ test("pay states", () => {
   for (const state of ["8", "9", "32", "64"]) assert.ok(PAY_STATE.canceled.has(state));
   assert.ok(!PAY_STATE.canceled.has("4"));
 });
+
+test("cancelmode=ready is sent only when an unpaid request is being replaced", async (t) => {
+  const { cancelPayment } = require("../lib/payments/payapp.ts");
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => { sent.push(init.body); return new Response("state=1&errorMessage="); });
+  assert.equal((await cancelPayment(payAppConfig(), "77", "reopen", undefined, true)).ok, true);
+  await cancelPayment(payAppConfig(), "77", "refund");
+  assert.deepEqual(sent.map((body) => [body.get("cancelmode"), body.get("partcancel"), body.get("mul_no")]), [["ready", "0", "77"], [null, "0", "77"]]);
+});

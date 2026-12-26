@@ -17,6 +17,9 @@
 | `complete_payapp_order`, `cancel_payapp_order`, `active_paid_order` | 주문 완료·취소·활성 이용권 |
 | `payapp_refund_quote` | 환불 금액 (0007) |
 | `credit_topup`, `credit_refund` | 지급·반환 |
+| `check_payapp_request`, `record_payapp_notice` | 결제 전 확인(`pay_state=1`), 검증된 통지 기록(0027) |
+| `begin_payapp_reopen`, `finish_payapp_reopen` | 다시 열기: 앞 주문을 막고 열린 거래번호 반환, 취소 확인 뒤 닫기(0027) |
+| `find_payapp_orders`, `payapp_order_detail` | 관리자 주문 찾기와 사용량·통지 조회(0027) |
 
 ## 파일
 | 파일 | 상태 |

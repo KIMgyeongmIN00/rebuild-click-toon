@@ -137,6 +137,7 @@ export const FRIENDLY = {
   planInfo: "플랜 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
   orderFailed: "주문을 만들지 못했어요. 잠시 후 다시 시도해 주세요.",
   paymentStart: "결제를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  paymentPrevious: "앞에서 연 결제를 확인하고 있어요. 결제하지 않았다면 잠시 후 다시 시도해 주세요.",
   paymentPopup: "결제창을 열지 못했어요. 잠시 후 다시 시도해 주세요.",
   accountConfirm: "확인 문구로 '탈퇴'를 입력해 주세요.",
   accountActivePass: "이용 중인 이용권이 있어요. 탈퇴하면 남은 크레딧과 이용권이 사라져요. 환불을 원하면 먼저 요청해 주세요.",

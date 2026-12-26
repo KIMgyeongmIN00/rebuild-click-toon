@@ -37,6 +37,7 @@ export function DeleteAccount() {
       <ul className="space-y-1 text-xs leading-relaxed text-[var(--muted)]">
         <li>· 탈퇴하면 계정과 저장한 작품 정보가 삭제돼요. 이미지 파일은 순차적으로 정리되며 복구할 수 없어요.</li>
         <li>· 남은 무료 · 유료 크레딧과 이용 중인 이용권은 사라져요. 환불을 원하면 탈퇴 전에 <Link href="/policy/refund" className="underline">환불 정책</Link>에 따라 요청해 주세요.</li>
+        <li>· 닉네임, 회원 번호와 크레딧 사용 · 생성 기록은 부정 이용 방지, 문의 확인과 이용 분석을 위해 1년간 분리해 보관해요. 이메일, 이미지와 요청 문장은 남기지 않아요.</li>
         <li>· 결제 기록은 전자상거래법에 따라 5년간 계정과 분리해 보관한 뒤 파기해요.</li>
       </ul>
       {activePass && (

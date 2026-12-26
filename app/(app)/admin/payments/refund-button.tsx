@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export function RefundButton({ orderId, amount, suggested, detail }: { orderId: string; amount: number; suggested: number; detail: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(String(suggested));
+  const [value, setValue] = useState(suggested > 0 ? String(suggested) : "");
   const [memo, setMemo] = useState("고객 요청 환불");
   const [busy, setBusy] = useState(false);
 
@@ -26,7 +26,7 @@ export function RefundButton({ orderId, amount, suggested, detail }: { orderId: 
     router.refresh();
   }
 
-  if (!open) return <div className="space-y-1"><Button size="sm" variant="secondary" onClick={() => setOpen(true)} disabled={suggested <= 0}>환불 {suggested.toLocaleString("ko-KR")}원</Button><p className="text-[11px] text-[var(--muted)]">{detail}</p></div>;
+  if (!open) return <div className="space-y-1"><Button size="sm" variant="secondary" onClick={() => setOpen(true)}>{suggested > 0 ? `환불 ${suggested.toLocaleString("ko-KR")}원` : "환불 금액 입력"}</Button><p className="text-[11px] text-[var(--muted)]">{detail}</p></div>;
   return (
     <div className="w-56 space-y-2">
       <label className="block text-xs">금액 (최대 {amount.toLocaleString("ko-KR")}원)

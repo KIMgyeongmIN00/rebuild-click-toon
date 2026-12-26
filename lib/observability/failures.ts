@@ -14,6 +14,9 @@ export const REPORTED_FAILURES: ReadonlyMap<string, { area: ErrorArea; operation
   ["payapp/orders", { area: "payment", operation: "payment.order" }],
   ["payapp/feedback complete rejected", { area: "payment", operation: "payment.complete_rejected" }],
   ["payapp/feedback complete failed", { area: "payment", operation: "payment.complete" }],
+  ["payapp/feedback request check failed", { area: "payment", operation: "payment.request_check" }],
+  ["payapp/feedback paid after leaving", { area: "payment", operation: "payment.paid_after_leaving" }],
+  ["payapp/feedback notice record failed", { area: "payment", operation: "payment.notice_record" }],
   ["payapp/feedback cancel failed", { area: "payment", operation: "payment.cancel" }],
   ["payapp/feedback auto refund failed", { area: "payment", operation: "payment.auto_refund" }],
 

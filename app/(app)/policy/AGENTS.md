@@ -14,7 +14,7 @@ terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/p
 | --- | --- |
 | `terms` | 무료 생성·크레딧 정의(제2조), 무료 생성(제6조) ↔ `lib/payments`, 공개 작품 제목 노출(제8조) ↔ `lib/server/feed.ts`의 `publicTitles`, 서비스 내부 재사용 한 문장(제8조; 화면 안내·별도 활용 안내 페이지는 두지 않기로 결정, 2026-12-10) |
 | `refund` | 계산식 ↔ DB `payapp_refund_quote`(0007) |
-| `privacy` | 실제 수집 항목, 위탁사(Supabase·Cloudflare·OpenAI·PayApp·Mixpanel 등) |
+| `privacy` | 탈퇴 뒤 1년 보관 항목(제2항, 약관 제4조·`delete-account.tsx`와 함께) ↔ DB 0026, 실제 수집 항목, 위탁사(Supabase·Cloudflare·OpenAI·PayApp·Mixpanel 등) |
 | `cookies` | `lib/analytics`, `components/cookie-consent.tsx`의 실제 쿠키·저장소 |
 | `photo` | `app/api/reference-pose`의 실제 처리 |
 

@@ -68,7 +68,8 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
   });
 
   // While the payment window is open, watch the order; PayApp's feedback call settles it.
-  const orderId = started?.orderId;
+  // Paused while the order is being replaced: its cancellation is not a failed payment.
+  const orderId = busy ? undefined : started?.orderId;
   useEffect(() => {
     if (!orderId) return;
     let stopped = false;
@@ -108,24 +109,27 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
     if (sdk.call) sdk.call(); else sdk.payrequest?.();
   }
 
-  function reopen(order: Started) {
-    popup.current = openPopup();
-    setPopupClosed(false);
-    void submit(order, popup.current ? POPUP : "_self");
-  }
-
-  async function pay() {
+  /** Opens the payment window. With `replaces`, the server cancels that order's request first and makes a new order. */
+  async function pay(replaces?: string) {
     if (!agreed) return;
     // The window must open inside the click, before any await, or it is blocked.
     popup.current = openPopup();
     setBusy(true);
     try {
-      const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, version: plan.version, agreed: true }) });
+      const response = await fetch("/api/payments/payapp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ planId: plan.id, version: plan.version, agreed: true, ...(replaces ? { replaces } : {}) }) });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) { popup.current?.close(); toast.error(serverMessage(response.status, body, FRIENDLY.paymentStart)); setBusy(false); return; }
+      if (!response.ok) {
+        popup.current?.close();
+        toast.error(serverMessage(response.status, body, FRIENDLY.paymentStart));
+        // The old order may be paid (keep watching it) or already closed (back to the confirmation).
+        if (replaces && response.status === 409 && body.code !== "PREVIOUS_PAYMENT") setStarted(null);
+        setBusy(false);
+        return;
+      }
       const order: Started = { orderId: body.orderId, script: body.script, params: body.params };
       if (!popup.current || popup.current.closed) { await submit(order, "_self"); return; }
       setStarted(order);
+      setPopupClosed(false);
       setBusy(false);
       await submit(order, POPUP);
       popup.current.focus();
@@ -149,8 +153,8 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
               {popupClosed ? "결제창이 닫혔어요. 결제를 마쳤다면 확인되는 대로 이 화면이 넘어가요." : "결제가 끝나면 이 화면이 자동으로 넘어가요."}
             </p>
             <div className="mt-5 flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={close}>닫기</Button>
-              <Button className="flex-1" onClick={() => { if (popup.current && !popup.current.closed) popup.current.focus(); else reopen(started); }}>{popupClosed ? "결제창 다시 열기" : "결제창 보기"}</Button>
+              <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>닫기</Button>
+              <Button className="flex-1" disabled={busy} onClick={() => { if (popup.current && !popup.current.closed) popup.current.focus(); else void pay(started.orderId); }}>{busy ? "결제창 여는 중…" : popupClosed ? "결제창 다시 열기" : "결제창 보기"}</Button>
             </div>
           </div>
         ) : (

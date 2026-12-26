@@ -35,3 +35,7 @@
 0023 [실행 임대와 outbox](0023_generation_delivery.sql)는 0022가 필요하다. [검증 SQL](0023_generation_delivery_verify.sql)과 서명 스케줄을 확인한다. 0024는 개인정보 작업용으로 예약했으나 스키마 변경이 없어 비었다.
 
 0025 [주문 조건 고정](0025_payment_terms.sql)은 결제 API 전환 전에 적용하고 [검증 SQL](0025_payment_terms_verify.sql)로 확인한다. [검증 내역](../../docs/rebuild/common/sprint-EF.md)은 로컬 실험 결과다.
+
+0026 [탈퇴 시 내부 기록 보관](0026_detach_billing_records.sql)은 0008·0012·0015·0022 다음에 적용한다. 계정과 작품은 지우고 주문·원장·닉네임·생성 기록은 `former_user_id`와 `withdrawn_*`에 남긴다. 전체 파기는 `purge_withdrawn_account`를 쓴다. Supabase 대시보드에서 회원을 직접 지우면 프로필·생성 기록이 보관되지 않는다. 보관 기간은 1년이고 자동 파기는 아직 없다. **처리방침·약관의 바뀐 문구를 검토·공지하기 전에는 운영에 적용하지 않는다.**
+
+0027 [결제 전 확인과 통지 기록](0027_payapp_request_check.sql)은 0025·0026 다음, **앱보다 먼저** 적용한다. 없으면 결제 전 확인이 실패해 모든 결제가 막힌다. 두 검증 SQL은 로컬에서만 실행했다.

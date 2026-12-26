@@ -30,6 +30,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ orderId
   if (amount <= 0 || amount > order.data.amount) return NextResponse.json({ error: "환불 금액이 올바르지 않아요.", quote }, { status: 400 });
   const result = await cancelPayment(config, order.data.payment_key, parsed.data.memo, amount < order.data.amount ? amount : undefined);
   console.info("[admin/payments refund]", { orderId, amount, ok: result.ok, message: result.message });
+  // Keeps the amount the operator chose next to PayApp's own notices.
+  const recorded = await sb.rpc("record_payapp_notice", { p_order_id: orderId, p_mul_no: order.data.payment_key, p_orig_mul_no: null,
+    p_state: "admin_refund", p_price: amount, p_outcome: `${result.ok ? "requested" : "refused"}: ${parsed.data.memo}` });
+  if (recorded.error) console.error("[admin/payments refund] record failed", recorded.error.code);
   if (!result.ok) return NextResponse.json({ error: `페이앱 취소 실패: ${result.message || "알 수 없는 오류"}` }, { status: 502 });
   return NextResponse.json({ ok: true, amount, note: "페이앱 취소 통보가 오면 플랜과 남은 크레딧이 회수됩니다." });
 }
