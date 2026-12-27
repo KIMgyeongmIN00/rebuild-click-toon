@@ -8,6 +8,14 @@ import type { JobQueue, GenerationJob } from "./queue";
  */
 export const QSTASH_MAX_RETRIES = 1;
 /**
+ * Outbox messages may be delivered more often: behind the execution lease a redelivery never
+ * repeats the paid request. The delays (10s, 30s, 90s) end inside the delivery window of
+ * lib/jobs/publish.ts, so the queue has given up before the publisher starts a new round.
+ * QSTASH_MAX_RETRIES still limits how often a job that failed before the request is run again.
+ */
+export const QSTASH_OUTBOX_RETRIES = 3;
+export const QSTASH_OUTBOX_RETRY_DELAY = "10000 * pow(3, retried)";
+/**
  * Per-attempt HTTP timeout. Pinned so two attempts stay well inside the
  * reaper's 150-minute cutoff on every plan (pay-as-you-go would allow 2h).
  */
@@ -69,7 +77,8 @@ export async function publishGenerationMessage(origin: string, generationId: str
   const response = await new Client().publishJSON({
     url: `${origin}${QSTASH_RUN_PATH}`,
     body: { generationId },
-    retries: QSTASH_MAX_RETRIES,
+    retries: QSTASH_OUTBOX_RETRIES,
+    retryDelay: QSTASH_OUTBOX_RETRY_DELAY,
     timeout: QSTASH_ATTEMPT_TIMEOUT,
     deduplicationId: round > 0 ? `generation-${generationId}-r${round}` : `generation-${generationId}`,
     failureCallback: `${origin}${QSTASH_FAILED_PATH}`,

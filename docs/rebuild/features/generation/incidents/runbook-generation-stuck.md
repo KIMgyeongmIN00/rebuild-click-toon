@@ -37,6 +37,8 @@ node scripts/diagnose-generation.mjs <generation-id>      # 한 건
 | 발행 실패 → 즉시 실패·환불됨 | 이번 대비책이 작동함 | 반복되면 Workers Logs `[jobs dispatch]` |
 | 완료 (첫 전달 실패 후 재시도로 성공) | 일시 오류 | 반복되면 원인 조사 |
 
+**DLQ에서 바로 재전송하지 않는다.** 중복으로 처리돼 전달되지 않고 DLQ 항목만 사라질 수 있다. [확인 기록](../../../common/2026-12-27-qstash-recovery-check.md#dlq에서-직접-재전송하지-않는다)
+
 ## 2. 즉시 풀어 주기 (운영 DB 쓰기 — 사용자 확인 후)
 
 회수 작업과 같은 처리다. `result_path`가 있으면(완료) 건드리지 않는다.

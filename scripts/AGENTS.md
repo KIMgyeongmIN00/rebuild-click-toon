@@ -34,6 +34,7 @@
 | `perf-lighthouse.cjs` | 익명 로컬 Lighthouse 반복 측정 및 원시 결과 기록 | 격리된 로컬 서버와 이미 설치된 Lighthouse·Chrome 필요. `--help` 참고. 서버 측 외부 요청은 별도 차단 |
 | `perf-layout-shift.cjs`, `perf-workshop-input.cjs` | 홈 화면 밀림(CLS)과 움직인 요소, 작업실 진입·첫 조작 지연 반복 측정 | 격리된 로컬 서버만. [방법과 기준값](../docs/rebuild/common/sprint-perf-baseline.md) |
 | `perf-workshop-models.cjs` | 익명 작업실 모델 요청·캔버스 표시 반복 측정 | 로컬 서버만 허용. 캐시 없는 브라우저 맥락, 제한 없는 CPU·네트워크. 캔버스 표시는 모델·조작 준비 보장이 아님. 서버 측 외부 요청 별도 차단 |
+| `e2e-qstash-local.cjs` | 로컬 QStash 개발 서버로 재시도 간격·DLQ·실패 콜백·미발행 복구 검증 | `npm test`에 포함되지 않는다. [재현](../docs/rebuild/common/2026-12-27-qstash-recovery-check.md#다시-실행) |
 | `e2e-workshop-rig-loading.cjs` | 작업실 리그 지연 로딩·캡처 보호 브라우저 검증(Playwright) | `npm test`에 포함되지 않는다. 격리된 로컬 프로덕션 서버를 먼저 띄우고 `TEST_BASE_URL`로 지정해 `node scripts/e2e-workshop-rig-loading.cjs` |
 
 ## 배포 (요청받았을 때만)

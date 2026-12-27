@@ -1,6 +1,6 @@
 # 클릭툰 리빌드 문서 색인
 
-[통합 검수 안내](common/sprint-review.md) · [테스트별 결과](common/sprint-coverage.csv) · [Sentry](common/sprint-A.md) · [성능](common/sprint-DI.md) · [큐 복구](common/sprint-J.md)
+[통합 검수 안내](common/sprint-review.md) · [테스트별 결과](common/sprint-coverage.csv) · [Sentry](common/sprint-A.md) · [성능](common/sprint-DI.md) · [큐 복구](common/sprint-J.md) · [큐 재시도·DLQ 확인](common/2026-12-27-qstash-recovery-check.md)
 
 스프린트 검증 기록 — [차감 반환](common/sprint-B.md) · [권한과 동의](common/sprint-CH.md) · [결제 조건](common/sprint-EF.md) · [정리 후보](common/sprint-L.md) · [독립 수용 테스트](common/sprint-independent.md) · [디자인](common/sprint-G.md) · [AI 품질](common/sprint-K.md)
 

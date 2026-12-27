@@ -377,7 +377,7 @@ test("a leased job is published once with its round's deduplication key and fail
   const summary = await withEnv(OUTBOX, () => publisher.publishDueGenerations("https://app.example", { limit: 10 }));
   assert.deepEqual(summary, { published: 1, deferred: 0, failed: 0 });
   assert.deepEqual(w.published, [{
-    url: "https://app.example/api/jobs/run", body: { generationId }, retries: 1, timeout: "15m",
+    url: "https://app.example/api/jobs/run", body: { generationId }, retries: 3, retryDelay: "10000 * pow(3, retried)", timeout: "15m",
     deduplicationId: `generation-${generationId}`, failureCallback: "https://app.example/api/jobs/failed",
   }]);
   assert.deepEqual(find("finish_generation_publish"), [{ p_outbox: "o1", p_token: "tok", p_message_id: "msg-1", p_delivery_seconds: 300 }]);
@@ -403,6 +403,23 @@ test("a publish error keeps the job queued for a later attempt and does not fail
   assert.deepEqual(find("retry_generation_publish"), [{ p_outbox: "o1", p_token: "tok", p_error: "queue_unavailable", p_retry_seconds: 30 }]);
   assert.equal(count("failed"), 0);
   assert.equal(count("finish_generation_publish"), 0);
+});
+
+test("publish retries back off exponentially and stay within the 20 minute reaper", async () => {
+  const waits = [1, 2, 3, 4, 5].map(publisher.publishRetrySeconds);
+  assert.deepEqual(waits, [30, 60, 120, 240, 480]);
+  assert.ok(waits.reduce((sum, wait) => sum + wait, 0) < 20 * 60);
+  w.rpc.claim_generation_publish = () => [lease(0, 4)];
+  w.publishImpl = async () => { throw new Error("down"); };
+  await withEnv(OUTBOX, () => publisher.publishDueGenerations("https://app.example"));
+  assert.equal(find("retry_generation_publish")[0].p_retry_seconds, 240);
+});
+
+test("the queue gives up on a message before its delivery window ends", () => {
+  const delay = new Function("retried", "pow", `return ${qstash.QSTASH_OUTBOX_RETRY_DELAY}`);
+  const total = Array.from({ length: qstash.QSTASH_OUTBOX_RETRIES }, (_, n) => delay(n, Math.pow) / 1000).reduce((a, b) => a + b, 0);
+  assert.equal(total, 130);
+  assert.ok(total < publisher.DELIVERY_WINDOW_SECONDS);
 });
 
 test("429 from the queue is classed as rate limited and deferred, not treated as a failed job", async () => {

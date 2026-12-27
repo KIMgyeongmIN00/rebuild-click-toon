@@ -14,7 +14,11 @@ import { publishGenerationMessage } from "./qstash";
 /** How long a sent message may wait to start before it is published again (next round). */
 export const DELIVERY_WINDOW_SECONDS = 5 * 60;
 const PUBLISH_LEASE_SECONDS = 60;
-const RETRY_SECONDS = 30;
+/**
+ * 30s, 1, 2, 4 and 8 minutes after each failed publish. The sixth failure ends the job (0023),
+ * so a queue outage of about 15 minutes loses nothing; a job never sent is reaped at 20 minutes.
+ */
+export const publishRetrySeconds = (attempts: number) => Math.min(480, 30 * 2 ** Math.max(0, attempts - 1));
 
 type Lease = { outbox_id: string; generation_id: string; lease_token: string; publish_round: number; attempts: number };
 export type PublishSummary = { published: number; deferred: number; failed: number };
@@ -46,7 +50,7 @@ export async function publishDueGenerations(
       // deduplicated; a duplicate delivery is stopped by the execution lease.
       logFailure("jobs publish failed", publishError, { generationId, attempts: lease.attempts });
       const retry = await sb.rpc("retry_generation_publish", {
-        p_outbox: lease.outbox_id, p_token: lease.lease_token, p_error: errorClass(publishError), p_retry_seconds: RETRY_SECONDS,
+        p_outbox: lease.outbox_id, p_token: lease.lease_token, p_error: errorClass(publishError), p_retry_seconds: publishRetrySeconds(lease.attempts),
       });
       if (retry.error) {
         // The publish lease expires by itself and the row is leased again.
