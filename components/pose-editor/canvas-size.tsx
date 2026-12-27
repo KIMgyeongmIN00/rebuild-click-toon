@@ -1,5 +1,6 @@
 "use client";
 import { CANVAS_SIZES, CanvasAspect } from "@/types/pose";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 export function CanvasSizeSelector({
   value,
@@ -26,18 +27,13 @@ export function CanvasSizeSelector({
           const boxW = isPortrait ? (dim.w / dim.h) * 26 : 26;
           const boxH = isPortrait ? 26 : (dim.h / dim.w) * 26;
           return (
-            <button
+            <ChoiceButton look="cell" selected={active}
               key={aspect}
               type="button"
               aria-pressed={active}
               onClick={() => onChange(aspect)}
               title={`${dim.label} · ${dim.w}×${dim.h}`}
-              className={[
-                "flex flex-col items-center gap-1 rounded-md px-1 py-2 transition",
-                active
-                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
-                  : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
-              ].join(" ")}
+              className="flex-col px-1"
             >
               <span className="flex h-7 w-7 items-center justify-center">
                 <span
@@ -50,7 +46,7 @@ export function CanvasSizeSelector({
                 />
               </span>
               <span className="text-[10px] tabular-nums">{aspect}</span>
-            </button>
+            </ChoiceButton>
           );
         })}
       </div>

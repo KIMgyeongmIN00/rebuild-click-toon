@@ -6,7 +6,7 @@ export function CharacterCard({ c }: { c: CharacterWithUrls }) {
   return (
     <Link
       href={`/characters/${c.id}`}
-      className="group block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
+      className="group block overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
     >
       <div className="relative aspect-square w-full bg-[var(--surface-2)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}

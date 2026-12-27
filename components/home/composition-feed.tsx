@@ -26,6 +26,9 @@ import type { HomeFeed } from "@/lib/server/home-feed";
 import { compositionInfo } from "./composition-info";
 import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const SORTS = [{ id: "popular", label: "인기" }, { id: "rising", label: "급상승" }, { id: "latest", label: "최신" }] as const;
 type Sort = (typeof SORTS)[number]["id"];
@@ -234,12 +237,11 @@ export function CompositionFeed({ first, query = "" }: {
       <FeedHeader sort={sort} filter={filter} onSort={setSort} onFilter={setFilter} />
       {noResults ? (
         <div className="space-y-6">
-          <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8">
-            <p className="text-sm text-[var(--muted)]">{query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}</p>
-            <Link href="/workshop" className="inline-flex items-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] transition hover:opacity-90">
+          <EmptyState action={<ButtonLink href="/workshop">
               <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
-            </Link>
-          </div>
+            </ButtonLink>}>
+            {query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}
+          </EmptyState>
           {suggestions.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-base font-semibold">이런 포즈는 어때요?</h2>
@@ -256,14 +258,14 @@ export function CompositionFeed({ first, query = "" }: {
         </div>
       )}
       {feed.isFetchNextPageError && (
-        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 rounded-lg bg-[var(--surface)] p-4 text-sm text-[var(--muted)]">
           <span>결과물을 더 불러오지 못했어요.</span>
-          <button type="button" onClick={() => void feed.fetchNextPage()}
-            className="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--foreground)] transition hover:border-[var(--accent)]">다시 불러오기</button>
+          <Button variant="outline" size="sm" type="button" onClick={() => void feed.fetchNextPage()}
+            >다시 불러오기</Button>
         </div>
       )}
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onMouseDown={close}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={close}>
           <FeedDetailView target={open} variant="modal" onClose={close}
             onPrev={openIndex > 0 ? () => show(browsable[openIndex - 1], true) : undefined}
             onNext={openIndex >= 0 && openIndex < browsable.length - 1 ? () => show(browsable[openIndex + 1], true) : undefined} />
@@ -279,17 +281,17 @@ function FeedHeader({ sort, filter, onSort, onFilter }: { sort: Sort; filter: Fi
       <div className="flex flex-wrap items-center gap-3">
         {/* The page's only top heading since the hero went away. */}
         <h1 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h1>
-        <div role="tablist" aria-label="피드 정렬" className="flex gap-1">
+        <div role="tablist" aria-label="피드 정렬" className="flex gap-2">
           {SORTS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
-              className={`rounded-full px-3 py-1 text-xs transition ${sort === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+            <ChoiceButton look="chip" selected={sort === item.id} key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
+              >{item.label}</ChoiceButton>
           ))}
         </div>
       </div>
-      <div role="group" aria-label="상황" className="flex flex-wrap gap-1">
+      <div role="group" aria-label="상황" className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (
-          <button key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
-            className={`rounded-full px-3 py-1 text-[11px] transition ${filter === item ? "bg-[var(--accent)]/15 font-medium text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item}</button>
+          <ChoiceButton look="chip" selected={filter === item} key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
+            >{item}</ChoiceButton>
         ))}
       </div>
     </div>
@@ -343,7 +345,7 @@ function FeedColumns({ cards, skeletons, sentinel }: { cards: PlacedCard[]; skel
 /** Placeholder with the card's final shape: the same picture box (3:4) and the same fixed caption height. */
 function FeedCardSkeleton({ ref }: { ref?: Ref<HTMLLIElement> }) {
   return (
-    <li ref={ref} aria-hidden="true" style={useContext(CardSpot)} className={`${SPOT} overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]`}>
+    <li ref={ref} aria-hidden="true" style={useContext(CardSpot)} className={`${SPOT} overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]`}>
       <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: String(DEFAULT_ASPECT) }} />
       <div className="space-y-2 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
         <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
@@ -356,7 +358,7 @@ function FeedCardSkeleton({ ref }: { ref?: Ref<HTMLLIElement> }) {
 /** The picture opens the detail window, or the workroom for a card that has none. */
 function PictureAction({ card, onOpen, children }: { card: Card; onOpen: () => void; children: ReactNode }) {
   return card.target
-    ? <button type="button" onClick={onOpen} aria-label={`${card.title} ${card.kind === "pose" ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">{children}</button>
+    ? <Button variant="plain" type="button" onClick={onOpen} aria-label={`${card.title} ${card.kind === "pose" ? "원작자 정보" : "디렉팅"} 보기`} className="block h-full w-full">{children}</Button>
     : <Link href={card.href} aria-label={`${card.title} 작업실에서 열기`} className="block h-full w-full">{children}</Link>;
 }
 
@@ -370,7 +372,7 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
   const box = cardBox(card.ratio, PICTURE_BOX_WIDTH);
   const loading = eager ? "eager" : "lazy";
   return (
-    <li style={useContext(CardSpot)} className={`${SPOT} group overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
+    <li style={useContext(CardSpot)} className={`${SPOT} group overflow-hidden rounded-lg border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
       <div className="relative bg-[var(--surface-2)]" style={{ aspectRatio: String(box.width / box.height) }}>
         {/* Behind the picture: a picture in the server's HTML shows before `loaded` can be set. */}
         {card.image && !loaded && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-[var(--foreground)]/5 motion-reduce:animate-none" />}
@@ -381,30 +383,30 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
             : card.image
               // eslint-disable-next-line @next/next/no-img-element -- public pose thumbnail
               ? <img ref={pictureRef} src={card.image} alt={card.title} width={box.width} height={box.height} loading={loading} decoding="async" onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} className="absolute inset-0 h-full w-full object-contain p-3" />
-              : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[#4c7df0]/80" /></span>}
+              : <span className="absolute inset-0 flex items-center justify-center"><PoseSilhouette figures={card.figures} className="h-3/4 w-3/4 text-[var(--figure-1)]/80" /></span>}
         </PictureAction>
-        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--foreground)]/80 px-2 py-1 text-[10px] text-[var(--accent-fg)]">운영 예시</span>}
-        {pose && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">자세</span>}
-        {card.kind === "preset" && <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">기본 구도</span>}
+        {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--foreground)]/80 px-2 py-1 text-[10px] text-[var(--accent-fg)]">운영 예시</span>}
+        {pose && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">자세</span>}
+        {card.kind === "preset" && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">기본 구도</span>}
         {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
         <div className="pointer-events-none absolute inset-0 bg-[image:var(--gradient-scrim)] opacity-0 transition group-hover:opacity-100" />
         {card.target && <>
-        <button type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
-          className="peer absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-white drop-shadow transition group-hover:block focus-visible:block">
+        <Button variant="plain" type="button" onClick={onOpen} aria-label="디렉팅 보기" title={pose ? "원작자 정보 보기" : "디렉팅 보기"}
+          className="peer absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-[var(--on-dark)] drop-shadow transition group-hover:block focus-visible:block">
           <Eye size={30} aria-hidden="true" />
-        </button>
-        <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1a1523] px-2 py-1 text-[11px] text-white peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
+        </Button>
+        <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-[var(--on-dark)] peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
         </>}
-        <Link href={card.href} aria-label={`${card.title} 구도로 만들기`}
-          className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[11px] font-semibold text-[var(--accent-fg)] shadow transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 sm:px-3 sm:py-2 sm:text-xs">
+        <ButtonLink size="sm" href={card.href} aria-label={`${card.title} 구도로 만들기`}
+          className="absolute right-2 top-2 h-7 gap-1 px-2 shadow transition focus-visible:opacity-100 sm:h-8 sm:px-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
           <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
-        </Link>
-        <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-white opacity-0 transition group-hover:opacity-100">
+        </ButtonLink>
+        <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-[var(--on-dark)] opacity-0 transition group-hover:opacity-100">
           {item && (
-            <button type="button" onClick={() => onLike(item)} disabled={item.mine} aria-pressed={item.liked} aria-label={`좋아요 ${item.likes}개`}
-              className={`flex items-center gap-1 disabled:opacity-70 ${item.liked ? "text-[#ff8fa0]" : "hover:text-[#ff8fa0]"}`}>
+            <Button variant="plain" type="button" onClick={() => onLike(item)} disabled={item.mine} aria-pressed={item.liked} aria-label={`좋아요 ${item.likes}개`}
+              className={`flex items-center gap-1 disabled:opacity-70 ${item.liked ? "text-[var(--like)]" : "hover:text-[var(--like)]"}`}>
               <Heart size={13} fill={item.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.likes}
-            </button>
+            </Button>
           )}
           <span className="flex items-center gap-1"><Repeat2 size={13} aria-hidden="true" /> 이 구도로 {uses}</span>
         </div>

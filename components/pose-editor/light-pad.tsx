@@ -91,7 +91,7 @@ export function LightPad2D({
         />
         {/* dot */}
         <div
-          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] shadow"
           style={{
             left: `${dotLeft}%`,
             top: `${dotTop}%`,

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
-import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Lock, Repeat2, Wand2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -20,6 +19,7 @@ import { AuthorLink } from "@/components/profile/creator-avatar";
 import { workTitle, type PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 /** What the detail window shows: a public result or pose by id, or an operator example. */
 export type DetailTarget = { kind: "item"; id: string } | { kind: "example"; pictureId: string };
@@ -144,20 +144,20 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
     <section aria-labelledby="detail-prompt" className="space-y-2">
       <h3 id="detail-prompt" className="text-xs font-semibold text-[var(--muted)]">추가 지시 (프롬프트)</h3>
       {directing.promptHidden ? (
-        <p className="flex items-start gap-2 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">
+        <p className="flex items-start gap-2 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">
           <Lock size={15} className=" shrink-0" aria-hidden="true" />
           <span>원작자가 추가 지시를 공개하지 않았어요. 이 그림은 <b className="font-medium text-[var(--foreground)]">구도만 공개</b>로 올라와 있어 그림과 생성 설정만 볼 수 있어요.</span>
         </p>
       ) : !directing.promptKnown ? (
-        <p className="rounded-xl bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">기록 없음</p>
+        <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">기록 없음</p>
       ) : directing.prompt ? (
-        <div className="space-y-2 rounded-xl bg-[var(--surface-2)] p-3">
+        <div className="space-y-2 rounded-lg bg-[var(--surface-2)] p-3">
           <p className="whitespace-pre-wrap break-words text-sm">{directing.prompt}</p>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(directing.prompt!).then(() => toast.success("추가 지시를 복사했어요."), () => toast.error(FRIENDLY.copyFailed))}
-            className="flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"><Copy size={12} aria-hidden="true" /> 복사</button>
+          <Button variant="link" size="text" type="button" onClick={() => void navigator.clipboard.writeText(directing.prompt!).then(() => toast.success("추가 지시를 복사했어요."), () => toast.error(FRIENDLY.copyFailed))}
+            className="gap-1 text-[var(--accent)]"><Copy size={12} aria-hidden="true" /> 복사</Button>
         </div>
       ) : (
-        <p className="rounded-xl bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">추가 지시 없음</p>
+        <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">추가 지시 없음</p>
       )}
     </section>
   </>;
@@ -175,7 +175,7 @@ function AuthorPanel({ author }: { author: NonNullable<View["author"]> }) {
       {author.description && (
         <div className="space-y-1 pt-2">
           <p className="text-xs font-semibold text-[var(--muted)]">원작자 설명</p>
-          <p className="whitespace-pre-wrap break-words rounded-xl bg-[var(--surface-2)] p-3 text-sm">{author.description}</p>
+          <p className="whitespace-pre-wrap break-words rounded-lg bg-[var(--surface-2)] p-3 text-sm">{author.description}</p>
         </div>
       )}
     </section>
@@ -218,27 +218,27 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
   }, [onClose, onPrev, onNext]);
 
   const shell = variant === "modal"
-    ? "relative grid max-h-[92dvh] w-full max-w-5xl overflow-hidden rounded-t-2xl bg-[var(--background)] shadow-2xl sm:rounded-2xl md:grid-cols-[minmax(0,1fr)_340px]"
-    : "relative mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] md:grid-cols-[minmax(0,1fr)_340px]";
+    ? "relative grid max-h-[92dvh] w-full max-w-5xl overflow-hidden rounded-t-xl bg-[var(--background)] shadow-2xl sm:rounded-xl md:grid-cols-[minmax(0,1fr)_340px]"
+    : "relative mx-auto grid w-full max-w-5xl overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] md:grid-cols-[minmax(0,1fr)_340px]";
 
   return (
     <div ref={root} role={variant === "modal" ? "dialog" : undefined} aria-modal={variant === "modal" ? true : undefined} aria-label={view ? `${view.title} 상세` : "그림 상세"} className={shell}
       onMouseDown={(event) => event.stopPropagation()}>
-      <div className="relative flex min-h-[280px] items-center justify-center bg-[#16131a] md:min-h-[520px]">
-        <button type="button" onClick={onClose} aria-label={variant === "modal" ? "닫기" : "홈으로"} className="absolute left-3 top-3 z-10 rounded-full bg-black/40 p-2 text-white transition hover:bg-black/60"><ArrowLeft size={18} aria-hidden="true" /></button>
-        {onPrev && <button type="button" onClick={onPrev} aria-label="이전 그림" className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white transition hover:bg-black/60"><ChevronLeft size={20} aria-hidden="true" /></button>}
-        {onNext && <button type="button" onClick={onNext} aria-label="다음 그림" className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white transition hover:bg-black/60"><ChevronRight size={20} aria-hidden="true" /></button>}
+      <div className="relative flex min-h-[280px] items-center justify-center bg-[var(--stage)] md:min-h-[520px]">
+        <Button variant="glass" size="icon" type="button" onClick={onClose} aria-label={variant === "modal" ? "닫기" : "홈으로"} className="absolute left-3 top-3 z-10"><ArrowLeft size={18} aria-hidden="true" /></Button>
+        {onPrev && <Button variant="glass" size="icon" type="button" onClick={onPrev} aria-label="이전 그림" className="absolute left-3 top-1/2 z-10 -translate-y-1/2"><ChevronLeft size={20} aria-hidden="true" /></Button>}
+        {onNext && <Button variant="glass" size="icon" type="button" onClick={onNext} aria-label="다음 그림" className="absolute right-3 top-1/2 z-10 -translate-y-1/2"><ChevronRight size={20} aria-hidden="true" /></Button>}
         {view?.image
           // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
           ? <img src={view.image} alt={view.title} draggable={false} onContextMenu={(event) => event.preventDefault()} className="max-h-[60dvh] w-full select-none object-contain md:max-h-[86dvh]" />
-          : view ? <PoseSilhouette figures={view.figures} className="h-64 w-64 text-[#e9e4f0]" />
-          : !unavailable && <div className="h-64 w-48 animate-pulse rounded-xl bg-white/10" />}
-        {unavailable && <p className="px-6 text-center text-sm text-white/80">볼 수 없는 그림이에요.</p>}
+          : view ? <PoseSilhouette figures={view.figures} className="h-64 w-64 text-[var(--surface-2)]" />
+          : !unavailable && <div className="h-64 w-48 animate-pulse rounded-lg bg-[var(--on-dark)]/10" />}
+        {unavailable && <p className="px-6 text-center text-sm text-[var(--on-dark)]/80">볼 수 없는 그림이에요.</p>}
       </div>
       <div className="flex max-h-[92dvh] min-h-0 flex-col overflow-y-auto">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] p-5">
           <div className="min-w-0 space-y-1">
-            {view?.badge && <span className="inline-block rounded-full bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-[var(--muted)]">{view.badge}</span>}
+            {view?.badge && <span className="inline-block rounded bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-[var(--muted)]">{view.badge}</span>}
             <h2 className="truncate text-lg font-semibold">{view?.title ?? (unavailable ? "볼 수 없는 그림이에요" : "불러오는 중…")}</h2>
             {view && (
               <p className="flex min-w-0 items-center gap-1 text-xs text-[var(--muted)]">
@@ -249,7 +249,7 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
               </p>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label="닫기" className="rounded-md p-1 text-[var(--muted)] hover:text-[var(--foreground)]"><X size={18} aria-hidden="true" /></button>
+          <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label="닫기" className="-mr-2 -mt-2 shrink-0 text-[var(--muted)]"><X size={18} aria-hidden="true" /></Button>
         </div>
         {unavailable ? (
           <p className="p-5 text-sm text-[var(--muted)]">작가가 이 그림을 비공개로 바꿨거나 삭제했어요.</p>
@@ -259,17 +259,17 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
             {view.author && <AuthorPanel author={view.author} />}
             <div className="mt-auto space-y-2 pt-2">
               {view.fullHref && (
-                <Link href={view.fullHref} className="flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90">
+                <ButtonLink size="lg" href={view.fullHref} className="w-full">
                   <Wand2 size={15} aria-hidden="true" /> 이 설정 그대로 만들기
-                </Link>
+                </ButtonLink>
               )}
-              <Link href={view.compositionHref} className={`flex w-full items-center justify-center gap-1 rounded-xl px-4 py-3 text-sm font-semibold transition ${view.fullHref ? "border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60" : "bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90"}`}>
+              <ButtonLink variant={view.fullHref ? "outline" : "default"} size="lg" href={view.compositionHref} className="w-full">
                 <Repeat2 size={15} aria-hidden="true" /> {view.fullHref ? "구도만 가져오기" : "이 구도로 만들기"}
-              </Link>
+              </ButtonLink>
               {view.fullHref && <p className="text-center text-[11px] text-[var(--muted)]">캐릭터는 비워 두고 열어요. 내 캐릭터로 바꿔 쓰세요.</p>}
-              <button type="button" onClick={() => {
+              <Button variant="link" size="text" type="button" onClick={() => {
                 void navigator.clipboard.writeText(`${window.location.origin}${detailPath(target)}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
-              }} className="w-full text-center text-xs text-[var(--muted)] hover:text-[var(--foreground)]">{copied ? "링크를 복사했어요" : "공유 링크 복사"}</button>
+              }} className="w-full">{copied ? "링크를 복사했어요" : "공유 링크 복사"}</Button>
             </div>
           </div>
         )}

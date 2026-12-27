@@ -1,10 +1,9 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { PLANS } from "@/lib/payments/monthly-plans";
 import { queryKeys } from "@/lib/data/queries";
 
@@ -80,8 +79,8 @@ function Waiting() {
       </p>
       {order && <p className="text-xs text-[var(--muted)]">주문번호 {order.order_id} · {order.amount.toLocaleString("ko-KR")}원</p>}
       <div className="flex gap-2">
-        <Link href="/workshop"><Button>작업실로 가기</Button></Link>
-        <Link href="/me?tab=payments"><Button variant="secondary">결제 내역</Button></Link>
+        <ButtonLink href="/workshop">작업실로 가기</ButtonLink>
+        <ButtonLink href="/me?tab=payments" variant="secondary">결제 내역</ButtonLink>
       </div>
     </main>
   );

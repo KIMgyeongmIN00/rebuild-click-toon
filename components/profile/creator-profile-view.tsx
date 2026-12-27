@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { creatorWorksQuery } from "@/lib/feed/creator-queries";
 import { useNearEnd } from "@/lib/ui/use-near-end";
 import type { CreatorWork, PublicAuthor } from "@/lib/feed/creator";
 import { CreatorAvatar } from "./creator-avatar";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * /creators/{id}: a creator's nickname, picture and public works (QA-10), newest first,
@@ -39,15 +40,9 @@ export function CreatorProfileView({ creator }: { creator: PublicAuthor }) {
             {Array.from({ length: 8 }, (_, index) => <li key={index} className="aspect-[3/4] animate-pulse rounded-lg bg-[var(--surface-2)]" />)}
           </ul>
         ) : works.isError && !items.length ? (
-          <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
-            <p className="text-sm text-[var(--muted)]">작품을 불러오지 못했어요.</p>
-            <Button variant="outline" size="sm" onClick={() => void works.refetch()}>다시 불러오기</Button>
-          </div>
+          <EmptyState action={<Button variant="outline" size="sm" onClick={() => void works.refetch()}>다시 불러오기</Button>}>작품을 불러오지 못했어요.</EmptyState>
         ) : !items.length ? (
-          <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
-            <p className="text-sm text-[var(--muted)]">아직 공개한 작품이 없어요.</p>
-            <Link href="/" className="text-sm font-medium text-[var(--accent)] hover:underline">다른 작가의 결과물 보러 가기</Link>
-          </div>
+          <EmptyState action={<ButtonLink href="/" variant="outline" size="sm">다른 작가의 결과물 보러 가기</ButtonLink>}>아직 공개한 작품이 없어요.</EmptyState>
         ) : (
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

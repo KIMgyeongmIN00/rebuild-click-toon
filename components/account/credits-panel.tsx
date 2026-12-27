@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Coins, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { returnHours } from "@/lib/quota";
 import { ledgerQuery, quotaQuery, type LedgerEntry } from "@/lib/data/queries";
 import { formatCredits, formatDateTime } from "./format";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const REASONS: Record<string, string> = { topup: "이용권 지급", generation: "이미지 생성", refund: "생성 실패 환불", adjust: "조정", free_refill: "무료 생성 충전(이전 방식)", expire: "이용 기간 종료로 소멸", revoke: "환불로 회수" };
 /** Free rows count generations; paid rows count credits. */
@@ -28,7 +28,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="flex items-center gap-1 text-xs text-[var(--muted)]"><Coins size={14} className="text-[var(--accent)]" aria-hidden="true" /> 보유 크레딧</p>
@@ -36,7 +36,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
             {quota && <p className="mt-1 text-xs text-[var(--muted)]">{quota.plan.name} 플랜 · {quota.unlimited ? "차감 없음" : `포즈 생성 ${quota.cost} · 컨셉아트 ${quota.conceptCost ?? 10}크레딧 · 무료 생성 ${quota.free}회 남음`}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/pricing"><Button type="button" size="sm"><Plus size={14} /> 이용권 보기</Button></Link>
+            <ButtonLink href="/pricing" type="button" size="sm"><Plus size={14} /> 이용권 보기</ButtonLink>
             <Button type="button" size="sm" variant="secondary" onClick={onShowPlan}>플랜 보기</Button>
           </div>
         </div>
@@ -44,7 +44,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
 
       <section aria-labelledby="buckets-title" className="space-y-2">
         <h2 id="buckets-title" className="text-sm font-semibold">묶음별 잔액</h2>
-        <div className="overflow-hidden rounded-2xl border border-[var(--border)]">
+        <div className="overflow-hidden rounded-lg border border-[var(--border)]">
           <table className="w-full text-sm">
             <thead className="bg-[var(--surface-2)] text-left text-xs text-[var(--muted)]">
               <tr><th className="px-4 py-2 font-medium">묶음</th><th className="px-4 py-2 font-medium">잔액</th><th className="px-4 py-2 font-medium">갱신 · 만료</th></tr>
@@ -67,9 +67,9 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
         <h2 id="ledger-title" className="text-sm font-semibold">이용 내역</h2>
         {ledger.isPending ? <p className="text-sm text-[var(--muted)]">불러오는 중이에요…</p>
           : ledger.isError ? <p className="text-sm text-[var(--muted)]">내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
-          : entries.length === 0 ? <p className="rounded-2xl bg-[var(--surface)] p-6 text-center text-sm text-[var(--muted)]">아직 이용 내역이 없어요.</p>
+          : entries.length === 0 ? <EmptyState>아직 이용 내역이 없어요.</EmptyState>
           : (
-            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)]">
+            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
               {entries.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0">

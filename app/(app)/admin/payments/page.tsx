@@ -54,7 +54,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       </form>
       {query && !error && <p className="text-sm" role="status">찾은 주문 {orders.length}건</p>}
       {error ? <p role="alert">결제 내역을 불러오지 못했어요.</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
+        <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
           <table className="w-full text-left text-sm">
             <thead className="bg-[var(--surface-2)] text-xs text-[var(--muted)]">
               <tr><th className="p-3">주문</th><th className="p-3">회원</th><th className="p-3">플랜</th><th className="p-3">금액</th><th className="p-3">상태</th><th className="p-3">결제 시각</th><th className="p-3">환불</th></tr>

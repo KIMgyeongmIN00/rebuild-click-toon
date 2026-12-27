@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { DUO_GROUPS, duoPresetsByGroup } from "./duo-presets";
+import { Button } from "@/components/ui/button";
 
 // 2인 장면 프리셋. 뼈뿐 아니라 두 피규어의 배치와 방향까지 한 번에 잡는다.
 export function DuoPresetsPanel({
@@ -39,7 +40,7 @@ export function DuoPresetsPanel({
           </div>
           <div className="space-y-1">
             {grouped[g].map((p) => (
-              <button
+              <Button variant="plain"
                 key={p.id}
                 type="button"
                 onClick={() => onApply(p.id)}
@@ -52,7 +53,7 @@ export function DuoPresetsPanel({
                 <span className="block text-[10px] text-[var(--muted)]">
                   {p.hint}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>

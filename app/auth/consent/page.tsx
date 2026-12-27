@@ -66,7 +66,7 @@ function Consent() {
       {account && <AgreementFields items={account.items} value={agreed} onChange={setAgreed} />}
       {error && <p role="alert" className="text-xs text-[var(--danger)]">{error}</p>}
       <Button className="h-12 w-full" disabled={!ready || busy} onClick={() => void submit()}>{busy ? "저장하는 중…" : "동의하고 계속하기"}</Button>
-      <button type="button" onClick={() => void leave()} className="text-xs text-[var(--muted)] underline underline-offset-2">로그아웃</button>
+      <Button variant="link" size="text" type="button" onClick={() => void leave()} className="underline">로그아웃</Button>
       <p className="text-[11px] text-[var(--muted)]">만 14세 미만이라면 이용할 수 없어요. 계정 삭제를 원하면 {BUSINESS.email}로 요청해 주세요.</p>
     </main>
   );

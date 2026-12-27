@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ImagePlus } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { hasPhotoConsent } from "@/lib/legal/agreements";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { imageFileFrom } from "@/lib/ui/image-file";
 import { withTimeout } from "@/lib/ui/with-timeout";
@@ -282,8 +282,8 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
   return (
     <>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,16,20,0.62)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-          <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="photo-upload-title" className="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[var(--background)] shadow-xl outline-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+          <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="photo-upload-title" className="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-[var(--background)] shadow-xl outline-none">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
               <div className="space-y-2">
                 <ol className="flex items-center gap-2 text-xs" aria-label="진행 단계">
@@ -305,7 +305,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                     onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
                     onDragLeave={() => setDragging(false)}
                     onDrop={(event) => { event.preventDefault(); setDragging(false); const file = imageFileFrom(event.dataTransfer); if (file && !busy) take(file); }}
-                    className={`flex min-h-[260px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--accent)]/60"} ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
+                    className={`flex min-h-[260px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 text-center transition ${dragging ? "border-[var(--accent)] bg-[var(--accent)]/5" : "border-[var(--border)] hover:border-[var(--accent)]/60"} ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
                   >
                     {staged && previewUrl ? <>
                       {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, nothing is uploaded yet */}
@@ -336,14 +336,14 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                     올린 사진은 자세 추출에만 쓰이고 24시간 이내에 삭제돼요. <Link href="/policy/photo" target="_blank" className="underline underline-offset-2 hover:text-[var(--foreground)]">사진 처리 안내</Link>
                   </p>
                 </> : (
-                  <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[var(--border)] px-4 py-8 text-center">
+                  <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[var(--border)] px-4 py-8 text-center">
                     <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
                     <p className="text-sm">가입하면 사진 한 장으로 자세와 구도를 바로 가져올 수 있어요.</p>
-                    <Link href="/signup?next=/workshop"><Button type="button">가입하고 사진으로 자세 가져오기</Button></Link>
+                    <ButtonLink href="/signup?next=/workshop" type="button">가입하고 사진으로 자세 가져오기</ButtonLink>
                   </div>
                 )}
               </div>
-              <aside aria-label="잘 되는 사진" className="space-y-3 rounded-xl bg-[var(--surface)] p-4 text-xs">
+              <aside aria-label="잘 되는 사진" className="space-y-3 rounded-lg bg-[var(--surface)] p-4 text-xs">
                 <p className="text-sm font-semibold">잘 되는 사진</p>
                 <ul className="space-y-1 text-[var(--muted)]">
                   <li>· 머리부터 발끝까지 보이는 전신</li>

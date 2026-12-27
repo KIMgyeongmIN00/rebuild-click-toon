@@ -2,12 +2,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCharacters } from "@/lib/data/queries";
 import { use, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Edit3, Trash2, Wand2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ResultThumb } from "@/components/result-thumb";
 import {
@@ -15,6 +14,7 @@ import {
   CharacterFormValue,
 } from "@/components/characters/character-form";
 import { CharacterWithUrls, GenerationWithUrl } from "@/types/character";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function CharacterDetailPage({
   params,
@@ -122,11 +122,9 @@ export default function CharacterDetailPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={`/workshop?character=${character.id}`}>
-            <Button>
+          <ButtonLink href={`/workshop?character=${character.id}`}>
               <Wand2 /> 포즈 생성
-            </Button>
-          </Link>
+            </ButtonLink>
           <Button variant="outline" onClick={startEdit}>
             <Edit3 /> 편집
           </Button>
@@ -137,7 +135,7 @@ export default function CharacterDetailPage({
       </div>
 
       <div className="grid gap-6 md:grid-cols-[320px_1fr]">
-        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-black">
+        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--stage)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={character.ref_url}
@@ -204,9 +202,7 @@ export default function CharacterDetailPage({
           생성 갤러리
         </h2>
         {generations.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[var(--border)] py-12 text-center text-sm text-[var(--muted)]">
-            아직 생성된 이미지가 없습니다.
-          </div>
+          <EmptyState>아직 생성한 이미지가 없어요.</EmptyState>
         ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {generations.map((g) => (

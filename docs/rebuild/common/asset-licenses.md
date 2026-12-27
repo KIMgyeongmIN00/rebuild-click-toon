@@ -2,7 +2,8 @@
 
 | 자산 | 쓰는 곳 | 라이선스 / 출처 | 상태 |
 |---|---|---|---|
-| Geist, Geist Mono | 사이트 전체 글꼴 (`next/font`, 자체 제공) | SIL OFL 1.1 (Vercel) | 확인 |
+| Pretendard Variable 1.3.9 | 사이트 전체 글꼴. `app/fonts/pretendard`(조각 92개와 `LICENSE.txt`, 파일 수정 없음) | SIL OFL 1.1, © 2021 Kil Hyung-jin, npm `pretendard@1.3.9`(무결성 해시 대조) | 확인 |
+| Geist Mono | 코드·숫자용 고정폭 글꼴 (`next/font`, 자체 제공) | SIL OFL 1.1 (Vercel) | 확인 |
 | Pretendard Bold · Regular 1.3.9 | `app/opengraph-image.png`, `app/twitter-image.png` 글자 (이미지로 렌더링, 글꼴 파일은 저장소에 넣지 않음) | SIL OFL 1.1, © 2021 Kil Hyung-jin (github.com/orioncactus/pretendard), npm `pretendard@1.3.9` | 확인 |
 | lucide-react 아이콘 | UI 아이콘 | ISC | 확인 |
 | 클릭툰 로고 (`public/brand`) | 로고 · OG 이미지 | 자체 제작 | 확인 필요(제작자) |

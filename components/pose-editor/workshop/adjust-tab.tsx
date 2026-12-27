@@ -11,6 +11,8 @@ import { LightPresets } from "./light-presets";
 import { MannequinPanel, type MannequinPanelProps } from "./mannequin-panel";
 import type { FigureTransformPatch } from "@/components/pose-editor/scene";
 import type { CanvasAspect, Figure, PoseState } from "@/types/pose";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const INNER_TABS = [{ id: "mannequin", label: "마네킹" }, { id: "camera", label: "카메라" }] as const;
 type InnerTab = (typeof INNER_TABS)[number]["id"];
@@ -51,20 +53,20 @@ export function AdjustTab({
   const selectedFigureId = selectedFigure?.id ?? null;
   return <div className="space-y-4">
     {debug}
-    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="편집할 인물">
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="편집할 인물">
       {pose.figures.map((figure, index) => (
-        <button key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => onSelectFigure(figure.id)}
-          className={`rounded-full px-3 py-2 text-xs transition ${figure.id === selectedFigureId ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+        <ChoiceButton look="chip" selected={figure.id === selectedFigureId} key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => onSelectFigure(figure.id)}
+          >
           {figureLabels[figure.id] ?? `피규어 ${index + 1}`}
-        </button>
+        </ChoiceButton>
       ))}
     </div>
     <div role="tablist" aria-label="세부조정 메뉴" className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
       {INNER_TABS.map(({ id, label }) => (
-        <button key={id} type="button" role="tab" id={`adjust-tab-${id}`} aria-selected={inner === id} aria-controls={`adjust-panel-${id}`} onClick={() => setInner(id)}
-          className={`h-9 rounded-md text-sm font-semibold transition ${inner === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+        <ChoiceButton look="tab" selected={inner === id} key={id} type="button" role="tab" id={`adjust-tab-${id}`} aria-selected={inner === id} aria-controls={`adjust-panel-${id}`} onClick={() => setInner(id)}
+          >
           {label}
-        </button>
+        </ChoiceButton>
       ))}
     </div>
     <section role="tabpanel" id="adjust-panel-mannequin" aria-labelledby="adjust-tab-mannequin" hidden={inner !== "mannequin"}>
@@ -72,7 +74,7 @@ export function AdjustTab({
         ? <MannequinPanel pose={selectedFigure.ultimateRigPose} {...mannequin} />
         : <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
           <p className="text-[var(--muted)]">이 인물은 이전 모델이라 바디맵과 관절 카드를 쓸 수 없어요. 새 모델로 바꾸면 쓸 수 있어요.</p>
-          {selectedFigure && <button type="button" className="h-8 rounded-md bg-[var(--surface-2)] px-3 text-xs hover:bg-[var(--accent)]/15" onClick={onConvertFigure}>선택 인물을 새 모델로 전환</button>}
+          {selectedFigure && <Button variant="secondary" size="sm" type="button"  onClick={onConvertFigure}>선택 인물을 새 모델로 전환</Button>}
         </div>}
     </section>
     <section role="tabpanel" id="adjust-panel-camera" aria-labelledby="adjust-tab-camera" hidden={inner !== "camera"} className="space-y-5">

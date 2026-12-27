@@ -8,6 +8,7 @@ import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucid
 import { browserSupabase } from "@/lib/supabase/browser";
 import { policyQuery, type Quota } from "@/lib/data/queries";
 import { DEFAULT_POLICY } from "@/lib/service-policy";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 type ProfileMenuProps = {
   /** null while the session is still being checked. */
@@ -64,16 +65,16 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
 
   return (
     <div ref={root} className="relative shrink-0">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId}
+      <Button variant="plain" type="button" onClick={() => setOpen((value) => !value)} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId}
         aria-label={authed ? "프로필 메뉴" : "로그인 메뉴"}
         className={`flex h-9 w-9 items-center justify-center rounded-full border text-sm font-semibold transition ${authed ? "border-[var(--accent)]/40 bg-[var(--accent)]/15 text-[var(--accent)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"} ${open ? "ring-2 ring-[var(--accent)]/40" : "hover:border-[var(--accent)]/60"}`}>
         {authed && initial ? initial : <UserRound size={17} aria-hidden="true" />}
-      </button>
+      </Button>
       {open && (
         <>
-          <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/30 sm:hidden" />
+          <div aria-hidden="true" className="fixed inset-0 z-40 bg-[var(--stage)]/30 sm:hidden" />
           <div id={menuId} role="menu" aria-label={authed ? "프로필 메뉴" : "로그인 메뉴"}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--background)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 sm:rounded-2xl">
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-xl border border-[var(--border)] bg-[var(--background)] pb-[env(safe-area-inset-bottom)] shadow-xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 sm:rounded-xl">
             {authed ? <>
               <div className="flex items-center gap-3 px-4 pb-3 pt-4">
                 <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)]/15 font-semibold text-[var(--accent)]">{initial}</span>
@@ -83,7 +84,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
                 </div>
               </div>
               {plan && (
-                <div className="mx-3 mb-2 rounded-xl bg-[var(--surface-2)] px-3 py-3">
+                <div className="mx-3 mb-2 rounded-lg bg-[var(--surface-2)] px-3 py-3">
                   <p className="text-[11px] text-[var(--muted)]">현재 플랜</p>
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-semibold">{plan.title}</p>
@@ -97,7 +98,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
                 <Link role="menuitem" href="/gallery" className={ITEM}><Images size={16} className="text-[var(--muted)]" aria-hidden="true" />내 작품</Link>
               </div>
               <div className="border-t border-[var(--border)] py-1">
-                <button role="menuitem" type="button" onClick={() => void signOut()} disabled={signingOut} className={`${ITEM} w-full text-[var(--danger)] disabled:opacity-60`}><LogOut size={16} aria-hidden="true" />로그아웃</button>
+                <Button variant="plain" role="menuitem" type="button" onClick={() => void signOut()} disabled={signingOut} className={`${ITEM} w-full text-[var(--danger)] disabled:opacity-60`}><LogOut size={16} aria-hidden="true" />로그아웃</Button>
               </div>
             </> : <>
               <div className="space-y-3 p-4">
@@ -105,8 +106,8 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
                   <p className="text-sm font-semibold">로그인하고 장면을 저장하세요</p>
                   <p className=" text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 {policy.freeGenerations}회 생성({policy.freeReturnHours}시간 뒤 1개씩 회복)</p>
                 </div>
-                <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
-                <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>
+                <ButtonLink size="lg" role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="w-full"><LogIn size={15} aria-hidden="true" />로그인</ButtonLink>
+                <ButtonLink variant="outline" size="lg" role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="w-full bg-[var(--surface)]">회원가입</ButtonLink>
               </div>
               <div className="border-t border-[var(--border)] py-1">
                 <Link role="menuitem" href="/pricing" className={ITEM}><Tag size={16} className="text-[var(--muted)]" aria-hidden="true" />요금제 보기</Link>

@@ -4,6 +4,7 @@ import { CharacterMeta } from "@/types/character";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 export type CharacterFormValue = {
   name: string;
@@ -180,14 +181,14 @@ export function CharacterFormFields({
         </div>
         <div className="flex flex-wrap gap-1 pt-1">
           {(value.meta.tags ?? []).map((t) => (
-            <button
+            <Button variant="secondary" size="sm"
               type="button"
               key={t}
               onClick={() => removeTag(t)}
-              className="rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs text-[var(--foreground)] hover:bg-[var(--danger)]/30"
+              className="h-7 gap-1 rounded-full hover:bg-[var(--danger)]/30"
             >
               {t} ×
-            </button>
+            </Button>
           ))}
         </div>
       </div>

@@ -3,6 +3,8 @@ import { Plus, X } from "lucide-react";
 import { CharacterWithUrls } from "@/types/character";
 import { Figure, MAX_FIGURES } from "@/types/pose";
 import { figureColor } from "@/lib/pose/figure-colors";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 /**
  * 장면 속 인물: one card per figure (face, figure number, name; "?" when no
@@ -38,8 +40,8 @@ export function SceneFigures({
           const color = figures.length > 1 ? figureColor(index)?.hex : undefined;
           return (
             <li key={figure.id} className="relative">
-              <button type="button" aria-pressed={active} onClick={() => onSelectFigure(figure.id)}
-                className={`flex w-full flex-col items-center gap-1 rounded-xl border p-2 text-center transition ${active ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+              <ChoiceButton look="card" selected={active} type="button" aria-pressed={active} onClick={() => onSelectFigure(figure.id)}
+                className="flex w-full flex-col items-center gap-1 p-2 text-center">
                 <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]" style={color ? { boxShadow: `inset 0 -3px 0 ${color}` } : undefined}>
                   {character
                     // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
@@ -48,22 +50,22 @@ export function SceneFigures({
                 </span>
                 <span className="text-[10px] text-[var(--muted)]">피규어 {index + 1}</span>
                 <span className="w-full truncate text-xs font-medium">{character?.name ?? "미배정"}</span>
-              </button>
+              </ChoiceButton>
               {canRemove && (
-                <button type="button" onClick={() => onRemoveFigure(figure.id)} aria-label={`피규어 ${index + 1} 빼기`} title="장면에서 빼기"
-                  className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-[var(--muted)] shadow-sm transition hover:text-[var(--danger)]">
+                <Button variant="float" size="iconSm" type="button" onClick={() => onRemoveFigure(figure.id)} aria-label={`피규어 ${index + 1} 빼기`} title="장면에서 빼기"
+                  className="absolute right-1 top-1 hover:text-[var(--danger)]">
                   <X size={12} />
-                </button>
+                </Button>
               )}
             </li>
           );
         })}
         {canAdd && (
           <li>
-            <button type="button" onClick={onAddFigure}
-              className="flex aspect-[1/1.32] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+            <Button variant="plain" type="button" onClick={onAddFigure}
+              className="flex aspect-[1/1.32] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--border)] text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
               <Plus size={18} aria-hidden="true" /> 인물 추가
-            </button>
+            </Button>
           </li>
         )}
       </ul>

@@ -10,6 +10,7 @@ import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { ProfileMenu } from "@/components/profile-menu";
+import { ButtonLink } from "@/components/ui/button";
 
 // 요금제 · 마이페이지는 오른쪽 위 프로필 메뉴로 옮겼다 (11-26 plan C).
 const TABS = [
@@ -74,17 +75,17 @@ export function Nav() {
         {demo && (
           <span
             title="시연 모드 — 실제 AI 호출 없이 지정 이미지로 생성을 흉내냅니다"
-            className="flex shrink-0 items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400"
+            className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-xs text-[var(--warning)]"
           >
             <Clapperboard size={14} />
             <span className="whitespace-nowrap font-medium">시연 모드</span>
           </span>
         )}
         {authed && (quota || demo) && (
-          <Link
+          <ButtonLink variant="outline" size="sm"
             href="/me?tab=credits"
             title="이용 현황 열기"
-            className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs transition hover:border-[var(--accent)]/60"
+            className="shrink-0 gap-1 bg-[var(--surface)] font-normal"
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">
@@ -96,7 +97,7 @@ export function Nav() {
                 <b className="text-[var(--foreground)]">{balanceLabel(quota!)}</b>
               )}
             </span>
-          </Link>
+          </ButtonLink>
         )}
         <ProfileMenu authed={authed} email={session.data?.email ?? null} quota={quota} />
       </div>

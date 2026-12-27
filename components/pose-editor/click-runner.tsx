@@ -142,7 +142,7 @@ export function ClickRunner() {
         <span>최고 {String(best).padStart(5, "0")}</span>
         <span className="text-[var(--foreground)]">{String(score).padStart(5, "0")}</span>
       </div>
-      <div className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[#fbf8ff]">
+      <div className="relative overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         <canvas ref={canvas} width={W} height={H} aria-label="기다리는 동안 하는 점프 게임. 스페이스나 클릭으로 점프" className="block h-auto w-full cursor-pointer touch-none [image-rendering:pixelated]" />
         {phase !== "play" && (
           <p className="pointer-events-none absolute inset-x-0 top-2 text-center text-[11px] font-medium text-[var(--accent)]">

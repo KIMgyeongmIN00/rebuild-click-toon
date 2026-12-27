@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import "./fonts/pretendard/pretendard.css";
 import "./globals.css";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
+// Body text is Pretendard (app/fonts/pretendard): 92 pieces, and the browser fetches only the ones
+// whose characters are on the page. Mono is for code-like values only, so it is not preloaded.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 // 검색엔진 인증값은 빌드 시점 환경 변수로 넣는다(값이 없으면 태그를 내보내지 않는다).
@@ -48,13 +47,13 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-dvh flex flex-col font-sans">
         {children}
         <AnalyticsProvider />
         <CookieConsent />
-        <Toaster theme="light" position="bottom-right" richColors />
+        <Toaster theme="light" position="bottom-right" richColors style={{ fontFamily: "inherit" }} />
       </body>
     </html>
   );

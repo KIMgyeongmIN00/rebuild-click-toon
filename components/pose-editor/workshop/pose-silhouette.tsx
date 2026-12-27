@@ -12,7 +12,7 @@ export const PoseSilhouette = memo(function PoseSilhouette({ figures, className 
   return (
     <svg viewBox={viewBox} className={className} aria-hidden="true">
       {silhouettes.map((figure, index) => (
-        <g key={index} stroke={index === 0 ? "currentColor" : "#16a394"} fill={index === 0 ? "currentColor" : "#16a394"} strokeWidth={0.035} strokeLinecap="round">
+        <g key={index} stroke={index === 0 ? "currentColor" : "var(--figure-2)"} fill={index === 0 ? "currentColor" : "var(--figure-2)"} strokeWidth={0.035} strokeLinecap="round">
           {figure.lines.map(([x1, y1, x2, y2], line) => <line key={line} x1={x1} y1={y1} x2={x2} y2={y2} />)}
           <circle cx={figure.head.x} cy={figure.head.y} r={figure.head.r} stroke="none" />
         </g>

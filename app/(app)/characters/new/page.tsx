@@ -5,11 +5,10 @@ import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { toast } from "sonner";
 import { LogIn, RefreshCw, Sparkles, Upload } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import {
   CharacterFormFields,
   CharacterFormValue,
@@ -20,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { track } from "@/lib/analytics/browser";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
+import { ChoiceButton } from "@/components/ui/choice-button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const INITIAL: CharacterFormValue = {
   name: "",
@@ -50,40 +51,30 @@ export default function NewCharacterPage() {
 
       {/* 모드 선택 */}
       <div className="mb-6 grid grid-cols-2 gap-3">
-        <button
+        <ChoiceButton look="card" selected={mode === "upload"}
           type="button"
           onClick={() => setMode("upload")}
-          className={[
-            "flex flex-col items-start gap-1 rounded-lg border px-4 py-3 text-left transition",
-            mode === "upload"
-              ? "border-[var(--accent)] bg-[var(--accent)]/10"
-              : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
-          ].join(" ")}
+          className="flex flex-col items-start gap-1 px-4 py-3 text-left"
         >
-          <span className="flex items-center gap-1 text-sm font-medium">
+          <span className={`flex items-center gap-1 text-sm ${mode === "upload" ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>
             <Upload size={14} /> 레퍼런스 업로드
           </span>
           <span className="text-[11px] text-[var(--muted)]">
             정면/옆면/뒷면 이미지가 있어요
           </span>
-        </button>
-        <button
+        </ChoiceButton>
+        <ChoiceButton look="card" selected={mode === "concept"}
           type="button"
           onClick={() => setMode("concept")}
-          className={[
-            "flex flex-col items-start gap-1 rounded-lg border px-4 py-3 text-left transition",
-            mode === "concept"
-              ? "border-[var(--accent)] bg-[var(--accent)]/10"
-              : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
-          ].join(" ")}
+          className="flex flex-col items-start gap-1 px-4 py-3 text-left"
         >
-          <span className="flex items-center gap-1 text-sm font-medium">
+          <span className={`flex items-center gap-1 text-sm ${mode === "concept" ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>
             <Sparkles size={14} /> AI 컨셉아트 생성
           </span>
           <span className="text-[11px] text-[var(--muted)]">
             이미지 하나로 컨셉아트까지 만들어요
           </span>
-        </button>
+        </ChoiceButton>
       </div>
 
       {authed === null ? (
@@ -102,20 +93,10 @@ export default function NewCharacterPage() {
 // 미로그인 상태에선 AI 컨셉아트를 지원하지 않음 — 로그인 유도.
 function ConceptLoginGate() {
   return (
-    <div className="flex min-h-[280px] flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-[var(--border)] text-center">
-      <Sparkles size={24} className="text-[var(--accent)]" />
-      <div>
-        <p className="text-sm font-medium">레퍼런스 추가와 AI 생성은 로그인 후 이용할 수 있어요</p>
-        <p className="mt-1 text-xs text-[var(--muted)]">
-          편집한 포즈는 이 브라우저에 저장되어 로그인 후에도 이어서 사용할 수 있어요.
-        </p>
-      </div>
-      <Link href="/login">
-        <Button>
-          <LogIn size={15} /> 로그인하고 시작하기
-        </Button>
-      </Link>
-    </div>
+    <EmptyState icon={<Sparkles />} title="레퍼런스 추가와 AI 생성은 로그인 후 이용할 수 있어요"
+      action={<ButtonLink href="/login"><LogIn /> 로그인하고 시작하기</ButtonLink>}>
+      편집한 포즈는 이 브라우저에 저장되어 로그인 후에도 이어서 사용할 수 있어요.
+    </EmptyState>
   );
 }
 
@@ -279,15 +260,15 @@ function UploadFunnel() {
                       alt=""
                       className="h-full w-full object-cover"
                     />
-                    <button
+                    <Button variant="glass" size="iconSm"
                       type="button"
                       onClick={() =>
                         setExtras((c) => c.filter((_, j) => j !== i))
                       }
-                      className="absolute right-1 top-1 rounded bg-black/60 px-2 text-xs text-white"
+                      className="absolute right-1 top-1"
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -458,9 +439,7 @@ function ConceptFlow() {
           <Button onClick={adopt} disabled={adopting}>
             {adopting ? "적용 중…" : "이 컨셉아트를 대표로 사용"}
           </Button>
-          <Link href={`/characters/${characterId}`}>
-            <Button variant="outline">원본 그대로 사용</Button>
-          </Link>
+          <ButtonLink href={`/characters/${characterId}`} variant="outline">원본 그대로 사용</ButtonLink>
         </div>
       </div>
     );
@@ -481,9 +460,7 @@ function ConceptFlow() {
             다시 시도
           </Button>
           {characterId && (
-            <Link href={`/characters/${characterId}`}>
-              <Button variant="ghost">원본으로 캐릭터 보기</Button>
-            </Link>
+            <ButtonLink href={`/characters/${characterId}`} variant="ghost">원본으로 캐릭터 보기</ButtonLink>
           )}
         </div>
       </div>

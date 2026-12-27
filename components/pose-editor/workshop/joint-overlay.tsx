@@ -756,7 +756,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
         {arrows && <><AxisArrow axis={0} ref={arrowX} /><AxisArrow axis={1} ref={arrowY} /><AxisArrow axis={2} ref={arrowZ} /></>}
       </>}
     </svg>
-    <div ref={tip} aria-hidden="true" data-point-tip="" className="pointer-events-none absolute left-0 top-0 z-[3] whitespace-nowrap rounded-md bg-[#403748]/90 px-2 py-1 text-[11px] text-white shadow" style={{ visibility: "hidden" }} />
+    <div ref={tip} aria-hidden="true" data-point-tip="" className="pointer-events-none absolute left-0 top-0 z-[3] whitespace-nowrap rounded-md bg-[var(--foreground)]/90 px-2 py-1 text-[11px] text-[var(--on-dark)] shadow" style={{ visibility: "hidden" }} />
   </div>;
 }
 

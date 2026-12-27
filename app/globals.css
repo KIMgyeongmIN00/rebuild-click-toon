@@ -6,11 +6,20 @@
   --surface: #ffffff;
   --surface-2: #ebe4ef;
   --border: #e2dae3;
-  --muted: #6e6570;
+  --muted: #6b626d;
   --accent: #756487;
   --canvas-surround: #eeeaf0;
   --accent-fg: #ffffff;
   --danger: #a83245;
+  --warning: #7a5200;
+  /* Dark surface behind a picture, buttons floating on a picture, and the text on them. */
+  --stage: #16131a;
+  --on-dark: #ffffff;
+  /* Dims the page behind a dialog. */
+  --backdrop: color-mix(in srgb, var(--stage) 62%, transparent);
+  --like: #ff8fa0;
+  --trend-up: #d9485f;
+  --trend-down: #4c7df0;
   /* Pose editor: joint sides on the body map (the character's own left/right) and rotation axes. */
   --joint-center: #c98a12;
   --joint-left: #1a8ba8;
@@ -18,6 +27,10 @@
   --axis-x: #d64545;
   --axis-y: #3b9a4b;
   --axis-z: #3d6fd6;
+  /* Figures by order, same values as lib/pose/figure-colors.ts (the model prompt names them). */
+  --figure-1: #4c7df0;
+  --figure-2: #16a394;
+  --figure-moving: #9348ff;
   /* Text protection over pictures: foreground steps only. The last stop keeps white text at
      4.5:1 even over a white picture (80% → 6.0:1; 65% would be 3.9:1). */
   --gradient-scrim: linear-gradient(
@@ -38,7 +51,10 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
+  --color-warning: var(--warning);
+  --color-stage: var(--stage);
+  --color-on-dark: var(--on-dark);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -47,6 +63,14 @@ body {
   background: var(--background);
   color: var(--foreground);
   min-height: 100dvh;
+}
+
+/* Keyboard focus for plain links and buttons. Components with their own ring keep it. */
+@layer base {
+  :where(a, button, summary, [role="button"]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {

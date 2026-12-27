@@ -7,7 +7,7 @@ import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { charactersQuery, sessionQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { Plus, Trash2, UsersRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { CharacterCard } from "@/components/characters/character-card";
 import { CharacterWithUrls } from "@/types/character";
 import {
@@ -15,6 +15,7 @@ import {
   deleteLocalCharacter,
   type LocalCharacter,
 } from "@/lib/local/characters";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export default function CharactersPage() {
   // Signed-in characters come from the shared cache (also used by the workroom).
@@ -51,11 +52,9 @@ export default function CharactersPage() {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">캐릭터 보관함</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">나만의 캐릭터를 모아두고 장면에 불러와 보세요.</p>
         </div>
-        <Link href="/characters/new">
-          <Button>
+        <ButtonLink href="/characters/new">
             <Plus />새 캐릭터
-          </Button>
-        </Link>
+          </ButtonLink>
       </div>
 
       {loading && (
@@ -63,19 +62,16 @@ export default function CharactersPage() {
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square animate-pulse rounded-2xl bg-[var(--surface-2)]"
+              className="aspect-square animate-pulse rounded-lg bg-[var(--surface-2)]"
             />
           ))}
         </div>
       )}
 
       {isEmpty && (
-        <div className="flex flex-col items-center rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-20 text-center">
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-2)] text-[var(--accent)]"><UsersRound size={25} /></div>
-          <p className="font-semibold">아직 캐릭터가 없어요</p>
-          <p className="mt-2 text-sm text-[var(--muted)]">새 캐릭터를 추가하고 나만의 장면을 만들어 보세요.</p>
-          <Link href="/characters/new" className="mt-6"><Button variant="outline"><Plus />새 캐릭터</Button></Link>
-        </div>
+        <EmptyState icon={<UsersRound />} title="아직 캐릭터가 없어요" action={<ButtonLink href="/characters/new" variant="outline"><Plus />새 캐릭터</ButtonLink>}>
+          새 캐릭터를 추가하고 나만의 장면을 만들어 보세요.
+        </EmptyState>
       )}
 
       {!loading && (
@@ -91,7 +87,7 @@ export default function CharactersPage() {
                 {/* 서버 캐릭터 카드(CharacterCard)와 동일한 모양 */}
                 <Link
                   href={`/workshop?character=${encodeURIComponent(c.id)}`}
-                  className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
+                  className="block overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
                 >
                   <div className="relative aspect-square w-full bg-[var(--surface-2)]">
                     {url ? (
@@ -110,14 +106,14 @@ export default function CharactersPage() {
                     </div>
                   </div>
                 </Link>
-                <button
+                <Button variant="glass" size="icon"
                   type="button"
                   title="삭제"
                   onClick={() => removeLocal(c.id)}
-                  className="absolute right-2 top-2 rounded-lg bg-black/60 p-2 text-white sm:hidden sm:group-hover:block sm:focus:block"
+                  className="absolute right-2 top-2 sm:hidden sm:group-hover:inline-flex sm:focus:inline-flex"
                 >
                   <Trash2 size={13} />
-                </button>
+                </Button>
               </div>
             );
           })}

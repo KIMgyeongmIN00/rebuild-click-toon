@@ -144,9 +144,9 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
   return <>
     <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/pricing"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
     {open && (
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
         {started ? (
-          <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-waiting-title" className="w-full max-w-sm rounded-t-2xl bg-[var(--background)] p-6 text-center shadow-xl sm:rounded-2xl">
+          <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-waiting-title" className="w-full max-w-sm rounded-t-xl bg-[var(--background)] p-6 text-center shadow-xl sm:rounded-xl">
             <h2 id="pay-waiting-title" className="text-lg font-semibold">결제창에서 결제를 진행해 주세요</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">{plan.name} 1개월 이용권 · {price}원</p>
             <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
@@ -158,10 +158,10 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
             </div>
           </div>
         ) : (
-        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[var(--background)] p-6 shadow-xl sm:rounded-2xl">
+        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-xl bg-[var(--background)] p-6 shadow-xl sm:rounded-xl">
           <h2 id="pay-confirm-title" className="text-lg font-semibold">결제 전 확인</h2>
           {/* 전자상거래법 제13조 거래조건, 제17조제6항 청약철회 제한 사전 고지 */}
-          <dl className="mt-4 divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] text-sm">
+          <dl className="mt-4 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] text-sm">
             {[
               ["상품", `클릭툰 ${plan.name} 1개월 이용권`],
               ["결제 금액", `${price}원 (부가세 포함, 1회 결제)`],
@@ -173,7 +173,7 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
               <div key={term} className="flex gap-3 px-4 py-3"><dt className="w-20 shrink-0 text-[var(--muted)]">{term}</dt><dd>{detail}</dd></div>
             ))}
           </dl>
-          <div className="mt-4 space-y-1 rounded-xl bg-[var(--surface-2)] p-4 text-xs leading-relaxed text-[var(--muted)]">
+          <div className="mt-4 space-y-1 rounded-lg bg-[var(--surface-2)] p-4 text-xs leading-relaxed text-[var(--muted)]">
             <p className="font-semibold text-[var(--foreground)]">청약철회 · 환불</p>
             <p>· 결제일부터 7일 이내이고 크레딧을 쓰지 않았다면 전액 환불돼요.</p>
             <p>· 일부 썼다면 남은 크레딧 비율만큼 환불돼요 (결제 금액 × 남은 크레딧 ÷ 지급 크레딧).</p>

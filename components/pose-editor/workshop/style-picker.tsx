@@ -1,6 +1,7 @@
 "use client";
 
 import { TONE_IDS, TONES, PAINT_STYLES, stylesOfTone, type CurrentStyle, type PaintStyle } from "@/lib/pose/paint-styles";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const LEGACY_SAMPLES: Partial<Record<PaintStyle, string>> = {
   reference: "/examples/ria.jpg",
@@ -33,12 +34,12 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
         <p className="text-xs font-semibold">01. 채색 유형</p>
         <div role="radiogroup" aria-label="채색 유형" className="grid grid-cols-3 gap-1">
           {TONE_IDS.map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={tone === id} disabled={disabled}
+            <ChoiceButton look="card" selected={tone === id} key={id} type="button" role="radio" aria-checked={tone === id} disabled={disabled}
               onClick={() => { if (tone !== id) onChange(TONES[id].defaultStyle); }}
-              className={`flex flex-col overflow-hidden rounded-lg border text-left transition disabled:opacity-50 ${tone === id ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-1 ring-[var(--accent)]" : "border-[var(--border)] hover:bg-[var(--surface-2)]"}`}>
-              <Thumb src={TONES[id].sample} className="aspect-square w-full bg-white" />
+              className="flex flex-col overflow-hidden text-left">
+              <Thumb src={TONES[id].sample} className="aspect-square w-full bg-[var(--surface)]" />
               <span className={`px-2 py-1 text-[11px] ${tone === id ? "font-semibold text-[var(--accent)]" : ""}`}>{TONES[id].label}</span>
-            </button>
+            </ChoiceButton>
           ))}
         </div>
       </div>
@@ -46,14 +47,14 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
         <p className="text-xs font-semibold">02. 표현 방식</p>
         <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2">
           {stylesOfTone(tone).map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
-              className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${value === id ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
-              <Thumb src={PAINT_STYLES[id].thumb} className="aspect-[3/4] w-full bg-white" />
+            <ChoiceButton look="card" selected={value === id} key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
+              className="flex flex-col overflow-hidden text-left">
+              <Thumb src={PAINT_STYLES[id].thumb} className="aspect-[3/4] w-full bg-[var(--surface)]" />
               <span className=" px-2 pb-2 pt-1">
                 <span className={`block text-[11px] leading-tight ${value === id ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{PAINT_STYLES[id].label}</span>
                 <span className="line-clamp-2 block text-[10px] leading-snug text-[var(--muted)]">{PAINT_STYLES[id].hint}</span>
               </span>
-            </button>
+            </ChoiceButton>
           ))}
         </div>
       </div>

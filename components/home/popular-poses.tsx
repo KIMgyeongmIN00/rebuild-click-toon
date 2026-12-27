@@ -4,7 +4,6 @@
 // 순위 API(app/api/compositions/popular)와 집계 함수는 그대로 동작한다. 다시 쓰려면 home-view.tsx에 <PopularPoses />를 넣는다.
 
 import { useState } from "react";
-import Link from "next/link";
 import { ArrowRight, Flame, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
@@ -14,6 +13,8 @@ import { useHydrated } from "@/lib/ui/use-hydrated";
 import { chartNote, chartPhase, chartRows, chartStatus, type ChartRow } from "./popular-rows";
 import { resultTitle } from "./feed-detail";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
+import { ButtonLink } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const WINDOWS = [{ id: "realtime", label: "실시간" }, { id: "today", label: "오늘" }, { id: "week", label: "주간" }] as const;
 type Window = (typeof WINDOWS)[number]["id"];
@@ -26,7 +27,7 @@ const silhouette = (figures: { ultimateRigPose?: unknown; position: [number, num
 /** Likes in the window (heart and number). */
 function Count({ row, className }: { row: ChartRow; className: string }) {
   if (row.likes !== null) {
-    return <span className={`inline-flex items-center gap-0.5 tabular-nums ${className}`} aria-label={`좋아요 ${row.likes}개`}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
+    return <span className={`inline-flex items-center gap-1 tabular-nums ${className}`} aria-label={`좋아요 ${row.likes}개`}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
   }
   return null;
 }
@@ -35,7 +36,7 @@ function ChangeMark({ row }: { row: ChartRow }) {
   if (!row.change) return <span className="w-8" />;
   if (row.change === "new") return <span className="w-8 text-right text-[10px] font-bold text-[var(--accent)]">NEW</span>;
   if (row.change === "same") return <span className="w-8 text-right text-[10px] text-[var(--muted)]" aria-label="순위 유지">–</span>;
-  return <span className={`w-8 text-right text-[10px] font-semibold tabular-nums ${row.change === "up" ? "text-[#d9485f]" : "text-[#4c7df0]"}`} aria-label={`${row.delta}계단 ${row.change === "up" ? "상승" : "하락"}`}>{row.change === "up" ? "▲" : "▼"}{row.delta}</span>;
+  return <span className={`w-8 text-right text-[10px] font-semibold tabular-nums ${row.change === "up" ? "text-[var(--trend-up)]" : "text-[var(--trend-down)]"}`} aria-label={`${row.delta}계단 ${row.change === "up" ? "상승" : "하락"}`}>{row.change === "up" ? "▲" : "▼"}{row.delta}</span>;
 }
 
 const SKELETON_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-3/4", "w-2/5", "w-3/5", "w-1/2", "w-2/3", "w-2/5", "w-1/2"];
@@ -49,7 +50,7 @@ function ChartSkeleton() {
   return (
     <div aria-busy="true" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <span role="status" className="sr-only">인기 포즈 순위를 불러오는 중</span>
-      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-xl bg-[var(--surface-2)]">
+      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-lg bg-[var(--surface-2)]">
         <div className="aspect-[4/3] w-full animate-pulse bg-[var(--foreground)]/5 sm:aspect-[4/5]" />
         <div className="space-y-2 p-3">
           <div className="h-5 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10" />
@@ -102,23 +103,23 @@ export function PopularPoses() {
   const topImage = top?.image ?? (picture ? exampleImage(picture) : null);
 
   return (
-    <section aria-labelledby="popular-title" className="flex flex-col gap-3 rounded-2xl border-2 border-[var(--foreground)]/80 bg-[var(--background)] p-4">
+    <section aria-labelledby="popular-title" className="flex flex-col gap-3 rounded-lg border-2 border-[var(--foreground)]/80 bg-[var(--background)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="popular-title" className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold">
-          <Flame size={15} className="text-[#d9485f]" aria-hidden="true" /> 실시간 인기 포즈
+          <Flame size={15} className="text-[var(--trend-up)]" aria-hidden="true" /> 실시간 인기 포즈
           <span className="hidden text-[10px] font-normal text-[var(--muted)] sm:inline">· 1분마다 갱신</span>
         </h2>
         <div className="flex items-center gap-1">
-        <div role="tablist" aria-label="순위 종류" className="flex rounded-full bg-[var(--surface-2)] p-1">
+        <div role="tablist" aria-label="순위 종류" className="flex rounded-lg bg-[var(--surface-2)] p-1">
           {KINDS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={kind === item.id} onClick={() => { setKind(item.id); setPickedKey(null); }}
-              className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition ${kind === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+            <ChoiceButton look="tab" selected={kind === item.id} key={item.id} type="button" role="tab" aria-selected={kind === item.id} onClick={() => { setKind(item.id); setPickedKey(null); }}
+              className="h-7 whitespace-nowrap px-3 text-[11px]">{item.label}</ChoiceButton>
           ))}
         </div>
-        <div role="tablist" aria-label="집계 기간" className="flex rounded-full bg-[var(--surface-2)] p-1">
+        <div role="tablist" aria-label="집계 기간" className="flex rounded-lg bg-[var(--surface-2)] p-1">
           {WINDOWS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => { setWindow(item.id); setPickedKey(null); }}
-              className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] transition ${window === item.id ? "bg-[var(--surface)] font-medium shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+            <ChoiceButton look="tab" selected={window === item.id} key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => { setWindow(item.id); setPickedKey(null); }}
+              className="h-7 whitespace-nowrap px-3 text-[11px]">{item.label}</ChoiceButton>
           ))}
         </div>
         </div>
@@ -126,15 +127,15 @@ export function PopularPoses() {
       {phase === "loading" ? <ChartSkeleton /> : (
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {top && (
-          <div className="flex flex-col overflow-hidden rounded-xl bg-[var(--surface-2)]">
+          <div className="flex flex-col overflow-hidden rounded-lg bg-[var(--surface-2)]">
             <div className="relative aspect-[4/3] w-full sm:aspect-[4/5]">
               {topImage
                 // eslint-disable-next-line @next/next/no-img-element -- static example picture or signed result
                 ? <img src={topImage} alt={picture?.title ?? top.label} className="absolute inset-0 h-full w-full object-cover" />
-                : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[#403748]" />}
+                : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[var(--foreground)]" />}
               <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{top.rank !== null ? `${WINDOWS.find((item) => item.id === window)?.label} ${top.rank}위` : measured ? "추천" : `추천 ${pickedIndex + 1}위`}</span>
               {topImage && (
-                <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[#1f1b24]/85 p-1 text-[#e9e4f0] shadow" title="3D 구도">
+                <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[var(--stage)]/85 p-1 text-[var(--surface-2)] shadow" title="3D 구도">
                   <PoseSilhouette figures={top.figures} className="h-full w-full" />
                 </span>
               )}
@@ -142,27 +143,27 @@ export function PopularPoses() {
             <div className="space-y-2 p-3">
               <p className="truncate text-sm font-semibold">{picture?.title ?? top.label}</p>
               <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{top.likes !== null && <> · <Count row={top} className="align-middle" /></>}</p>
-              <Link href={top.href} className="flex items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-medium text-[var(--accent-fg)] transition hover:opacity-90">이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></Link>
+              <ButtonLink size="sm" href={top.href}>이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></ButtonLink>
             </div>
           </div>
         )}
         <ol className="flex flex-col" aria-label="인기 포즈 순위">
           {rows.map((row, index) => (
             <li key={row.key}>
-              <button type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
-                className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition hover:bg-[var(--surface-2)] ${index === pickedIndex ? "bg-[var(--accent)]/10 font-medium" : ""}`}>
+              <ChoiceButton look="row" selected={index === pickedIndex} type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
+                className="px-2 py-2 text-xs">
                 <span className={`w-4 text-center font-bold tabular-nums ${(place(row, index) ?? 99) <= 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} aria-label={row.rank === null ? "추천" : undefined}>{place(row, index) ?? "–"}</span>
-                <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[#403748]" />
+                <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[var(--foreground)]" />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
                 <Count row={row} className="text-[10px] text-[var(--muted)]" />
                 <ChangeMark row={row} />
-              </button>
+              </ChoiceButton>
             </li>
           ))}
         </ol>
       </div>
       )}
-      {note && <p role={status === "error" ? "status" : undefined} className={status === "ready" && kind === "result" ? "rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]" : "text-[10px] text-[var(--muted)]"}>{note}</p>}
+      {note && <p role={status === "error" ? "status" : undefined} className={status === "ready" && kind === "result" ? "rounded-lg bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]" : "text-[10px] text-[var(--muted)]"}>{note}</p>}
     </section>
   );
 }

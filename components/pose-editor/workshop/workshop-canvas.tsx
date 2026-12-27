@@ -112,7 +112,7 @@ export function WorkshopCanvas({
   }
 
   return (
-    <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)]">
+    <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-lg bg-[var(--canvas-surround)]">
       <div
         className="relative flex flex-1 items-center justify-center overflow-hidden p-4"
         style={{ containerType: "size" }}
@@ -127,7 +127,7 @@ export function WorkshopCanvas({
         }}
       >
         {/* The scene's own background colour (scene.tsx): it shows until the first 3D frame is drawn. */}
-        <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eeeaf0]" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
+        <div className="relative h-full w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--canvas-surround)]" style={controlsVisible && !resultVisible ? { cursor: gizmoCursor(activeGizmo) } : undefined} data-gizmo-cursor={activeGizmo}>
           <JointOverlay pose={pose} selection={selection} onSelect={onSelect} onRotateBone={onRotateBone} onTransformFigure={onTransformFigure} active={!resultVisible}
             showPoints={showPoints} showFingerPoints={showFingerPoints} canDrag={dragsPoints(gizmo)} ik={ikDragging} limitJoints={limitJoints}
             moveMode={gizmo === "move"} pins={pins} onPinsChange={onPinsChange} onReachMiss={setReachMiss} onPointActive={setPointActive} link={overlay}>
@@ -158,7 +158,7 @@ export function WorkshopCanvas({
           {!sceneReady && !resultVisible && <MannequinLoadingNote />}
           <div
             aria-label={`출력 프레임 ${aspect}`}
-            className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-white/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_rgba(20,16,26,0.82)]" : "shadow-[0_0_0_9999px_rgba(30,24,36,0.16)]"}`}
+            className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-[var(--surface)]/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_color-mix(in_srgb,var(--stage)_82%,transparent)]" : "shadow-[0_0_0_9999px_color-mix(in_srgb,var(--stage)_16%,transparent)]"}`}
             style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
           >
             {resultVisible && result.url && <ResultCompare key={result.url} url={result.url} frameRatio={arNum} />}
@@ -184,8 +184,8 @@ export function WorkshopCanvas({
             <div className="relative flex max-w-full justify-center">
               {hint && <div role="status" data-canvas-hint="" data-reach-miss={hint.danger ? "" : undefined}
                 className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive && !hint.danger ? "opacity-0" : ""} ${hint.danger
-                  ? "rounded-md border border-[var(--danger)] bg-[var(--surface)] px-2.5 py-1.5 font-medium text-[var(--danger)] shadow-md"
-                  : "rounded-full bg-[#403748]/90 px-3 py-1.5 text-white max-sm:hidden"}`}>
+                  ? "rounded-md border border-[var(--danger)] bg-[var(--surface)] px-3 py-1 font-medium text-[var(--danger)] shadow-md"
+                  : "rounded-full bg-[var(--foreground)]/90 px-3 py-1 text-[var(--on-dark)] max-sm:hidden"}`}>
                 <span className="block truncate">{hint.text}</span>
                 {hint.danger && controlsVisible && <span aria-hidden="true" className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-[var(--danger)]" />}
               </div>}
@@ -234,14 +234,14 @@ function ResultCompare({ url, frameRatio }: { url: string; frameRatio: number })
         {/* Compare handle: the pose shows left of it, the result right of it. */}
         <div role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
           aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
-          className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-white"
+          className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-[var(--surface)]"
           style={{ left: `${comparePercent}%` }}
           onKeyDown={(event) => {
             if (event.key === "ArrowLeft") { event.preventDefault(); setComparePercent((value) => Math.max(0, value - 5)); }
             else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
           }}>
-          <span aria-hidden="true" className="h-full w-0.5 bg-white shadow-[0_0_4px_rgba(0,0,0,0.5)]" />
-          <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-white shadow-lg">
+          <span aria-hidden="true" className="h-full w-0.5 bg-[var(--surface)] shadow-[0_0_4px_color-mix(in_srgb,var(--stage)_50%,transparent)]" />
+          <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-lg">
             <ChevronsLeftRight size={16} />
           </span>
         </div>

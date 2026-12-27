@@ -13,6 +13,7 @@ Cloudflare `ASSETS` 바인딩으로 서빙. 서버 코드에서는 `new URL(path
 | --- | --- |
 | `examples/` | 시작용 예시 캐릭터 |
 | `ex-feed/`, `demo/` | 홈 예시 피드, 시연 이미지 |
+| `_headers` | Cloudflare 정적 파일 응답 헤더. 이름에 해시가 있는 `/_next/static/*`만 1년 보관한다. 다른 경로는 이름이 그대로라 넣지 않는다 |
 | `brand/` | 로고. 원본 PNG와 잘라 낸 파생본 `-nav`(메뉴)·`-wide`(로그인). 원본을 바꾸면 파생본도 갱신한다 |
 
 ## 규칙

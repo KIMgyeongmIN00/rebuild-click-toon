@@ -1,9 +1,8 @@
 "use client";
 import { Suspense } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CircleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 
 export default function ChargeFailPage() {
   return (
@@ -26,9 +25,7 @@ function Fail() {
         {message ?? "결제가 완료되지 않았습니다."}
         {code ? ` (${code})` : ""}
       </p>
-      <Link href="/pricing" className="mt-6">
-        <Button variant="outline">충전 페이지로</Button>
-      </Link>
+      <ButtonLink href="/pricing" className="mt-6" variant="outline">충전 페이지로</ButtonLink>
     </main>
   );
 }

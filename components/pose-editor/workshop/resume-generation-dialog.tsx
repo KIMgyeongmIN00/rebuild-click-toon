@@ -33,7 +33,7 @@ export function ResumeGenerationDialog({ open, usage, onConfirm, onClose }: Prop
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="resume-generation-title" aria-describedby="resume-generation-desc" className="w-full max-w-md rounded-t-xl bg-[var(--background)] p-6 shadow-xl sm:rounded-xl">
         <h2 id="resume-generation-title" className="text-center text-lg font-semibold">로그인 전에 만든 장면을 이어서 생성할까요?</h2>
         <p id="resume-generation-desc" className="mt-2 text-center text-sm leading-relaxed text-[var(--muted)]">로그인 전에 이미지 생성을 눌렀던 장면을 그대로 불러왔어요.</p>

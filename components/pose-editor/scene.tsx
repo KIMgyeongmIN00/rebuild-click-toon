@@ -22,6 +22,8 @@ import {
   Selection,
   light2dToScenePosition,
 } from "@/types/pose";
+import { CANVAS_SURROUND, FIGURE_MOVING } from "@/lib/pose/canvas-colors";
+import { Button } from "@/components/ui/button";
 
 // 캡처 시 피규어의 기준점을 발밑이 아니라 몸통 중앙으로 올린다 — 화면 좌우
 // 판정이 안정적이고, 카메라를 내려다보게 두어도 프레임 밖으로 잘 안 나간다.
@@ -167,7 +169,7 @@ export function PoseScene({
         figures={pose.figures}
         aspect={CANVAS_SIZES[pose.aspect].w / CANVAS_SIZES[pose.aspect].h}
       />
-      <color attach="background" args={[hasNewRig ? "#eeeaf0" : "#0b0b0d"]} />
+      <color attach="background" args={[hasNewRig ? CANVAS_SURROUND : "#0b0b0d"]} />
       {/* Soft, even base so no part of the matte model reads as pure black */}
       <hemisphereLight args={["#ffffff", "#3a3a44", 0.85]} />
       <ambientLight intensity={hasNewRig ? 1.2 : 0.25} />
@@ -255,14 +257,14 @@ export function PoseScene({
               // selects the whole figure (not a joint) and brings up the
               // move handle; it cannot be dragged or text-selected.
               <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[5, 0]}>
-                <button type="button" draggable={false}
+                <Button variant="plain" type="button" draggable={false}
                   onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
                   onClick={(event) => { event.stopPropagation(); onPickFigure?.(figure.id); onSelect({ figureId: figure.id, bone: null }); onHint("발밑 링을 끌어서 위치를 옮겨요"); }}
                   aria-pressed={movingFigure?.id === figure.id}
                   title="눌러서 이 인물 선택"
-                  className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-white transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[#9348ff] ring-2 ring-white/80" : "bg-[#403748]/80 hover:bg-[#403748]"}`}>
+                  className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-[var(--on-dark)] transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[var(--figure-moving)] ring-2 ring-[var(--surface)]/80" : "bg-[var(--foreground)]/80 hover:bg-[var(--foreground)]"}`}>
                   {figureLabels[figure.id]}
-                </button>
+                </Button>
               </Html>
             )}
           </group>
@@ -346,11 +348,11 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
           onHint(null);
         }}>
         <circleGeometry args={[radius, 40]} />
-        <meshBasicMaterial color="#9348ff" transparent opacity={hovered || active ? 0.28 : 0.14} depthTest={false} depthWrite={false} />
+        <meshBasicMaterial color={FIGURE_MOVING} transparent opacity={hovered || active ? 0.28 : 0.14} depthTest={false} depthWrite={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={11} raycast={() => null}>
         <ringGeometry args={[radius * 0.86, radius, 48]} />
-        <meshBasicMaterial color="#9348ff" transparent opacity={0.9} depthTest={false} depthWrite={false} />
+        <meshBasicMaterial color={FIGURE_MOVING} transparent opacity={0.9} depthTest={false} depthWrite={false} />
       </mesh>
     </group>
   );

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
 import type { CurrentStyle } from "@/lib/pose/paint-styles";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 type Background = "auto" | "white" | "transparent";
 
@@ -80,10 +81,10 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
     if (atEnd || up || top <= 0 || promptFocused.current) setPromptHidden(false);
     else if (down) setPromptHidden(true);
   };
-  const toggleButton = <button type="button" onClick={toggle} aria-expanded={open} aria-controls={drawerId} aria-label={open ? "생성 설정 접기" : "생성 설정 펼치기"} title={open ? "생성 설정 접기" : "생성 설정 펼치기"}
+  const toggleButton = <Button variant="plain" type="button" onClick={toggle} aria-expanded={open} aria-controls={drawerId} aria-label={open ? "생성 설정 접기" : "생성 설정 펼치기"} title={open ? "생성 설정 접기" : "생성 설정 펼치기"}
     className={`absolute left-1/2 top-0 z-[1] flex h-5 w-12 -translate-x-1/2 -translate-y-full items-center justify-center rounded-t-full border border-b-0 border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition hover:text-[var(--foreground)] ${open ? "lg:translate-y-0 lg:rounded-b-full lg:rounded-t-none lg:border-b lg:border-t-0" : ""}`}>
     {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
-  </button>;
+  </Button>;
 
   return (
     <div data-generation-drawer={open ? "open" : "closed"} className={`shrink-0 bg-[var(--surface)] ${open ? "flex flex-col lg:absolute lg:inset-0 lg:z-20" : ""}`}>
@@ -92,7 +93,7 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
         <div id={drawerId} onScroll={onListScroll} data-drawer-list="" className="max-h-[min(48dvh,26rem)] min-h-0 space-y-3 overflow-y-auto px-4 pb-1 pt-3 lg:max-h-none lg:flex-1 lg:pt-6">
           <div className="flex items-center justify-between border-b border-[var(--foreground)]/15 pb-2">
             <span className="text-sm font-semibold">이미지 생성 설정</span>
-            <button type="button" disabled={busy} onClick={onReset} className="text-[11px] text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline disabled:opacity-50">초기화</button>
+            <Button variant="link" size="text" type="button" disabled={busy} onClick={onReset}>초기화</Button>
           </div>
           <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
           <div className="space-y-1 border-t border-[var(--foreground)]/15 pt-3">
@@ -100,19 +101,19 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
             <p className="text-[10px] text-[var(--muted)]">투명을 고르면 배경이 비어 있는 PNG로 저장돼요.</p>
             <div role="radiogroup" aria-labelledby={`${drawerId}-bg`} className="grid grid-cols-3 gap-2 pt-1">
               {BACKGROUND_CHOICES.map(({ value, label, hint, src }) => (
-                <button key={value} type="button" role="radio" aria-checked={background === value} disabled={busy} onClick={() => onBackgroundChange(value)}
-                  className={`flex flex-col overflow-hidden rounded-xl border text-left transition disabled:opacity-50 ${background === value ? "border-[var(--accent)] bg-[var(--accent)]/10 ring-2 ring-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/50 hover:bg-[var(--surface-2)]"}`}>
+                <ChoiceButton look="card" selected={background === value} key={value} type="button" role="radio" aria-checked={background === value} disabled={busy} onClick={() => onBackgroundChange(value)}
+                  className="flex flex-col overflow-hidden text-left">
                   {src ? (
                     // eslint-disable-next-line @next/next/no-img-element -- static sample image
-                    <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-white object-cover object-top" />
+                    <img src={src} alt="" loading="lazy" className="aspect-[4/3] w-full bg-[var(--surface)] object-cover object-top" />
                   ) : (
-                    <span aria-hidden="true" className="block aspect-[4/3] w-full bg-white" style={{ backgroundImage: "conic-gradient(#d4d4d8 25%, transparent 0 50%, #d4d4d8 0 75%, transparent 0)", backgroundSize: "16px 16px" }} />
+                    <span aria-hidden="true" className="block aspect-[4/3] w-full bg-[var(--surface)]" style={{ backgroundImage: "conic-gradient(var(--border) 25%, transparent 0 50%, var(--border) 0 75%, transparent 0)", backgroundSize: "16px 16px" }} />
                   )}
                   <span className="px-2 pb-2 pt-1">
                     <span className={`block text-[11px] leading-tight ${background === value ? "font-semibold text-[var(--accent)]" : "font-medium"}`}>{label}</span>
                     <span className="block text-[10px] leading-snug text-[var(--muted)]">{hint}</span>
                   </span>
-                </button>
+                </ChoiceButton>
               ))}
             </div>
           </div>

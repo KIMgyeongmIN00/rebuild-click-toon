@@ -11,6 +11,7 @@ import { PROVIDER_LABELS, type Provider } from "@/lib/providers/types";
 import type { GalleryItem } from "@/lib/data/queries";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import { cn } from "@/lib/utils";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const VISIBILITY_HINTS: Record<Visibility, string> = {
   private: "나만 볼 수 있어요.",
@@ -42,13 +43,11 @@ function ResultVisibility({ item, saving, onChange }: { item: GalleryItem; savin
         {VISIBILITIES.map((visibility) => {
           const checked = current === visibility;
           return (
-            <button key={visibility} type="button" role="radio" aria-checked={checked} disabled={saving}
+            <ChoiceButton look="cell" selected={checked} key={visibility} type="button" role="radio" aria-checked={checked} disabled={saving}
               onClick={() => onChange(visibility)}
-              className={`h-10 rounded-md border px-2 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50 disabled:opacity-50 ${checked
-                ? "border-[var(--accent)] bg-[var(--accent)]/10 font-semibold text-[var(--accent)] ring-1 ring-[var(--accent)]"
-                : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]"}`}>
+              className="h-10">
               {VISIBILITY_LABELS[visibility]}
-            </button>
+            </ChoiceButton>
           );
         })}
       </div>

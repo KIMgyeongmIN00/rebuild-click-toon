@@ -6,6 +6,8 @@ import type { CharacterWithUrls } from "@/types/character";
 import type { Figure } from "@/types/pose";
 import { SceneFigures } from "../scene-figures";
 import { EXAMPLE_CHARACTERS, type ExampleCharacter } from "@/lib/characters/examples";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 /** 캐릭터 tab: the scene's figure slots, then a grid of the user's characters. */
 export function CharacterTab({ figures, characters, loading, selectedFigureId, onSelectFigure, onAddFigure, onRemoveFigure, onAssignCharacter, onUseExample, creatingExample }: {
@@ -42,19 +44,19 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
             <ul className="grid grid-cols-3 gap-2">
               {EXAMPLE_CHARACTERS.map((example) => (
                 <li key={example.id}>
-                  <button type="button" disabled={!!creatingExample} onClick={() => onUseExample(example)} title={`${example.name}로 시작하기`}
-                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] p-2 transition hover:border-[var(--accent)] disabled:opacity-60">
+                  <Button variant="plain" type="button" disabled={!!creatingExample} onClick={() => onUseExample(example)} title={`${example.name}로 시작하기`}
+                    className="flex w-full flex-col items-center gap-1 rounded-lg border border-[var(--border)] p-2 transition hover:border-[var(--accent)] disabled:opacity-60">
                     <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- static example image */}
                       <img src={example.image} alt="" className="h-full w-full object-cover object-[50%_8%]" />
                     </span>
                     <span className="text-[11px]">{creatingExample === example.id ? "만드는 중…" : example.name}</span>
-                    <span className="rounded-full bg-[var(--surface-2)] px-2 text-[9px] text-[var(--muted)]">예시</span>
-                  </button>
+                    <span className="rounded bg-[var(--surface-2)] px-2 text-[9px] text-[var(--muted)]">예시</span>
+                  </Button>
                 </li>
               ))}
               <li className="col-span-3">
-                <Link href="/characters/new" className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] py-3 text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+                <Link href="/characters/new" className="flex w-full items-center justify-center gap-1 rounded-md border border-dashed border-[var(--border)] py-3 text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
                   <Plus size={15} aria-hidden="true" /> 새 캐릭터 만들기
                 </Link>
               </li>
@@ -66,21 +68,21 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
               const assignedTo = figures.findIndex((figure) => figure.characterId === character.id);
               return (
                 <li key={character.id}>
-                  <button type="button" disabled={!target} onClick={() => target && onAssignCharacter(target.id, character.id)}
+                  <ChoiceButton look="card" selected={target?.characterId === character.id} type="button" disabled={!target} onClick={() => target && onAssignCharacter(target.id, character.id)}
                     aria-pressed={target?.characterId === character.id}
-                    className={`group relative flex w-full flex-col items-center gap-1 rounded-xl border p-2 transition ${target?.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                    className="group relative flex w-full flex-col items-center gap-1 p-2">
                     <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL */}
                       {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url} alt="" className="h-full w-full object-cover" />}
                     </span>
                     <span className="w-full truncate text-center text-[11px]">{character.name}</span>
-                    {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded-full bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">피규어 {assignedTo + 1}</span>}
-                  </button>
+                    {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">피규어 {assignedTo + 1}</span>}
+                  </ChoiceButton>
                 </li>
               );
             })}
             <li>
-              <Link href="/characters/new" className="flex aspect-[1/1.2] w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--border)] text-[11px] text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+              <Link href="/characters/new" className="flex aspect-[1/1.2] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--border)] text-[11px] text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
                 <Plus size={18} aria-hidden="true" /> 캐릭터 등록
               </Link>
             </li>

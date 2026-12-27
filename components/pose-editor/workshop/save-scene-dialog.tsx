@@ -8,6 +8,8 @@ import { parseTags, SCOPE_LABELS, VISIBILITIES, VISIBILITY_LABELS, type SavedSce
 import type { GalleryItem, PoseCollection } from "@/lib/data/queries";
 import { ResultThumb } from "@/components/result-thumb";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { choice } from "@/lib/ui/selected";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 export type SaveSceneRequest = {
   name: string;
@@ -102,10 +104,10 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,16,20,0.62)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <form role="dialog" aria-modal="true" aria-labelledby="save-scene-title" onSubmit={(event) => { event.preventDefault(); void submit(); }}
-        className="relative max-h-[92dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-[var(--background)] p-5 shadow-xl">
-        <button type="button" onClick={onClose} aria-label="닫기" className="absolute right-3 top-3 rounded-md p-2 text-[var(--muted)] hover:text-[var(--foreground)]"><X size={18} /></button>
+        className="relative max-h-[92dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl bg-[var(--background)] p-5 shadow-xl">
+        <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label="닫기" className="absolute right-3 top-3 text-[var(--muted)]"><X size={18} /></Button>
         <h2 id="save-scene-title" className="text-base font-semibold">자세 저장</h2>
 
         {inAccount && (
@@ -116,7 +118,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
             </span>
             <div className="space-y-1 text-[11px] text-[var(--muted)]">
               <p>지금 캔버스 화면이 썸네일로 저장돼요.</p>
-              <button type="button" onClick={shoot} className="inline-flex items-center gap-1 rounded-md bg-[var(--surface-2)] px-2 py-1 text-[var(--foreground)] hover:bg-[var(--accent)]/15"><RefreshCw size={12} /> 다시 찍기</button>
+              <Button variant="secondary" size="sm" type="button" onClick={shoot} className="gap-1 px-2 [&_svg]:size-3"><RefreshCw size={12} /> 다시 찍기</Button>
             </div>
           </div>
         )}
@@ -131,7 +133,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
           <legend className="mb-1 text-xs font-medium">저장 범위</legend>
           <div className="grid grid-cols-3 gap-1">
             {(Object.keys(SCOPE_LABELS) as SavedScene["scope"][]).map((item) => (
-              <label key={item} className={`cursor-pointer rounded-lg px-2 py-2 text-center text-xs transition has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 ${scope === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
+              <label key={item} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-xs transition has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 ${choice(scope === item)}`}>
                 <input type="radio" name="scope" value={item} checked={scope === item} disabled={item === "figure" && !canSaveFigure} onChange={() => setScope(item)} className="sr-only" />
                 {SCOPE_LABELS[item]}
               </label>
@@ -160,10 +162,10 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
             <input value={tagText} onChange={(event) => setTagText(event.target.value)} placeholder="예: 액션, 전투"
               className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]" />
           </label>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-2">
             {SUGGESTED_TAGS.map((tag) => (
-              <button key={tag} type="button" aria-pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}
-                className={`rounded-full px-2 py-1 text-[11px] transition ${tags.includes(tag) ? "bg-[var(--accent)]/15 text-[var(--accent)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>#{tag}</button>
+              <ChoiceButton look="chip" selected={tags.includes(tag)} key={tag} type="button" aria-pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}
+                >#{tag}</ChoiceButton>
             ))}
           </div>
         </div>
@@ -194,7 +196,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
               <legend className="mb-1 font-medium">공개 범위</legend>
               <div className="grid grid-cols-3 gap-1">
                 {VISIBILITIES.map((item) => (
-                  <label key={item} className={`cursor-pointer rounded-lg px-2 py-2 text-center text-[11px] transition ${visibility === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/15"}`}>
+                  <label key={item} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-[11px] transition ${choice(visibility === item)}`}>
                     <input type="radio" name="visibility" value={item} checked={visibility === item} onChange={() => setVisibility(item)} className="sr-only" />
                     {VISIBILITY_LABELS[item]}
                   </label>
@@ -205,10 +207,10 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
                 <ul className="grid max-h-36 grid-cols-4 gap-1 overflow-y-auto" aria-label="함께 공개할 그림">
                   {results.slice(0, 24).map((item) => (
                     <li key={item.id}>
-                      <button type="button" aria-pressed={resultId === item.id} onClick={() => setResultId(item.id)}
+                      <Button variant="plain" type="button" aria-pressed={resultId === item.id} onClick={() => setResultId(item.id)}
                         className={`block aspect-square w-full overflow-hidden rounded-md ${resultId === item.id ? "ring-2 ring-[var(--accent)]" : "opacity-80 hover:opacity-100"}`}>
                         <ResultThumb id={item.id} thumbUrl={item.thumb_url} resultUrl={item.result_url} alt={`${item.character_name} 그림`} className="h-full w-full object-cover" />
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

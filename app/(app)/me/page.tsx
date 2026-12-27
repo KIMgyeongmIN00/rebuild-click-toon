@@ -13,6 +13,7 @@ import { PlanPanel } from "@/components/account/plan-panel";
 import { DeleteAccount } from "@/components/account/delete-account";
 import { UsagePanel } from "@/components/account/usage-panel";
 import { ProfileSettings } from "@/components/profile/profile-settings";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const TABS = [
   { id: "credits", label: "크레딧", icon: Coins, title: "무료 생성 · 크레딧", description: "남은 무료 생성과 이용권 크레딧, 쓰이고 들어온 내역이에요." },
@@ -58,10 +59,10 @@ function MyPageTabs() {
           <ul role="tablist" aria-orientation="vertical" className="flex gap-1 md:sticky md:top-20 md:flex-col">
             {TABS.map(({ id, label, icon: Icon }) => (
               <li key={id}>
-                <button type="button" role="tab" id={`me-tab-${id}`} aria-selected={tab === id} aria-controls="me-panel" onClick={() => select(id)}
-                  className={`flex w-full shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-3 text-left text-sm transition ${tab === id ? "bg-[var(--surface-2)] font-semibold text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--surface-2)]/60 hover:text-[var(--foreground)]"}`}>
+                <ChoiceButton look="row" selected={tab === id} type="button" role="tab" id={`me-tab-${id}`} aria-selected={tab === id} aria-controls="me-panel" onClick={() => select(id)}
+                  className="shrink-0 whitespace-nowrap">
                   <Icon size={16} aria-hidden="true" /> {label}
-                </button>
+                </ChoiceButton>
               </li>
             ))}
           </ul>
@@ -97,7 +98,7 @@ function AccountPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
+      <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm">
         <User size={16} className="text-[var(--accent)]" aria-hidden="true" />
         <span className="truncate">{(hydrated && email) || "—"}</span>
       </div>

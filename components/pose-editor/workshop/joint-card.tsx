@@ -12,6 +12,7 @@ import type { OverlayLink } from "./joint-overlay";
 import { ULTIMATE_JOINT_LIMITS } from "@/lib/pose/ultimate-rig-limits";
 import { bendDirection, controlJoint, groupJoints, jointDisplayName, withObjectParticle, type JointKind } from "@/lib/pose/ultimate-rig-controls-map";
 import { resetJoints } from "@/lib/pose/ultimate-rig-tools";
+import { Button } from "@/components/ui/button";
 
 const AXES = [
   { name: "X", color: "var(--axis-x)" },
@@ -44,7 +45,6 @@ function hingeNote(id: UltimateJointId): string | null {
 
 const toDegrees = (radians: number) => Math.round(radians * 180 / Math.PI);
 
-const BUTTON = "inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs hover:border-[var(--accent)]/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11";
 
 /**
  * 위치 (cm): the joint's world position, the same axes and colors as W's arrows (Y is the height
@@ -67,11 +67,11 @@ function PositionFields({ joint, link }: { joint: UltimateJointId; link: Overlay
     const result = link.moveJoint(joint, next);
     if (result && !result.reached) toast.error(FRIENDLY.jointOutOfReach, { description: "닿는 데까지만 옮겼어요. 몸을 옮기거나 고정을 풀어 보세요." });
   };
-  return <div className="space-y-1.5" data-position-fields="">
+  return <div className="space-y-2" data-position-fields="">
     <p className="text-[11px] text-[var(--muted)]">위치 (cm) · 화살표와 같은 색, Y는 바닥에서의 높이</p>
     <div className="grid grid-cols-3 gap-2">
       {AXES.map(({ name, color }, axis) => <label key={name} className="flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] pl-1 focus-within:border-[var(--accent)]">
-        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded font-mono text-[11px] font-semibold text-white" style={{ background: color }}>{name}</span>
+        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded font-mono text-[11px] font-semibold text-[var(--on-dark)]" style={{ background: color }}>{name}</span>
         <input inputMode="decimal" aria-label={`${name} 위치 (cm)`} disabled={!position} value={shown(axis)}
           className="h-8 w-full min-w-0 bg-transparent pr-1 text-right font-mono text-xs tabular-nums outline-none pointer-coarse:h-11"
           onFocus={(event) => { setDraft({ axis, text: event.target.value }); event.target.select(); }}
@@ -140,7 +140,7 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
           const label = `${name}축 회전${meaning ? ` (${meaning})` : ""}`;
           return <label key={name} className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs">
             <span className="flex items-center gap-1">
-              <span aria-hidden="true" className="flex size-5 items-center justify-center rounded font-mono text-[11px] font-semibold text-white" style={{ background: color }}>{name}</span>
+              <span aria-hidden="true" className="flex size-5 items-center justify-center rounded font-mono text-[11px] font-semibold text-[var(--on-dark)]" style={{ background: color }}>{name}</span>
               {meaning && <span className="text-[var(--muted)]">{meaning}</span>}
             </span>
             <input type="range" aria-label={label} aria-valuetext={`${shown}°`} className="w-full accent-[var(--accent)]" min={low} max={high} step={1} value={shown}
@@ -160,15 +160,15 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
         {limitJoints && !hingeNote(joint) && ULTIMATE_JOINT_LIMITS[joint].some(([min, max]) => min === max) && <p className="text-[11px] text-[var(--muted)]">움직이지 않는 축은 관절 회전 제한을 끄면 보여요.</p>}
       </div>}
       <div className="flex flex-wrap gap-2">
-        {effector && <button type="button" className={BUTTON} aria-pressed={pinned.has(effector)} disabled={!ikDragging}
+        {effector && <Button variant="secondary" size="sm" type="button" className="pointer-coarse:h-11" aria-pressed={pinned.has(effector)} disabled={!ikDragging}
           title={ikDragging ? undefined : "고정은 IK에서 작동해요"} onClick={() => onTogglePin(effector)}>
           {pinned.has(effector) ? <LockOpen size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
           {pinned.has(effector) ? "고정 풀기" : "이 위치에 고정"}
-        </button>}
-        <button type="button" className={BUTTON}
-          onClick={() => onChange(resetJoints(pose, [joint]), `${withObjectParticle(info.label)} 기본 서기로 되돌렸어요`)}>관절 초기화</button>
-        <button type="button" className={BUTTON}
-          onClick={() => onChange(resetJoints(pose, groupJoints(info.group)), `${withObjectParticle(info.group)} 기본 서기로 되돌렸어요`)}>{info.group} 초기화</button>
+        </Button>}
+        <Button variant="secondary" size="sm" type="button" className="pointer-coarse:h-11"
+          onClick={() => onChange(resetJoints(pose, [joint]), `${withObjectParticle(info.label)} 기본 서기로 되돌렸어요`)}>관절 초기화</Button>
+        <Button variant="secondary" size="sm" type="button" className="pointer-coarse:h-11"
+          onClick={() => onChange(resetJoints(pose, groupJoints(info.group)), `${withObjectParticle(info.group)} 기본 서기로 되돌렸어요`)}>{info.group} 초기화</Button>
       </div>
       {effector && !ikDragging && <p className="text-[11px] text-[var(--muted)]">고정은 IK에서 작동해요. 기즈모 바의 칩을 눌러 IK로 바꿔요.</p>}
     </>}

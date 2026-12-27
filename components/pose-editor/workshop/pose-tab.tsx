@@ -8,6 +8,9 @@ import { SCOPE_LABELS, type SavedScene } from "@/lib/pose/saved-scenes";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { ULTIMATE_DUO_PRESETS } from "../ultimate-duo-presets";
 import { PoseSilhouette } from "./pose-silhouette";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const MINE = "★내 자세", ALL = "전체", DUO = "2인";
 const CHIPS = [ALL, MINE, ...ULTIMATE_PRESET_GROUPS, DUO];
@@ -57,34 +60,34 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
 
   return (
     <div className="space-y-3">
-      <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-within:border-[var(--accent)]">
+      <label className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-within:border-[var(--accent)]">
         <Search size={15} className="text-[var(--muted)]" aria-hidden="true" />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="자세 검색 (예: 앉기, 펀치)" aria-label="자세 검색" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--muted)]" />
-        {query && <button type="button" onClick={() => setQuery("")} aria-label="검색어 지우기" className="text-[var(--muted)]"><X size={14} /></button>}
+        {query && <Button variant="ghost" size="iconSm" type="button" onClick={() => setQuery("")} aria-label="검색어 지우기" className="text-[var(--muted)]"><X size={14} /></Button>}
       </label>
-      <div className="flex flex-wrap gap-1" role="tablist" aria-label="자세 분류">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="자세 분류">
         {CHIPS.map((item) => (
-          <button key={item} type="button" role="tab" aria-selected={chip === item} onClick={() => setChip(item)}
-            className={`rounded-full px-3 py-1 text-xs transition ${chip === item ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+          <ChoiceButton look="chip" selected={chip === item} key={item} type="button" role="tab" aria-selected={chip === item} onClick={() => setChip(item)}
+            >
             {item}
-          </button>
+          </ChoiceButton>
         ))}
       </div>
       {legacy && chip !== MINE && chip !== DUO ? legacy : (
         <>
           {!canApplySingle && chip !== DUO && chip !== MINE && <p className="text-xs text-[var(--muted)]">자세를 적용할 인물을 선택해 주세요.</p>}
           {visible.length === 0 ? (
-            <p className="rounded-xl bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]">
+            <EmptyState className="p-4">
               {chip === MINE && !needle ? "저장한 자세가 없어요. 아래의 자세 저장(Ctrl+S)으로 지금 장면을 저장해 보세요." : "찾는 자세가 없어요."}
-            </p>
+            </EmptyState>
           ) : (
             <ul className="grid grid-cols-3 gap-2">
               {visible.map((card) => (
                 <li key={card.key} className="group relative">
-                  <button type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}
+                  <Button variant="plain" type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}
                     disabled={card.group !== DUO && card.group !== MINE && !canApplySingle}
-                    className="flex w-full flex-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
-                    <span className="relative flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[#403748]">
+                    className="flex w-full flex-col items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
+                    <span className="relative flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[var(--foreground)]">
                       {card.thumb
                         // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
                         ? <img src={card.thumb} alt="" className="absolute inset-0 h-full w-full rounded-lg object-cover" />
@@ -93,9 +96,9 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                         : card.hint === "카메라 각도" ? <Camera size={22} className="text-[var(--muted)]" aria-hidden="true" /> : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
                     </span>
                     <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className=" inline text-[var(--accent)]" aria-hidden="true" />}{card.label}</span>
-                  </button>
+                  </Button>
                   {card.remove && (
-                    <button type="button" onClick={card.remove} aria-label={`${card.label} 삭제`} className="absolute right-1 top-1 hidden rounded-full bg-white/90 p-1 text-[var(--muted)] shadow-sm hover:text-[var(--danger)] group-hover:block group-focus-within:block"><X size={12} /></button>
+                    <Button variant="float" size="iconSm" type="button" onClick={card.remove} aria-label={`${card.label} 삭제`} className="absolute right-1 top-1 hidden hover:text-[var(--danger)] group-hover:inline-flex group-focus-within:inline-flex"><X size={12} /></Button>
                   )}
                 </li>
               ))}

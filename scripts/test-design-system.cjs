@@ -54,13 +54,17 @@ test("the CSS tokens carry the values DESIGN.md lists", () => {
       const keys = names.match(/--[\w-]+/g);
       return values.match(/#[0-9a-f]{6}/g).map((value, index) => [keys[index], value]);
     });
-  assert.equal(listed.length, 16);
+  assert.equal(listed.length, 25);
+  // Every plain color in :root has a row in the document.
+  assert.deepEqual(Object.keys(tokens).filter((name) => tokens[name].startsWith("#")).sort(), listed.map(([name]) => name).sort());
   for (const [name, value] of listed) assert.equal(tokens[name], value, name);
 });
 
 test("buttons and inputs are squared, cards use the card radius", () => {
   const button = read("components/ui/button.tsx");
-  assert.deepEqual(rounded(button), ["rounded-md", "rounded"]);
+  // 6px, 4px for small and text buttons; round only for buttons floating on the canvas or a picture.
+  assert.deepEqual([...new Set(rounded(button))].sort(), ["rounded", "rounded-full", "rounded-md"]);
+  assert.match(button, /const CONTROL = "[^"]*\brounded-md\b/);
   assert.match(button, /sm: "h-8 rounded px-3 text-xs"/);
   assert.deepEqual(rounded(read("components/ui/input.tsx")), ["rounded-md"]);
   assert.deepEqual(rounded(read("components/ui/textarea.tsx")), ["rounded-md"]);
@@ -152,4 +156,110 @@ test("the primary button's white label meets 4.5:1 on the accent", () => {
   assert.ok(contrast(hexToRgb(tokens["--accent-fg"]), hexToRgb(tokens["--accent"])) >= 4.5);
   assert.ok(contrast(hexToRgb(tokens["--muted"]), hexToRgb(tokens["--background"])) >= 4.5);
   assert.ok(contrast(hexToRgb(tokens["--foreground"]), hexToRgb(tokens["--background"])) >= 4.5);
+});
+
+// A color written into a screen cannot be changed from globals.css. These files draw something that
+// is not page UI: WebGL materials and lights, exported pictures, a cursor image, a pixel sprite.
+const COLOR_EXCEPTIONS = {
+  "components/pose-editor/click-runner.tsx": "pixel sprite",
+  "components/pose-editor/figure-mannequin.tsx": "WebGL",
+  "components/pose-editor/scene.tsx": "WebGL",
+  "components/pose-editor/ultimate-rig-studio.tsx": "WebGL axes",
+  "components/pose-editor/light-pad.tsx": "shaded ball that previews the light",
+  "components/pose-editor/photo-pose-flow.tsx": "exported picture",
+  "components/pose-editor/photo-pose-review.tsx": "WebGL tint",
+  "components/profile/profile-settings.tsx": "exported picture",
+  "components/pose-editor/workshop/gizmo-bar.tsx": "cursor image",
+  "components/pose-editor/workshop/generation-drawer.tsx": "copy that names the output color",
+};
+
+test("screens take every color from a token", () => {
+  const files = [...screens];
+  const literal = matches(files, /#[0-9a-fA-F]{6}\b|\brgba?\(/g);
+  const found = new Set(literal.map((hit) => hit.split(":")[0]));
+  assert.deepEqual([...found].filter((file) => !COLOR_EXCEPTIONS[file]), []);
+  assert.deepEqual(Object.keys(COLOR_EXCEPTIONS).filter((file) => !found.has(file)), [], "remove exceptions that are gone");
+  // Exceptions cover values passed to a renderer, never a class name.
+  assert.deepEqual(matches(files, /-\[(?:#[0-9a-fA-F]{3,8}|rgba?\()/g), []);
+  assert.deepEqual(matches(files, /\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|divide|accent)-(?:white|black|(?:gray|slate|zinc|neutral|stone|red|orange|amber|yellow|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|pink|rose)-\d+)/g), []);
+  assert.deepEqual(matches(files, /\bdark:/g), [], "light theme only");
+});
+
+test("every token a screen names exists", () => {
+  const tokens = rootTokens(read("app/globals.css"));
+  const named = matches(screens, /var\(--[a-z][\w-]*\)/g).map((hit) => hit.match(/--[\w-]+/)[0]);
+  // Card slots set by the feed itself: --w2, --t3 and so on.
+  assert.deepEqual([...new Set(named)].filter((name) => !tokens[name] && !/^--[wtlh][2-4]$/.test(name)), []);
+});
+
+test("WebGL colors match their tokens", () => {
+  const tokens = rootTokens(read("app/globals.css"));
+  const canvas = read("lib/pose/canvas-colors.ts");
+  assert.ok(canvas.includes(`CANVAS_SURROUND = "${tokens["--canvas-surround"]}"`));
+  assert.ok(canvas.includes(`FIGURE_MOVING = "${tokens["--figure-moving"]}"`));
+  assert.ok(read("components/pose-editor/photo-pose-review.tsx").includes(`EXCLUDED_COLOR = "${tokens["--muted"]}"`));
+  const figures = [...read("lib/pose/figure-colors.ts").matchAll(/hex: "(#[0-9a-f]{6})"/g)].map(([, hex]) => hex);
+  assert.deepEqual(figures, [tokens["--figure-1"], tokens["--figure-2"]]);
+});
+
+test("cards stop at 8px and only dialogs reach 12px", () => {
+  assert.deepEqual(matches(screens, /\brounded-(?:[trbl]-)?(?:2xl|3xl)\b/g), []);
+  const wide = matches(screens, /\brounded-(?:t-)?xl\b/g).map((hit) => hit.split(":")[0]);
+  assert.deepEqual([...new Set(wide)].sort(), [
+    "components/cookie-consent.tsx",
+    "components/home/feed-detail.tsx",
+    "components/payments/payapp-button.tsx",
+    "components/pose-editor/busy-overlay.tsx",
+    "components/pose-editor/photo-pose-flow.tsx",
+    "components/pose-editor/photo-pose-review.tsx",
+    "components/pose-editor/workshop/resume-generation-dialog.tsx",
+    "components/pose-editor/workshop/save-scene-dialog.tsx",
+    "components/profile-menu.tsx",
+    "components/result-detail-dialog.tsx",
+    "components/ui/confirm-dialog.tsx",
+  ]);
+});
+
+test("the shared selected look stays readable and is the only filled one", () => {
+  const tokens = rootTokens(read("app/globals.css"));
+  const [accent, page, soft, muted, warning] = ["--accent", "--background", "--surface-2", "--muted", "--warning"].map((name) => hexToRgb(tokens[name]));
+  assert.match(read("lib/ui/selected.ts"), /bg-\[var\(--accent\)\]\/10/);
+  assert.ok(contrast(accent, over(accent, 0.1, page)) >= 4.5);
+  assert.ok(contrast(muted, soft) >= 4.5);
+  assert.ok(contrast(warning, over(warning, 0.1, page)) >= 4.5);
+});
+
+test("every button comes from components/ui", () => {
+  const callers = screens.filter((file) => !file.startsWith("components/ui/"));
+  assert.deepEqual(matches(callers, /<button\b/g), []);
+  // A link drawn as a filled button is a ButtonLink; a button inside a link is invalid HTML.
+  assert.deepEqual(matches(callers, /<(?:Link|a)\b[^>]*\bbg-\[var\(--accent\)\](?!\/)/g), []);
+  for (const file of callers) assert.doesNotMatch(read(file), /<Link\b[^<]*>\s*<Button\b/, file);
+});
+
+test("selected looks and empty screens each have one source", () => {
+  const callers = screens.filter((file) => !file.startsWith("components/ui/"));
+  assert.deepEqual(matches(callers, /ring-1 ring-\[var\(--accent\)\]/g), []);
+  const empty = read("components/ui/empty-state.tsx");
+  assert.match(empty, /items-center/);
+  assert.match(empty, /text-center/);
+  for (const file of ["app/(app)/gallery/page.tsx", "app/(app)/characters/page.tsx", "app/(app)/characters/[id]/page.tsx", "components/account/payments-panel.tsx", "components/account/usage-panel.tsx", "components/account/credits-panel.tsx", "components/home/composition-feed.tsx", "components/profile/creator-profile-view.tsx"]) {
+    assert.match(read(file), /<EmptyState\b/, file);
+  }
+});
+
+test("Pretendard is served from this site, in pieces, with its license", () => {
+  const dir = "app/fonts/pretendard";
+  const css = read(`${dir}/pretendard.css`);
+  const pieces = [...css.matchAll(/url\(\.\/([^)]+)\)/g)].map(([, file]) => file);
+  assert.equal(pieces.length, 92);
+  for (const file of pieces) assert.ok(fs.existsSync(path.join(root, dir, file)), file);
+  assert.equal((css.match(/unicode-range:/g) ?? []).length, pieces.length);
+  assert.equal((css.match(/font-display: swap/g) ?? []).length, pieces.length);
+  assert.doesNotMatch(css, /https?:\/\/(?!github\.com|scripts\.sil\.org)/);
+  assert.match(read(`${dir}/LICENSE.txt`), /SIL OPEN FONT LICENSE/i);
+  assert.match(read("app/globals.css"), /--font-sans: "Pretendard Variable"/);
+  assert.match(read("app/layout.tsx"), /fonts\/pretendard\/pretendard\.css/);
+  // Without a long cache every visit would ask the server about each piece again.
+  assert.match(read("public/_headers"), /\/_next\/static\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/);
 });

@@ -12,7 +12,7 @@ export function PolicyDocument({ title, intro, sections }: { title: string; intr
         <p className="text-sm text-[var(--muted)]">시행일: {POLICY_EFFECTIVE_DATE}</p>
         {intro && <p className="text-sm leading-relaxed">{intro}</p>}
       </header>
-      <nav aria-label="목차" className="rounded-2xl bg-[var(--surface)] p-4 text-sm">
+      <nav aria-label="목차" className="rounded-lg bg-[var(--surface)] p-4 text-sm">
         <ol className="grid gap-1 sm:grid-cols-2">
           {sections.map((section, index) => (
             <li key={section.title}><a href={`#s${index + 1}`} className="text-[var(--muted)] hover:text-[var(--foreground)] hover:underline">{section.title}</a></li>
@@ -25,7 +25,7 @@ export function PolicyDocument({ title, intro, sections }: { title: string; intr
           {section.body.map((item, line) => typeof item === "string"
             ? <p key={line} className="text-sm leading-relaxed text-[var(--foreground)]/90">{item}</p>
             : (
-              <div key={line} className="overflow-x-auto rounded-xl border border-[var(--border)]">
+              <div key={line} className="overflow-x-auto rounded-lg border border-[var(--border)]">
                 <table className="w-full min-w-[520px] text-left text-xs">
                   <thead className="bg-[var(--surface-2)]"><tr>{item.table[0].map((cell) => <th key={cell} scope="col" className="p-3 font-semibold">{cell}</th>)}</tr></thead>
                   <tbody className="divide-y divide-[var(--border)]">

@@ -10,7 +10,7 @@ const SLOW_MS = 6_000;
 export function CanvasLoadingNote({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center p-4">
-      <div role="status" data-canvas-loading="" className="flex max-w-full items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left shadow-md">
+      <div role="status" data-canvas-loading="" className="flex max-w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left shadow-md">
         <LoaderCircle size={20} aria-hidden="true" className="shrink-0 animate-spin text-[var(--accent)] motion-reduce:animate-none" />
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium">{title}</p>
@@ -37,12 +37,12 @@ export function MannequinLoadingNote() {
 export function WorkshopFallback() {
   return (
     <main aria-busy="true" className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-2xl bg-[var(--canvas-surround)] p-4">
-        <div className="relative flex-1 overflow-hidden rounded-2xl border border-[var(--border)] bg-[#eeeaf0]">
+      <div className="flex min-h-[55vh] flex-col overflow-hidden rounded-lg bg-[var(--canvas-surround)] p-4">
+        <div className="relative flex-1 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--canvas-surround)]">
           <CanvasLoadingNote title="작업실을 준비하고 있어요" detail="곧 마네킹으로 자세를 잡을 수 있어요." />
         </div>
       </div>
-      <div aria-hidden="true" className="min-h-[60vh] rounded-2xl border border-[var(--border)] bg-[var(--background)] lg:min-h-0" />
+      <div aria-hidden="true" className="min-h-[60vh] rounded-lg border border-[var(--border)] bg-[var(--background)] lg:min-h-0" />
     </main>
   );
 }

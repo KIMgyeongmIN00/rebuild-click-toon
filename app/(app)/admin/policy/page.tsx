@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { POLICY_FIELDS, POLICY_GROUPS } from "./fields";
 import { PolicyFieldRow } from "./policy-field";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function AdminPolicyPage() {
       {error || !policy ? <p role="alert">정책을 불러오지 못했어요. 0031 적용 상태를 확인해 주세요.</p> : <>
         <div className="grid gap-4 lg:grid-cols-2">
           {POLICY_GROUPS.map((group) => (
-            <section key={group.title} aria-label={group.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <section key={group.title} aria-label={group.title} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
               <h2 className="text-sm font-semibold">{group.title}</h2>
               <p className="mt-1 text-xs text-[var(--muted)]">{group.note}</p>
               <div className="mt-2 divide-y divide-[var(--border)]">
@@ -37,8 +38,8 @@ export default async function AdminPolicyPage() {
         </div>
         <section aria-labelledby="changes" className="space-y-2">
           <h2 id="changes" className="text-sm font-semibold">최근 변경 {policy.changes.length}건</h2>
-          {!policy.changes.length ? <p className="text-sm text-[var(--muted)]">이 화면에서 바꾼 기록이 없어요.</p> : (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
+          {!policy.changes.length ? <EmptyState>이 화면에서 바꾼 기록이 없어요.</EmptyState> : (
+            <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
               <table className="w-full whitespace-nowrap text-left text-sm">
                 <thead className="bg-[var(--surface-2)] text-xs text-[var(--muted)]"><tr><th className="p-3">시각</th><th className="p-3">항목</th><th className="p-3">변경</th><th className="p-3">관리자 ID</th></tr></thead>
                 <tbody>{policy.changes.map((change) => {

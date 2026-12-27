@@ -14,10 +14,12 @@ import { FIGURE_COLORS } from "@/lib/pose/figure-colors";
 import { photoCameraState, type PhotoCameraState } from "@/lib/pose/photo-camera";
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { PhotoPoseFeedback } from "@/components/result-feedback";
+import { CANVAS_SURROUND } from "@/lib/pose/canvas-colors";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 /** Person 1 blue, person 2 teal (shared figure colors); a person left out is grey. */
 export const PERSON_COLORS = FIGURE_COLORS.map((color) => color.hex);
-const EXCLUDED_COLOR = "#b9b4bf";
+const EXCLUDED_COLOR = "#6b626d"; // --muted, as hex because the 3D tint cannot read CSS
 const noop = () => {};
 /** Preview lens when the photo's lens was not estimated, in degrees. */
 const PREVIEW_FOV = 35;
@@ -83,8 +85,8 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,16,20,0.62)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="photo-pose-review-title" className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-[var(--background)] shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="photo-pose-review-title" className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-[var(--background)] shadow-xl">
         <div className="space-y-1 border-b border-[var(--border)] p-4">
           <h2 id="photo-pose-review-title" className="text-base font-semibold">사진 속 인물 확인</h2>
           <p className="text-xs leading-relaxed text-[var(--muted)]">
@@ -93,13 +95,13 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
         </div>
         <div className="min-h-0 space-y-4 overflow-y-auto p-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <figure className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl bg-[var(--surface-2)]">
+            <figure className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]">
               {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, never uploaded anywhere else */}
               <img src={photoUrl} alt="올린 사진" className="max-h-full max-w-full object-contain" />
             </figure>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#eeeaf0]" aria-label="AI가 추정한 자세 미리보기">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[var(--canvas-surround)]" aria-label="AI가 추정한 자세 미리보기">
               <Canvas camera={{ position: [0, 1.5, 6], fov: PREVIEW_FOV }}>
-                <color attach="background" args={["#eeeaf0"]} />
+                <color attach="background" args={[CANVAS_SURROUND]} />
                 <ambientLight intensity={1.2} />
                 <directionalLight position={[3, 5, 4]} intensity={2} />
                 <Grid args={[12, 12]} cellSize={0.25} sectionSize={1} fadeDistance={20} infiniteGrid />
@@ -113,14 +115,14 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                         onSelect={noop} onRotate={noop} onDragging={noop} onHint={noop}
                       />
                       <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[10, 0]}>
-                        <span className="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-white" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
+                        <span className="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-[var(--on-dark)]" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
                       </Html>
                     </group>
                   ))}
                 </Suspense>
                 <FrameEstimate analysis={analysis} figures={figures} aspect={imageAspect} />
               </Canvas>
-              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-white/80 px-2 py-1 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
+              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
             </div>
           </div>
           {/* Optional: rating never gates applying or closing. */}
@@ -130,7 +132,7 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
             {analysis.people.map((_, index) => {
               const choice = choices[index];
               return (
-                <li key={index} className="space-y-2 rounded-xl border border-[var(--border)] p-3">
+                <li key={index} className="space-y-2 rounded-lg border border-[var(--border)] p-3">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={choice.include} onChange={(event) => setChoices((current) => current.map((item, i) => i === index ? { ...item, include: event.target.checked } : item))} />
                     <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: PERSON_COLORS[index] }} />
@@ -138,22 +140,22 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                     {analysis.people.length > 1 && <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? "사진 왼쪽" : "사진 오른쪽"}</span>}
                   </label>
                   {characters.length > 0 && (
-                    <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
                       {characters.map((character) => (
-                        <button key={character.id} type="button" role="radio" aria-checked={choice.characterId === character.id} disabled={!choice.include}
+                        <ChoiceButton look="chip" selected={choice.characterId === character.id} key={character.id} type="button" role="radio" aria-checked={choice.characterId === character.id} disabled={!choice.include}
                           onClick={() => choose(index, character.id)}
-                          className={`flex items-center gap-1 rounded-full border py-1 pl-1 pr-3 text-xs transition disabled:opacity-40 ${choice.characterId === character.id ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                          className="pl-1">
                           {(character.thumb_url || character.ref_url)
                             // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
-                            ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-7 w-7 rounded-full bg-white object-cover object-[50%_8%]" />
+                            ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-7 w-7 rounded-full bg-[var(--surface)] object-cover object-[50%_8%]" />
                             : <span aria-hidden="true" className="h-7 w-7 rounded-full bg-[var(--surface-2)]" />}
                           {character.name}
-                        </button>
+                        </ChoiceButton>
                       ))}
-                      <button type="button" role="radio" aria-checked={choice.characterId === null} disabled={!choice.include} onClick={() => choose(index, null)}
-                        className={`rounded-full border px-3 py-1 text-xs transition disabled:opacity-40 ${choice.characterId === null ? "border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]" : "border-[var(--border)] hover:border-[var(--accent)]/60"}`}>
+                      <ChoiceButton look="chip" selected={choice.characterId === null} type="button" role="radio" aria-checked={choice.characterId === null} disabled={!choice.include} onClick={() => choose(index, null)}
+                        >
                         미적용
-                      </button>
+                      </ChoiceButton>
                     </div>
                   )}
                 </li>
@@ -161,7 +163,7 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
             })}
           </ul>
           {characters.length === 0 && (
-            <p className="rounded-xl bg-[var(--surface-2)] p-3 text-xs leading-relaxed text-[var(--muted)]">
+            <p className="rounded-lg bg-[var(--surface-2)] p-3 text-xs leading-relaxed text-[var(--muted)]">
               아직 등록한 캐릭터가 없어요. 자세만 마네킹에 적용하고, 캐릭터는 나중에 장면 구성에서 배정할 수 있어요.{" "}
               <Link href="/characters/new" className="font-medium text-[var(--accent)] underline">캐릭터 등록하러 가기</Link>
             </p>

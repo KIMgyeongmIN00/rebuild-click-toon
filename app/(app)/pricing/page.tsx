@@ -9,7 +9,7 @@ import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { PayAppButton } from "@/components/payments/payapp-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -78,7 +78,7 @@ export default async function PricingPage() {
       </>}
       <div className="rounded-lg bg-[var(--surface)] p-5 text-left text-sm">
         <p>무료 플랜은 결제 없이 무료 생성 {policy.freeGenerations}회를 쓸 수 있어요. 포즈 생성 · 컨셉아트 모두 1회씩 쓰고, 쓴 1회는 {policy.freeReturnHours}시간 뒤 다시 채워져요.</p>
-        <Link href="/workshop" className="mt-3 inline-block rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">바로 만들어 보기</Link>
+        <ButtonLink href="/workshop" className="mt-3">바로 만들어 보기</ButtonLink>
       </div>
     </main>
   );

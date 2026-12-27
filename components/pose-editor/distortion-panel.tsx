@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DistortionType, PoseState } from "@/types/pose";
 import { DISTORTIONS, applyDistortion } from "@/lib/distortion";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 type Distortion = PoseState["distortion"];
 
@@ -69,7 +70,7 @@ export function DistortionPanel({
         {DISTORTIONS.map((d) => {
           const active = value.type === d.id;
           return (
-            <button
+            <ChoiceButton look="cell" selected={active}
               key={d.id}
               type="button"
               aria-pressed={active}
@@ -77,15 +78,10 @@ export function DistortionPanel({
               onClick={() =>
                 onChange({ ...value, type: d.id as DistortionType })
               }
-              className={[
-                "rounded-md px-2 py-2 text-xs transition",
-                active
-                  ? "bg-[var(--accent)]/15 text-[var(--accent)]"
-                  : "bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--foreground)]",
-              ].join(" ")}
+
             >
               {d.label}
-            </button>
+            </ChoiceButton>
           );
         })}
       </div>
@@ -113,7 +109,7 @@ export function DistortionPanel({
       )}
 
       {value.type !== "none" && (
-        <div className="overflow-hidden rounded-md bg-black">
+        <div className="overflow-hidden rounded-md bg-[var(--stage)]">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img

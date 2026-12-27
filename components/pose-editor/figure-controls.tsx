@@ -8,6 +8,7 @@ import {
   FIGURE_Y_MAX,
   FIGURE_Y_MIN,
 } from "@/types/pose";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 /**
  * 캔버스 조작 모드. 기즈모는 항상 하나만 뜨므로 셋 중 하나로 배타 선택한다.
@@ -49,21 +50,16 @@ export function FigureControls({
             const active = mode === m.id;
             const Icon = m.Icon;
             return (
-              <button
+              <ChoiceButton look="cell" selected={active}
                 key={m.id}
                 type="button"
                 onClick={() => onModeChange(m.id)}
-                className={[
-                  "flex flex-col items-center rounded-md px-2 py-2 transition",
-                  active
-                    ? "bg-[var(--accent)]/15 text-[var(--accent)]"
-                    : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10",
-                ].join(" ")}
+                className="flex-col gap-0"
               >
                 <Icon size={14} />
                 <span className="text-[11px] font-medium">{m.label}</span>
                 <span className="text-[9px] text-[var(--muted)]">{m.hint}</span>
-              </button>
+              </ChoiceButton>
             );
           })}
         </div>

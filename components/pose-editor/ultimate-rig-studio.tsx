@@ -16,6 +16,8 @@ import { z } from "zod";
 import { RigCanvasHelp } from "./rig-canvas-help";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { MAX_FIGURES } from "@/types/pose";
+import { CANVAS_SURROUND, RIG_POINT, RIG_TARGET_MISSED } from "@/lib/pose/canvas-colors";
+import { Button } from "@/components/ui/button";
 
 const STORAGE_KEY = "clicktoon:ultimate-bony:studio:v2";
 const PREVIOUS_STORAGE_KEY = "clicktoon:ultimate-bony:studio:v1";
@@ -254,7 +256,7 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
     {/* The workroom's joint overlay re-grounds a pose it changes on the live model during a drag. */}
     <group ref={content} scale={figureScale} userData={{ model: scene, reground: () => { groundDirty.current = true; } }}><group position={offset} scale={scale}><primitive object={scene} /></group></group>
     <group ref={handleGroup} visible={interactive} userData={{ captureHide: true }}>
-      {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? "#705c9b" : "#d86c59"} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? "#705c9b" : "#d86c59"} depthTest={false} /></mesh></>}
+      {targetLine && <><Line points={[targetLine.start, targetLine.end]} color={targetLine.reached ? RIG_POINT : RIG_TARGET_MISSED} lineWidth={1.5} transparent opacity={0.8} depthTest={false} /><mesh position={targetLine.end}><sphereGeometry args={[0.045, 12, 12]} /><meshBasicMaterial color={targetLine.reached ? RIG_POINT : RIG_TARGET_MISSED} depthTest={false} /></mesh></>}
       {handleIds.map((id) => <group key={id} ref={(group) => { if (group) handles.current.set(id, group); else handles.current.delete(id); }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {/* Keep the joint active while the pointer moves between its center and rotation rings. */}
@@ -262,8 +264,8 @@ export function UltimateRigFigure({ pose, x, index, figureScale, groundScale = 1
         <sphereGeometry args={[0.23, 16, 12]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <mesh visible={!isDragging || (activeHandle?.id === id && activeHandle.axis === null)} onPointerOver={(event) => { if (!isDragging && !drag.current) { event.stopPropagation(); setHovered(id); onHoverJoint?.(index, id); setHoveredAxis(null); onHint(jointHint(id)); } }} onPointerDown={(event) => begin(event, id)}>
-        <sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color="#705c9b" transparent opacity={effectors.includes(id) && ikDragging ? (hovered === id || selectedJoint === id ? 0.8 : showPoints ? 0.45 : 0) : 0} depthWrite={false} depthTest={false} />
-        {(!effectors.includes(id) || !ikDragging) && <Billboard><mesh raycast={() => null}><ringGeometry args={[0.045, 0.062, 24]} /><meshBasicMaterial color="#705c9b" transparent opacity={hovered === id || selectedJoint === id ? 0.9 : showPoints ? 0.5 : 0} depthWrite={false} depthTest={false} /></mesh></Billboard>}
+        <sphereGeometry args={[0.085, 16, 12]} /><meshBasicMaterial color={RIG_POINT} transparent opacity={effectors.includes(id) && ikDragging ? (hovered === id || selectedJoint === id ? 0.8 : showPoints ? 0.45 : 0) : 0} depthWrite={false} depthTest={false} />
+        {(!effectors.includes(id) || !ikDragging) && <Billboard><mesh raycast={() => null}><ringGeometry args={[0.045, 0.062, 24]} /><meshBasicMaterial color={RIG_POINT} transparent opacity={hovered === id || selectedJoint === id ? 0.9 : showPoints ? 0.5 : 0} depthWrite={false} depthTest={false} /></mesh></Billboard>}
       </mesh></>}
       {(hovered === id || selectedJoint === id) && axisVectors.map((_, axisIndex) => {
         const axis = axisIndex as Axis;
@@ -381,17 +383,17 @@ export function UltimateRigStudio() {
   return <main className="mx-auto max-w-7xl p-4 sm:p-6">
     <div className="mb-4"><h1 className="text-xl font-semibold">새 모델 포즈 작업실</h1><p className="mt-1 text-sm text-[var(--muted)]">캔버스의 조작 안내와 간편 설정에서 관절 편집 방법을 확인하세요. AI 생성과 기존 프리셋 연동은 아직 지원하지 않습니다.</p></div>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="relative h-[55vh] min-h-[360px] overflow-hidden rounded-2xl bg-[#eeeaf0] lg:h-[70vh]">
+      <div className="relative h-[55vh] min-h-[360px] overflow-hidden rounded-lg bg-[var(--canvas-surround)] lg:h-[70vh]">
         <Canvas shadows camera={{ position: [0, 1.5, 7], fov: 42 }} onPointerMissed={() => setLockedJoint(null)}>
-          <color attach="background" args={["#eeeaf0"]} /><ambientLight intensity={1.2} /><directionalLight position={[3, 5, 4]} intensity={2} castShadow />
+          <color attach="background" args={[CANVAS_SURROUND]} /><ambientLight intensity={1.2} /><directionalLight position={[3, 5, 4]} intensity={2} castShadow />
           <Grid args={[12, 12]} cellSize={0.25} sectionSize={1} fadeDistance={20} />
           <Suspense fallback={null}>{poses.map((pose, index) => <UltimateRigFigure key={index} pose={pose} index={index} figureScale={scales[index] ?? 1} isDragging={dragging} showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} selectedJoint={lockedJoint?.figure === index ? lockedJoint.joint : null} hasLockedJoint={!!lockedJoint} x={(index - (poses.length - 1) / 2) * 1.6 + (offsets[index] ?? 0)} onSelect={(figure, selectedJoint) => { setSelected(figure); setJoint(selectedJoint); setLockedJoint({ figure, joint: selectedJoint }); }} onHoverJoint={(figure, hoveredJoint) => setLockedJoint((locked) => locked && (locked.figure !== figure || locked.joint !== hoveredJoint) ? null : locked)} onRotate={rotateJoint} onDragging={setDragging} onTargetDrag={targetDrag} onHint={setHint} />)}</Suspense>
           <OrbitControls makeDefault enabled={!dragging} target={[0, 0.9, 0]} />
         </Canvas>
         <RigCanvasHelp showPoints={showPoints} ikDragging={ikDragging} limitJoints={limitJoints} onShowPointsChange={setShowPoints} onIkDraggingChange={setIkDragging} onLimitJointsChange={(enabled) => { setLimitJoints(enabled); setMessage(enabled ? "관절 제한이 켜졌습니다. 기존 포즈는 유지하며 다음 관절 조작부터 제한합니다." : "관절 제한이 해제되었습니다. 과도한 회전은 모델 변형을 일으킬 수 있습니다."); }} />
-        {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{hint}</div>}
+        {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 max-w-[90%] -translate-x-1/2 rounded-full bg-[var(--foreground)]/90 px-3 py-2 text-center text-xs text-[var(--on-dark)]" role="status">{hint}</div>}
       </div>
-      <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-5 text-sm text-[#403a43]">
+      <section className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--foreground)]">
         <label className="block">인물 수<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={poses.length} onChange={(event) => void setFigureCount(Number(event.target.value))}><option value={1}>1명</option><option value={2}>2명</option></select></label>
         <label className="block">선택 인물<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{poses.map((_, index) => <option key={index} value={index}>{index + 1}번 인물</option>)}</select></label>
         {poses.length > 1 && <label className="block">인물 좌우 위치: {(offsets[selected] ?? 0).toFixed(1)}<input className="mt-2 block w-full" type="range" min="-2" max="2" step="0.05" value={offsets[selected] ?? 0} onChange={(event) => setOffsets((current) => current.map((value, index) => index === selected ? Number(event.target.value) : value))} /></label>}
@@ -399,7 +401,7 @@ export function UltimateRigStudio() {
         <label className="block">앉는 깊이: {Math.round((depths[selected] ?? 0) * 100)}%<input className="mt-2 block w-full" type="range" min="0" max="1" step="0.01" value={depths[selected] ?? 0} onChange={(event) => setSquat(Number(event.target.value))} /></label>
         <label className="block">관절<select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={joint} onChange={(event) => setJoint(event.target.value as UltimateJointId)}>{ids.map((id) => <option key={id} value={id}>{ULTIMATE_JOINTS[id].label}</option>)}</select></label>
         {(["X", "Y", "Z"] as const).map((axis, index) => { const [min, max] = ULTIMATE_JOINT_LIMITS[joint][index]; const degrees = Math.round(rotation[index] * 180 / Math.PI); return <label key={axis} className="block">{axis}: {degrees}° {limitJoints && min === max && <span className="text-[var(--muted)]">(잠김)</span>}<input className="mt-2 block w-full" type="range" min={limitJoints ? Math.min(min, degrees) : Math.min(-360, degrees)} max={limitJoints ? Math.max(max, degrees) : Math.max(360, degrees)} disabled={limitJoints && min === max} value={degrees} onChange={(event) => setAxis(index, Number(event.target.value))} /></label>; })}
-        <div className="flex flex-wrap gap-2"><button className="rounded-lg bg-[var(--accent)] px-4 py-2 text-white" onClick={save}>브라우저에 저장</button><button className="rounded-lg border border-[var(--border)] px-4 py-2" onClick={load}>불러오기</button><button className="rounded-lg border border-[var(--border)] px-4 py-2" onClick={() => { setPoses((current) => current.map((pose, index) => index === selected ? createUltimateRigPose() : pose)); setDepths((current) => current.map((depth, index) => index === selected ? 0 : depth)); }}>선택 인물 초기화</button></div>
+        <div className="flex flex-wrap gap-2"><Button  onClick={save}>브라우저에 저장</Button><Button variant="outline"  onClick={load}>불러오기</Button><Button variant="outline"  onClick={() => { setPoses((current) => current.map((pose, index) => index === selected ? createUltimateRigPose() : pose)); setDepths((current) => current.map((depth, index) => index === selected ? 0 : depth)); }}>선택 인물 초기화</Button></div>
         <p role="status" className="text-xs leading-relaxed text-[var(--muted)]">{message}</p><p className="text-xs leading-relaxed text-[var(--muted)]">접지는 모델 표면 꼭짓점의 높이를 기준으로 한 보정이며 실제 물리 중력은 아닙니다. 인물 간 충돌과 접촉은 아직 자동 처리되지 않습니다.</p>
       </section>
     </div>

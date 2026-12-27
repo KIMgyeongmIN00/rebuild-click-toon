@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import { HAND_SHAPES, applyHandShape, basePose, copySide, flipPose, gripShape, handGrip, type HandShape } from "@/lib/pose/ultimate-rig-tools";
+import { Button } from "@/components/ui/button";
 
-const TOOL_BUTTON = "h-8 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-3 text-xs hover:border-[var(--accent)]/50 disabled:cursor-not-allowed disabled:opacity-50";
 
 function Card({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return <section aria-labelledby={id} className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
@@ -35,8 +35,8 @@ export function HandShapeCard({ pose, side, limitJoints, onChange }: {
   return <Card id="hand-shape-title" title="손 모양" aside={`대상: ${target}`}>
     <div role="group" aria-label={`${target} 손 모양`} className="flex flex-wrap gap-2">
       {HAND_SHAPES.map((preset) => (
-        <button key={preset.id} type="button" className={TOOL_BUTTON}
-          onClick={() => onChange(shape(pose, preset.shape), `${target}에 '${preset.label}' 모양을 적용했어요`)}>{preset.label}</button>
+        <Button variant="secondary" size="sm" key={preset.id} type="button"
+          onClick={() => onChange(shape(pose, preset.shape), `${target}에 '${preset.label}' 모양을 적용했어요`)}>{preset.label}</Button>
       ))}
     </div>
     <label className="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-2 text-xs">
@@ -59,18 +59,18 @@ export function PoseToolsCard({ pose, clipboard, onCopy, onChange }: {
 }) {
   return <Card id="pose-tools-title" title="포즈 도구" aside="왼쪽·오른쪽은 인물 기준">
     <div role="group" aria-label="포즈 도구" className="flex flex-wrap gap-2">
-      <button type="button" className={TOOL_BUTTON} title="인물의 왼쪽 팔·다리·손 자세를 오른쪽에 대칭으로 복사해요"
-        onClick={() => onChange(copySide(pose, "l"), "왼쪽 자세를 오른쪽에 복사했어요")}>왼쪽 → 오른쪽</button>
-      <button type="button" className={TOOL_BUTTON} title="인물의 오른쪽 팔·다리·손 자세를 왼쪽에 대칭으로 복사해요"
-        onClick={() => onChange(copySide(pose, "r"), "오른쪽 자세를 왼쪽에 복사했어요")}>오른쪽 → 왼쪽</button>
-      <button type="button" className={TOOL_BUTTON} title="자세 전체를 거울에 비친 것처럼 좌우로 뒤집어요"
-        onClick={() => onChange(flipPose(pose), "좌우를 뒤집었어요")}>좌우 뒤집기</button>
-      <button type="button" className={TOOL_BUTTON} title="지금 인물의 자세를 복사해요"
-        onClick={() => onCopy(structuredClone(pose))}>포즈 복사</button>
-      <button type="button" className={TOOL_BUTTON} disabled={!clipboard} title={clipboard ? "복사한 자세를 지금 인물에 붙여넣어요" : "먼저 포즈를 복사하세요"}
-        onClick={() => { if (clipboard) onChange(structuredClone(clipboard), "포즈를 붙여넣었어요"); }}>붙여넣기</button>
-      <button type="button" className={TOOL_BUTTON} title="팔을 내린 기본 서기 자세로 돌아가요"
-        onClick={() => onChange(basePose(), "기본 서기 자세로 되돌렸어요")}>전체 초기화</button>
+      <Button variant="secondary" size="sm" type="button"  title="인물의 왼쪽 팔·다리·손 자세를 오른쪽에 대칭으로 복사해요"
+        onClick={() => onChange(copySide(pose, "l"), "왼쪽 자세를 오른쪽에 복사했어요")}>왼쪽 → 오른쪽</Button>
+      <Button variant="secondary" size="sm" type="button"  title="인물의 오른쪽 팔·다리·손 자세를 왼쪽에 대칭으로 복사해요"
+        onClick={() => onChange(copySide(pose, "r"), "오른쪽 자세를 왼쪽에 복사했어요")}>오른쪽 → 왼쪽</Button>
+      <Button variant="secondary" size="sm" type="button"  title="자세 전체를 거울에 비친 것처럼 좌우로 뒤집어요"
+        onClick={() => onChange(flipPose(pose), "좌우를 뒤집었어요")}>좌우 뒤집기</Button>
+      <Button variant="secondary" size="sm" type="button"  title="지금 인물의 자세를 복사해요"
+        onClick={() => onCopy(structuredClone(pose))}>포즈 복사</Button>
+      <Button variant="secondary" size="sm" type="button"  disabled={!clipboard} title={clipboard ? "복사한 자세를 지금 인물에 붙여넣어요" : "먼저 포즈를 복사하세요"}
+        onClick={() => { if (clipboard) onChange(structuredClone(clipboard), "포즈를 붙여넣었어요"); }}>붙여넣기</Button>
+      <Button variant="secondary" size="sm" type="button"  title="팔을 내린 기본 서기 자세로 돌아가요"
+        onClick={() => onChange(basePose(), "기본 서기 자세로 되돌렸어요")}>전체 초기화</Button>
     </div>
   </Card>;
 }

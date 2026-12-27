@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
@@ -10,8 +9,9 @@ import { ResultDetailDialog, providerLabel } from "@/components/result-detail-di
 import { VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { Download, Globe, Images, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { downloadBaseName, downloadGenerationResult, nextDownloadFileName } from "@/lib/ui/download-image";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const DOWNLOAD_ERRORS = {
   missing: "원본 이미지를 찾을 수 없어요. 새로고침 후 다시 시도해 주세요.",
@@ -93,9 +93,9 @@ export default function GalleryPage() {
           <h1 className="text-3xl font-semibold tracking-tight">내 작품</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">내 계정에서 만든 이미지를 한곳에 모아보세요.</p>
         </div>
-        <Link href="/workshop" className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-medium text-white transition hover:opacity-90">
+        <ButtonLink size="lg" href="/workshop" className="ps-4 pe-5">
           <Plus size={16} /> 새 장면 만들기
-        </Link>
+        </ButtonLink>
       </div>
 
       {items === null && (
@@ -103,35 +103,33 @@ export default function GalleryPage() {
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-square animate-pulse rounded-2xl bg-[var(--surface-2)]"
+              className="aspect-square animate-pulse rounded-lg bg-[var(--surface-2)]"
             />
           ))}
         </div>
       )}
 
       {items && items.length === 0 && (
-        <div className="flex flex-col items-center rounded-3xl border border-[var(--border)] bg-[var(--surface)] px-6 py-20 text-center">
-          <span className="mb-5 rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--accent)]"><Images size={24} /></span>
-          <p className="font-semibold">{loadError ? "작품을 확인할 수 없어요" : "아직 만들어진 작품이 없어요"}</p>
-          <p className="mt-2 text-sm text-[var(--muted)]">{loadError ?? "첫 장면을 만들고 이곳에 차곡차곡 모아보세요."}</p>
-          <Link href={loadError === "로그인 후 내 작품을 확인할 수 있어요." ? "/login" : "/"} className="mt-5 text-sm font-semibold text-[var(--accent)] hover:underline">
-            {loadError === "로그인 후 내 작품을 확인할 수 있어요." ? "로그인하기 →" : "포즈 작업실로 가기 →"}
-          </Link>
-        </div>
+        <EmptyState icon={<Images />} title={loadError ? "작품을 확인할 수 없어요" : "아직 만들어진 작품이 없어요"}
+          action={loadError === "로그인 후 내 작품을 확인할 수 있어요."
+            ? <ButtonLink href="/login">로그인하기</ButtonLink>
+            : <ButtonLink href="/workshop" variant="outline">포즈 작업실로 가기</ButtonLink>}>
+          {loadError ?? "첫 장면을 만들고 이곳에 차곡차곡 모아보세요."}
+        </EmptyState>
       )}
 
       {items && items.length > 0 && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {items.map((g) => (
             <div key={g.id} className="relative">
-              <button
+              <Button variant="plain"
                 type="button"
                 onClick={() => setZoomId(g.id)}
-                className="group block w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--accent)]"
+                className="group block w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--accent)]"
               >
-                <div className="relative aspect-square w-full bg-black">
+                <div className="relative aspect-square w-full bg-[var(--stage)]">
                   {(g.visibility ?? "private") !== "private" && (
-                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
                   )}
                   <ResultThumb
                     id={g.id}
@@ -148,7 +146,7 @@ export default function GalleryPage() {
                     {providerLabel(g.provider)}
                   </span>
                 </div>
-              </button>
+              </Button>
               {/* A sibling of the card button, not inside it: downloading never opens the detail.
                   Stays clickable while disabled so the click cannot fall through to the card. */}
               <Button
@@ -167,14 +165,14 @@ export default function GalleryPage() {
 
       {items && items.length > 0 && hasNextPage && (
         <div ref={moreRef} className="mt-6 flex justify-center">
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() => void fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="rounded-full border border-[var(--border)] px-5 py-2 text-sm text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-60"
+
           >
             {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
-          </button>
+          </Button>
         </div>
       )}
 

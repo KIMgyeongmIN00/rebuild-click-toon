@@ -1,6 +1,7 @@
 "use client";
 
 import { FIGURE_SCALE_MAX, FIGURE_SCALE_MIN, FIGURE_Y_MAX, FIGURE_Y_MIN, type Figure } from "@/types/pose";
+import { Button } from "@/components/ui/button";
 
 /** Placement controls for the new rig; direct joint editing stays enabled. */
 export function UltimateFigureControls({ figure, onTransform, onScaleChange, onReset }: {
@@ -30,6 +31,6 @@ export function UltimateFigureControls({ figure, onTransform, onScaleChange, onR
     <label className="block"><span className="flex justify-between"><span>방향</span><span className="tabular-nums text-[var(--muted)]">{degrees}°</span></span>
       <input aria-label="방향" className="mt-2 block w-full accent-[var(--accent)]" type="range" min={Math.min(-180, degrees)} max={Math.max(180, degrees)} step="1" value={degrees} onChange={(event) => onTransform({ rotationY: Number(event.target.value) * Math.PI / 180 })} />
     </label>
-    <button type="button" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 hover:bg-[var(--accent)]/15" onClick={onReset}>배치 초기화</button>
+    <Button variant="secondary" size="sm" type="button"  onClick={onReset}>배치 초기화</Button>
   </div>;
 }

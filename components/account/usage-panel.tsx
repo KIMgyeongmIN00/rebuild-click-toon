@@ -11,6 +11,7 @@ import { PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
 import { friendlyGenerationFailure } from "@/lib/ui/friendly-error";
 import { generationsLeft, priceNote, returnHours } from "@/lib/quota";
 import { formatCredits, formatDateTime } from "./format";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const STATUS = {
   done: { label: "완료", tone: "bg-[var(--accent)]/10 text-[var(--accent)]" },
@@ -30,8 +31,8 @@ function GenerationRow({ item }: { item: Extract<UsageItem, { type: "generation"
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1">
           <span className="font-medium">{item.kind === "concept" ? "캐릭터 컨셉" : "포즈 이미지"}</span>
-          {item.retry && <span className="flex items-center rounded-full bg-[var(--surface-2)] px-2 py-1 text-[10px] text-[var(--muted)]"><RotateCcw size={10} aria-hidden="true" /> 같은 조건 재시도</span>}
-          <span className={`rounded-full px-2 py-1 text-[11px] ${STATUS[item.status].tone}`}>{STATUS[item.status].label}</span>
+          {item.retry && <span className="flex items-center rounded bg-[var(--surface-2)] px-2 py-1 text-[10px] text-[var(--muted)]"><RotateCcw size={10} aria-hidden="true" /> 같은 조건 재시도</span>}
+          <span className={`rounded px-2 py-1 text-[11px] ${STATUS[item.status].tone}`}>{STATUS[item.status].label}</span>
         </div>
         {details && <p className="truncate text-xs text-[var(--muted)]">{details}</p>}
         {item.status === "failed" && <p className="text-xs text-[var(--danger)]">{friendlyGenerationFailure(item.error)}</p>}
@@ -51,12 +52,12 @@ export function UsagePanel() {
   return (
     <div className="space-y-6">
       <section className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+        <div className="space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
           <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : quota.plan.kind === "free" || quota.paid === 0 ? `무료 생성 ${quota.free}회 남음` : `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧 · 포즈 생성 ${generationsLeft(quota)}회분`}</p>
           <p className="text-xs text-[var(--muted)]">{!quota || quota.unlimited ? null : quota.plan.kind === "free" ? `무료 생성은 최대 ${quota.plan.dailyFreeCredits}회이고, 쓴 만큼 ${returnHours(quota)}시간 뒤 1회씩 다시 채워져요.` : `${priceNote(quota)}이 차감돼요.`}</p>
         </div>
-        <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+        <div className="space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="text-xs font-medium">시간당 횟수 · 이미지 생성</p>
           <HourlyUsage kind="generation" />
           <p className="pt-1 text-xs font-medium">시간당 횟수 · 사진 분석</p>
@@ -73,9 +74,9 @@ export function UsagePanel() {
         </div>
         {history.isPending ? <p className="text-sm text-[var(--muted)]">불러오는 중이에요…</p>
           : history.isError ? <p className="text-sm text-[var(--muted)]">사용 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
-          : items.length === 0 ? <p className="rounded-2xl bg-[var(--surface)] p-6 text-center text-sm text-[var(--muted)]">아직 사용 내역이 없어요.</p>
+          : items.length === 0 ? <EmptyState>아직 사용 내역이 없어요.</EmptyState>
           : (
-            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)]">
+            <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-lg border border-[var(--border)]">
               {items.map((item) => item.type === "photo" ? (
                 <li key={`photo-${item.id}`} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-2)]"><Camera size={18} className="text-[var(--muted)]" aria-hidden="true" /></span>

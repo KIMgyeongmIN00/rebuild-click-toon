@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdmin } from "@/lib/auth/admin";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { isMissingFeedbackSchema } from "@/lib/server/result-feedback";
+import { ButtonLink } from "@/components/ui/button";
+import { choice } from "@/lib/ui/selected";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "결과 피드백" };
@@ -52,10 +53,10 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
 
       <nav aria-label="집계 기간" className="flex flex-wrap gap-2">
         {periods.map((period) => (
-          <Link key={period} href={`/admin/feedback?days=${period}`} prefetch={false} aria-current={days === period ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-md border px-3 text-sm ${focus} ${days === period ? "border-[var(--accent)] bg-accent/10 font-semibold text-[var(--accent)] ring-1 ring-[var(--accent)]" : "border-[var(--border)] hover:bg-[var(--surface-2)]"}`}>
+          <ButtonLink variant="outline" size="lg" key={period} href={`/admin/feedback?days=${period}`} prefetch={false} aria-current={days === period ? "page" : undefined}
+            className={`px-3 ${choice(days === period)}`}>
             최근 {period}일
-          </Link>
+          </ButtonLink>
         ))}
       </nav>
 

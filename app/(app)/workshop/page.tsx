@@ -8,12 +8,11 @@ import {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, CreditCard, Camera, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
 import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/result-toolbar";
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
@@ -94,6 +93,7 @@ import { generationConfirm } from "@/lib/ui/generation-confirm";
 import { withTimeout } from "@/lib/ui/with-timeout";
 import { loadPose, savePose } from "@/lib/pose/storage";
 import { track } from "@/lib/analytics/browser";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const CAPTURE_NOT_READY = "3D 장면을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.";
 /** The wait screen cannot be closed while a request is on its way, so it gives up after this. */
@@ -274,7 +274,7 @@ function PoseGenerator() {
   useEffect(() => {
     setDemo(isDemoUi());
     const flag = searchParams.get("demo");
-    if (flag === "on") toast.success("🎬 시연 모드 ON — 이 브라우저만 무제한·지정 이미지");
+    if (flag === "on") toast.success("시연 모드 ON — 이 브라우저만 무제한·지정 이미지");
     else if (flag === "off") toast.info("시연 모드 OFF — 실제 파이프라인으로 복귀");
     if (flag) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1224,30 +1224,30 @@ function PoseGenerator() {
       />
 
       {/* Sidebar */}
-      <aside className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
+      <aside className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
         {panelCollapsed && <div className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
-          <button ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)]/50">
+          <Button variant="secondary" size="icon" ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
+            >
             <ChevronLeft size={18} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => togglePanel(false)} tabIndex={-1} aria-hidden="true"
-            className="text-sm font-semibold tracking-tight text-[var(--muted)] [writing-mode:vertical-rl] hover:text-[var(--foreground)]">포즈 작업실</button>
+          </Button>
+          <Button variant="plain" type="button" onClick={() => togglePanel(false)} tabIndex={-1} aria-hidden="true"
+            className="text-sm font-semibold tracking-tight text-[var(--muted)] [writing-mode:vertical-rl] hover:text-[var(--foreground)]">포즈 작업실</Button>
         </div>}
         <div className={panelCollapsed ? "contents lg:hidden" : "contents"}>
         <div className="shrink-0 space-y-3 border-b border-[var(--border)] px-4 pb-3 pt-4">
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
-            <button ref={collapseButton} type="button" aria-label="포즈 작업실 접기" aria-expanded={true} title="접어서 화면 넓게 보기" onClick={() => togglePanel(true)}
-              className="hidden h-9 w-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-2)] hover:border-[var(--accent)]/50 lg:flex">
+            <Button variant="secondary" size="icon" ref={collapseButton} type="button" aria-label="포즈 작업실 접기" aria-expanded={true} title="접어서 화면 넓게 보기" onClick={() => togglePanel(true)}
+              className="hidden lg:inline-flex">
               <ChevronRight size={18} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
-          <div role="tablist" aria-label="작업실 메뉴" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-2)] p-1">
+          <div role="tablist" aria-label="작업실 메뉴" className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
             {WORKSHOP_TABS.map(({ id, label }) => (
-              <button key={id} type="button" role="tab" id={`workshop-tab-${id}`} aria-selected={tab === id} aria-controls={`workshop-panel-${id}`} onClick={() => setTab(id)}
-                className={`rounded-lg px-2 py-2 text-sm font-semibold transition ${tab === id ? "bg-[var(--surface)] text-[var(--accent)] shadow-sm" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>
+              <ChoiceButton look="tab" selected={tab === id} key={id} type="button" role="tab" id={`workshop-tab-${id}`} aria-selected={tab === id} aria-controls={`workshop-panel-${id}`} onClick={() => setTab(id)}
+                >
                 {label}
-              </button>
+              </ChoiceButton>
             ))}
           </div>
         </div>
@@ -1334,13 +1334,11 @@ function PoseGenerator() {
           usage={<>
             {authed && !demo && <HourlyUsage kind="generation" />}
             {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? `가입하면 무료 ${policy.freeGenerations}회 · 쓴 만큼 ${policy.freeReturnHours}시간 뒤 다시 채워져요` : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 ${returnHours(quota)}시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
+              <p>{demo ? "시연 모드 — 크레딧 차감 없음" : authed === false ? `가입하면 무료 ${policy.freeGenerations}회 · 쓴 만큼 ${policy.freeReturnHours}시간 뒤 다시 채워져요` : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 ${returnHours(quota)}시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (
-            <Link href="/pricing" className="block">
-              <Button variant="secondary" className="w-full"><CreditCard /> 이용권 보기</Button>
-            </Link>
+            <ButtonLink href="/pricing" variant="secondary" className="w-full"><CreditCard /> 이용권 보기</ButtonLink>
           ) : null}
           onGenerate={() => void generate()}
           onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }}

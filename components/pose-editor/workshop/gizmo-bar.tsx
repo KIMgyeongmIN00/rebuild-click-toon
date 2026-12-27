@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { MousePointer2, Move, RotateCw } from "lucide-react";
 import { controlJoint } from "@/lib/pose/ultimate-rig-controls-map";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 /**
  * What a canvas gesture on the selected joint does (개발 전달 v1.1 §5, prototype `gizmo`):
@@ -106,25 +108,23 @@ export function GizmoBar({ active, onChange, ik, onIkChange, joint, hasPoints }:
         const tip = modeTip(mode, joint, ik, hasPoints);
         return (
           <span key={mode} className="group/tip contents">
-            <button type="button" aria-label={`${label} (${key})`} aria-describedby={`${id}-${mode}`} aria-pressed={pressed} onClick={() => onChange(mode)}
-              className={`flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border px-3 text-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:h-9 sm:pointer-coarse:h-11 ${pressed
-                ? "border-[var(--accent)] bg-[var(--accent)]/10 font-semibold text-[var(--accent)] ring-1 ring-[var(--accent)]"
-                : "border-transparent font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"}`}>
+            <ChoiceButton look="cell" selected={pressed} type="button" aria-label={`${label} (${key})`} aria-describedby={`${id}-${mode}`} aria-pressed={pressed} onClick={() => onChange(mode)}
+              className={`h-11 min-w-11 gap-2 px-3 font-medium sm:h-9 sm:pointer-coarse:h-11 ${pressed ? "font-semibold" : "border-transparent"}`}>
               <Icon size={16} aria-hidden="true" />
               <span aria-hidden="true">{label}</span>
               <kbd aria-hidden="true" className="hidden rounded border border-[var(--border)] bg-[var(--background)] px-1 font-mono text-[10px] text-[var(--muted)] sm:inline">{key}</kbd>
-            </button>
-            <BarTip id={`${id}-${mode}`} name={`gizmo-${mode}`} title={<>{label} <kbd className="rounded bg-white/15 px-1 font-mono text-[10px]">{key}</kbd></>}
+            </ChoiceButton>
+            <BarTip id={`${id}-${mode}`} name={`gizmo-${mode}`} title={<>{label} <kbd className="rounded bg-[var(--on-dark)]/15 px-1 font-mono text-[10px]">{key}</kbd></>}
               lines={tip.lines} context={tip.context} note={tip.note} />
           </span>
         );
       })}
-      <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-[var(--border)]" />
+      <span aria-hidden="true" className="mx-1 h-6 w-px bg-[var(--border)]" />
       <span className="group/tip contents">
-        <button type="button" data-ik-chip="" aria-label={`IK·FK 전환, 지금 ${ik ? "IK" : "FK"}`} aria-describedby={`${id}-ik`} onClick={() => onIkChange(!ik)}
-          className="flex h-11 min-w-11 items-center justify-center rounded-md border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2.5 font-mono text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--accent)]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:h-9 sm:pointer-coarse:h-11">
+        <Button variant="outline" type="button" data-ik-chip="" aria-label={`IK·FK 전환, 지금 ${ik ? "IK" : "FK"}`} aria-describedby={`${id}-ik`} onClick={() => onIkChange(!ik)}
+          className="h-11 min-w-11 border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3 font-mono text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15 sm:h-9 sm:pointer-coarse:h-11">
           {ik ? "IK" : "FK"}
-        </button>
+        </Button>
         <BarTip id={`${id}-ik`} name="ik" title={ik ? "지금 IK" : "지금 FK"} lines={ikTip(ik)} context={null} note={false} />
       </span>
     </div>
@@ -141,10 +141,10 @@ export function GizmoBar({ active, onChange, ik, onIkChange, joint, hasPoints }:
 function BarTip({ id, name, title, lines, context, note }: { id: string; name: string; title: ReactNode; lines: string[]; context: string | null; note: boolean }) {
   return (
     <span id={id} role="tooltip" data-bar-tip={name}
-      className="pointer-events-none invisible absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[min(22rem,calc(100cqw-1.5rem))] -translate-x-1/2 break-keep rounded-md bg-[var(--foreground)] px-3 py-2 text-left text-[11px] leading-normal text-white opacity-0 shadow-md transition-opacity pointer-fine:group-hover/tip:visible pointer-fine:group-hover/tip:opacity-100 group-has-[:focus-visible]/tip:visible group-has-[:focus-visible]/tip:opacity-100">
+      className="pointer-events-none invisible absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[min(22rem,calc(100cqw-1.5rem))] -translate-x-1/2 break-keep rounded-md bg-[var(--foreground)] px-3 py-2 text-left text-[11px] leading-normal text-[var(--on-dark)] opacity-0 shadow-md transition-opacity pointer-fine:group-hover/tip:visible pointer-fine:group-hover/tip:opacity-100 group-has-[:focus-visible]/tip:visible group-has-[:focus-visible]/tip:opacity-100">
       <span className="mb-1 block text-xs font-semibold">{title}</span>
       {lines.map((line) => <span key={line} className="block">{line}</span>)}
-      {context && <span data-tip-context="" data-note={note ? "" : undefined} className={`mt-1 block border-t border-white/20 pt-1 ${note ? "font-semibold" : "text-white/80"}`}>{context}</span>}
+      {context && <span data-tip-context="" data-note={note ? "" : undefined} className={`mt-1 block border-t border-[var(--on-dark)]/20 pt-1 ${note ? "font-semibold" : "text-[var(--on-dark)]/80"}`}>{context}</span>}
     </span>
   );
 }

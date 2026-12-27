@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bone, ChevronDown, Eye, HelpCircle, X } from "lucide-react";
 import { BoneBroken } from "./bone-broken-icon";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   /** Undo, redo and the photo button: always shown. */
@@ -20,14 +21,11 @@ type Props = {
   onLimitJointsChange: (value: boolean) => void;
 };
 
-// On touch screens an invisible ring widens the 36px pills to 44px targets (분석 문서 6장 9단계).
-const PILL = "relative flex h-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition after:absolute after:-inset-1 after:rounded-full after:content-[''] pointer-fine:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
-const PILL_IDLE = "border-white/80 bg-white/90 text-[var(--foreground)] hover:bg-white";
-const PILL_OPEN = "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]";
+const OPEN = "border-[var(--accent)] bg-[var(--surface)] text-[var(--accent)]";
 
 /** Hover/focus label under a canvas button. */
 function Tip({ label, align = "center" }: { label: string; align?: "center" | "end" }) {
-  return <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-white opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 ${align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"}`}>{label}</span>;
+  return <span role="tooltip" className={`pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-[var(--on-dark)] opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 ${align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"}`}>{label}</span>;
 }
 
 /**
@@ -70,21 +68,21 @@ export function CanvasToolbar({
         {leading}
         {controlsVisible && <>
           <span className="group relative inline-flex">
-            <button type="button" aria-label="보기 옵션" aria-expanded={shown === "view"} aria-controls={viewId} onClick={() => setOpen(shown === "view" ? null : "view")}
-              className={`${PILL} gap-1 ps-2 pe-2 sm:ps-3 ${shown === "view" ? PILL_OPEN : PILL_IDLE}`}>
+            <Button variant="float" type="button" aria-label="보기 옵션" aria-expanded={shown === "view"} aria-controls={viewId} onClick={() => setOpen(shown === "view" ? null : "view")}
+              className={`gap-1 ps-2 pe-2 sm:ps-3 ${shown === "view" ? OPEN : ""}`}>
               <Eye size={16} aria-hidden="true" /><span className="hidden text-xs font-semibold sm:inline">보기</span><ChevronDown size={14} aria-hidden="true" className="text-[var(--muted)]" />
-            </button>
-            {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" data-own-keys="" className="absolute left-0 top-full z-20 mt-2 w-56 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
+            </Button>
+            {shown === "view" && <div id={viewId} role="group" aria-label="보기 옵션" data-own-keys="" className="absolute -left-20 top-full z-20 mt-2 w-56 sm:left-0 space-y-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-xs shadow-lg">
               <ViewOption label="관절 점 상시 표시" note="끄면 주요 관절 13개와 고른 부위만 보여요" checked={showPoints} onChange={onShowPointsChange} />
               <ViewOption label="손가락 점" note="끄면 손목·손가락을 고른 손만 보여요" checked={showFingerPoints} onChange={onShowFingerPointsChange} />
             </div>}
           </span>
           <span className="group relative inline-flex">
-            <button type="button" aria-label="관절 회전 제한" aria-pressed={limitJoints} onClick={() => onLimitJointsChange(!limitJoints)}
-              className={`${PILL} gap-1 ps-2 pe-2 sm:pe-3 ${limitJoints ? PILL_IDLE : "border-[var(--danger)]/50 bg-white/90 text-[var(--danger)] hover:bg-white"}`}>
+            <Button variant="float" type="button" aria-label="관절 회전 제한" aria-pressed={limitJoints} onClick={() => onLimitJointsChange(!limitJoints)}
+              className={`gap-1 ps-2 pe-2 sm:pe-3 ${limitJoints ? "" : "border-[var(--danger)]/50 text-[var(--danger)]"}`}>
               {limitJoints ? <Bone size={16} aria-hidden="true" /> : <BoneBroken size={16} aria-hidden="true" />}
               <span aria-hidden="true" className="hidden text-xs font-semibold sm:inline">{limitJoints ? "제한 켜짐" : "제한 꺼짐"}</span>
-            </button>
+            </Button>
             <Tip label={limitLabel} />
           </span>
         </>}
@@ -92,15 +90,15 @@ export function CanvasToolbar({
       <div className="pointer-events-auto flex items-center gap-1 sm:gap-2">
         {trailing}
         {controlsVisible && <span className="group relative inline-flex">
-          <button type="button" aria-label="조작 안내 (?)" aria-expanded={shown === "help"} aria-controls={helpId} onClick={() => setOpen(shown === "help" ? null : "help")}
-            className={`${PILL} w-9 ${shown === "help" ? PILL_OPEN : PILL_IDLE}`}>
+          <Button variant="float" size="icon" type="button" aria-label="조작 안내 (?)" aria-expanded={shown === "help"} aria-controls={helpId} onClick={() => setOpen(shown === "help" ? null : "help")}
+            className={shown === "help" ? OPEN : ""}>
             <HelpCircle size={16} aria-hidden="true" />
-          </button>
+          </Button>
           {shown !== "help" && <Tip label="조작 안내 (?)" align="end" />}
           {shown === "help" && <section id={helpId} aria-label="포즈 조작 안내" data-own-keys="" className="absolute right-0 top-full z-20 mt-2 max-h-[min(55vh,400px)] w-[min(300px,calc(100vw-4rem))] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs leading-relaxed shadow-lg">
             <div className="mb-2 flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold">포즈 조작 안내</h2>
-              <button type="button" aria-label="안내 닫기" onClick={() => setOpen(null)} className="rounded p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"><X size={16} aria-hidden="true" /></button>
+              <Button variant="ghost" size="iconSm" type="button" aria-label="안내 닫기" onClick={() => setOpen(null)} className="[&_svg]:size-4"><X size={16} aria-hidden="true" /></Button>
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
               <dt className="font-semibold">점</dt>

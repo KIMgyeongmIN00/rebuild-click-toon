@@ -10,6 +10,9 @@ import { solveUltimateLimbIk, type UltimateEffector } from "@/lib/pose/ultimate-
 import { UltimateRigFigure } from "./ultimate-rig-studio";
 import { REFERENCE_POSE_EXAMPLES } from "@/lib/pose/reference-pose-examples";
 import { describeUltimatePose, solveSemanticPose, type SemanticPose, type SemanticSolveResult } from "@/lib/pose/ultimate-rig-semantic-pose";
+import { CANVAS_SURROUND } from "@/lib/pose/canvas-colors";
+import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 const jointIds = Object.keys(ULTIMATE_JOINTS) as UltimateJointId[];
 type Vec3 = [number, number, number];
@@ -107,11 +110,11 @@ export function PoseInspector() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl bg-[#fcfaf7] p-6 text-[#403a43]">
+    <main className="mx-auto min-h-screen max-w-7xl bg-[var(--background)] p-6 text-[var(--foreground)]">
       <h1 className="text-2xl font-semibold">포즈 검사 도구</h1>
       <p className="mt-2 text-sm text-[var(--muted)]">개발 전용입니다. 프리셋이나 AI 응답 JSON을 리그에 적용해 눈으로 확인하고, 관절을 직접 움직이면 0.3초 간격으로 JSON에 반영됩니다. 저장 데이터는 변경되지 않습니다.</p>
       <div className="mt-5 grid gap-4 lg:grid-cols-[220px_1fr_380px]">
-        <section className="max-h-[78vh] space-y-3 overflow-y-auto rounded-2xl border border-[var(--border)] bg-white p-4 text-sm">
+        <section className="max-h-[78vh] space-y-3 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
           <label className="block text-xs">JSON 표시 형식
             <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={mode} onChange={(event) => {
               const next = event.target.value as "datamap" | "raw";
@@ -128,14 +131,14 @@ export function PoseInspector() {
             <h2 className="mb-1 text-xs font-semibold text-[var(--muted)]">AI 프롬프트 예시 (실제 전송 값)</h2>
             <div className="flex flex-wrap gap-1">
               {REFERENCE_POSE_EXAMPLES.map((example) => (
-                <button key={example.id} type="button" title={example.meaning ?? example.id} onClick={() => {
+                <ChoiceButton look="cell" selected={active === `example:${example.id}`} key={example.id} type="button" title={example.meaning ?? example.id} onClick={() => {
                   const source = JSON.stringify(example.pose, null, 1);
                   setActive(`example:${example.id}`);
                   setText(source);
                   apply(source, `AI 예시 ${example.id}${example.meaning ? ` — ${example.meaning}` : ""}`);
-                }} className={`rounded-md border px-2 py-1 text-xs ${active === `example:${example.id}` ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border)] bg-white"}`}>
+                }} className="py-1">
                   {example.id}
-                </button>
+                </ChoiceButton>
               ))}
             </div>
           </div>
@@ -145,17 +148,17 @@ export function PoseInspector() {
               <h2 className="mb-1 text-xs font-semibold text-[var(--muted)]">{group}</h2>
               <div className="flex flex-wrap gap-1">
                 {ULTIMATE_RIG_PRESETS.filter((preset) => preset.group === group).map((preset) => (
-                  <button key={preset.id} type="button" onClick={() => showPreset(preset)} className={`rounded-md border px-2 py-1 text-xs ${active === preset.id ? "border-[var(--accent)] bg-[var(--accent)] text-white" : "border-[var(--border)] bg-white"}`}>
+                  <ChoiceButton look="cell" selected={active === preset.id} key={preset.id} type="button" onClick={() => showPreset(preset)} className="py-1">
                     {preset.label}
-                  </button>
+                  </ChoiceButton>
                 ))}
               </div>
             </div>
           ))}
         </section>
-        <div className="relative h-[78vh] min-h-[420px] overflow-hidden rounded-2xl bg-[#eeeaf0]">
+        <div className="relative h-[78vh] min-h-[420px] overflow-hidden rounded-lg bg-[var(--canvas-surround)]">
           <Canvas shadows camera={{ position: [1.6, 1.3, 3.6], fov: 42 }} onPointerMissed={() => setLocked(null)}>
-            <color attach="background" args={["#eeeaf0"]} />
+            <color attach="background" args={[CANVAS_SURROUND]} />
             <ambientLight intensity={1.2} />
             <directionalLight position={[3, 5, 4]} intensity={2} />
             <Grid args={[12, 12]} cellSize={0.25} sectionSize={1} fadeDistance={20} />
@@ -177,9 +180,9 @@ export function PoseInspector() {
             </Suspense>
             <OrbitControls makeDefault enabled={!dragging} target={[0, 0.8, 0]} />
           </Canvas>
-          {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[#403748]/90 px-3 py-2 text-center text-xs text-white" role="status">{hint}</div>}
+          {hint && !dragging && <div className="pointer-events-none absolute bottom-4 left-1/2 max-w-[90%] -translate-x-1/2 rounded-full bg-[var(--foreground)]/90 px-3 py-2 text-center text-xs text-[var(--on-dark)]" role="status">{hint}</div>}
         </div>
-        <section className="flex max-h-[78vh] flex-col gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 text-sm">
+        <section className="flex max-h-[78vh] flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
           <div className="space-y-1 text-xs">
             <label className="block">관절 세부 조정
               <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={joint} onChange={(event) => setJoint(event.target.value as UltimateJointId)}>
@@ -209,8 +212,8 @@ export function PoseInspector() {
             현재 포즈 위에 병합 (끄면 T포즈에서 시작)
           </label>
           <div className="flex gap-2">
-            <button type="button" className="flex-1 rounded-lg bg-[var(--accent)] px-4 py-2 text-white" onClick={() => apply(text)}>적용</button>
-            <button type="button" className="rounded-lg border border-[var(--border)] px-4 py-2" onClick={() => { setPose(createUltimateRigPose()); setActive(null); setStatus("T포즈로 초기화했습니다."); }}>초기화</button>
+            <Button type="button" className="flex-1" onClick={() => apply(text)}>적용</Button>
+            <Button variant="outline" type="button"  onClick={() => { setPose(createUltimateRigPose()); setActive(null); setStatus("T포즈로 초기화했습니다."); }}>초기화</Button>
           </div>
           <p role="status" className="text-xs leading-relaxed text-[var(--muted)]">{status}</p>
           <p className="text-[11px] leading-relaxed text-[var(--muted)]">데이터맵 형식의 방향은 인물 기준 [왼쪽, 위, 앞]입니다. 데이터맵 형식은 팔다리 비틀림과 손발 방향을 담지 못하므로, 조작한 값을 그대로 보존하려면 리그 각도 형식을 쓰세요.</p>

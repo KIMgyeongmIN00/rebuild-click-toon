@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function AccordionSection({
   icon,
@@ -21,19 +22,19 @@ export function AccordionSection({
   const [open, setOpen] = useState(defaultOpen);
   const isOpen = forceOpen || open;
   return (
-    <div className="rounded-xl bg-[var(--surface)]">
-      <button
+    <div className="rounded-lg bg-[var(--surface)]">
+      <Button variant="plain"
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={isOpen}
-        className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-left transition hover:bg-[var(--surface-2)]"
+        className="flex w-full items-center gap-2 rounded-lg px-4 py-3 text-left transition hover:bg-[var(--surface-2)]"
       >
         <span className="shrink-0 text-[var(--accent)]">{icon}</span>
         <span className="text-sm font-medium text-[var(--foreground)]">
           {title}
         </span>
         {badge ? (
-          <span className="max-w-[40%] truncate rounded-full bg-[var(--accent)]/15 px-2 py-1 text-[10px] text-[var(--accent)]">
+          <span className="max-w-[40%] truncate rounded bg-[var(--accent)]/15 px-2 py-1 text-[10px] text-[var(--accent)]">
             {badge}
           </span>
         ) : null}
@@ -44,7 +45,7 @@ export function AccordionSection({
             isOpen ? "rotate-180" : "",
           ].join(" ")}
         />
-      </button>
+      </Button>
       {isOpen ? (
         <div className="space-y-4 px-4 pb-4 pt-1">
           {children}

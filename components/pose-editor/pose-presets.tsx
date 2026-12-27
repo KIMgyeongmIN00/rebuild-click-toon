@@ -53,14 +53,14 @@ export function PosePresets({
             </div>
             <div className="grid grid-cols-2 gap-1">
               {grouped[g].map((p) => (
-                <button
+                <Button variant="secondary" size="sm"
                   key={p.id}
                   type="button"
                   onClick={() => onApplyPreset(p.id)}
-                  className="rounded-md bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--muted)] transition hover:bg-[var(--accent)]/15 hover:text-[var(--foreground)]"
+
                 >
                   {p.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -106,22 +106,22 @@ export function PosePresets({
                 key={p.id}
                 className="flex items-center gap-1 rounded-md bg-[var(--surface-2)] pl-3"
               >
-                <button
+                <Button variant="plain"
                   type="button"
                   onClick={() => onApplyBones(p.bones)}
                   className="flex-1 truncate py-2 text-left text-xs text-[var(--foreground)] hover:text-[var(--accent)]"
                   title={p.name}
                 >
                   {p.name}
-                </button>
-                <button
+                </Button>
+                <Button variant="ghost" size="icon"
                   type="button"
                   onClick={() => handleDelete(p.id)}
-                  className="shrink-0 px-2 py-2 text-[var(--muted)] hover:text-[var(--danger)]"
+                  className="shrink-0 text-[var(--muted)] hover:text-[var(--danger)]"
                   title="삭제"
                 >
                   <Trash2 size={13} />
-                </button>
+                </Button>
               </div>
             ))}
           </div>

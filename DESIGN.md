@@ -3,7 +3,7 @@
 UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 상위: [AGENTS.md](./AGENTS.md) — 루트 트리에서 이 문서로 온다. 화면·컴포넌트 작업에 적용한다.
 
-> **전환 중(2026-11-28 개편).** 아래 규칙 중 "개편" 표시가 있는 항목은 목표 기준이다. 코드가 아직 옛 값이면, 새로 만들거나 고치는 화면은 이 문서를 따르고 그 부분의 코드를 함께 맞춘다. 그 밖의 항목은 코드(`app/globals.css`, `components/ui/*`)가 기준이며, 다르면 이 문서를 고친다. 적용 현황은 [9. 개편 적용 현황](#9-개편-적용-현황).
+> 2026-11-28 개편 규칙은 일부 이미지를 빼고 코드에 적용됐다. 남은 항목은 [9. 개편 적용 현황](#9-개편-적용-현황). 문서와 코드가 다르면 코드(`app/globals.css`, `components/ui/*`, `lib/ui/selected.ts`)를 확인하고 이 문서를 고친다.
 
 ## 1. 지향하는 방향 — "라벤더 페이퍼"
 
@@ -34,13 +34,22 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 | `--canvas-surround` | `#eeeaf0` | 3D 캔버스 주변 |
 | `--border` | `#e2dae3` | 기본 경계선 |
 | `--foreground` | `#403a43` | 본문·제목 |
-| `--muted` | `#6e6570` | 설명·보조 정보 |
+| `--muted` | `#6b626d` | 설명·보조 정보 |
 | `--accent` | `#756487` | 주요 동작, 선택 상태, 포커스 링 (흰 글자 대비 5.3:1) |
 | `--accent-fg` | `#ffffff` | accent 위 글자 |
 | `--danger` | `#a83245` | 삭제·오류 |
+| `--warning` | `#7a5200` | 주의 안내, 시연 모드 표시 |
+| `--stage` | `#16131a` | 큰 그림 뒤의 어두운 면. 그림 위 버튼은 `/40`·`/60` |
+| `--on-dark` | `#ffffff` | 어두운 면·그림·툴팁·`--danger` 위 글자 |
+| `--like` | `#ff8fa0` | 그림 위 좋아요 |
+| `--trend-up` · `--trend-down` | `#d9485f` · `#4c7df0` | 순위 상승 · 하락(인기 순위 화면, 현재 미사용) |
+| `--figure-1` · `--figure-2` | `#4c7df0` · `#16a394` | 인물 1 · 2. 생성 프롬프트가 색 이름으로 인물을 가리키므로 [figure-colors](lib/pose/figure-colors.ts)와 같이 바꾼다 |
+| `--figure-moving` | `#9348ff` | 캔버스에서 끌고 있는 인물 |
 | `--joint-center` · `--joint-left` · `--joint-right` | `#c98a12` · `#1a8ba8` · `#d9573f` | 포즈 편집기 관절 점: 몸통 · 인물의 왼쪽 · 오른쪽 |
 | `--axis-x` · `--axis-y` · `--axis-z` | `#d64545` · `#3b9a4b` · `#3d6fd6` | 회전 축 칩·안내 글자 |
 
+- 창 뒤 배경막은 `--backdrop`(`--stage` 62%) 하나만 쓴다. 툴팁은 `--foreground` 바탕에 `--on-dark` 글자.
+- **직접 색의 예외**는 화면 UI가 아닌 것뿐이다: 3D 재질과 조명, 내보내는 그림의 바탕, 커서 그림, 픽셀 게임 캐릭터. 목록은 `scripts/test-design-system.cjs`의 `COLOR_EXCEPTIONS`. 3D에서 토큰과 같은 색을 쓰면 [canvas-colors](lib/pose/canvas-colors.ts)에서 가져온다.
 - 투명도 변형은 `/10`(선택 배경), `/15`(구분선·배지 배경), `/40`(약한 테두리), `/50`(포커스 링·hover 테두리)을 쓴다.
 - 라이트 테마만 지원한다(토스트도 `theme="light"`). 다크 모드를 임의로 추가하지 않는다.
 
@@ -59,8 +68,9 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 
 ### 글꼴 (개편)
 
-- **Pretendard** 하나를 쓴다(한글·라틴 공통). 코드·숫자 정렬이 필요한 곳만 mono.
-- 넣을 때: 라이선스(SIL OFL 1.1)를 `docs/rebuild/common/asset-licenses.md`에 먼저 기록하고, `next/font/local`로 Pretendard Variable(woff2, 필요한 굵기 범위)을 자체 호스팅해 `--font-sans`에 연결한다. 외부 CDN 런타임 로드는 쓰지 않는다.
+- **Pretendard** 하나를 쓴다(한글·라틴 공통). 코드·숫자 정렬이 필요한 곳만 Geist Mono(`font-mono`).
+- 파일은 `app/fonts/pretendard`에 있고 `globals.css`의 `--font-sans`로 연결한다. 92개 조각으로 나뉘어 있어 브라우저가 화면에 나온 글자의 조각만 받는다. 외부 CDN은 쓰지 않는다.
+- 새 글꼴을 넣을 때는 라이선스를 `docs/rebuild/common/asset-licenses.md`에 먼저 기록한다.
 - 굵기는 400(본문)·500(라벨)·600(제목·선택 상태)·700(페이지 제목)만.
 
 ### 글자 간격 (개편)
@@ -74,7 +84,7 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 | 항목 | 규칙 |
 | --- | --- |
 | 글자 크기 | 본문 `text-sm`, 보조 `text-xs`, 카드 캡션 `text-[11px]`, 카드 설명 `text-[10px]`. 페이지 제목 `text-2xl`~`text-3xl`. `text-[9px]`는 배지에만 |
-| 둥글기 (개편) | **버튼·입력 `rounded-md`(6px), 작은 버튼 `rounded`(4px)** — 각진 모양. **카드·패널 `rounded-lg`(8px)**, 다이얼로그·드로어 최대 `rounded-xl`. `rounded-full`은 아바타·토글 스위치·상태 점에만. 버튼과 카드에 `rounded-2xl`·`rounded-full`을 쓰지 않는다 |
+| 둥글기 (개편) | **버튼·입력 `rounded-md`(6px), 작은 버튼 `rounded`(4px)** — 각진 모양. **카드·패널 `rounded-lg`(8px)**, 다이얼로그·드로어 최대 `rounded-xl`. `rounded-full`은 아바타·토글 스위치·상태 점·필터 칩·단계 번호, 그리고 캔버스나 그림 위에 떠 있는 버튼과 안내에만. 버튼과 카드에 `rounded-2xl`·`rounded-full`을 쓰지 않는다 |
 | 중첩 둥글기 | 둥근 요소 안에 둥근 요소가 들어가면 **안쪽 radius = 바깥 radius − 둘 사이 여백**(바깥 = 안쪽 + 여백). 안쪽 요소는 모든 변에서 같은 거리만큼 띄운다. 예: 바깥 `rounded-xl`(12px) + `p-1`(4px) → 안쪽 `rounded-lg`(8px). 여백이 바깥 radius 이상이면 안쪽은 규칙의 최소값(4px)을 쓴다 |
 | 높이 | 버튼 `h-9` 기본, `h-8` 작게, `h-10` 크게. 모바일 터치 대상은 최소 40px |
 | 간격 | padding·margin·gap은 **4의 배수(px)만** — Tailwind 정수 단계(`1`=4px, `2`=8px, `3`=12px, `4`=16px …). `0.5`·`1.5`·`2.5`·`3.5` 단계와 `[6px]` 같은 임의 값은 새로 쓰지 않는다. 섹션 사이 `pt-3`/`pb-3` + 구분선 |
@@ -82,16 +92,24 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 
 ## 3. 컴포넌트 규칙
 
-- **먼저 재사용.** `components/ui`의 `Button`(variant: default · secondary · ghost · outline · danger, size: sm · default · lg · icon), `Card`, `Input`, `Label`, `Textarea`를 쓴다. 비슷한 것을 새로 만들지 않고 variant를 추가한다. 둥글기·글꼴 개편은 이 컴포넌트에서 한 번에 바꾼다.
+- **버튼은 `components/ui`에서만 만든다.** 화면에 `<button>`을 직접 쓰면 `scripts/test-design-system.cjs`가 실패한다. 새 모양이 필요하면 variant를 추가한다.
+  - `Button` — 명령. variant: `default` · `secondary` · `ghost` · `outline` · `danger` · `link`(글자만) · `float`(캔버스 위) · `glass`(그림 위) · `plain`(카드나 목록 줄 전체가 버튼일 때. 모양은 `className`으로). size: `sm` 32px · `default` 36px · `lg` 40px · `icon` 36px · `iconSm` 24px · `iconLg` 40px · `text`.
+  - `ButtonLink` — 버튼 모양의 링크. `<Link>` 안에 `<Button>`을 넣지 않는다.
+  - `ChoiceButton` — 여럿 중 고르는 버튼. look: `card` · `cell` · `chip` · `tab` · `row`. 상태는 `selected`로 주고 `aria-*`도 함께 적는다.
+- `Card`, `Input`, `Label`, `Textarea`, `EmptyState`도 비슷한 것을 새로 만들지 않고 가져다 쓴다.
 - **주요 버튼은 화면(또는 패널)당 하나.** 나머지는 secondary/ghost/outline.
-- **선택 상태**(라디오 카드·탭·칩)는 한 가지 모양으로 통일:
-  `border-[var(--accent)] bg-[var(--accent)]/10 ring-1 ring-[var(--accent)]` + 라벨 `font-semibold text-[var(--accent)]`.
-  선택 안 됨: `border-[var(--border)] hover:bg-[var(--surface-2)]`. 색만으로 구분하지 않도록 굵기·링을 함께 바꾼다.
+- **선택 상태**는 `ChoiceButton`이 [selected](lib/ui/selected.ts)의 모양을 입힌다. 버튼이 아닌 라디오 `label`이나 링크는 같은 함수를 직접 쓴다.
+  - `choiceCard(on)` — 그림이나 여러 줄이 든 카드. 카드 이름만 굵게 accent로 바꾼다.
+  - `choice(on)` — 짧은 글자 선택지(라디오·프리셋).
+  - `chip(on)` — 필터 칩(`rounded-full`). 테두리 대신 링이라 눌러도 크기가 그대로다.
+  - 선택 배경은 `/10`까지만. `/15`에서는 accent 글자 대비가 4.2:1로 떨어진다.
+  - `tab(on)` — `surface-2` 바탕의 탭 막대에서 고른 탭만 `surface` + `shadow-sm` + accent 글자.
+  - `row(on)` — 옆 메뉴와 목록 줄.
 - **선택지 그룹**은 `role="radiogroup"` + 각 항목 `role="radio" aria-checked`. 토글은 스위치 모양 + 텍스트 상태.
 - **이미지 카드:** 이미지(`object-cover object-top`, 비율 고정 `aspect-square`·`aspect-[3/4]`) → 제목 → 2줄 설명(`line-clamp-2`). 이미지가 없으면 같은 크기의 `surface-2` 자리표시("예시 준비 중")로 레이아웃을 유지한다.
 - **번호가 있는 설정 패널:** `01. 제목` 형식, 섹션 사이는 `divide-y divide-[var(--foreground)]/15` 또는 `border-t border-[var(--foreground)]/15 pt-3`. 패널 머리에 "초기화" 같은 보조 동작.
 - **접히는 패널·드로어:** 펼친 높이는 화면에 맞춰 제한(`max-h-[min(56dvh,30rem)]` 류)하고 내부 스크롤. 작업실 생성 설정 서랍은 접힌 상태에서 요약 문구를 두지 않는다(QA-05).
-- **상태 표시:** 로딩은 버튼 안 문구 변경 + 비활성, 긴 작업은 진행 오버레이. 빈 상태는 다음 행동을 알려 주는 한 줄 + 버튼. 오류는 `friendly-error` 문구로 토스트(sonner) 또는 인라인.
+- **상태 표시:** 로딩은 버튼 안 문구 변경 + 비활성, 긴 작업은 진행 오버레이. 빈 상태는 `EmptyState`(4장 정렬). 오류는 `friendly-error` 문구로 토스트(sonner) 또는 인라인.
 - **다이얼로그:** 포커스 가두기(`lib/ui/use-dialog-focus.ts`), Esc로 닫기, 첫 입력에 포커스. 브라우저 `alert`/`confirm`을 쓰지 않는다. 확인만 받는 창은 `components/ui/confirm-dialog.tsx`의 `useConfirm()`을 쓴다(처음 포커스는 취소, 삭제처럼 되돌릴 수 없으면 `tone: "danger"`).
 - **알림 수단:** 지나가는 알림은 토스트(sonner), 입력 오류는 그 자리 인라인, 확인이 필요한 동작은 확인 창, 긴 작업은 진행 UI. 결제 팝업과 이탈 확인(`beforeunload`)만 브라우저 동작으로 둔다.
 - **외부 결제창은 팝업**으로 먼저 연다. [PayApp 버튼](components/payments/payapp-button.tsx)은 팝업이 차단되면 같은 탭에서 결제를 이어간다.
@@ -112,9 +130,11 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 
 ### 정렬 (개편)
 
-- **기본은 왼쪽 정렬.** 페이지 제목, 히어로 문구, 섹션 제목, 설명, 폼, 빈 상태, 다이얼로그, 요금제 설명 모두 `text-left`·`items-start`.
+- **기본은 왼쪽 정렬.** 페이지 제목, 히어로 문구, 섹션 제목, 설명, 폼, 다이얼로그, 요금제 설명 모두 `text-left`·`items-start`.
 - **가운데 정렬은 카드 리스트업에만.** 카드 그리드·가로 스크롤 목록 자체를 컨테이너 안에서 가운데 두는 것(`mx-auto`, `justify-center`)과, 카드 안의 짧은 캡션은 가운데 정렬해도 된다. 카드 밖의 글은 가운데 정렬하지 않는다.
 - 푸터의 사업자 정보도 왼쪽 정렬로 맞춘다.
+- **빈 화면은 가운데.** 보여 줄 것이 없을 때는 항상 [EmptyState](components/ui/empty-state.tsx)를 쓴다. 페이지 전체가 비면 아이콘·제목·설명·다음 행동을 넣고, 패널 안 목록이 비면 한 줄만 넣는다.
+- **그 밖에 가운데로 두는 것:** 결제 대기 창과 '이어서 생성' 창의 문구, 파일을 놓는 칸, 게임이 있는 생성 대기 창, 전체 폭 버튼 바로 아래의 한 줄, 로그인 브랜드 면의 로고 묶음.
 - 버튼 묶음은 글의 정렬을 따라 왼쪽에 둔다. 모바일 하단 고정 버튼만 전체 폭.
 
 ## 5. 이미지 (개편)
@@ -158,8 +178,8 @@ Tailwind 예:
 ## 8. 접근성 · 완료 전 확인
 
 접근성:
-- 본문 대비 4.5:1 이상, `--muted` 글자는 `--surface`/`--background` 위에서만. 그라데이션·이미지 위 글자는 가장 밝은 지점 기준.
-- 모든 조작 요소는 키보드로 닿고 `focus-visible:ring-2 ring-[var(--accent)]/50`이 보인다.
+- 본문 대비 4.5:1 이상, `--muted` 글자는 `--surface`/`--background`/`--surface-2` 위에서만. 그라데이션·이미지 위 글자는 가장 밝은 지점 기준.
+- 모든 조작 요소는 키보드로 닿고 초점이 보인다. 공통 컴포넌트는 `focus-visible:ring-2 ring-[var(--accent)]/50`, 그 밖의 링크·버튼은 `globals.css`의 기본 테두리(accent 2px)를 쓴다. `outline-none`만 적고 끝내지 않는다.
 - 이미지는 의미가 있으면 `alt`, 장식이면 `alt=""`. 장식 아이콘은 `aria-hidden`.
 - `disabled`는 `opacity-50` + 이유를 근처 문구로 알려 준다.
 
@@ -172,16 +192,18 @@ Tailwind 예:
 
 ## 9. 개편 적용 현황
 
-2026-12-18 소스 대조 기준이다(`scripts/test-design-system.cjs`·`test-design-system-ui.cjs`가 지킨다). 2026-11-28에 정한 개편 목표는 유지한다. 화면을 고칠 때 해당 항목부터 맞추고 [동기화 체크리스트](docs/rebuild/features/design-system/README.md#개편-동기화)와 이 표를 함께 갱신한다.
+2026-12-27 소스 대조 기준이다(`scripts/test-design-system.cjs`·`test-design-system-ui.cjs`가 지킨다). 화면을 고칠 때 남은 항목부터 맞추고 [동기화 체크리스트](docs/rebuild/features/design-system/README.md#개편-동기화)와 이 표를 함께 갱신한다. 이번 변경 내용은 [토큰 전환 기록](docs/rebuild/features/design-system/2026-12-27-token-sync.md).
 
-| 항목 | 현재 코드 | 목표 |
+| 항목 | 상태 | 현재 코드 |
 | --- | --- | --- |
-| 색상 | [CSS](app/globals.css)의 `:root` 16개 값은 2장과 일치한다. 로그인·가입은 토큰만 쓴다. 그 밖의 `app`·`components` TSX에 `black`/`white` 유틸리티 64줄(30개 파일), 16진수 직접 지정 41줄(15개 파일)이 남아 있다. | 같은 값도 역할별 토큰으로 참조 |
-| 글꼴 | [루트 레이아웃](app/layout.tsx)의 Geist를 `--font-sans`에 연결 | Pretendard 자체 호스팅 |
-| 버튼·입력 | [Button](components/ui/button.tsx)·[Input](components/ui/input.tsx)·[Textarea](components/ui/textarea.tsx)는 `rounded-md`, 작은 버튼은 `rounded`. 호출부의 중복 `rounded-md`는 지웠다. 공통 컴포넌트를 쓰지 않는 버튼(작업실 도구 막대의 캡슐 등)은 화면별 검수 대상 | 기본 `rounded-md`, 작은 버튼 `rounded` |
-| 카드 | [Card](components/ui/card.tsx)는 `rounded-lg`. 화면에서 직접 쓴 `rounded-2xl`·`rounded-3xl`이 58줄(33개 파일) 남아 있다. | `rounded-lg` |
-| 자간 | [요금제](<app/(app)/pricing/page.tsx>)까지 포함해 화면의 넓은 자간을 제거했다. | `tracking-normal` 또는 `tracking-tight` |
-| 그라데이션 | [홈 피드](components/home/composition-feed.tsx)의 호버 오버레이와 "운영 예시" 표시는 `--gradient-scrim`·`--foreground` 80%를 쓴다. | `--foreground` 투명도 단계 |
-| 정렬 | [푸터](components/footer.tsx) 사업자 정보는 왼쪽 정렬이다. 로그인·가입의 폼 쪽 문구는 왼쪽 정렬이고, 로그인 브랜드 면의 로고와 그 아래 한 줄만 가운데다. [요금제](<app/(app)/pricing/page.tsx>)와 결제 결과는 왼쪽으로 맞췄다. 빈 상태 등에 가운데 정렬 문구가 남아 있다(`text-center` 35줄, 25개 파일 — 카드 캡션 포함). | 카드 목록·짧은 캡션 외 왼쪽 정렬 |
-| 이미지 | [홈 예시 카드](lib/home/example-feed.ts)는 WebP, 상세·대표 이미지는 JPG다. 스타일 썸네일 17개와 예시 캐릭터 3개도 JPG다. | 표시용은 고화질 WebP. 모델 입력과 생성 결과는 5장 기준 유지 |
-| 별점·후기·알약 라벨·이모지 | 화면별 검수 필요 | 3장의 금지 요소 제거. 운영 예시 등 출처 표시는 유지 |
+| 색상 | 적용 | 화면의 직접 색 0곳(예외 목록 제외). [CSS](app/globals.css)의 색 토큰 25개가 2장 표와 같다. |
+| 버튼·입력 | 적용 | 공통 컴포넌트와 직접 만든 버튼 모두 6px, 작은 것은 4px. |
+| 카드·창 | 적용 | 카드·패널 8px, 창 12px. `rounded-2xl`·`rounded-3xl` 0곳. |
+| 자간 | 적용 | 넓은 자간 0곳. |
+| 그라데이션 | 적용 | 홈 피드 오버레이는 `--gradient-scrim`. |
+| 정렬 | 적용 | 빈 화면은 `EmptyState`로 모두 가운데, 나머지 글은 왼쪽. 예외는 4장. |
+| 선택 상태 | 적용 | `ChoiceButton`과 `lib/ui/selected.ts` 하나로 통일. |
+| 이모지 | 적용 | 시연 모드 문구의 이모지를 지웠다. "★내 자세"의 ★는 저장 묶음 이름이라 둔다. |
+| 공통 버튼 | 적용 | 화면에 직접 쓴 `<button>` 0곳. 모두 `Button`·`ButtonLink`·`ChoiceButton`. |
+| 글꼴 | 적용 | Pretendard Variable 자체 호스팅(`app/fonts/pretendard`). |
+| 이미지 | 일부 | [홈 예시 카드](lib/home/example-feed.ts)는 WebP. 상세·대표 이미지, 스타일 썸네일 17개, 예시 캐릭터 3개는 JPG. |

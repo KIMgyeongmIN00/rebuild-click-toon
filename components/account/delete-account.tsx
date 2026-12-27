@@ -30,9 +30,9 @@ export function DeleteAccount() {
     window.location.replace("/?deleted=1");
   }
 
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="text-xs text-[var(--muted)] underline underline-offset-2 hover:text-[var(--danger)]">회원 탈퇴</button>;
+  if (!open) return <Button variant="link" size="text" type="button" onClick={() => setOpen(true)} className="underline hover:text-[var(--danger)]">회원 탈퇴</Button>;
   return (
-    <section aria-labelledby="delete-title" className="space-y-3 rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger)]/5 p-4 text-sm">
+    <section aria-labelledby="delete-title" className="space-y-3 rounded-lg border border-[var(--danger)]/30 bg-[var(--danger)]/5 p-4 text-sm">
       <h3 id="delete-title" className="font-semibold">회원 탈퇴</h3>
       <ul className="space-y-1 text-xs leading-relaxed text-[var(--muted)]">
         <li>· 탈퇴하면 계정과 저장한 작품 정보가 삭제돼요. 이미지 파일은 순차적으로 정리되며 복구할 수 없어요.</li>

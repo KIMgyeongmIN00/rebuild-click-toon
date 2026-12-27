@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isAdmin } from "@/lib/auth/admin";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
+import { choice } from "@/lib/ui/selected";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "AI 사용량" };
@@ -165,7 +167,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
             className="h-10 rounded-md" />
         </div>
         <Button type="submit" className="h-10">조회</Button>
-        {(lookupId || invalidId) && <Link href="/admin/ai-usage" prefetch={false} className={`inline-flex min-h-10 items-center rounded px-2 text-sm underline underline-offset-4 ${focus}`}>전체 조회</Link>}
+        {(lookupId || invalidId) && <ButtonLink variant="link" size="text" href="/admin/ai-usage" prefetch={false} className="min-h-10 px-2 text-sm underline">전체 조회</ButtonLink>}
         {invalidId && <p id="ai-lookup-error" role="alert" className="w-full text-sm text-[var(--danger)]">36자리 ID를 입력해 주세요.</p>}
       </form>
 
@@ -175,17 +177,17 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
             <h2 id="ai-summary-title" className="text-lg font-semibold">기간별 집계</h2>
             <nav aria-label="집계 기간" className="flex flex-wrap gap-2">
               {periods.map((period) => (
-                <Link key={period} href={`/admin/ai-usage?days=${period}`} prefetch={false}
+                <ButtonLink variant="outline" size="lg" key={period} href={`/admin/ai-usage?days=${period}`} prefetch={false}
                   aria-current={days === period ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-md border px-3 text-sm ${focus} ${days === period ? "border-[var(--accent)] bg-accent/10 font-semibold text-[var(--accent)]" : "border-[var(--border)] hover:bg-[var(--surface-2)]"}`}>
+                  className={`px-3 ${choice(days === period)}`}>
                   {period === 1 ? "24시간" : `${period}일`}
-                </Link>
+                </ButtonLink>
               ))}
             </nav>
           </div>
           {summary?.error ? <p role="alert" className="text-sm text-[var(--danger)]">기간 집계를 불러오지 못했습니다.</p>
             : summaryRows.length ? <UsageSummary rows={summaryRows} />
-            : <p className="text-sm text-[var(--muted)]">이 기간에 기록된 AI 호출이 없습니다.</p>}
+            : <EmptyState>이 기간에 기록된 AI 호출이 없습니다.</EmptyState>}
         </section>
       )}
 
@@ -197,7 +199,7 @@ export default async function AdminAiUsagePage({ searchParams }: { searchParams:
           </div>
           {recent?.error ? <p role="alert" className="text-sm text-[var(--danger)]">호출 기록을 불러오지 못했습니다.</p>
             : recent?.data?.length ? <ul className="space-y-3">{recent.data.map((event) => <CallDetail key={event.id} event={event} />)}</ul>
-            : <p className="text-sm text-[var(--muted)]">표시할 호출 기록이 없습니다.</p>}
+            : <EmptyState>표시할 호출 기록이 없습니다.</EmptyState>}
         </section>
       )}
     </main>

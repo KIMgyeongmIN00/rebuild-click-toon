@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { estimateKnownCostUsd, RATE_VERSION } from "@/lib/generation/estimated-cost";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export default async function AdminGenerationsPage() {
       </div>
       {audits.error && <p role="status">사용량 기록을 불러오지 못했습니다. 마이그레이션 상태를 확인해 주세요.</p>}
       {response.error ? <p role="alert">작업 현황을 불러오지 못했습니다.</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
+        <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
           <table className="w-full text-left text-sm">
             <thead><tr><th className="p-3">작업 ID</th><th>상태</th><th>종류</th><th>제공사 / 모델</th><th>시도</th><th>토큰</th><th>부분 비용</th><th>생성 시각</th><th>최종 변경</th></tr></thead>
             <tbody>{(response.data ?? []).map((row) => {
@@ -46,7 +47,7 @@ export default async function AdminGenerationsPage() {
               <td>{row.created_at}</td><td>{row.updated_at}</td>
             </tr>; })}</tbody>
           </table>
-          {!response.data?.length && !response.error && <p className="p-4">생성 작업이 없습니다.</p>}
+          {!response.data?.length && !response.error && <EmptyState className="border-0">생성 작업이 없습니다.</EmptyState>}
         </div>
       )}
     </main>

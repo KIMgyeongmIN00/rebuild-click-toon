@@ -1,6 +1,7 @@
 "use client";
 
 import type { PoseState } from "@/types/pose";
+import { ChoiceButton } from "@/components/ui/choice-button";
 
 type Light = PoseState["light2d"];
 /** Positions on the 2D light pad: x left..right, y bottom..top, relative to the frame. */
@@ -17,8 +18,8 @@ export function LightPresets({ light, onChange, disabled }: { light: Light; onCh
       {LIGHT_PRESETS.map((preset) => {
         const active = preset.light.x === light.x && preset.light.y === light.y && preset.light.intensity === light.intensity;
         return (
-          <button key={preset.id} type="button" disabled={disabled} aria-pressed={active} onClick={() => onChange({ ...light, ...preset.light })}
-            className={`rounded-lg px-1 py-2 text-[11px] transition disabled:opacity-40 ${active ? "bg-[var(--accent)]/15 text-[var(--accent)]" : "bg-[var(--surface-2)] hover:bg-[var(--accent)]/10"}`}>{preset.label}</button>
+          <ChoiceButton look="cell" selected={active} key={preset.id} type="button" disabled={disabled} aria-pressed={active} onClick={() => onChange({ ...light, ...preset.light })}
+            className="px-1">{preset.label}</ChoiceButton>
         );
       })}
     </div>

@@ -39,7 +39,7 @@ export async function HomeFaq() {
   return (
     <section aria-labelledby="faq-title" className="space-y-4">
       <h2 id="faq-title" className="text-lg font-semibold">자주 묻는 질문</h2>
-      <div className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
         {items.map((item) => (
           <details key={item.q} className="group px-5 py-4">
             <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">

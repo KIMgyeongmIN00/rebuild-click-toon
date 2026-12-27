@@ -52,9 +52,9 @@ export function BusyOverlay({ title, detail, expected, finish }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,20,0.62)] p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--backdrop)] p-4 backdrop-blur-[2px]">
       <div ref={panel} tabIndex={-1} role="alertdialog" aria-modal="true" aria-busy={!finish} aria-labelledby="busy-title" aria-describedby="busy-detail" onKeyDown={trapTab}
-        className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl bg-[var(--background)] px-6 py-8 text-center shadow-2xl outline-none">
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl bg-[var(--background)] px-6 py-8 text-center shadow-2xl outline-none">
         {finish ? (
           <div className="space-y-1" role="status">
             <h2 id="busy-title" className={`text-base font-semibold ${finish.tone === "done" ? "text-[var(--accent)]" : ""}`}>{finish.title}</h2>

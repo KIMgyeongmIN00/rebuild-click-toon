@@ -177,7 +177,7 @@
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
 | [cloudflare-env-guard](../../../scripts/test-cloudflare-env-guard.cjs) | 순수 계산 | 배포 비밀값 | 배포 파일에 비밀값이 남아 있으면 거절 | 1 |
-| [design-system](../../../scripts/test-design-system.cjs) | 소스 검사 | 디자인 규칙 | 색·간격·모서리 값이 DESIGN.md와 같은지 확인 | 13 |
+| [design-system](../../../scripts/test-design-system.cjs) | 소스 검사 | 디자인 규칙 | 토큰이 DESIGN.md와 같은지, 화면에 직접 색이 없는지, 버튼이 공통 컴포넌트인지, 모서리·대비·글꼴 기준을 지키는지 확인 | 21 |
 | [friendly-error](../../../scripts/test-friendly-error.cjs) | 순수 계산 | 안내 문구 | 오류 코드별 문구와 내부 메시지 미노출 확인 | 7 |
 | [sentry-browser](../../../scripts/test-sentry-browser.cjs) | 실제 SDK+메모리 전송 | `analytics_consent` | 동의 전·후·철회별 전송 건수 비교 | 2 |
 | [sentry-failures](../../../scripts/test-sentry-failures.cjs) | 소스 검사, 모듈+대역 | 오류 목록 | 돈·작업 경로의 실패가 보고 목록에 있는지 확인 | 3 |
