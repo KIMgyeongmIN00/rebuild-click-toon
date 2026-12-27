@@ -16,7 +16,7 @@ test("AUTH-01 each API route and method has an access category", () => {
     for (const method of methods) routes.push(method + " " + file.replace("/route.ts", ""));
   }
   // Three methods are introduced on the separate payment and queue branches.
-  const additions = ["GET payments/plans", "POST jobs/failed", "POST jobs/publish"];
+  const additions = ["GET payments/plans", "GET policy", "POST admin/policy", "POST jobs/failed", "POST jobs/publish"];
   const expected = Object.values(policy).flat().filter(spec => !additions.includes(spec) || routes.includes(spec));
   assert.deepEqual(routes.sort(), expected.sort());
 });

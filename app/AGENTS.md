@@ -17,6 +17,7 @@ Next.js App Router. 화면 조각은 `components/`, 계산·외부 연동은 `li
 | `characters/pose-inspector/`, `characters/rig-lab/` | 개발용 리그 점검 화면. 메뉴에 노출하지 않는다 |
 | `layout.tsx` | 루트: 메타데이터(`lib/seo/site.ts`), 글꼴, Analytics, 쿠키 동의, Toaster |
 | `sitemap.ts`, `robots.ts`, 아이콘·OG 이미지 | SEO |
+| `llms.txt/route.ts` | AI 검색용 서비스 요약. 가격과 무료 횟수는 DB에서 읽는다 |
 
 ## 규칙
 - 로그인 보호는 루트 `proxy.ts`(Next 16의 middleware). 공개 경로 `PUBLIC_PREFIXES`: `/`, `/login`, `/signup`, `/auth`, `/workshop`, `/characters`, `/policy`, `/pricing`, `/studio/new-rig`, `/feed`, `/creators`. `/charge`는 이 경로만 예외로 공개하며 `/pricing`으로 이동한다. `/charge/success`와 `/charge/fail`은 로그인이 필요하다. API는 matcher에서 빠져 있어 각 라우트가 스스로 인증한다.

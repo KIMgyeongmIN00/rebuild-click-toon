@@ -11,6 +11,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { isExampleImage } from "@/lib/characters/example-files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,8 +57,10 @@ export async function GET() {
 }
 
 // 멀티 시점(정면/옆면/뒷면) + 추가자료 업로드로 캐릭터 생성.
+// 하루 등록 횟수(service_policy.character_daily_limit)를 쓴다. 클릭툰 예시 캐릭터는 세지 않는다.
 // FormData: front?, side?, back? (File), extra (File, 다중), thumb? (File), name, meta(JSON)
 export async function POST(req: NextRequest) {
+  let release: (() => Promise<void>) | null = null;
   try {
     const user = await getSessionUser();
     if (!user)
@@ -108,6 +111,19 @@ export async function POST(req: NextRequest) {
     const meta = parseMeta(metaRaw);
     if (!meta) return NextResponse.json({ error: FRIENDLY.characterMeta }, { status: 400 });
     const sb = serverSupabase();
+
+    const isExample = views.length === 1 && views[0].kind === "front" && extras.length === 0 && await isExampleImage(views[0].file);
+    if (!isExample) {
+      const reserved = await sb.rpc("reserve_character_registration", { p_owner: user.id });
+      if (reserved.error?.message.includes("DAILY_CHARACTER_LIMIT"))
+        return NextResponse.json({ error: FRIENDLY.characterDaily, code: "DAILY_CHARACTER_LIMIT" }, { status: 429 });
+      if (reserved.error) throw reserved.error;
+      release = async () => {
+        const { error } = await sb.rpc("release_character_registration", { p_owner: user.id, p_started_at: reserved.data });
+        if (error) logFailure("character registration release", error);
+      };
+    }
+
     const storagePrefix = nanoid(12); // 스토리지 경로용 (characters.id는 DB uuid)
 
     async function upload(file: File, label: string): Promise<string> {
@@ -150,6 +166,7 @@ export async function POST(req: NextRequest) {
       .select("*")
       .single();
     if (insert.error) throw insert.error;
+    release = null; // The character exists from here on.
     const characterId = insert.data.id as string;
 
     if (assets.length) {
@@ -164,6 +181,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ character: insert.data });
   } catch (e) {
+    await release?.();
     logFailure("characters", e);
     return NextResponse.json(
       { error: FRIENDLY.internal },

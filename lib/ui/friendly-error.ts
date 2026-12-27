@@ -24,8 +24,8 @@ export const FRIENDLY = {
   agreementsRequired: "필수 약관에 동의한 뒤 이용할 수 있어요. 화면을 새로고침해 주세요.",
   login: "로그인이 풀렸어요. 다시 로그인한 뒤 시도해 주세요.",
   inProgress: "이미 만들고 있는 이미지가 있어요. 끝나면 다시 시도해 주세요.",
-  hourlyGeneration: "새 이미지는 1시간에 3번까지 만들 수 있어요. 잠시 쉬었다가 다시 시도해 주세요.",
-  quota: "생성할 수 있는 횟수를 모두 썼어요. 무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요.",
+  hourlyGeneration: "최근 1시간에 만들 수 있는 횟수를 모두 썼어요. 잠시 쉬었다가 다시 시도해 주세요.",
+  quota: "생성할 수 있는 횟수를 모두 썼어요. 무료 생성은 쓴 뒤 시간이 지나면 1회씩 다시 채워져요.",
   unavailable: "지금은 이미지를 만들 수 없어요. 잠시 후 다시 시도해 주세요.",
   retryLimit: "이 이미지는 다시 만들기 횟수를 모두 썼어요.",
   retryNotReady: "완성된 이미지만 다시 만들 수 있어요.",
@@ -39,13 +39,14 @@ export const FRIENDLY = {
   poseNoPerson: "사진에서 사람의 자세를 찾기 어려워요. 전신이 잘 보이는 다른 사진은 없나요?",
   poseFileType: "JPEG, PNG, WebP 형식의 10MB 이하 사진을 골라 주세요.",
   poseTooLarge: "사진이 너무 커요. 더 작은 사진으로 시도해 주세요.",
-  poseHourly: "사진 분석은 1시간에 3번까지 할 수 있어요. 잠시 후 다시 시도해 주세요.",
+  poseHourly: "최근 1시간에 할 수 있는 사진 분석을 모두 썼어요. 잠시 후 다시 시도해 주세요.",
   poseInProgress: "이미 사진을 분석하고 있어요. 잠시만 기다려 주세요.",
   poseUnavailable: "지금은 사진 분석을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
   /** Joint card: a typed position the hand or foot cannot reach. */
   jointOutOfReach: "그 위치까지 닿지 않아요",
   poseApplyFailed: "분석한 포즈를 적용하지 못했어요. 다시 시도해 주세요.",
   characterSave: "캐릭터를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  characterDaily: "오늘 등록할 수 있는 캐릭터를 모두 등록했어요. 하루가 지나면 다시 등록할 수 있어요.",
   characterInput: "이름과 캐릭터 이미지를 확인해 주세요.",
   characterNotFound: "캐릭터를 찾지 못했어요. 목록에서 다시 선택해 주세요.",
   captureFailed: "화면을 이미지로 저장하지 못했어요. 다시 시도해 주세요.",
@@ -75,8 +76,8 @@ export const FRIENDLY = {
 
   deletedCharacter: "삭제된 캐릭터가 있어서 그 자리는 비워 두었어요. 캐릭터를 다시 골라 주세요.",
   quotaTitle: "지금은 생성할 수 없어요",
-  quotaPose: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 포즈 생성 단가는 요금제에서 확인해 주세요.",
-  quotaConcept: "무료 생성은 쓴 시점에서 24시간이 지나면 1회씩 다시 채워져요. 컨셉아트 생성 단가는 요금제에서 확인해 주세요.",
+  quotaPose: "무료 생성은 쓴 뒤 시간이 지나면 1회씩 다시 채워져요. 포즈 생성 단가는 요금제에서 확인해 주세요.",
+  quotaConcept: "무료 생성은 쓴 뒤 시간이 지나면 1회씩 다시 채워져요. 컨셉아트 생성 단가는 요금제에서 확인해 주세요.",
   copyFailed: "복사하지 못했어요. 직접 선택해서 복사해 주세요.",
 
   // Photo to pose
@@ -167,6 +168,7 @@ export function friendlyResponseError(kind: FriendlyKind, status: number, code?:
   }
   switch (code) {
     case "QUOTA_EXCEEDED": return FRIENDLY.quota;
+    case "DAILY_CHARACTER_LIMIT": return FRIENDLY.characterDaily;
     case "HOURLY_GENERATION_LIMIT": return FRIENDLY.hourlyGeneration;
     case "GENERATION_IN_PROGRESS": return FRIENDLY.inProgress;
     case "GENERATION_UNAVAILABLE": return FRIENDLY.unavailable;

@@ -43,3 +43,7 @@
 0028 [저장 자세 접근과 작품 연결](0028_saved_pose_access.sql)은 저장 자세·모음·좋아요를 서버 전용으로 바꾸고, 작품을 지우면 연결한 자세를 구도만 공개로 낮춘다. `migrations/0015`·`0016`만 있으면 0026·0027과 관계없이 먼저 적용할 수 있고 앱 변경이 필요 없다. 적용할 때 이미 지운 작품을 가리키는 자세도 정리하므로, 먼저 대상 건수를 조회해 확인받는다. 로컬에서만 검증했다.
 
 0029 [쓰지 않는 열과 함수 삭제](0029_drop_unused_columns.sql)는 `wallets.free_balance`·`free_refilled_at`, `job_outbox.payload`, `job_delivery_failures.dlq_id`와 `creator_works`를 지운다. 0010·0022·0023 다음이면 되고 앱 변경은 필요 없다. 0030 [색인 작업의 `source_revision` 삭제](0030_drop_index_source_revision.sql)는 0019만 있으면 된다. 둘 다 사용자가 승인한 예외적인 삭제이며 **적용하면 백업 없이는 값을 되돌릴 수 없다.** 적용 직전에 백업을 확인하고, 운영 앱이 `creator_works_page_v2`를 쓰는 버전인지 확인한다. 지운 이름을 읽는 0004·0005·0012·0014·0019의 검증 SQL은 적용한 뒤에는 실패하므로 다시 돌리지 않는다. 로컬에서만 검증했다.
+
+0031 [정책 값 표](0031_service_policy.sql)는 단가·회복 시간·시간당 횟수·다시 만들기 횟수를 `service_policy` 한 행으로 옮기고, 캐릭터 등록 하루 제한과 관리자 변경 함수(이력 포함)를 더한다. 0025와 **0029 다음, 앱보다 먼저** 적용한다(0029가 없으면 멈춘다). 적용만으로 바뀌는 규칙은 없다. 뒤에 `enqueue_metered_generation`·`enqueue_quality_retry`를 다시 만들 때는 숫자 대신 `current_service_policy()`를 쓴다. 로컬에서만 검증했다. [바꾸는 법](../../docs/rebuild/common/2026-12-27-service-policy.md)
+
+0032 [무료 생성 3회](0032_free_generations_3.sql)는 0031 다음이며 바뀐 약관이 든 앱 배포와 함께 적용한다. 무료 10회를 전제로 한 이전 검증 SQL은 적용한 뒤에는 실패할 수 있다. 로컬에서만 검증했다.

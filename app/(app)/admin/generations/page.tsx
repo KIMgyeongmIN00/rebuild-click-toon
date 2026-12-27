@@ -26,7 +26,6 @@ export default async function AdminGenerationsPage() {
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <div><h1 className="text-2xl font-semibold">생성 작업 현황</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">최근 100개 작업 · 새로고침 시 갱신됩니다. 비용은 보고된 토큰의 부분 추정치이며 청구액이 아닙니다. 기준: {RATE_VERSION}</p>
-        <Link prefetch={false} href="/admin/ai-usage" className="mt-3 inline-flex min-h-10 items-center rounded text-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/50">AI 사용량 보기</Link>
       </div>
       {audits.error && <p role="status">사용량 기록을 불러오지 못했습니다. 마이그레이션 상태를 확인해 주세요.</p>}
       {response.error ? <p role="alert">작업 현황을 불러오지 못했습니다.</p> : (

@@ -8,6 +8,7 @@ import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { CreditStatus } from "@/lib/quota";
+import { DEFAULT_POLICY, type ServicePolicy } from "@/lib/service-policy";
 import { feedPageQuery, type FeedSort } from "@/lib/feed/pagination";
 
 /**
@@ -21,6 +22,7 @@ export const queryKeys = {
   quota: ["quota"] as const,
   gallery: ["generations", "list"] as const,
   hourlyUsage: ["hourly-usage"] as const,
+  policy: ["service-policy"] as const,
   generation: (id: string) => ["generations", "item", id] as const,
   /** My rating of a pose result; the workshop result view and 내 작품 share it. */
   generationFeedback: (id: string) => ["generations", "feedback", id] as const,
@@ -84,7 +86,11 @@ export const galleryQuery = infiniteQueryOptions({
   getNextPageParam: (last) => last.nextBefore,
 });
 
-export type HourlyUsage = { exempt: boolean; generation: { used: number; nextAt: string | null }; reference: { used: number; nextAt: string | null } };
+/** `limit` is absent until bootstrap/0031 is applied. */
+type HourlyCount = { used: number; nextAt: string | null; limit?: number };
+export type HourlyUsage = { exempt: boolean; generation: HourlyCount; reference: HourlyCount;
+  /** Registrations in the current 24-hour window; `nextAt` is when the whole count starts over. */
+  character?: HourlyCount };
 export const hourlyUsageQuery = queryOptions({
   queryKey: queryKeys.hourlyUsage,
   queryFn: async (): Promise<HourlyUsage | null> => {
@@ -92,6 +98,14 @@ export const hourlyUsageQuery = queryOptions({
     return response.ok ? response.json() : null;
   },
   refetchInterval: 30_000,
+});
+
+/** Free-plan rules for signed-out screens. Members get their own numbers from `quotaQuery`. */
+export const policyQuery = queryOptions({
+  queryKey: queryKeys.policy,
+  queryFn: () => json<ServicePolicy>("/api/policy", () => new FriendlyError(FRIENDLY.busy)),
+  placeholderData: DEFAULT_POLICY,
+  staleTime: 5 * 60_000,
 });
 
 export type LedgerEntry = { id: string; delta: number; reason: "topup" | "generation" | "refund" | "adjust" | "free_refill" | "expire" | "revoke"; bucket?: "free" | "paid"; ref: string | null; created_at: string };

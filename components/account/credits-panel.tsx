@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Coins, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { returnHours } from "@/lib/quota";
 import { ledgerQuery, quotaQuery, type LedgerEntry } from "@/lib/data/queries";
 import { formatCredits, formatDateTime } from "./format";
 
@@ -18,7 +19,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
   const quota = quotaState.data;
   const buckets = quota ? [
     { id: "free", label: "무료 생성", balance: `${quota.free}회`, note: quota.plan.dailyFreeCredits > 0
-      ? (quota.freeRefillAt ? `다음 1회 회복 ${refillTime.format(new Date(quota.freeRefillAt))} · 쓴 만큼 24시간 뒤 1회씩, ${quota.plan.dailyFreeCredits}회까지` : `가득 찼어요 · 최대 ${quota.plan.dailyFreeCredits}회`)
+      ? (quota.freeRefillAt ? `다음 1회 회복 ${refillTime.format(new Date(quota.freeRefillAt))} · 쓴 만큼 ${returnHours(quota)}시간 뒤 1회씩, ${quota.plan.dailyFreeCredits}회까지` : `가득 찼어요 · 최대 ${quota.plan.dailyFreeCredits}회`)
       : "무료 플랜에서만 채워져요" },
     { id: "paid", label: "유료 크레딧 (이용권)", balance: formatCredits(quota.paid), note: quota.plan.periodEnd && quota.plan.kind === "paid" ? `${new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR")}까지 · 이후 소멸` : "이용권 결제로 지급" },
   ] : [];
@@ -59,7 +60,7 @@ export function CreditsPanel({ onShowPlan }: { onShowPlan: () => void }) {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-[var(--muted)]">크레딧은 유료 이용권에서만 쓰는 단위예요. 무료 생성이 남아 있으면 그것부터 쓰고, 실패한 생성은 쓴 만큼 돌려드려요. 무료 생성은 쌓이지 않고 10회까지 다시 채워져요.</p>
+        <p className="text-xs text-[var(--muted)]">크레딧은 유료 이용권에서만 쓰는 단위예요. 무료 생성이 남아 있으면 그것부터 쓰고, 실패한 생성은 쓴 만큼 돌려드려요. 무료 생성은 정해진 횟수까지만 다시 채워지고 그 이상 쌓이지 않아요.</p>
       </section>
 
       <section aria-labelledby="ledger-title" className="space-y-2">

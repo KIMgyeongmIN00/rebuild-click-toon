@@ -3,6 +3,7 @@ import { jsonLd, pageOpenGraph, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { readPlanCatalog } from "@/lib/payments/catalog";
+import { readServicePolicy } from "@/lib/server/service-policy";
 import { priceNote } from "@/lib/quota";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
@@ -11,16 +12,12 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { Button } from "@/components/ui/button";
 import { PayAppButton } from "@/components/payments/payapp-button";
 
-const TITLE = "요금제 - 무료 생성 10회(쓴 1회는 24시간 뒤 회복), 1개월 이용권 안내";
-const DESCRIPTION =
-  "클릭툰은 가입하면 무료 생성 10회를 쓸 수 있고, 쓴 1회는 24시간 뒤 다시 채워집니다. 유료 플랜은 포즈 이미지와 AI 컨셉아트를 만들 수 있는 1개월 이용권입니다. 요금과 생성 단가를 확인하세요.";
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/pricing" },
-  openGraph: pageOpenGraph("/pricing", TITLE, DESCRIPTION),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { freeGenerations, freeReturnHours } = await readServicePolicy();
+  const title = `요금제 - 무료 생성 ${freeGenerations}회(쓴 1회는 ${freeReturnHours}시간 뒤 회복), 1개월 이용권 안내`;
+  const description = `클릭툰은 가입하면 무료 생성 ${freeGenerations}회를 쓸 수 있고, 쓴 1회는 ${freeReturnHours}시간 뒤 다시 채워집니다. 유료 플랜은 포즈 이미지와 AI 컨셉아트를 만들 수 있는 1개월 이용권입니다. 요금과 생성 단가를 확인하세요.`;
+  return { title, description, alternates: { canonical: "/pricing" }, openGraph: pageOpenGraph("/pricing", title, description) };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +27,7 @@ export const dynamic = "force-dynamic";
  * are set and the viewer may pay (PAYAPP_OPEN / PAYAPP_TESTERS).
  */
 export default async function PricingPage() {
-  const [user, catalog] = await Promise.all([getSessionUser(), readPlanCatalog()]);
+  const [user, catalog, policy] = await Promise.all([getSessionUser(), readPlanCatalog(), readServicePolicy()]);
   const enabled = paymentsOpenFor(payAppConfig(), user?.email);
   // One pass at a time: while one is active, show until when instead of the buttons.
   const sb = serverSupabase();
@@ -55,7 +52,7 @@ export default async function PricingPage() {
       <div className="space-y-2 text-left">
         <p className="text-xs font-semibold text-[var(--accent)]">PRICING</p>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">요금제</h1>
-        <p className="text-sm text-[var(--muted)]">가입하면 무료 생성 10회를 쓸 수 있어요. 1회를 쓰면 그 1회는 24시간 뒤 다시 채워져요. 유료 플랜은 자동 갱신 없는 1개월 이용권이고, 크레딧으로 생성해요.</p>
+        <p className="text-sm text-[var(--muted)]">가입하면 무료 생성 {policy.freeGenerations}회를 쓸 수 있어요. 1회를 쓰면 그 1회는 {policy.freeReturnHours}시간 뒤 다시 채워져요. 유료 플랜은 자동 갱신 없는 1개월 이용권이고, 크레딧으로 생성해요.</p>
       </div>
       {!catalog ? <p role="status" className="text-left">{FRIENDLY.planInfo}</p> : <>
         <ul className="grid gap-4 sm:grid-cols-3">
@@ -80,7 +77,7 @@ export default async function PricingPage() {
         </p>
       </>}
       <div className="rounded-lg bg-[var(--surface)] p-5 text-left text-sm">
-        <p>무료 플랜은 결제 없이 무료 생성 10회를 쓸 수 있어요. 포즈 생성 · 컨셉아트 모두 1회씩 쓰고, 쓴 1회는 24시간 뒤 다시 채워져요.</p>
+        <p>무료 플랜은 결제 없이 무료 생성 {policy.freeGenerations}회를 쓸 수 있어요. 포즈 생성 · 컨셉아트 모두 1회씩 쓰고, 쓴 1회는 {policy.freeReturnHours}시간 뒤 다시 채워져요.</p>
         <Link href="/workshop" className="mt-3 inline-block rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">바로 만들어 보기</Link>
       </div>
     </main>

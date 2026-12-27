@@ -94,6 +94,8 @@
 | [feed-card-box](../../../scripts/test-feed-card-box.cjs) | 모듈+대역 | 공개 응답 | 비율별 카드 크기, 열 수별 CSS 위치, 공개 응답 항목 비교 | 5 |
 | [feed-count-keys](../../../scripts/test-feed-count-keys.cjs) | 모듈+대역, 소스 검사 | 사용 횟수 조회 | 피드 길이별 요청 키 개수 비교 | 7 |
 | [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지 | 정렬별 다음 페이지 값과 중복 제거 비교 | 9 |
+| [character-limit](../../../scripts/test-character-limit.cjs) | API+대역 | `service_policy.character_daily_limit`, `app_metadata.role` | 등록 전 횟수 사용, 초과 시 저장 0건, 실패 시 반환, 예시 파일만 제외, 관리자만 정책 변경 | 5 |
+| [service-policy](../../../scripts/test-service-policy.cjs) | 모듈+대역, 소스 검사 | `service_policy`, `plans.daily_free_credits` | 1분 보관, 실패·잘못된 값이면 마지막 값, 화면 코드에 정책 숫자 0건 | 3 |
 | [home-feed-ssr](../../../scripts/test-home-feed-ssr.cjs) | 모듈+대역, 소스 검사 | 홈 첫 피드 | 비회원·회원별 첫 HTML 항목, DB 오류·지연, 캐시하지 않음, 순서 유지 확인 | 6 |
 | [feed-suggestions](../../../scripts/test-feed-suggestions.cjs) | 순수 계산 | 검색 추천 | 검색어별 추천 순서 비교 | 5 |
 | [home-compositions](../../../scripts/test-home-compositions.cjs) | 순수 계산 | 홈 구도 | 카드 연결 대상과 인원별 장면 비교 | 3 |

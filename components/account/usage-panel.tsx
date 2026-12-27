@@ -9,7 +9,7 @@ import { ResultThumb } from "@/components/result-thumb";
 import { quotaQuery, usageHistoryQuery, type UsageItem } from "@/lib/data/queries";
 import { PAINT_STYLES, type PaintStyle } from "@/lib/pose/paint-styles";
 import { friendlyGenerationFailure } from "@/lib/ui/friendly-error";
-import { generationsLeft, priceNote } from "@/lib/quota";
+import { generationsLeft, priceNote, returnHours } from "@/lib/quota";
 import { formatCredits, formatDateTime } from "./format";
 
 const STATUS = {
@@ -54,13 +54,15 @@ export function UsagePanel() {
         <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-medium"><Gift size={14} className="text-[var(--accent)]" aria-hidden="true" /> {quota ? `${quota.plan.name} 플랜` : "플랜"}</p>
           <p className="text-sm font-semibold">{!quota ? "—" : quota.unlimited ? "포즈 생성 · 컨셉아트 무제한" : quota.plan.kind === "free" || quota.paid === 0 ? `무료 생성 ${quota.free}회 남음` : `보유 ${quota.paid.toLocaleString("ko-KR")} 크레딧 · 포즈 생성 ${generationsLeft(quota)}회분`}</p>
-          <p className="text-xs text-[var(--muted)]">{!quota || quota.unlimited ? null : quota.plan.kind === "free" ? "무료 생성은 최대 10회이고, 쓴 만큼 24시간 뒤 1회씩 다시 채워져요." : `${priceNote(quota)}이 차감돼요.`}</p>
+          <p className="text-xs text-[var(--muted)]">{!quota || quota.unlimited ? null : quota.plan.kind === "free" ? `무료 생성은 최대 ${quota.plan.dailyFreeCredits}회이고, 쓴 만큼 ${returnHours(quota)}시간 뒤 1회씩 다시 채워져요.` : `${priceNote(quota)}이 차감돼요.`}</p>
         </div>
         <div className="space-y-1 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <p className="text-xs font-medium">시간당 횟수 · 이미지 생성</p>
           <HourlyUsage kind="generation" />
           <p className="pt-1 text-xs font-medium">시간당 횟수 · 사진 분석</p>
           <HourlyUsage kind="reference" />
+          <p className="pt-1 text-xs font-medium">하루 횟수 · 캐릭터 등록</p>
+          <HourlyUsage kind="character" />
         </div>
       </section>
 

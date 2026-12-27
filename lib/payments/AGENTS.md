@@ -2,8 +2,10 @@
 
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
+아래 숫자는 현재 값이다. 값은 DB에서 바꾼다([위치와 절차](../../docs/rebuild/common/2026-12-27-service-policy.md)). 화면 코드에 숫자를 적지 않는다.
+
 ## 사용자에게 보이는 규칙
-- **무료 생성**: "무료 생성 10회". 내부 free 버킷 최대 10, 1회 쓰면 그 1회가 24시간 뒤 회복. "크레딧"이라 부르지 않는다.
+- **무료 생성**: "무료 생성 3회"(0032). 내부 free 버킷 최대 3, 1회 쓰면 그 1회가 24시간 뒤 회복. "크레딧"이라 부르지 않는다.
 - **크레딧**: 유료 이용권 전용. 포즈 생성 20, AI 컨셉아트 10. 무료 생성이 남아 있으면 그것부터.
 - **1개월 이용권**(Basic·Pro·Studio): 결제 즉시 지급, 자동 갱신 없음, 기간 종료 시 소멸. 활성 이용권이 있으면 주문을 거절한다. 동시 결제 시 두 번째 결제는 통보 라우트에서 전액 취소를 시도한다.
 - 환불: 7일 이내 미사용 전액, 그 뒤 남은 크레딧 비율.
@@ -11,6 +13,7 @@
 ## DB 기준 (코드보다 우선)
 | RPC | 하는 일 |
 | --- | --- |
+| `service_policy`, `current_service_policy` | 단가·회복 시간·시간당 횟수·다시 만들기 횟수(0031) |
 | `generation_credit_cost(kind)`, `charge_generation_credit` | 차감액·버킷 선택 (0010) |
 | `credit_status` | 잔액·`cost`·`conceptCost`·플랜 |
 | `payapp_catalog`, `create_payapp_order` | 공개 판매 조건, 표시 버전 비교와 주문 생성(0025) |
@@ -32,9 +35,9 @@
 설정 절차: `docs/rebuild/features/payments/payapp-setup.md`, `scripts/set-payapp-secrets.sh`.
 
 ## 같이 바꿀 것 (가격·크레딧·플랜 변경)
-1. `supabase/bootstrap` 새 마이그레이션 + verify.
-2. `monthly-plans.ts`, `lib/quota.ts`.
-3. 화면: `/pricing`, `components/account`, `components/nav.tsx`, 작업실 문구.
-4. 법무: `app/(app)/policy/AGENTS.md`의 "같이 바꿀 것".
+1. 값만 바꾸면 DB의 `plans`·`service_policy`만 고친다. 규칙이나 플랜 종류를 바꾸면 `supabase/bootstrap` 새 마이그레이션 + verify.
+2. 플랜 종류·설명: `monthly-plans.ts`. 그 안의 가격은 구버전 주문 확인용이므로 바꾸지 않는다.
+3. 화면은 DB 값을 따라간다. 문장 자체를 바꿀 때만 고친다.
+4. 법무(숫자가 고정돼 있다): `app/(app)/policy/AGENTS.md`의 "같이 바꿀 것".
 5. `docs/rebuild/features/generation/generation-limits.md`, `scripts/test-payapp.cjs`, `test-beta-quota.cjs`.
 6. 실결제·환불 실행은 사용자가 한다.

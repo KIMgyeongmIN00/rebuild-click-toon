@@ -487,6 +487,7 @@ const ROUTES = {
   "account/delete": ["session", "POST"],
   "admin/demo": ["secret", "GET"],
   "admin/payments/[orderId]/refund": ["admin", "POST"],
+  "admin/policy": ["admin", "POST"],
   "characters/[id]/adopt-concept": ["session", "POST"],
   "characters/[id]": ["session", "GET,PATCH,DELETE"],
   "characters/from-concept": ["session", "POST"],
@@ -523,6 +524,7 @@ const ROUTES = {
   "payments/payapp/orders": ["session", "POST"],
   "payments/payapp/return": ["public", "GET,POST"],
   "payments/plans": ["public", "GET"], // F가 추가하는 공개 판매 목록(128dad5에는 없음)
+  "policy": ["public", "GET"], // 비회원에게 보이는 무료 생성 횟수·회복 시간
   "private-images/[id]": ["session", "GET"],
   "profile/avatar": ["session", "PUT,DELETE"],
   "profile": ["session", "GET,PATCH"],

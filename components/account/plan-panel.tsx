@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { PlanCatalog } from "@/lib/payments/monthly-plans";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { quotaQuery } from "@/lib/data/queries";
-import { priceNote } from "@/lib/quota";
+import { priceNote, returnHours } from "@/lib/quota";
 
 /** S27 플랜: the current plan and the one-month passes, bought on /pricing. */
 export function PlanPanel() {
@@ -20,7 +20,7 @@ export function PlanPanel() {
       return response.json();
     },
   });
-  const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? "무료 생성 10회 · 쓴 1회는 24시간 뒤 다시 채워져요" : `${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧 · 1개월 이용권`;
+  const badge = !quota ? null : quota.unlimited ? "생성 무제한 · 개발자 지정" : quota.plan.kind === "free" ? `무료 생성 ${quota.plan.dailyFreeCredits}회 · 쓴 1회는 ${returnHours(quota)}시간 뒤 다시 채워져요` : `${quota.plan.monthlyCredits.toLocaleString("ko-KR")} 크레딧 · 1개월 이용권`;
   const until = quota?.plan.kind === "paid" && quota.plan.periodEnd ? new Date(quota.plan.periodEnd).toLocaleDateString("ko-KR") : null;
   return (
     <div className="space-y-6">

@@ -43,7 +43,6 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
   return (
     <main className="mx-auto min-w-0 max-w-6xl space-y-8 px-4 py-6 sm:px-6">
       <header className="space-y-2">
-        <Link href="/admin/ai-usage" prefetch={false} className={`inline-block rounded text-sm underline underline-offset-4 ${focus}`}>AI 사용량</Link>
         <h1 className="text-2xl font-semibold tracking-tight">결과 피드백</h1>
         <p className="text-sm text-[var(--muted)]">
           결과마다 받은 &quot;마음에 들어요 / 아쉬워요&quot;를 검색(RAG) 사용 여부별로 나눴습니다. 검색 사용 여부는 서버가 결과를 만들 때 기록한 값입니다.

@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { invalidateCharacters, quotaQuery } from "@/lib/data/queries";
+import { invalidateCharacters, queryKeys, quotaQuery } from "@/lib/data/queries";
 import { GENERATION_PROVIDER } from "@/lib/providers/types";
 import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyMessage, friendlyResponseError } from "@/lib/ui/friendly-error";
 import { useEffect, useRef, useState } from "react";
@@ -91,7 +91,7 @@ export default function NewCharacterPage() {
       ) : !authed ? (
         <ConceptLoginGate />
       ) : mode === "upload" ? (
-        <UploadFunnel />
+        <><HourlyUsage kind="character" /><div className="h-4" /><UploadFunnel /></>
       ) : (
         <><HourlyUsage kind="generation" /><ConceptFlow /></>
       )}
@@ -190,6 +190,7 @@ function UploadFunnel() {
       if (!r.ok) throw new FriendlyError(friendlyResponseError("character", r.status, json.code));
       toast.success("캐릭터 추가 완료");
       invalidateCharacters(queryClient);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.hourlyUsage });
       track("character_created", { mode: "upload", storage: "server" });
       router.replace(`/characters/${json.character.id}`);
     } catch (e) {

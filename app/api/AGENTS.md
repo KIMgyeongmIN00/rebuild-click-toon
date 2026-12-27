@@ -17,6 +17,7 @@
 | `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept` | 캐릭터 CRUD(`soft_delete_character`), 컨셉아트 채택·생성(생성 규칙은 `generate/AGENTS.md`) |
 | `generations/` (`[id]`, `retry`, `visibility`, `title`, `like`, `thumb`, `scene`, `feedback`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 내 작품 제목(`PATCH [id]/title`, 본인·완료 기록만, 빈 값은 삭제. `title`은 본인 응답과, 공개 결과에 한해 피드·상세·인기 응답의 `title`로 나간다. 비공개 결과의 제목은 공개 응답에 넣지 않는다), 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP), 결과 평가(`GET`/`PUT [id]/feedback`, 본인의 완료된 포즈 결과만, 컨셉·시연은 `available: false`, 남의 기록은 404. 바디는 `rating`만 받고 검색 사용 여부는 서버 기록 — `lib/server/result-feedback.ts`, 0021) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
+| `policy/` | 비회원 화면의 무료 생성 횟수·회복 시간(`public_service_policy`, 0031). 표시용이다 |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011. 2026-12-26부터 부르는 화면이 없고 추후 사용을 위해 유지), 모음 |
 | `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`, `avatar/<공개 id>-<사진 버전>`). 매 요청마다 현재 공개 여부를 먼저 확인한다. 다른 작품을 연결한 자세는 작품 소유자도 일치해야 한다. Worker 내부에 R2 200 사본만 3,600초 보관한다. 브라우저 200·304는 `private, max-age=300, must-revalidate`, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
@@ -24,9 +25,11 @@
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
 | `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 논리 경로 `avatars/<public_id>/`를 유지하고 R2에 저장. 실제 교체한 객체만 DB 경로 비교 뒤 삭제) |
 | `account/delete` | 회원 탈퇴 RPC(0015, 0026에서 갱신). 내부 기록 보관과 파일 삭제 큐 기록을 한 트랜잭션에서 처리한다 |
-| `admin/demo`, `admin/payments/[orderId]/refund` | 시연 모드 토글, 관리자 환불(`isAdmin` 필수) |
+| `admin/demo`, `admin/payments/[orderId]/refund`, `admin/policy` | 시연 모드 토글, 관리자 환불, 운영 정책 값 변경(`change_service_policy`). 뒤의 둘은 `isAdmin` 필수 |
 | `geo/` | 국외 접속 판단(쿠키 동의 배너) |
 | `dev/ultimate-rig` | 개발 전용 |
+
+캐릭터 직접 등록(`POST characters`)은 저장 전에 `reserve_character_registration`으로 하루 횟수를 쓰고 실패하면 돌려준다(429 `DAILY_CHARACTER_LIMIT`). 예시 캐릭터 파일은 세지 않는다.
 
 ## 규칙
 1. 사용자 API는 맨 위에서 `getSessionUser()`(`lib/supabase/session.ts`). 없으면 401. 새로 만드는 `POST`는 이어서 `hasRequiredAgreements`를 확인한다(403 `AGREEMENTS_REQUIRED`, `scripts/test-sprint-privacy-auth.cjs`). 새 회원 경로는 `scripts/sprint-privacy-routes.json`에 분류하고 `scripts/test-sprint-privacy-ownership.cjs`에 본인·타인 검사를 더한다.

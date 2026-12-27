@@ -5,7 +5,7 @@ import { hourlyUsageQuery, queryKeys } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 
 /** Hourly limits from the shared cache; every place showing them shares one fetch. */
-export function HourlyUsage({ kind }: { kind: "generation" | "reference" }) {
+export function HourlyUsage({ kind }: { kind: "generation" | "reference" | "character" }) {
   const client = useQueryClient();
   const hydrated = useHydrated();
   const cached = useQuery(hourlyUsageQuery).data ?? null;
@@ -18,16 +18,19 @@ export function HourlyUsage({ kind }: { kind: "generation" | "reference" }) {
   }, [client]);
   // Refresh the moment the next use comes back.
   useEffect(() => {
-    const next = usage?.[kind].nextAt;
+    const next = usage?.[kind]?.nextAt;
     if (!next || usage?.exempt) return;
     const delay = new Date(next).getTime() - Date.now();
     if (!Number.isFinite(delay) || delay <= 0) return;
     const timer = window.setTimeout(() => window.dispatchEvent(new Event("clicktoon:hourly-usage")), delay + 250);
     return () => window.clearTimeout(timer);
   }, [usage, kind]);
-  if (!usage) return <p className="text-xs text-[var(--muted)]">시간당 이용 현황을 불러오는 중이거나 확인할 수 없어요.</p>;
-  if (usage.exempt) return <p className="text-xs text-[var(--muted)]">시간당 횟수 제한 없음 (테스트 · 관리자 계정)</p>;
+  if (!usage) return <p className="text-xs text-[var(--muted)]">이용 현황을 불러오는 중이거나 확인할 수 없어요.</p>;
+  if (usage.exempt) return <p className="text-xs text-[var(--muted)]">{kind === "character" ? "등록" : "시간당"} 횟수 제한 없음 (테스트 · 관리자 계정)</p>;
   const current = usage[kind];
+  if (!current) return null;
+  const limit = current.limit ?? 3;
   const next = current.nextAt ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(current.nextAt)) : null;
-  return <p className="text-xs text-[var(--muted)]">최근 1시간 {Math.max(0, 3 - current.used)}/3회 남음{next ? ` · 다음 1회 복구 ${next} (한국시간)` : ""}. 요청마다 60분 후 1회씩 복구돼요.</p>;
+  if (kind === "character") return <p className="text-xs text-[var(--muted)]">캐릭터 등록 {Math.max(0, limit - current.used)}/{limit}회 남음{next ? ` · ${next}에 모두 다시 채워져요 (한국시간)` : " · 첫 등록 뒤 24시간마다 다시 채워져요"}</p>;
+  return <p className="text-xs text-[var(--muted)]">최근 1시간 {Math.max(0, limit - current.used)}/{limit}회 남음{next ? ` · 다음 1회 복구 ${next} (한국시간)` : ""}. 요청마다 60분 후 1회씩 복구돼요.</p>;
 }

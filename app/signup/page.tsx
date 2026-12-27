@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, MailCheck, UserPlus } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
@@ -9,13 +10,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { agreementRecord, AGREEMENTS, type Agreements } from "@/lib/legal/agreements";
 import { AgreementFields } from "@/components/legal/agreement-fields";
+import { QueryProvider } from "@/components/query-provider";
+import { policyQuery } from "@/lib/data/queries";
+import { DEFAULT_POLICY } from "@/lib/service-policy";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={null}>
-      <Signup />
-    </Suspense>
+    <QueryProvider>
+      <Suspense fallback={null}>
+        <Signup />
+      </Suspense>
+    </QueryProvider>
   );
 }
 
@@ -28,6 +34,7 @@ const MIN_PASSWORD = 8;
  * their mail; the link lands on /auth/callback and then `next`.
  */
 function Signup() {
+  const policy = useQuery(policyQuery).data ?? DEFAULT_POLICY;
   const router = useRouter();
   const sp = useSearchParams();
   // Same open-redirect rule as login and the OAuth callback.
@@ -95,7 +102,7 @@ function Signup() {
             <div className="mb-6">
               <p className="mb-2 text-xs font-semibold text-[var(--accent)]">JOIN CLICKTOON</p>
               <h1 className="text-2xl font-semibold tracking-tight">이메일로 가입하기</h1>
-              <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 AI 생성 10회를 쓸 수 있고, 쓴 만큼 24시간 뒤 다시 채워져요.</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">가입하면 무료 플랜으로 AI 생성 {policy.freeGenerations}회를 쓸 수 있고, 쓴 만큼 {policy.freeReturnHours}시간 뒤 다시 채워져요.</p>
             </div>
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-1">

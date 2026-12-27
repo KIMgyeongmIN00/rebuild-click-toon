@@ -8,6 +8,7 @@
 | `feed.ts` | 생성 기록의 저장 장면에서 설정 읽기(없는 값은 null), `/feed/{id}`용 공개 항목(비공개·삭제면 null), 작가 페이지 `creator_works_page_v2`의 시각·작품 ID 커서 |
 | `feed-page.ts` | 공개 피드 한 페이지(`feed_items`). `/api/feed`와 홈이 함께 쓴다. `viewer`가 null이면 비회원이 보는 값 |
 | `home-feed.ts` | 홈 HTML에 넣는 인기순 첫 페이지(내 좋아요 포함)와 예시 사용 횟수. 요청 사이에 캐시하지 않는다. 실패·3초 초과면 null |
+| `service-policy.ts` | 화면에 보일 무료 생성 정책(0031). 1분 보관, 실패하면 마지막 값. 차감·제한 판단에는 쓰지 않는다 |
 | `composition-counts.ts` | 최근 7일 "이 구도로 만들기" 횟수 |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명. 본인 화면은 `toEntries`(썸네일 주소 일괄 조회), 공개 응답은 `toPublicEntry`(공개 이미지 라우트, 스토리지 요청 없음) |
 | `public-images.ts` | `/api/public-images/{saved\|result\|avatar}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |

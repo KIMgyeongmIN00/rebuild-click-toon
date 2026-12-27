@@ -19,8 +19,9 @@ import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
-import { charactersQuery, galleryQuery, invalidateCharacters, quotaQuery } from "@/lib/data/queries";
-import { generationsLeft } from "@/lib/quota";
+import { charactersQuery, galleryQuery, invalidateCharacters, policyQuery, quotaQuery } from "@/lib/data/queries";
+import { generationsLeft, returnHours } from "@/lib/quota";
+import { DEFAULT_POLICY } from "@/lib/service-policy";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { HourlyUsage } from "@/components/pose-editor/hourly-usage";
 import { WorkshopCanvas } from "@/components/pose-editor/workshop/workshop-canvas";
@@ -281,6 +282,7 @@ function PoseGenerator() {
 
   // Credits come from the shared cache; a finished generation refreshes it.
   const hydrated = useHydrated();
+  const policy = useQuery({ ...policyQuery, enabled: authed === false }).data ?? DEFAULT_POLICY;
   const cachedQuota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
   const savedPoses = useSavedPoses(authed);
   // My finished pictures, only while the save window may show them.
@@ -1332,7 +1334,7 @@ function PoseGenerator() {
           usage={<>
             {authed && !demo && <HourlyUsage kind="generation" />}
             {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? "가입하면 무료 10회 · 쓴 만큼 24시간 뒤 다시 채워져요" : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 24시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
+              <p>{demo ? "🎬 시연 모드 — 크레딧 차감 없음" : authed === false ? `가입하면 무료 ${policy.freeGenerations}회 · 쓴 만큼 ${policy.freeReturnHours}시간 뒤 다시 채워져요` : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 ${returnHours(quota)}시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (

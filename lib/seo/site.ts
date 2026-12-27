@@ -6,7 +6,7 @@ export const BRAND_URL = "https://clicktoon.site";
 export const SITE_NAME = "클릭툰";
 export const SITE_TITLE = "클릭툰 - 내 캐릭터로 원하는 자세 그대로, AI 웹툰 장면 생성";
 export const SITE_DESCRIPTION =
-  "클릭툰은 그림을 못 그려도 3D 마네킹으로 자세를 잡거나 사진에서 구도를 가져와, 내 캐릭터가 그 자세를 취한 한 장면을 AI로 그려 주는 웹툰·캐릭터 작화 도구입니다. 가입하면 무료로 10회 생성할 수 있고, 쓴 횟수는 24시간 뒤 1개씩 다시 채워집니다.";
+  "클릭툰은 그림을 못 그려도 3D 마네킹으로 자세를 잡거나 사진에서 구도를 가져와, 내 캐릭터가 그 자세를 취한 한 장면을 AI로 그려 주는 웹툰·캐릭터 작화 도구입니다. 가입하면 무료로 생성할 수 있고, 쓴 횟수는 시간이 지나면 1회씩 다시 채워집니다.";
 export const SITE_KEYWORDS = [
   "클릭툰", "AI 웹툰", "웹툰 생성", "캐릭터 포즈", "포즈 생성기", "AI 그림", "캐릭터 일관성",
   "3D 마네킹", "구도 참고", "웹툰 작화", "콘티", "AI 캐릭터 이미지",
@@ -21,9 +21,9 @@ export const SITE_KEYWORDS = [
 export const PUBLIC_PAGES = [
   { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-18" },
   { path: "/workshop", changeFrequency: "weekly", priority: 0.9, lastModified: "2026-11-30" },
-  { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-18" },
-  { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
-  { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
+  { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-12-27" },
+  { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-27" },
+  { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-12-27" },
   { path: "/policy/photo", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
   { path: "/policy/privacy", changeFrequency: "yearly", priority: 0.3, lastModified: "2026-11-28" },
   { path: "/policy/cookies", changeFrequency: "yearly", priority: 0.1, lastModified: "2026-11-28" },

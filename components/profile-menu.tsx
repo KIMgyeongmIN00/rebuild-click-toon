@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucide-react";
 import { browserSupabase } from "@/lib/supabase/browser";
-import type { Quota } from "@/lib/data/queries";
+import { policyQuery, type Quota } from "@/lib/data/queries";
+import { DEFAULT_POLICY } from "@/lib/service-policy";
 
 type ProfileMenuProps = {
   /** null while the session is still being checked. */
@@ -31,6 +33,7 @@ const ITEM = "flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-[var
  */
 export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
+  const policy = useQuery({ ...policyQuery, enabled: open && authed === false }).data ?? DEFAULT_POLICY;
   const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -100,7 +103,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
               <div className="space-y-3 p-4">
                 <div>
                   <p className="text-sm font-semibold">로그인하고 장면을 저장하세요</p>
-                  <p className=" text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 10회 생성(24시간 뒤 1개씩 회복)</p>
+                  <p className=" text-xs text-[var(--muted)]">사진에서 자세 가져오기 · 자세 저장 · 무료 {policy.freeGenerations}회 생성({policy.freeReturnHours}시간 뒤 1개씩 회복)</p>
                 </div>
                 <Link role="menuitem" href={`/login?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center gap-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-fg)] transition hover:opacity-90"><LogIn size={15} aria-hidden="true" />로그인</Link>
                 <Link role="menuitem" href={`/signup?next=${encodeURIComponent(pathname)}`} className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold transition hover:border-[var(--accent)]/60">회원가입</Link>

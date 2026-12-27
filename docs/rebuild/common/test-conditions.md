@@ -71,7 +71,7 @@ flowchart LR
 | `credit_ledger` `reason`·`ref`·`bucket`·`delta` | `generations.id`, `order_id`, `wallets.balance` | 무료 횟수 계산, 실패 반환, 회수 후보, 사용 내역 | 결제 완료, 생성, 실패 반환, 만료, 취소 통지, 탈퇴 기록 파기 |
 | `credit_ledger.generation_order_id` | `payment_order_id`, `bucket = paid` | 실패 반환, 회수 후보, 관리자 주문 조회 | 유료 차감 때 트리거가 기록 |
 | `plans.daily_free_credits` | `credit_ledger.created_at`(24시간), `bucket = free` | 남은 무료 횟수 | SQL로만 |
-| `generation_credit_cost()` 포즈 20·컨셉 10 | `generations.kind`, `wallets.balance` | 차감, 잔액 표시, 판매 조건 버전 | SQL로만 |
+| `generation_credit_cost()` 포즈 20·컨셉 10 (`service_policy`, 0031) | `generations.kind`, `wallets.balance` | 차감, 잔액 표시, 판매 조건 버전 | SQL로만 |
 | `generation_policy_events.created_at`·`event_kind` | `owner`, `plan_id`(관리자 제외) | 새 생성의 시간당 3회 | 새 생성, 다시 만들기. 작품을 지워도 남는다 |
 | `reference_pose_policy_events.created_at` | `owner`, `plan_id`(관리자 제외) | 사진 분석의 시간당 3회 | 사진 분석 시작. 실패해도 줄지 않는다 |
 
@@ -187,7 +187,7 @@ flowchart LR
 | 시간당 3회 | 생성 SQL, 사진 분석 SQL, `hourly-usage.tsx`의 `3 - used`, 안내 문구 | 화면의 남은 횟수와 실제 한도가 다름 |
 | 다시 만들기 2회 | 다시 만들기 SQL, `api/generations/[id]`의 `2 - count` | 버튼은 보이는데 서버가 거절 |
 | 한 장면 2명 | `MAX_FIGURES`, 사진 분석의 `MAX_PEOPLE`, `photo-scene.ts`·`saved-scenes.ts`의 `.max(2)` | 사진이나 저장 자세만 옛 한도로 남음 |
-| 생성 비용 20·10 | `generation_credit_cost()`, `quota.ts`의 기본값, 약관·환불 문구 | 안내 금액과 실제 차감이 다름 |
+| 생성 비용 20·10 | `service_policy`(0031), `quota.ts`의 기본값, 약관·환불 문구 | 안내 금액과 실제 차감이 다름 |
 | 무료 10회 | `plans.daily_free_credits`, 홈·가입·요금·약관 등의 문구 | 안내 횟수와 실제 횟수가 다름 |
 | 사진 4 MiB | `SERVER_MAX_BYTES`(화면), 사진 분석 API 안의 숫자 | 화면은 통과하고 서버가 거절 |
 | 결과 썸네일 120 KiB·480px | `result-thumb.tsx`, `result-images.ts` | 만든 썸네일을 서버가 거절 |

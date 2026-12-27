@@ -1,14 +1,14 @@
 {
   "publicRead": [
     "GET compositions/counts", "GET compositions/popular", "GET creators/[id]", "GET feed",
-    "GET feed/[id]", "GET geo", "GET payments/plans", "GET public-images/[kind]/[id]", "GET saved-poses/[id]/public"
+    "GET feed/[id]", "GET geo", "GET payments/plans", "GET policy", "GET public-images/[kind]/[id]", "GET saved-poses/[id]/public"
   ],
   "publicCount": ["POST compositions/use"],
   "publicReturn": ["GET payments/payapp/return", "POST payments/payapp/return"],
   "gateway": ["POST payments/payapp/feedback"],
   "development": ["GET dev/ultimate-rig"],
   "demoSecret": ["GET admin/demo"],
-  "admin": ["POST admin/payments/[orderId]/refund"],
+  "admin": ["POST admin/payments/[orderId]/refund", "POST admin/policy"],
   "signed": ["POST jobs/failed", "POST jobs/publish", "POST jobs/index", "POST jobs/pose-example", "POST jobs/reap", "POST jobs/run"],
   "memberInteraction": [
     "POST generations/[id]/like", "DELETE generations/[id]/like", "POST saved-poses/[id]/like", "DELETE saved-poses/[id]/like"
