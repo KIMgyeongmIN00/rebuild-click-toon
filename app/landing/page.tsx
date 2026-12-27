@@ -81,7 +81,7 @@ export default function LandingPage() {
         </main>
       </div>
       <Faq />
-      <Footer base={SITE_URL} flush />
+      <Footer />
     </div>
   );
 }

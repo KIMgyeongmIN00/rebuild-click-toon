@@ -1,5 +1,5 @@
 /**
- * The business details shown in the footer and the policies (전자상거래법 제10조 사이버몰 표시,
+ * The business details shown in the www landing footer and the policies (전자상거래법 제10조 사이버몰 표시,
  * 개인정보 보호법 제30조 처리방침). Change them here only.
  */
 export const BUSINESS = {

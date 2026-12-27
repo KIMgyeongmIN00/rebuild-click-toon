@@ -323,7 +323,7 @@ const SPOT = "absolute left-[var(--l2)] top-[var(--t2)] w-[var(--w2)] md:left-[v
  * reserved height, so a card never moves when pictures load, a page is appended or the script starts,
  * and the server's HTML is already laid out for every width. The list order stays the ranking order.
  * Skeletons take the same slots (3:4 box, same caption) at the end: a whole page of them for as
- * long as more is coming, so the FAQ and footer below are not pushed down when the page lands.
+ * long as more is coming, so the page does not jump when the next one lands.
  * The first one is the sentinel that asks for that page. Their keys are list positions: a new page
  * brings new skeletons instead of moving the visible ones down.
  */

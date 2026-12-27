@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { BUSINESS } from "@/lib/legal/business";
+import { SITE_URL } from "@/lib/seo/site";
 
 const DETAILS = [
   { label: "상호", value: BUSINESS.legalName },
@@ -20,19 +20,19 @@ const POLICIES = [
   { href: "/policy/photo", label: "사진 처리 안내" },
 ];
 
-/** `base` prefixes the policy links (www links to the app host); `flush` fills the parent's column instead of its own. */
-export function Footer({ base = "", flush = false }: { base?: string; flush?: boolean }) {
+/** www landing footer: the policies live on the app host, so their links are absolute. */
+export function Footer() {
   return (
-    <footer className={`border-t border-[var(--border)] bg-[var(--background)] py-8 text-sm text-[var(--muted)] ${flush ? "" : "px-6"}`}>
-      <div className={`flex flex-col gap-3 ${flush ? "" : "mx-auto max-w-5xl"}`}>
+    <footer className="border-t border-[var(--border)] py-8 text-sm text-[var(--muted)]">
+      <div className="flex flex-col gap-3">
         <span className="font-semibold text-[var(--foreground)]">{BUSINESS.serviceName}</span>
         {/* 결제 관련 정책과 사업자 정보는 도달 경로가 없으면 게시하지 않은 것과 같다. 항상 노출한다. */}
         <nav aria-label="약관 및 정책" className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {POLICIES.map((item) => (
-            <Link key={item.href} href={base + item.href}
+            <a key={item.href} href={SITE_URL + item.href}
               className={`underline-offset-2 transition hover:text-[var(--foreground)] hover:underline ${item.strong ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted)]"}`}>
               {item.label}
-            </Link>
+            </a>
           ))}
         </nav>
         <dl className="flex flex-col gap-1 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
