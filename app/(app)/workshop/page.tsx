@@ -113,7 +113,11 @@ function hasFinalConsonant(word: string) {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<main className="min-h-dvh p-4" aria-busy="true"><p role="status" className="text-sm text-[var(--muted)]">작업실을 불러오는 중이에요.</p></main>}>
+    <Suspense fallback={<main className="min-h-dvh space-y-2 p-4" aria-busy="true">
+      <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
+      <p className="text-sm text-[var(--muted)]">3D 마네킹의 관절을 움직이거나 사진에서 구도를 가져와 자세를 잡고, 내 캐릭터가 그 자세를 취한 장면을 AI로 그리는 곳이에요.</p>
+      <p role="status" className="text-sm text-[var(--muted)]">작업실을 불러오는 중이에요.</p>
+    </main>}>
       <PoseGenerator />
     </Suspense>
   );

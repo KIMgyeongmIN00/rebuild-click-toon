@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home/home-view";
-import { HOME_FAQ, HomeFaq } from "@/components/home/home-faq";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
+import { BRAND_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
 import { PLANS } from "@/lib/payments/monthly-plans";
 
 export const metadata: Metadata = {
@@ -17,10 +16,8 @@ const structuredData = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      // TODO(seo): url → BRAND_URL (lib/seo/site.ts) once the clicktoon.site landing page is live.
-      url: SITE_URL,
+      url: BRAND_URL,
       logo: `${SITE_URL}/brand/clicktoon-logo-original.png`,
-      sameAs: [] as string[],
     },
     {
       "@type": "WebSite",
@@ -49,14 +46,6 @@ const structuredData = {
         })),
       ],
     },
-    {
-      "@type": "FAQPage",
-      mainEntity: HOME_FAQ.map((item) => ({
-        "@type": "Question",
-        name: item.q,
-        acceptedAnswer: { "@type": "Answer", text: item.a },
-      })),
-    },
   ],
 };
 
@@ -65,7 +54,7 @@ export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
-      <HomeView faq={<HomeFaq />} />
+      <HomeView />
     </>
   );
 }
