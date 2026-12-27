@@ -8,7 +8,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => {
   module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, filename);
 };
-const { EXAMPLE_PICTURES, exampleImage, exampleCardImage } = require('../lib/home/example-feed.ts');
+const { EXAMPLE_PICTURES, exampleImage, exampleCardImage, exampleMarkImage } = require('../lib/home/example-feed.ts');
 
 // The checked-in images are lossy VP8 WebP; read their bitstream dimensions.
 function webpWidth(file) {
@@ -29,5 +29,8 @@ test('example card srcsets match real WebP widths while detail URLs retain the o
     assert.equal(webpWidth(path.join('public', src)), 400);
     assert.equal(webpWidth(path.join('public', 'ex-feed', `${picture.id}.webp`)), fullWidth);
     assert.ok(fs.existsSync(path.join('public', exampleImage(picture))));
+    const mark = path.join('public', exampleMarkImage(picture));
+    assert.equal(webpWidth(mark), 96);
+    assert.ok(fs.statSync(mark).size < 6000, `${mark} stays small`);
   }
 });

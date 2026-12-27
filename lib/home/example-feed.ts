@@ -50,6 +50,9 @@ export const exampleCardImage = (picture: Pick<ExamplePicture, "id" | "ratio">) 
   srcSet: `/ex-feed/${picture.id}-400.webp 400w, /ex-feed/${picture.id}.webp ${picture.ratio === P ? 480 : 720}w`,
 });
 
+/** Square 96px picture for the 28px "같은 구도" marks on a card. */
+export const exampleMarkImage = (picture: Pick<ExamplePicture, "id">) => `/ex-feed/${picture.id}-96.webp`;
+
 /** Pictures drawn on a composition, first one first. */
 export function picturesFor(key: string): ExamplePicture[] {
   return EXAMPLE_PICTURES.filter((picture) => picture.key === key);

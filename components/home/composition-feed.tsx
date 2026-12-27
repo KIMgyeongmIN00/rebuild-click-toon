@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
-import { EXAMPLE_PICTURES, exampleCardImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
+import { EXAMPLE_PICTURES, exampleCardImage, exampleMarkImage, picturesFor, SITUATIONS } from "@/lib/home/example-feed";
 import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem, type FeedPage } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
@@ -51,7 +51,7 @@ type Card = {
   tags: string[];
   search: string[];
   shared?: FeedItem;
-  variants: { id: string; image: string; imageSrcSet: string; title: string }[];
+  variants: { id: string; image: string; title: string }[];
 };
 
 // Mirrors the 2/3/4-column layout and the padded max-w-6xl parent.
@@ -66,7 +66,7 @@ const EXAMPLE_CARDS: Card[] = EXAMPLE_PICTURES.flatMap((picture) => {
     title: picture.title, image: image.src, imageSrcSet: image.srcSet, ratio: safeRatio(picture.ratio), figures: info.figures, href: info.href, useKey: picture.key,
     byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label} · ${info.label}`, tags: picture.tags,
     search: [picture.title, info.label, PAINT_STYLES[picture.style].label, ...picture.tags],
-    variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleCardImage(other).src, imageSrcSet: exampleCardImage(other).srcSet, title: other.title })),
+    variants: picturesFor(picture.key).filter((other) => other.id !== picture.id).map((other) => ({ id: other.id, image: exampleMarkImage(other), title: other.title })),
   }];
 });
 
@@ -397,7 +397,7 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
           <div className="flex h-7 items-center gap-1">
             {card.variants.slice(0, 3).map((variant) => (
               // eslint-disable-next-line @next/next/no-img-element -- static example picture
-              <img key={variant.id} src={variant.image} srcSet={variant.imageSrcSet} sizes="28px" alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
+              <img key={variant.id} src={variant.image} width={28} height={28} alt={`같은 구도 다른 그림: ${variant.title}`} title={variant.title} loading="lazy" className="h-7 w-7 rounded-md object-cover" />
             ))}
             {card.variants.length > 0 && <span className="text-[10px] text-[var(--muted)]">같은 구도 +{card.variants.length}</span>}
             {card.tags.length > 0 && <span className="ml-auto truncate text-[10px] text-[var(--muted)]">{card.tags.map((tag) => `#${tag}`).join(" ")}</span>}
