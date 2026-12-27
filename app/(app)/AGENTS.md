@@ -2,7 +2,7 @@
 
 루트: [../../AGENTS.md](../../AGENTS.md) — 공통 규칙은 루트, 이 문서는 이 폴더에만 적용되는 규칙이다.
 
-`layout.tsx`가 QueryProvider·GenerationProvider·WorkspaceLayout(Nav)로 감싼다. 앱에는 푸터가 없다(2026-12-27, 사업자 정보와 정책 링크 묶음은 www 랜딩 푸터에 있다). UI는 [DESIGN.md](../../DESIGN.md)를 따른다.
+`layout.tsx`가 QueryProvider·GenerationProvider·WorkspaceLayout(Nav)로 감싼다. 앱에는 푸터가 없다(2026-12-27, 사업자 정보와 정책 링크 묶음은 www 랜딩 푸터에, 이용약관·개인정보 처리방침·사업자 정보 링크는 프로필 메뉴 맨 아래에 있다. 비로그인도 본다). UI는 [DESIGN.md](../../DESIGN.md)를 따른다.
 
 ## 하위 문서
 - [workshop/AGENTS.md](./workshop/AGENTS.md) — 포즈 작업실(핵심 화면)

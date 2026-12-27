@@ -8,6 +8,7 @@ import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucid
 import { signOutHere } from "@/lib/supabase/tab-session";
 import { policyQuery, type Quota } from "@/lib/data/queries";
 import { DEFAULT_POLICY } from "@/lib/service-policy";
+import { BRAND_URL } from "@/lib/seo/site";
 import { Button, ButtonLink } from "@/components/ui/button";
 
 type ProfileMenuProps = {
@@ -26,11 +27,13 @@ function planSummary(quota: Quota): { title: string; detail: string } {
 }
 
 const ITEM = "flex items-center gap-3 px-4 py-3 text-sm transition hover:bg-[var(--surface-2)]";
+const POLICY = "py-2 underline-offset-2 hover:text-[var(--foreground)] hover:underline";
 
 /**
  * Round profile button at the right of the header (11-26 plan C). Opens a menu
  * with the plan card, 마이페이지, 내 작품 and 로그아웃 — or 로그인 · 회원가입 ·
- * 요금제 for visitors. On small screens the menu rises from the bottom.
+ * 요금제 for visitors — and, for everyone, the policies and business details the
+ * app has no footer for. On small screens the menu rises from the bottom.
  */
 export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
@@ -113,6 +116,11 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
                 <Link role="menuitem" href="/pricing" className={ITEM}><Tag size={16} className="text-[var(--muted)]" aria-hidden="true" />요금제 보기</Link>
               </div>
             </>}
+            <div className="flex flex-wrap gap-x-4 border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted)]">
+              <Link role="menuitem" href="/policy/terms" className={POLICY}>이용약관</Link>
+              <Link role="menuitem" href="/policy/privacy" className={`${POLICY} font-semibold text-[var(--foreground)]`}>개인정보 처리방침</Link>
+              <a role="menuitem" href={`${BRAND_URL}/#business`} className={POLICY}>사업자 정보</a>
+            </div>
           </div>
         </>
       )}

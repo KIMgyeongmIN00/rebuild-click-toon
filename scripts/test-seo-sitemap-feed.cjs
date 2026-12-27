@@ -193,3 +193,10 @@ test("every app screen is public or listed as protected, so none turns into a 40
     assert.notEqual(response.status, 404, page);
   }
 });
+
+test("the app has no footer, so the profile menu links the policies and the business details", () => {
+  const menu = fs.readFileSync(path.join(root, "components/profile-menu.tsx"), "utf8");
+  const shared = menu.slice(menu.lastIndexOf("</>}"));
+  for (const href of ['"/policy/terms"', '"/policy/privacy"', "{`${BRAND_URL}/#business`}"]) assert.ok(shared.includes("href=" + href), href);
+  assert.match(renderLanding(), /<dl id="business"/);
+});

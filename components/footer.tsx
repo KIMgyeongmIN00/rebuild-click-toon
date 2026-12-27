@@ -35,7 +35,8 @@ export function Footer() {
             </a>
           ))}
         </nav>
-        <dl className="flex flex-col gap-1 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
+        {/* The app's profile menu links here. */}
+        <dl id="business" className="flex flex-col gap-1 text-xs sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-1">
           {DETAILS.map((item) => (
             <div key={item.label} className="flex gap-1">
               <dt>{item.label}</dt>
