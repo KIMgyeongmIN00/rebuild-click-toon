@@ -57,7 +57,7 @@ export function CookieConsent() {
           <>로그인 유지에 필요한 쿠키와 함께, 이용 통계와 오류 수집을 사용하고 있어요. &lsquo;필수만&rsquo;을 누르면 바로 중단해요.{" "}
             <Link href="/policy/cookies" className="underline">쿠키 정책</Link></>
         ) : (
-          <>We use essential cookies to keep you signed in. With your consent we also use analytics storage (no IP, no recordings) and browser error reports to improve ClickToon.
+          <>We use essential cookies to keep you signed in. With your consent we also use analytics cookies and browser error reports to improve ClickToon.
         로그인 유지에 필요한 쿠키를 쓰며, 동의하면 서비스 개선을 위한 이용 통계와 브라우저 오류 수집도 사용합니다.{" "}
         <Link href="/policy/cookies" className="underline">Cookie policy · 쿠키 정책</Link></>
         )}

@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import "./fonts/pretendard/pretendard.css";
 import "./globals.css";
 import { AnalyticsProvider } from "@/components/analytics-provider";
+import { GoogleTag } from "@/components/google-tag";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site";
 
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body className="min-h-dvh flex flex-col font-sans">
         {children}
         <AnalyticsProvider />
+        <GoogleTag />
         <CookieConsent />
         <Toaster theme="light" position="bottom-right" richColors style={{ fontFamily: "inherit" }} />
       </body>
