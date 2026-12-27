@@ -2,7 +2,7 @@
 
 ## 우선순위
 
-- [ ] 앱과 함께 `www.clicktoon.site`를 배포한 뒤 HTTPS, 검색 파일, 앱 이동 링크를 확인한다.
+- [x] 앱과 함께 `www.clicktoon.site`를 배포한 뒤 HTTPS, 검색 파일, 앱 이동 링크를 확인했다(2026-12-28).
 - [ ] Google Search Console과 네이버 서치어드바이저에서 www와 app의 소유권을 확인하고 호스트별 사이트맵을 제출한다. HTML 인증 시 기존 `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`·`NEXT_PUBLIC_NAVER_SITE_VERIFICATION` 값이 해당 주소에 유효한지 확인한다.
 
 - [ ] [배포·외부 서비스 연결 목록](README.md#배포외부-서비스-연결-목록)을 순서대로 진행한다.

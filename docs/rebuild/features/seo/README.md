@@ -6,7 +6,7 @@
 
 - `npm run dev` 후 `http://www.localhost:1059/`에서 확인한다. 로컬 Chrome에서 JS를 끄고 390px와 1440px로 확인했다. 예시 이미지는 동일한 로컬 파일을 사용했다.
 - `npm run build`에서 `○ /landing`과 `.next/server/app/landing.html`을 확인한다. 로컬 프로덕션 서버에 `Host: www.clicktoon.site`로 요청한 루트 응답과 생성된 HTML이 일치해야 한다.
-- 기존 앱 배포 절차로 두 주소를 함께 반영한다. 배포 전 Cloudflare의 루트와 www 레코드 충돌 여부를 확인한다. `http://clicktoon.site`와 `https://clicktoon.site`는 경로와 쿼리를 유지해 `https://www.clicktoon.site`로 한 번에 301 이동한다. 운영 연결과 색인 여부는 미확인이다.
+- 기존 앱 배포 절차로 두 주소를 함께 반영한다. 배포 전 Cloudflare의 루트와 www 레코드 충돌 여부를 확인한다. `http://clicktoon.site`와 `https://clicktoon.site`는 경로와 쿼리를 유지해 `https://www.clicktoon.site`로 한 번에 301 이동한다. 2026-12-28에 운영 연결을 확인했다. 색인 여부는 미확인이다.
 - 배포 후 각 호스트의 `/robots.txt`가 같은 호스트의 `/sitemap.xml`을 가리키는지 확인한다. www 사이트맵에는 소개 페이지 하나만 포함한다.
 
 [관련 코드와 적용 규칙](../../../../lib/seo/AGENTS.md) · [전체 문서 색인](../../README.md)
