@@ -33,7 +33,7 @@ export function MannequinLoadingNote() {
     : "그동안 캐릭터와 자세를 먼저 골라 보세요."} />;
 }
 
-/** The workroom's outline in the server HTML, before any of its code has arrived. Same boxes as page.tsx and workshop-canvas.tsx. */
+/** The workroom's outline in the server HTML, before any of its code has arrived; search engines read its heading and introduction. Same boxes as page.tsx and workshop-canvas.tsx. */
 export function WorkshopFallback() {
   return (
     <main aria-busy="true" className="grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -42,7 +42,10 @@ export function WorkshopFallback() {
           <CanvasLoadingNote title="작업실을 준비하고 있어요" detail="곧 마네킹으로 자세를 잡을 수 있어요." />
         </div>
       </div>
-      <div aria-hidden="true" className="min-h-[60vh] rounded-lg border border-[var(--border)] bg-[var(--background)] lg:min-h-0" />
+      <div className="min-h-[60vh] space-y-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-4 lg:min-h-0">
+        <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
+        <p className="text-sm text-[var(--muted)]">3D 마네킹의 관절을 움직이거나 사진에서 구도를 가져와 자세를 잡고, 내 캐릭터가 그 자세를 취한 장면을 AI로 그리는 곳이에요.</p>
+      </div>
     </main>
   );
 }

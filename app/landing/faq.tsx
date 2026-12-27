@@ -1,13 +1,11 @@
-import Link from "next/link";
-import { readServicePolicy } from "@/lib/server/service-policy";
-import type { ServicePolicy } from "@/lib/service-policy";
+import { SITE_URL } from "@/lib/seo/site";
 
 /**
  * Plain answers to the questions people ask search engines and AI assistants
- * about 클릭툰. The same list feeds the FAQPage structured data on the home page.
- * Only /pricing reads and publishes live paid offers.
+ * about 클릭툰. The same list feeds the FAQPage structured data on this page.
+ * Keep answers in line with the live plans (lib/payments/monthly-plans.ts, DB `plans`).
  */
-export const homeFaq = ({ freeGenerations, freeReturnHours }: ServicePolicy) => [
+export const FAQ = [
   {
     q: "클릭툰은 어떤 서비스인가요?",
     a: "클릭툰은 그림을 못 그려도 원하는 자세의 캐릭터 장면을 만들 수 있는 AI 작화 도구입니다. 3D 마네킹으로 자세를 잡거나 사진에서 구도를 가져온 뒤, 등록한 내 캐릭터가 그 자세를 취한 한 장면을 AI가 그려 줍니다.",
@@ -18,7 +16,7 @@ export const homeFaq = ({ freeGenerations, freeReturnHours }: ServicePolicy) => 
   },
   {
     q: "무료로 쓸 수 있나요?",
-    a: `가입하면 무료 플랜이 적용되어 무료 생성 ${freeGenerations}회를 쓸 수 있습니다. 1회를 쓰면 그 1회는 쓴 시점에서 ${freeReturnHours}시간이 지나면 다시 채워집니다. 포즈 편집은 가입하지 않아도 할 수 있으며, AI 생성과 캐릭터 레퍼런스 등록은 가입 후 이용할 수 있습니다.`,
+    a: "가입하면 무료 플랜이 적용되어 AI 생성을 무료로 써 볼 수 있습니다. 쓴 무료 생성은 일정 시간이 지나면 다시 채워집니다. 포즈 편집은 가입하지 않아도 할 수 있으며, AI 생성과 캐릭터 레퍼런스 등록은 가입 후 이용할 수 있습니다.",
   },
   {
     q: "유료 요금제는 얼마인가요?",
@@ -34,23 +32,22 @@ export const homeFaq = ({ freeGenerations, freeReturnHours }: ServicePolicy) => 
   },
 ];
 
-export async function HomeFaq() {
-  const items = homeFaq(await readServicePolicy());
+export function Faq() {
   return (
-    <section aria-labelledby="faq-title" className="space-y-4">
+    <section aria-labelledby="faq-title" className="space-y-4 py-10 md:py-16">
       <h2 id="faq-title" className="text-lg font-semibold">자주 묻는 질문</h2>
-      <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-        {items.map((item) => (
-          <details key={item.q} className="group px-5 py-4">
+      <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+        {FAQ.map((item) => (
+          <details key={item.q} className="px-5 py-4">
             <summary className="cursor-pointer list-none text-sm font-medium marker:hidden">
               <h3 className="inline">{item.q}</h3>
             </summary>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{item.a}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{item.a}</p>
           </details>
         ))}
       </div>
-      <p className="text-xs text-[var(--muted)]">
-        요금과 무료 생성 · 크레딧은 <Link href="/pricing" className="underline underline-offset-2">요금제</Link>에서 자세히 볼 수 있어요.
+      <p className="text-xs text-muted">
+        요금과 무료 생성 · 크레딧은 <a href={`${SITE_URL}/pricing`} className="underline underline-offset-2">요금제</a>에서 자세히 볼 수 있어요.
       </p>
     </section>
   );

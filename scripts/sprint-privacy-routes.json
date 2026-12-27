@@ -1,7 +1,7 @@
 {
   "publicRead": [
     "GET compositions/counts", "GET compositions/popular", "GET creators/[id]", "GET feed",
-    "GET feed/[id]", "GET geo", "GET payments/plans", "GET policy", "GET public-images/[kind]/[id]", "GET saved-poses/[id]/public"
+    "GET feed/[id]", "GET geo", "GET payments/payapp/status", "GET payments/plans", "GET policy", "GET public-images/[kind]/[id]", "GET saved-poses/[id]/public"
   ],
   "publicCount": ["POST compositions/use"],
   "publicReturn": ["GET payments/payapp/return", "POST payments/payapp/return"],

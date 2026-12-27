@@ -523,6 +523,7 @@ const ROUTES = {
   "payments/payapp/orders/[orderId]": ["session", "GET"],
   "payments/payapp/orders": ["session", "POST"],
   "payments/payapp/return": ["public", "GET,POST"],
+  "payments/payapp/status": ["public", "GET"], // 요금제 버튼: 비로그인은 결제 공개 여부만, 로그인은 본인 이용권만
   "payments/plans": ["public", "GET"], // F가 추가하는 공개 판매 목록(128dad5에는 없음)
   "policy": ["public", "GET"], // 비회원에게 보이는 무료 생성 횟수·회복 시간
   "private-images/[id]": ["session", "GET"],

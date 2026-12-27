@@ -19,4 +19,4 @@ terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/p
 | `photo` | `app/api/reference-pose`의 실제 처리 |
 
 ## 같이 바꿀 것
-- 서비스 규칙 변경 시: terms, refund. 이 두 문서의 숫자만 직접 고친다. 홈·요금제·`llms.txt`의 숫자는 DB를 읽는다(`docs/rebuild/common/2026-12-27-service-policy.md`).
+- 서비스 규칙 변경 시: terms, refund, `app/landing/faq.tsx`(www FAQ와 그 JSON-LD). 요금제·앱 홈·`llms.txt`의 숫자는 DB를 읽는다(`docs/rebuild/common/2026-12-27-service-policy.md`). www 소개의 가격대는 `lib/payments/monthly-plans.ts` 값이라 판매 가격을 바꾸면 함께 고치고 다시 배포한다.

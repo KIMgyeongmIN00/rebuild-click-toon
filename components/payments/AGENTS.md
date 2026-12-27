@@ -4,6 +4,8 @@
 
 `payapp-button.tsx` — PayApp 팝업 결제 흐름.
 
+`plan-action.tsx` — 요금제 카드의 버튼. `paymentStatusQuery`(`lib/data/queries.ts`) 응답에 따라 "결제 준비 중", "이용 중", `PayAppButton` 중 하나를 보여 준다. 응답 전에는 비활성 버튼.
+
 ## 규칙
 - 클릭 핸들러에서 **await 전에 동기로** `openPopup()`(480×760, 이름 `clicktoon-payapp`). 그 뒤 주문 생성 → 팝업에 폼 제출. 팝업이 막히면 `_self`로 제출.
 - **iframe·모달 안에 결제창을 넣지 않는다** — 네이버페이가 깨진다.

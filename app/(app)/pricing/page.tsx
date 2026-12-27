@@ -7,10 +7,8 @@ import { readServicePolicy } from "@/lib/server/service-policy";
 import { priceNote } from "@/lib/quota";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
-import { serverSupabase } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { PayAppButton } from "@/components/payments/payapp-button";
+import { ButtonLink } from "@/components/ui/button";
+import { PlanAction } from "@/components/payments/plan-action";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { freeGenerations, freeReturnHours } = await readServicePolicy();
@@ -19,22 +17,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title, description, alternates: { canonical: "/pricing" }, openGraph: pageOpenGraph("/pricing", title, description) };
 }
 
+// Prices come from the database and an administrator can change them, so this is not prebuilt.
+// The HTML holds every plan; only the buttons ask who is looking (PlanAction).
 export const dynamic = "force-dynamic";
 
 /**
  * S19 요금제 and checkout in one page: one-month passes through PayApp, bought right
- * from each plan card (/charge redirects here). Buttons open only when PayApp's keys
- * are set and the viewer may pay (PAYAPP_OPEN / PAYAPP_TESTERS).
+ * from each plan card (/charge redirects here).
  */
 export default async function PricingPage() {
-  const [user, catalog, policy] = await Promise.all([getSessionUser(), readPlanCatalog(), readServicePolicy()]);
-  const enabled = paymentsOpenFor(payAppConfig(), user?.email);
-  // One pass at a time: while one is active, show until when instead of the buttons.
-  const sb = serverSupabase();
-  const activeOrder = user && enabled ? (await sb.rpc("active_paid_order", { p_owner: user.id })).data as string | null : null;
-  const activePlan = activeOrder ? (await sb.from("user_plans").select("current_period_end,plans(name)").eq("user_id", user!.id).maybeSingle()).data : null;
-  const activeUntil = activePlan?.current_period_end ? new Date(activePlan.current_period_end) : null;
-  const activeName = (activePlan?.plans as { name?: string } | null)?.name ?? "";
+  const [catalog, policy] = await Promise.all([readPlanCatalog(), readServicePolicy()]);
+  // Open to everyone, not just testers: only then are the plans offered to search engines.
+  const enabled = paymentsOpenFor(payAppConfig(), undefined);
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-14">
       {catalog && enabled && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
@@ -64,11 +58,7 @@ export default async function PricingPage() {
               </div>
               <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 1개월 이용권 · 부가세 포함</span></p>
               <p className="flex items-center gap-1 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / catalog.cost)}회분)</p>
-              <div className="mt-auto">
-                {!enabled ? <Button disabled className="w-full">결제 준비 중</Button>
-                  : activeUntil ? <Button disabled className="w-full">{activeName} 이용 중 · {activeUntil.toLocaleDateString("ko-KR")}까지</Button>
-                  : <PayAppButton plan={plan} priceNote={priceNote(catalog)} signedIn={!!user} />}
-              </div>
+              <div className="mt-auto"><PlanAction plan={plan} priceNote={priceNote(catalog)} /></div>
             </li>
           ))}
         </ul>

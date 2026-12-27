@@ -6,7 +6,7 @@ const { test } = require("node:test");
 const source = (file) => fs.readFileSync(path.resolve(__dirname, "..", file), "utf8");
 
 test("paid offer metadata follows the validated catalog and home never quotes stale prices", () => {
-  for (const file of ["app/(app)/page.tsx", "components/home/home-faq.tsx"]) {
+  for (const file of ["app/(app)/page.tsx", "app/landing/faq.tsx"]) {
     assert.doesNotMatch(source(file), /\bPLANS\b|\d+,\d{3}원|\d+크레딧/);
   }
   const pricing = source("app/(app)/pricing/page.tsx");

@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner";
 import "./fonts/pretendard/pretendard.css";
 import "./globals.css";
-import { AnalyticsProvider } from "@/components/analytics-provider";
-import { SessionSync } from "@/components/session-sync";
-import { GoogleTag } from "@/components/google-tag";
-import { CookieConsent } from "@/components/cookie-consent";
+import { AppServices } from "@/components/app-services";
 import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site";
 
 // Body text is Pretendard (app/fonts/pretendard): 92 pieces, and the browser fetches only the ones
@@ -34,7 +30,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+  robots: { "max-image-preview": "large" },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
     other: naverVerification ? { "naver-site-verification": naverVerification } : undefined,
@@ -53,11 +49,7 @@ export default function RootLayout({
     >
       <body className="min-h-dvh flex flex-col font-sans">
         {children}
-        <SessionSync />
-        <AnalyticsProvider />
-        <GoogleTag />
-        <CookieConsent />
-        <Toaster theme="light" position="bottom-right" richColors style={{ fontFamily: "inherit" }} />
+        <AppServices />
       </body>
     </html>
   );

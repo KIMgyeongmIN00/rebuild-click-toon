@@ -29,6 +29,7 @@ export const queryKeys = {
   wallet: ["wallet"] as const,
   ledger: ["wallet", "ledger"] as const,
   payments: ["payments", "history"] as const,
+  paymentStatus: ["payments", "status"] as const,
   usage: ["usage", "history"] as const,
   savedPoses: ["saved-poses"] as const,
   popular: (window: string, kind = "pose") => ["compositions", "popular", window, kind] as const,
@@ -58,6 +59,13 @@ export const charactersQuery = queryOptions({
   queryKey: queryKeys.characters,
   queryFn: async () => (await json<{ items: CharacterWithUrls[] }>("/api/characters", (status) =>
     new FriendlyError(status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad))).items,
+});
+
+export type PaymentStatus = { signedIn: boolean; enabled: boolean; active: { name: string; until: string } | null };
+/** Whether this viewer may pay and which pass is active; drives the plan buttons on /pricing. */
+export const paymentStatusQuery = queryOptions({
+  queryKey: queryKeys.paymentStatus,
+  queryFn: () => json<PaymentStatus>("/api/payments/payapp/status", () => new FriendlyError(FRIENDLY.paymentStart)),
 });
 
 export type Quota = CreditStatus;

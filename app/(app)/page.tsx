@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home/home-view";
-import { homeFaq, HomeFaq } from "@/components/home/home-faq";
 import { readServicePolicy } from "@/lib/server/service-policy";
 import type { ServicePolicy } from "@/lib/service-policy";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
+import { BRAND_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
 
 /** Made for each visit: the first feed page holds the current ranking and the visitor's own likes. */
 export const dynamic = "force-dynamic";
@@ -21,9 +20,8 @@ const structuredData = (policy: ServicePolicy) => ({
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
-      url: SITE_URL,
+      url: BRAND_URL,
       logo: `${SITE_URL}/brand/clicktoon-logo-original.png`,
-      sameAs: [] as string[],
     },
     {
       "@type": "WebSite",
@@ -46,14 +44,6 @@ const structuredData = (policy: ServicePolicy) => ({
         { "@type": "Offer", name: "무료", price: 0, priceCurrency: "KRW", description: `가입 시 무료 생성 ${policy.freeGenerations}회, 쓴 1회는 ${policy.freeReturnHours}시간 뒤 회복` },
       ],
     },
-    {
-      "@type": "FAQPage",
-      mainEntity: homeFaq(policy).map((item) => ({
-        "@type": "Question",
-        name: item.q,
-        acceptedAnswer: { "@type": "Answer", text: item.a },
-      })),
-    },
   ],
 });
 
@@ -67,7 +57,7 @@ export default function HomePage() {
   return (
     <>
       <StructuredData />
-      <HomeView faq={<HomeFaq />} />
+      <HomeView />
     </>
   );
 }
