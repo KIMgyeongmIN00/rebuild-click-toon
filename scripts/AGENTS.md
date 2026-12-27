@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `cloudflare-env-guard.cjs` | 빌드 env 정리·배포 전 검사 | `cf:build`/`cf:deploy`가 실행 |
 | `set-payapp-secrets.sh` | PayApp 값을 Worker secret으로 | **사용자 확인 후**, 값 출력 금지 |
-| `qstash-schedules.mjs` | 기본은 10분 주기 회수, `--publish`는 별도 1분 주기 발행 | `--dry-run`은 로컬 미리보기. 등록은 외부 변경으로 사용자 확인 |
+| `qstash-schedules.mjs` | 기본은 10분 주기 회수, `--publish`는 별도 5분 주기 발행(무료 요금제 하루 1,000건 한도, 생성 메시지 포함) | `--dry-run`은 로컬 미리보기. 등록은 외부 변경으로 사용자 확인 |
 | `perf-home-feed.cjs` | 합성 피드 집계와 모델 로딩 측정 | 격리 서버 사용. `--only summary`로 요약 |
 | `e2e-sentry-smoke.cjs` | 빌드된 Worker와 브라우저 검증 | 루프백 전용 설정으로만 실행. [재현](../docs/rebuild/common/sprint-A.md) |
 | `diagnose-generation.mjs` | 멈춘·실패한 생성 진단(운영 DB + QStash 로그, 판정과 다음 할 일) | 읽기 전용. 메인 체크아웃에서 `.env.rebuild.input` 필요. 런북 `docs/rebuild/features/generation/incidents/runbook-generation-stuck.md` |

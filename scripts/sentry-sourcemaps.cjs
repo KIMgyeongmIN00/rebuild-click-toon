@@ -39,8 +39,10 @@ function check(assets) {
 }
 
 function upload(root, assets, values, run = spawnSync) {
+  // Not --no-rewrite: that leaves the debug ids out of the upload, and Sentry then finds no map.
+  // Turbopack already wrote the ids, so no file changes.
   const result = run(path.join(root, "node_modules/.bin/sentry"),
-    ["sourcemap", "upload", path.join(assets, "_next/static/chunks"), "--url-prefix", "app:///static/chunks/", "--no-rewrite"],
+    ["sourcemap", "upload", path.join(assets, "_next/static/chunks"), "--url-prefix", "app:///static/chunks/"],
     { env: { PATH: process.env.PATH, HOME: process.env.HOME, SENTRY_CLI_NO_TELEMETRY: "1", SENTRY_CLI_NO_UPDATE_CHECK: "1", ...values }, encoding: "utf8" });
   if (result.status === 0) return;
   const detail = `${result.stderr ?? ""}${result.stdout ?? ""}${result.error?.message ?? ""}`.replaceAll(values.SENTRY_AUTH_TOKEN, "[token]");

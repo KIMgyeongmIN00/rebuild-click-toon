@@ -14,7 +14,7 @@ test("schedule previews keep reap as the default and require explicit opt-in for
   assert.equal(reap.cron, "*/10 * * * *");
   assert.equal(reap.destination, "http://127.0.0.1:1059/api/jobs/reap");
   assert.notEqual(publish.scheduleId, reap.scheduleId);
-  assert.equal(publish.cron, "* * * * *");
+  assert.equal(publish.cron, "*/5 * * * *");
   assert.equal(publish.destination, "http://127.0.0.1:1059/api/jobs/publish");
   assert.equal(publish.method, "POST");
   assert.deepEqual(publish, preview("--publish"));

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates or updates the QStash schedule for the
 // "reap-stuck-generations" task: every 10 minutes QStash POSTs a signed
-// request to APP_URL/api/jobs/reap. Pass --publish for the separate one-minute
+// request to APP_URL/api/jobs/reap. Pass --publish for the separate five-minute
 // publication and recovery schedule. --dry-run prints the plan without a token or network.
 //
 //   APP_URL=https://app.clicktoon.site QSTASH_TOKEN=... node scripts/qstash-schedules.mjs
@@ -16,7 +16,9 @@ if (flags.some((flag) => !["--publish", "--dry-run"].includes(flag))) {
 }
 const publish = flags.includes("--publish");
 const SCHEDULE_ID = publish ? "publish-pending-generations" : "reap-stuck-generations";
-const CRON = publish ? "* * * * *" : "*/10 * * * *";
+// The free QStash plan stops at 1,000 messages a day, generations included: every minute would be
+// 1,440. Five minutes plus the reaper is 432. A job never sent is reaped at 20 minutes.
+const CRON = publish ? "*/5 * * * *" : "*/10 * * * *";
 
 const appUrl = process.env.APP_URL?.replace(/\/+$/, "");
 if (!appUrl || !/^https?:\/\//.test(appUrl)) {

@@ -51,6 +51,7 @@ test("the token is passed by environment and never shown", () => {
   assert.throws(() => upload("/r", "/r/assets", values, (...args) => { call = args; return { status: 1, stderr: `bad ${TOKEN}` }; }),
     (error) => !error.message.includes(TOKEN) && /\[token\]/.test(error.message));
   assert.ok(!call[1].join(" ").includes(TOKEN));
+  assert.ok(!call[1].includes("--no-rewrite"), "it would upload maps without their debug ids");
   assert.equal(call[2].env.SENTRY_AUTH_TOKEN, TOKEN);
 });
 
