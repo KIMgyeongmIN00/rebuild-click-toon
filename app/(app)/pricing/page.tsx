@@ -3,11 +3,7 @@ import { pageOpenGraph } from "@/lib/seo/site";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PLANS } from "@/lib/payments/monthly-plans";
-import { payAppConfig, paymentsOpenFor } from "@/lib/payments/payapp";
-import { serverSupabase } from "@/lib/supabase/server";
-import { getSessionUser } from "@/lib/supabase/session";
-import { Button } from "@/components/ui/button";
-import { PayAppButton } from "@/components/payments/payapp-button";
+import { PlanAction } from "@/components/payments/plan-action";
 
 const TITLE = "요금제 - 무료 생성 10회(쓴 1회는 24시간 뒤 회복), 1개월 이용권 안내";
 const DESCRIPTION =
@@ -20,22 +16,14 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph("/pricing", TITLE, DESCRIPTION),
 };
 
-export const dynamic = "force-dynamic";
+// 검색엔진에 보이는 내용은 미리 만들어 두고 하루에 한 번 다시 만든다. 결제 상태는 PlanAction이 따로 묻는다.
+export const revalidate = 86400;
 
 /**
  * S19 요금제 and checkout in one page: one-month passes through PayApp, bought right
- * from each plan card (/charge redirects here). Buttons open only when PayApp's keys
- * are set and the viewer may pay (PAYAPP_OPEN / PAYAPP_TESTERS).
+ * from each plan card (/charge redirects here).
  */
-export default async function PricingPage() {
-  const user = await getSessionUser();
-  const enabled = paymentsOpenFor(payAppConfig(), user?.email);
-  // One pass at a time: while one is active, show until when instead of the buttons.
-  const sb = serverSupabase();
-  const activeOrder = user && enabled ? (await sb.rpc("active_paid_order", { p_owner: user.id })).data as string | null : null;
-  const activePlan = activeOrder ? (await sb.from("user_plans").select("current_period_end,plans(name)").eq("user_id", user!.id).maybeSingle()).data : null;
-  const activeUntil = activePlan?.current_period_end ? new Date(activePlan.current_period_end) : null;
-  const activeName = (activePlan?.plans as { name?: string } | null)?.name ?? "";
+export default function PricingPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-5 py-10 sm:px-8 sm:py-14">
       <div className="space-y-2 text-center">
@@ -52,11 +40,7 @@ export default async function PricingPage() {
             </div>
             <p className="text-2xl font-semibold tabular-nums">{plan.price.toLocaleString("ko-KR")}원<span className="text-sm font-normal text-[var(--muted)]"> / 1개월 이용권 · 부가세 포함</span></p>
             <p className="flex items-center gap-1 text-sm"><Check size={15} className="text-[var(--accent)]" aria-hidden="true" /> {plan.credits.toLocaleString("ko-KR")} 크레딧 (포즈 생성 {Math.floor(plan.credits / 20)}회분)</p>
-            <div className="mt-auto">
-              {!enabled ? <Button disabled className="w-full">결제 준비 중</Button>
-                : activeUntil ? <Button disabled className="w-full">{activeName} 이용 중 · {activeUntil.toLocaleDateString("ko-KR")}까지</Button>
-                : <PayAppButton plan={plan} signedIn={!!user} />}
-            </div>
+            <div className="mt-auto"><PlanAction plan={plan} /></div>
           </li>
         ))}
       </ul>

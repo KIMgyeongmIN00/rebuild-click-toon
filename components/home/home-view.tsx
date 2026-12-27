@@ -14,7 +14,7 @@ const POPULAR_TAGS = ["마주 보고 대화", "악수", "포옹", "액션", "앉
  * scrolls to it; the popular chart always shows the server's ranking.
  * Importing from a photo lives in the workshop only.
  */
-export function HomeView({ faq }: { faq?: React.ReactNode }) {
+export function HomeView() {
   const [input, setInput] = useState("");
   const [query, setQuery] = useState("");
 
@@ -54,7 +54,6 @@ export function HomeView({ faq }: { faq?: React.ReactNode }) {
       </div>
 
       <CompositionFeed query={query} />
-      {faq}
     </main>
   );
 }

@@ -19,4 +19,4 @@ terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/p
 | `photo` | `app/api/reference-pose`의 실제 처리 |
 
 ## 같이 바꿀 것
-- 서비스 규칙 변경 시: terms, refund, `public/llms.txt`, `components/home/home-faq.tsx`, 홈 JSON-LD.
+- 서비스 규칙 변경 시: terms, refund, `public/llms.txt`, `app/landing/faq.tsx`(www FAQ와 그 JSON-LD), 홈 JSON-LD.

@@ -1,8 +1,6 @@
 // 검색·공유 노출 기준값. 서비스(app)는 app.clicktoon.site에서 운영한다.
-// TODO(seo): 대표 주소 clicktoon.site에 랜딩 페이지를 올리면 BRAND_URL을 실제 사용하고
-// Organization 구조화 데이터의 url을 대표 주소로 옮긴다 (docs/rebuild/todo.md).
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.clicktoon.site").replace(/\/+$/, "");
-export const BRAND_URL = "https://clicktoon.site";
+export const BRAND_URL = "https://www.clicktoon.site";
 export const SITE_NAME = "클릭툰";
 export const SITE_TITLE = "클릭툰 - 내 캐릭터로 원하는 자세 그대로, AI 웹툰 장면 생성";
 export const SITE_DESCRIPTION =
@@ -19,8 +17,8 @@ export const SITE_KEYWORDS = [
  * or search engines learn to ignore it.
  */
 export const PUBLIC_PAGES = [
-  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-11-30" },
-  { path: "/workshop", changeFrequency: "weekly", priority: 0.9, lastModified: "2026-11-30" },
+  { path: "/", changeFrequency: "weekly", priority: 1, lastModified: "2026-12-27" },
+  { path: "/workshop", changeFrequency: "weekly", priority: 0.9, lastModified: "2026-12-26" },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.7, lastModified: "2026-11-28" },
   { path: "/policy/terms", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },
   { path: "/policy/refund", changeFrequency: "yearly", priority: 0.2, lastModified: "2026-11-28" },

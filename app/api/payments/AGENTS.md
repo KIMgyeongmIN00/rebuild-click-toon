@@ -6,6 +6,7 @@
 | 라우트 | 하는 일 |
 | --- | --- |
 | `payapp/orders` (POST) | 주문 생성 → PayApp 폼 파라미터 반환. `redirectpay=1`, `skip_cstpage=y`, `returnurl`/`redirecturl` = `/api/payments/payapp/return?order=…` |
+| `payapp/status` (GET) | 요금제 버튼 상태: 로그인 여부, 결제 공개 여부, 이용 중인 이용권(이름·종료일). 비로그인도 호출한다 |
 | `payapp/orders/[orderId]` (GET) | 주문 상태(버튼이 2초마다 폴링) |
 | `payapp/feedback` (POST) | **PayApp 서버 통보 — 결제 완료의 유일한 근거.** `verifyFeedback` 해시 검증 → `complete_payapp_order` |
 | `payapp/return` (GET·POST) | 팝업 복귀. 303으로 `/charge/success?order=`(형식 `pa_[0-9a-f]{32}`만) |
