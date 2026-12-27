@@ -60,6 +60,8 @@ export async function POST(req: NextRequest) {
           trackGenerationOutcome(row, "failed", false, "timeout")));
       }
     });
+    // Reaching the reaper means the queue or a run died without ending the job itself.
+    if (data.length) logFailure("jobs/reap stuck jobs", new Error("GENERATION_STUCK"), { reaped: data.length });
     if (failures) throw new Error("GENERATION_REAP_INCOMPLETE");
     return NextResponse.json({ reaped: data.length });
   } catch (e) {

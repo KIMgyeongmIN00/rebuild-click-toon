@@ -5,6 +5,7 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `run.ts` | `runGeneration`: 레퍼런스 다운로드 → 선택적 시각 참고 검색 → 생성 전 분석 모드(`PRE_ANALYSIS_MODE`)에 따른 방향 블록·분석 → `buildPrompt` → 어댑터 → R2 우선 `results` 저장. `loadStyleImage`(`public/styles/ref`를 APP_URL로 10초 제한 fetch, 실패해도 진행) |
+| `diagnosis.ts` | 관리자 화면용 판정: 단계, 실패 이유, 발송, 크레딧 반환. 실패 문구나 `last_error` 값을 새로 만들면 여기와 `scripts/test-generation-diagnosis.cjs`에 추가 |
 | `finalize.ts` | 상태 전이. 비종료 상태에서만 진행(멱등), 실패 시 `fail_generation_atomic`(0022)에서 전이와 차감 반환을 함께 확정 |
 | `characters.ts`, `figures.ts` | 장면에서 캐릭터 순서·피규어 정보 추출. 순서가 `[IMAGE 1..N]` |
 | `usage.ts`, `estimated-cost.ts`, `provider-audit.ts` | 모델이 보고한 토큰, 추정 원가, 감사 기록(검증된 메타만) |

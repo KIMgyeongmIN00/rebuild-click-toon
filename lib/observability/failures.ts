@@ -45,5 +45,7 @@ export const REPORTED_FAILURES: ReadonlyMap<string, { area: ErrorArea; operation
   ["jobs/publish recovery", { area: "queue", operation: "qstash.recover" }],
   ["jobs/publish outbox", { area: "queue", operation: "qstash.outbox" }],
   ["jobs/failed record", { area: "queue", operation: "qstash.callback" }],
+  ["jobs run provider outcome unknown", { area: "queue", operation: "generation.outcome_unknown" }],
+  ["jobs/reap stuck jobs", { area: "queue", operation: "generation.stuck" }],
   ["jobs/reap", { area: "queue", operation: "generation.reap" }],
 ]);

@@ -61,7 +61,7 @@ export async function resolveStalledExecution(generationId: string, claim: Execu
   if (!claim.executionId || (claim.outcome !== "recover" && claim.outcome !== "uncertain")) return "skipped";
   if (claim.outcome === "uncertain") {
     // The user's credits are restored; whether the provider billed the request is a separate check.
-    console.warn("[jobs run] provider outcome unknown", { generationId, executionId: claim.executionId });
+    logFailure("jobs run provider outcome unknown", new Error(UNCERTAIN_MESSAGE), { generationId, executionId: claim.executionId });
     await failExecution(generationId, UNCERTAIN_MESSAGE, false, claim.executionId);
     return "failed_uncertain";
   }
