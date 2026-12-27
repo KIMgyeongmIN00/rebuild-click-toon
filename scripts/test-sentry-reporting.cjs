@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { SECRET, DSN, ON, assertClean, assertNoSdkNetwork, hostileEvent } = require("./sentry-test-kit.cjs");
-const { reportingConfig, consentAllowsErrorReports } = require("../lib/observability/config.ts");
+const { reportingConfig } = require("../lib/observability/config.ts");
 const report = require("../lib/observability/report.ts");
 const { sanitizeEvent, restrictEnvelope, createBudget } = require("../lib/observability/sanitize.ts");
 const sdkOptions = require("../lib/observability/sdk-options.ts");
@@ -24,9 +24,18 @@ test("reporting is off unless enabled, DSN and environment are all valid", () =>
   assert.ok(reportingConfig({ ...ON, dsn: "http://publickey@127.0.0.1:9/1" }));
 });
 
-test("browser reports need an explicit yes", () => {
-  assert.equal(consentAllowsErrorReports("granted"), true);
-  for (const value of [null, undefined, "denied", "", "KR", true]) assert.equal(consentAllowsErrorReports(value), false);
+test("source map ids survive only for our own chunks", () => {
+  const config = reportingConfig(ON), id = "40ee64d6-3765-84c4-41f3-d801b7767dc5";
+  const image = (code_file, debug_id = id) => ({ type: "sourcemap", code_file, debug_id, extra: SECRET.message });
+  const event = { ...hostileEvent(), debug_meta: { images: [
+    image(`https://app.invalid/_next/static/chunks/abc.js?${SECRET.query}`), image(`https://app.invalid/${SECRET.userId}`),
+    image("https://app.invalid/_next/static/chunks/abc.js", SECRET.message), null,
+  ] } };
+  const safe = sanitizeEvent(event, config, "browser");
+  assertClean(safe);
+  assert.deepEqual(safe.debug_meta, { images: [{ type: "sourcemap", code_file: "app:///static/chunks/abc.js", debug_id: id }] });
+  assert.equal(safe.debug_meta.images[0].code_file, safe.exception.values[0].stacktrace.frames[0].filename);
+  assert.deepEqual(sanitizeEvent(safe, config, "browser"), safe);
 });
 
 test("an event is rebuilt from the allowlist and nothing else survives", () => {
@@ -45,8 +54,8 @@ test("an event is rebuilt from the allowlist and nothing else survives", () => {
       value: "queue/qstash.redeliver (publish_timeout)",
       mechanism: { type: "report", handled: true },
       stacktrace: { frames: [
-        { filename: "static/chunks/abc.js", function: "publish", lineno: 10, colno: 4, in_app: true },
-        { filename: "server/chunks/handler.js", lineno: 3 },
+        { filename: "app:///static/chunks/abc.js", function: "publish", lineno: 10, colno: 4, in_app: true },
+        { filename: "app:///server/chunks/handler.js", lineno: 3 },
       ] },
     }] },
     tags: { area: "queue", operation: "qstash.redeliver", code: "publish_timeout", status: "200", route: "/api/jobs/[kind]", method: "POST", handled: "yes", runtime: "worker" },
@@ -187,5 +196,5 @@ test("stack frames cannot send home directories or a dynamic page path", () => {
     ] } }] },
   }, ON, "browser");
   assert.equal(event.tags.route, undefined);
-  assert.deepEqual(event.exception.values[0].stacktrace.frames, [{ filename: "server/chunks/handler.js" }]);
+  assert.deepEqual(event.exception.values[0].stacktrace.frames, [{ filename: "app:///server/chunks/handler.js" }]);
 });

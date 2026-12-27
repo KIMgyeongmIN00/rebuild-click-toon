@@ -13,7 +13,11 @@ const KEY = "clicktoon:pose:ultimate:last:v2";
 
 async function open(browser, viewport) {
   const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
-  await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+  // A returning visitor: the photo intro was seen and the cookie notice, which overlaps the toolbar, answered.
+  await page.addInitScript(() => {
+    localStorage.setItem("clicktoon:photo-intro-seen:guest", "1");
+    localStorage.setItem("clicktoon:cookie-consent", "denied");
+  });
   await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.getByText(/장면 구성 · \d\/\d/).waitFor({ timeout: 30000 });
   await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 30000 });

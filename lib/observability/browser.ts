@@ -6,8 +6,8 @@
  */
 // Named imports only: passing the whole namespace around would bundle Replay, tracing and feedback.
 import { captureEvent, captureException, dedupeIntegration, globalHandlersIntegration, init, withScope, type BrowserOptions } from "@sentry/browser";
-import { readConsent } from "@/lib/analytics/consent";
-import { consentAllowsErrorReports, type ReportingConfig } from "./config";
+import { analyticsConsented } from "@/lib/analytics/consent";
+import type { ReportingConfig } from "./config";
 import { setErrorSink } from "./report";
 import { captureReport, hardenedOptions, wireAllowlistIntegration } from "./sdk-options";
 
@@ -20,7 +20,7 @@ export function startBrowserErrorReporting(config: ReportingConfig, overrides: O
   if (started) return false;
   started = true;
   init({
-    ...hardenedOptions(config, { runtime: "browser", allowed: () => consentAllowsErrorReports(readConsent()), budget: 10 }),
+    ...hardenedOptions(config, { runtime: "browser", allowed: analyticsConsented, budget: 10 }),
     integrations: [
       globalHandlersIntegration({ onerror: true, onunhandledrejection: true }),
       dedupeIntegration(),

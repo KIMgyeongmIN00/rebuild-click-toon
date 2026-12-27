@@ -18,6 +18,7 @@ const ROUTE = /^\/[A-Za-z0-9_\-./[\]()@]{0,127}$/;
 const FUNCTION_NAME = /^[A-Za-z0-9_$.<>[\]#*/ -]{1,128}$/;
 
 const CONCRETE_ID = /(?:^|\/)(?:[0-9]+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{16,})(?:\/|$)/i;
+const DEBUG_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 const LEVELS = ["fatal", "error", "warning", "info"];
 const DEFAULT_GROUPING = "{{ default }}";
@@ -54,11 +55,27 @@ export function safeTags(input: unknown): Record<string, string> {
   return tags;
 }
 
-/** Strip user-controlled document paths. Only preserve application chunk and Worker filenames. */
+/**
+ * Strip user-controlled document paths. Only application chunk and Worker filenames remain, under
+ * the app:/// scheme the collector needs to look up a source map.
+ */
 function safeFilename(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const path = value.split(/[?#]/)[0];
-  return path.match(/(?:^|\/)((?:(?:static|server)\/chunks\/[A-Za-z0-9_~.-]{1,128}|worker)\.m?js)$/)?.[1];
+  const file = path.match(/(?:^|\/)((?:(?:static|server)\/chunks\/[A-Za-z0-9_~.-]{1,128}|worker)\.m?js)$/)?.[1];
+  return file && `app:///${file}`;
+}
+
+/** Links a chunk to its uploaded source map: the build's own id, never anything about the visitor. */
+function safeDebugImages(input: unknown) {
+  const images = record(input)?.images;
+  if (!Array.isArray(images)) return [];
+  return images.slice(0, 50).flatMap((value) => {
+    const image = record(value);
+    const codeFile = safeFilename(image?.code_file);
+    const id = image?.debug_id;
+    return codeFile && typeof id === "string" && DEBUG_ID.test(id) ? [{ type: "sourcemap", code_file: codeFile, debug_id: id }] : [];
+  });
 }
 
 function safeInteger(value: unknown): number | undefined {
@@ -113,6 +130,7 @@ export function sanitizeEvent(input: unknown, config: ReportingConfig, runtime: 
   // The SDK lists a chain cause-first; the last entry is the error that was reported.
   const exception = safeException(values[values.length - 1], title);
   if (!exception) return null;
+  const images = safeDebugImages(event.debug_meta);
   const sdk = record(event.sdk);
   const fingerprint = Array.isArray(event.fingerprint)
     ? event.fingerprint.filter((part): part is string => part === DEFAULT_GROUPING || isSlug(part)).slice(0, 6) : [];
@@ -126,6 +144,7 @@ export function sanitizeEvent(input: unknown, config: ReportingConfig, runtime: 
     exception: { values: [exception] },
     tags: { ...tags, runtime },
     ...(fingerprint.length ? { fingerprint } : {}),
+    ...(images.length ? { debug_meta: { images } } : {}),
     sdk: {
       ...(typeof sdk?.name === "string" && SLUG.test(sdk.name) ? { name: sdk.name } : {}),
       ...(typeof sdk?.version === "string" && /^[0-9A-Za-z.+-]{1,32}$/.test(sdk.version) ? { version: sdk.version } : {}),

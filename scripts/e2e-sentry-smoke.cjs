@@ -46,7 +46,7 @@ function assertEnvelopesClean(items, runtime) {
     assert.deepEqual(rest, []);
     assert.deepEqual(Object.keys(header).sort(), ["event_id", "sdk", "sent_at"]);
     assert.deepEqual(itemHeader, { type: "event" });
-    const allowed = ["environment", "event_id", "exception", "fingerprint", "level", "platform", "release", "sdk", "tags", "timestamp"];
+    const allowed = ["environment", "event_id", "debug_meta", "exception", "fingerprint", "level", "platform", "release", "sdk", "tags", "timestamp"];
     assert.deepEqual(Object.keys(event).filter((key) => !allowed.includes(key)), []);
     assert.equal(event.environment, "test");
     assert.equal(event.tags.runtime, runtime);
@@ -102,8 +102,10 @@ async function browserChecks(results) {
       return false;
     };
 
+    // Abroad, no answer yet: nothing may load or be sent. Korea is checked at the end.
+    await context.addInitScript(() => { if (!localStorage.getItem("clicktoon:geo")) localStorage.setItem("clicktoon:geo", "US"); });
     await page.goto(`${app}/?token=SECRET_QUERY`, { waitUntil: "load" });
-    await wait(1500); // /api/geo answers; a visitor in Korea with no answer is still not opted in
+    await wait(1500);
     await crash("no_answer");
     await wait(1500);
     results.browserNoAnswer = from("browser").length;
@@ -133,6 +135,19 @@ async function browserChecks(results) {
     await crash("saved_choice");
     await wait(2000);
     results.browserSavedChoice = from("browser").length - results.browserGranted;
+
+    await page.evaluate(() => { localStorage.removeItem("clicktoon:cookie-consent"); localStorage.setItem("clicktoon:geo", "KR"); });
+    await page.reload({ waitUntil: "load" });
+    await wait(2500);
+    const beforeKorea = from("browser").length;
+    await crash("korea_default");
+    await wait(2000);
+    results.browserKoreaDefault = from("browser").length - beforeKorea;
+    await page.getByRole("button", { name: "필수만", exact: true }).click();
+    const beforeRefusal = from("browser").length;
+    await crash("korea_refused");
+    await wait(1500);
+    results.browserKoreaRefused = from("browser").length - beforeRefusal;
     results.blockedHosts = [...new Set(blocked)];
   } finally { await browser.close(); }
 }
@@ -173,6 +188,8 @@ async function main() {
   assert.ok(results.browserGranted >= 1, "consent lets uncaught browser errors through");
   assert.equal(results.browserAfterWithdrawal, 0, "withdrawal stops sending without a reload");
   assert.ok(results.browserSavedChoice >= 1, "a saved yes starts reporting on the next load");
+  assert.ok(results.browserKoreaDefault >= 1, "Korea reports before a choice");
+  assert.equal(results.browserKoreaRefused, 0, "the banner's refusal stops it at once");
   assertEnvelopesClean(from("browser"), "browser");
   console.log("sentry smoke: ok");
 }

@@ -16,7 +16,13 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// Browser source maps are built only for a build that reports errors. scripts/sentry-sourcemaps.cjs
+// uploads them and removes them from the files that are deployed.
+const reportsErrors = process.env.NEXT_PUBLIC_SENTRY_ENABLED === "true";
+
 const nextConfig: NextConfig = {
+  productionBrowserSourceMaps: reportsErrors,
+  turbopack: { debugIds: reportsErrors },
   // API routes set their own: the image routes use a stricter Content-Security-Policy.
   headers: async () => [{ source: "/((?!api/).*)", headers: SECURITY_HEADERS }],
   // Public ingestion configuration, not an API secret. Explicit env values override

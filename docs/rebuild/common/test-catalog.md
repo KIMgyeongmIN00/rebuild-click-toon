@@ -68,6 +68,8 @@
 | [diagnose-generation](../../../scripts/test-diagnose-generation.mjs) | 순수 계산 | `generations.status`, `job_outbox.status` | 작업 행과 큐 기록 조합별 진단 결과 비교 | 5 |
 | [frame-check](../../../scripts/test-frame-check.cjs) | 순수 계산 | 구도 확인 | 관절 위치 조합별로 화면 밖 질문이 뜨는지 비교 | 8 |
 | [generation-audit-migration](../../../scripts/test-generation-audit-migration.cjs) | SQL 검사 | AI 사용 기록 | 권한과 빈 값 허용 규칙 확인 | 2 |
+| [generation-diagnosis](../../../scripts/test-generation-diagnosis.cjs) | 순수 함수+소스 검사 | 작업 상태, `execution_stage`, `job_outbox.last_error`, 원장 | 관리자 화면의 단계·실패 이유·반환 누락 판정과 조회 필드 제한을 확인 | 7 |
+| [sentry-sourcemaps](../../../scripts/test-sentry-sourcemaps.cjs) | 임시 폴더+대역 | 소스맵 파일, 업로드 토큰 | 배포 파일에서 맵 제거, 업로드 실패 때 중단, 토큰 비노출 확인 | 4 |
 | [generation-delivery](../../../scripts/test-generation-delivery.cjs) | API+대역, SQL 검사 | QStash 서명, `GENERATION_EXECUTION_LEASE`, `job_outbox.status`, `execution_id`, `execution_stage`, `execution_result_path` | 단계별 실패·재배달·늦은 완료를 재현하고 유료 요청 횟수와 상태 비교 | 43 |
 | [generation-resource-security](../../../scripts/test-generation-resource-security.cjs) | API+대역 | `generations.owner`, `generations.status`, `idempotency_key`, 시간당 `created_at` | 중복·동시·거절·삭제 뒤 남은 파일과 행 비교 | 14 |
 | [generation-slot-migration](../../../scripts/test-generation-slot-migration.cjs) | SQL 검사 | 진행 중 `status`, `idempotency_key` | 잠금 → 요청 키 → 진행 중 확인 순서 확인 | 2 |

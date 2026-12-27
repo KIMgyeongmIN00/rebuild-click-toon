@@ -1,7 +1,8 @@
 // Runs before hydration (Next's client instrumentation file). Error reporting stays out of
-// the first bundle: the SDK is fetched only when this build has a DSN and the visitor said yes.
-import { CONSENT_EVENT, readConsent } from "@/lib/analytics/consent";
-import { consentAllowsErrorReports, reportingConfig } from "@/lib/observability/config";
+// the first bundle: the SDK is fetched only when this build has a DSN and collection is allowed,
+// by the same rule as analytics (an explicit yes, or a visitor in Korea who has not opted out).
+import { analyticsConsented, CONSENT_EVENT } from "@/lib/analytics/consent";
+import { reportingConfig } from "@/lib/observability/config";
 
 const config = reportingConfig({
   enabled: process.env.NEXT_PUBLIC_SENTRY_ENABLED,
@@ -12,7 +13,7 @@ const config = reportingConfig({
 
 let requested = false;
 function startWhenAllowed() {
-  if (!config || requested || !consentAllowsErrorReports(readConsent())) return;
+  if (!config || requested || !analyticsConsented()) return;
   requested = true;
   void import("@/lib/observability/browser")
     .then((module) => { module.startBrowserErrorReporting(config); })

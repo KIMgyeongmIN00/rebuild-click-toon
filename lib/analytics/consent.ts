@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Cookie / storage consent for the optional analytics (Mixpanel). Visitors from abroad
+ * Consent for the optional collection: analytics (Mixpanel) and browser error reports (Sentry). Visitors from abroad
  * (Cloudflare's country header) must opt in through the banner; visitors in Korea are
- * covered by the privacy policy and can opt out on the cookie policy page.
+ * covered by the privacy policy and can opt out in the same banner or on the cookie policy page.
  */
 export const CONSENT_KEY = "clicktoon:cookie-consent";
 const GEO_KEY = "clicktoon:geo";
@@ -66,7 +66,7 @@ export function writeCountry(country: string) {
   window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 
-/** Analytics may run: an explicit yes, or no choice yet from a visitor in Korea. */
+/** Analytics and browser error reports may run: an explicit yes, or no choice yet from a visitor in Korea. */
 export function analyticsConsented(): boolean {
   const consent = readConsent();
   if (consent) return consent === "granted";

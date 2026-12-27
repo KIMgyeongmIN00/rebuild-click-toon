@@ -29,11 +29,3 @@ export function reportingConfig(source: ReportingSource): ReportingConfig | null
   const release = typeof source.release === "string" && RELEASE.test(source.release) ? source.release : undefined;
   return { dsn: source.dsn, environment, ...(release ? { release } : {}) };
 }
-
-/**
- * Browser reports need an explicit yes. Unlike analytics there is no default for visitors
- * in Korea: no answer and "denied" both send nothing, and a later "denied" stops sending.
- */
-export function consentAllowsErrorReports(consent: unknown): boolean {
-  return consent === "granted";
-}

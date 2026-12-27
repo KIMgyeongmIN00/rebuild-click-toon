@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// The real browser SDK with an in-memory transport: consent, single start, duplicates, withdrawal.
+// The real browser SDK with an in-memory transport: consent and country, single start, duplicates, withdrawal.
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { SECRET, ON, assertClean, assertNoSdkNetwork, memoryTransport, storage, tick } = require("./sentry-test-kit.cjs");
@@ -19,12 +19,15 @@ test("browser: nothing is sent without consent, one sanitized event with it, non
   assert.equal(send(new Error(SECRET.message)), true);
   storage.set("clicktoon:cookie-consent", "denied");
   send(new Error(SECRET.message));
-  storage.set("clicktoon:geo", "KR"); storage.delete("clicktoon:cookie-consent");
+  storage.set("clicktoon:geo", "KR");
+  send(new Error(SECRET.message));
+  storage.set("clicktoon:geo", "US"); storage.delete("clicktoon:cookie-consent");
   send(new Error(SECRET.message));
   await tick();
-  assert.equal(sent.length, 0, "no consent, a refusal, and Korea-without-an-answer all send nothing");
+  assert.equal(sent.length, 0, "unknown country, a refusal (also in Korea) and abroad without an answer send nothing");
 
-  storage.set("clicktoon:cookie-consent", "granted");
+  // Same rule as analytics: Korea is covered by the privacy policy until the visitor opts out.
+  storage.set("clicktoon:geo", "KR");
   const failure = new RangeError(SECRET.message);
   send(failure);
   send(failure); // The same error twice is one event.

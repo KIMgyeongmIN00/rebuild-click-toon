@@ -8,11 +8,12 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/button";
 
 /**
- * Cookie banner for visitors from abroad (GDPR-style opt-in). Both choices are equally
- * easy; nothing optional runs until "Accept". Visitors in Korea never see it.
+ * Cookie banner for every visitor who has not chosen yet. Both choices are equally easy.
+ * Abroad nothing optional runs until "Accept" (GDPR-style opt-in). In Korea collection is on
+ * by default, so the banner says so and "essential only" stops it (lib/analytics/consent.ts).
  */
 export function CookieConsent() {
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState<"korea" | "abroad" | null>(null);
 
   useEffect(() => {
     const sync = () => { void syncAccountConsent(() => browserSupabase().auth); };
@@ -30,34 +31,40 @@ export function CookieConsent() {
 
   useEffect(() => {
     // The account's stored choice may arrive after the banner opened.
-    const hide = () => { if (readConsent()) setShow(false); };
+    const hide = () => { if (readConsent()) setShow(null); };
     window.addEventListener(CONSENT_EVENT, hide);
     return () => window.removeEventListener(CONSENT_EVENT, hide);
   }, []);
 
   useEffect(() => {
     if (readConsent()) return;
+    const open = (country: string) => { if (!readConsent()) setShow(country === "KR" ? "korea" : "abroad"); };
     const known = readCountry();
-    if (known) { setShow(known !== "KR"); return; }
+    if (known) { open(known); return; }
     void fetch("/api/geo", { cache: "no-store" }).then((response) => response.ok ? response.json() : { country: "KR" }).then(({ country }) => {
       writeCountry(country);
-      setShow(country !== "KR");
+      open(country);
     }).catch(() => undefined);
   }, []);
 
   if (!show) return null;
-  const choose = (value: "granted" | "denied") => { writeConsent(value); setShow(false); };
+  const choose = (value: "granted" | "denied") => { writeConsent(value); setShow(null); };
   return (
-    <div role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-sm shadow-xl sm:inset-x-auto sm:right-4">
-      <p id="cookie-title" className="font-semibold">Cookies · 쿠키 사용</p>
+    <div role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-md rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-sm shadow-xl sm:left-4 sm:right-auto">
+      <p id="cookie-title" className="font-semibold">{show === "korea" ? "쿠키 사용 안내" : "Cookies · 쿠키 사용"}</p>
       <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-        We use essential cookies to keep you signed in. With your consent we also use analytics storage (Mixpanel, no IP, no recordings) to improve ClickToon.
-        로그인 유지에 필요한 쿠키를 쓰며, 동의하면 서비스 개선을 위한 이용 통계(Mixpanel)도 사용합니다.{" "}
-        <Link href="/policy/cookies" className="underline">Cookie policy · 쿠키 정책</Link>
+        {show === "korea" ? (
+          <>로그인 유지에 필요한 쿠키와 함께, 이용 통계와 오류 수집을 사용하고 있어요. &lsquo;필수만&rsquo;을 누르면 바로 중단해요.{" "}
+            <Link href="/policy/cookies" className="underline">쿠키 정책</Link></>
+        ) : (
+          <>We use essential cookies to keep you signed in. With your consent we also use analytics storage (no IP, no recordings) and browser error reports to improve ClickToon.
+        로그인 유지에 필요한 쿠키를 쓰며, 동의하면 서비스 개선을 위한 이용 통계와 브라우저 오류 수집도 사용합니다.{" "}
+        <Link href="/policy/cookies" className="underline">Cookie policy · 쿠키 정책</Link></>
+        )}
       </p>
       <div className="mt-3 flex gap-2">
-        <Button variant="outline" size="sm" type="button" onClick={() => choose("denied")} className="flex-1 bg-[var(--surface)]">Essential only · 필수만</Button>
-        <Button variant="outline" size="sm" type="button" onClick={() => choose("granted")} className="flex-1 bg-[var(--surface)]">Accept all · 모두 허용</Button>
+        <Button variant="outline" size="sm" type="button" onClick={() => choose("denied")} className="flex-1 bg-[var(--surface)]">{show === "korea" ? "필수만" : "Essential only · 필수만"}</Button>
+        <Button variant="outline" size="sm" type="button" onClick={() => choose("granted")} className="flex-1 bg-[var(--surface)]">{show === "korea" ? "모두 허용" : "Accept all · 모두 허용"}</Button>
       </div>
     </div>
   );

@@ -2,11 +2,11 @@
 
 # lib/observability/ — 오류 수집 (Sentry)
 
-기본은 꺼짐이다. 스위치·DSN·환경 이름이 모두 맞아야 켜지고, 브라우저는 방문자가 명시적으로 허용해야 보낸다.
+스위치·DSN·환경 이름이 모두 맞아야 켜진다. 다음 배포부터 Worker와 브라우저 모두 켠다(2026-12-27 결정). 브라우저 전송 기준은 통계와 같다(`analyticsConsented`): 국내는 처리방침 고지 뒤 거부 가능, 국외는 명시적으로 허용한 뒤에만.
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `config.ts` | 켜짐 판정(`reportingConfig`)과 브라우저 동의 판정. SDK를 import하지 않는다 |
+| `config.ts` | 켜짐 판정(`reportingConfig`)(동의 판정은 `lib/analytics/consent.ts`). SDK를 import하지 않는다 |
 | `sanitize.ts` | 전송 허용 목록. 이벤트를 허용 필드만으로 다시 만든다 |
 | `report.ts` | 앱 코드가 쓰는 유일한 호출 `reportHandledError`, Next 요청 오류용 `reportRequestError`. SDK를 import하지 않는다 |
 | `failures.ts` | **보고할 처리된 실패의 단일 목록.** `logFailure`의 scope → 고정 `area`·`operation`. 목록에 없으면 Worker 로그에만 남는다 |
@@ -21,6 +21,8 @@
 - 보낼 필드를 늘리려면 `sanitize.ts`의 허용 목록과 `scripts/test-sentry-reporting.cjs`의 기대값을 같은 커밋에서 바꾼다. 오류 메시지, 요청 본문, 프롬프트, 이미지, 쿠키, 쿼리, 사용자 식별자는 추가하지 않는다.
 - Replay, 추적(tracing), 로그, 기본 통합은 켜지 않는다. SDK 네임스페이스 전체를 값으로 넘기지 않는다(번들이 커진다).
 - 설정 이름: 브라우저 `NEXT_PUBLIC_SENTRY_ENABLED`·`_DSN`·`_ENVIRONMENT`·`_RELEASE`(빌드 때 고정), Worker `SENTRY_ENABLED`·`SENTRY_DSN`·`SENTRY_ENVIRONMENT`·`SENTRY_RELEASE`. 환경 이름은 `production`·`preview`·`development`·`test`만.
+- 브라우저 소스맵은 `npm run cf:build`가 Sentry에 올린 뒤 배포 파일에서 지운다(`scripts/sentry-sourcemaps.cjs`). 맵이 남아 있으면 `cf:deploy`가 멈춘다. 전송하는 파일 이름은 `app:///static/chunks/…`로 고정하고 빌드의 debug ID로 맵을 찾는다.
+- 보내는 항목이나 기준을 바꾸면 처리방침·쿠키 정책·배너 문구도 함께 고친다.
 - 켜기, 실제 수신 확인, 릴리스·소스맵·알림 설정은 사용자 승인 후.
 
 ## 테스트

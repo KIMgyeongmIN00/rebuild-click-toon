@@ -38,7 +38,7 @@
 | `e2e-workshop-rig-loading.cjs` | 작업실 리그 지연 로딩·캡처 보호 브라우저 검증(Playwright) | `npm test`에 포함되지 않는다. 격리된 로컬 프로덕션 서버를 먼저 띄우고 `TEST_BASE_URL`로 지정해 `node scripts/e2e-workshop-rig-loading.cjs` |
 
 ## 배포 (요청받았을 때만)
-1. `npm run cf:build` — 로그에서 **`OpenNext build complete`** 확인.
+1. `npm run cf:build` — 로그에서 **`OpenNext build complete`**와 **`Source maps: uploaded to Sentry`** 확인.
 2. `npm run cf:deploy` — `.open-next`를 재사용하므로 1을 건너뛰면 옛 코드가 나간다.
    - 에이전트 셸에는 Cloudflare 인증이 없다. 토큰은 메인 체크아웃(`~/Desktop/personal/rebuild-click-toon/.env.rebuild.input`)의 `REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN`·`REBUILD_CLOUDFLARE_ACCOUNT_ID`에 있다. 값은 출력하지 말고 명령에서만 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID`로 넘긴다: `set -a; . <(grep -E '^REBUILD_CLOUDFLARE_ACCOUNT_(API_TOKEN|ID)=' <그 파일>); set +a; CLOUDFLARE_API_TOKEN=$REBUILD_CLOUDFLARE_ACCOUNT_API_TOKEN CLOUDFLARE_ACCOUNT_ID=$REBUILD_CLOUDFLARE_ACCOUNT_ID npm run cf:deploy`. 배포를 요청받으면 사용자에게 토큰을 다시 묻지 않고 이렇게 진행한다.
 3. 주요 경로(`/`, `/workshop`, `/pricing`, 바뀐 경로) 200 확인. 정적 파일 404는 잠시 캐시일 수 있어 재확인.
@@ -46,11 +46,11 @@
 
 ### 운영 설정의 기준 (`wrangler.jsonc`)
 
-- `main`은 `worker.ts`이고 빌드된 OpenNext 핸들러를 감싼다. 오류 보고는 [브라우저 빌드 설정과 Worker 설정](../lib/observability/AGENTS.md)을 따로 사용하며 기본 꺼짐이다.
-- `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`는 기본 꺼짐이다. 0022·0023과 서명 스케줄 확인 후 임대부터 켠다. [전환 기준](../docs/rebuild/common/sprint-J.md)
+- `main`은 `worker.ts`이고 빌드된 OpenNext 핸들러를 감싼다. 오류 보고는 [브라우저 빌드 설정과 Worker 설정](../lib/observability/AGENTS.md)을 따로 쓴다. Worker는 `vars`의 `SENTRY_ENABLED`·`SENTRY_ENVIRONMENT`와 secret `SENTRY_DSN`, 브라우저는 빌드 PC의 `.env.production.local`(`NEXT_PUBLIC_SENTRY_*`)이 있어야 켜진다. 소스맵 업로드에는 `.env.sentry-build-plugin`의 `SENTRY_AUTH_TOKEN`·`SENTRY_ORG`·`SENTRY_PROJECT`가 필요하다. 없으면 업로드만 건너뛴다.
+- `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`는 켜져 있다. 배포 전에 0022·0023을 적용하고 배포 직후 발행 스케줄을 등록한다. [전환 순서](../docs/rebuild/common/2026-12-27-qstash-recovery-check.md#운영-전환-순서)
 - 배포는 `vars`를 파일 내용으로 **통째로 덮어쓴다**(시크릿은 유지). 대시보드에서 일반 변수를 따로 넣지 말고 파일에 적는다.
 - 일반값은 파일 `vars`: `APP_URL`, `PAYAPP_OPEN=all`(결제 전체 공개), 분석(`NEXT_PUBLIC_ANALYTICS_*`, Mixpanel), `PRE_ANALYSIS_MODE=full`, `PRE_ANALYSIS_RAG`, `GENERATION_RAG`, `PHOTO_POSE_RAG`, `RAG_AUTO_INDEX`, `RAG_AUTO_INDEX_DAILY_LIMIT`(5), 생성 실행 큐 `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`(DB에 0022·0023이 있어야 한다. 없으면 생성이 모두 실패한다). 모델 ID(`OPENAI_*_MODEL`)는 지정하지 않고 `lib/providers/models.ts` 기본값을 쓴다.
-- 비밀값은 `wrangler secret`: OpenAI·Supabase 서비스·QStash 키, PayApp 키와 `PAYAPP_TESTERS`, `ADMIN_DEMO_SECRET`. 레포·문서에 값을 쓰지 않는다.
+- 비밀값은 `wrangler secret`: OpenAI·Supabase 서비스·QStash 키, PayApp 키와 `PAYAPP_TESTERS`, `ADMIN_DEMO_SECRET`, `SENTRY_DSN`. 레포·문서에 값을 쓰지 않는다.
 - `NEXT_PUBLIC_*`는 빌드 때 `.env.local`에서 코드에 박힌다(빌드한 PC의 값이 운영 값).
 - 이 파일에 변수를 더하거나 빼면 같은 커밋에서 이 목록도 고친다.
 
