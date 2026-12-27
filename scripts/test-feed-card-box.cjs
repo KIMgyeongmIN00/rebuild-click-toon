@@ -60,6 +60,29 @@ test("column placement is greedy, depends only on earlier cards, and never moves
   assert.equal(box.placeInColumns([0.75], 0).length, 1, "at least one column");
 });
 
+test("the CSS layout puts every card where measured heights would, at 2, 3 and 4 columns", () => {
+  const ratios = [0.75, 1, 16 / 9, 9 / 16, 4 / 3, 2 / 3, 1, 0.75, 16 / 9, 1];
+  const { list, cards } = box.feedLayout(ratios);
+  // Evaluates the generated calc()/max() for a feed `feed` px wide.
+  const px = (css, feed) => Function(`const max = Math.max; return ${css.replaceAll("calc", "").replaceAll("100cqw", String(feed)).replaceAll("px", "")}`)();
+  for (const [columns, feed] of [[2, 328], [2, 700], [3, 735], [4, 1104]]) {
+    const width = (feed - (columns - 1) * box.CARD_GAP) / columns;
+    assert.ok(Math.abs(px(list[`--w${columns}`], feed) - width) < 0.01);
+    const bottoms = box.placeInColumns(ratios, columns).map((indexes, column) => {
+      let top = 0;
+      for (const index of indexes) {
+        assert.ok(Math.abs(px(cards[index][`--l${columns}`], feed) - column * (width + box.CARD_GAP)) < 0.05, `left of ${index}`);
+        assert.ok(Math.abs(px(cards[index][`--t${columns}`], feed) - top) < 0.05, `top of ${index}`);
+        const picture = box.cardBox(ratios[index], box.PICTURE_BOX_WIDTH);
+        top += 2 + (width - 2) * picture.height / picture.width + box.CARD_CAPTION_HEIGHT + box.CARD_GAP;
+      }
+      return top - box.CARD_GAP;
+    });
+    assert.ok(Math.abs(px(list[`--h${columns}`], feed) - Math.max(...bottoms)) < 0.05, "list height");
+  }
+  assert.equal(px(box.feedLayout([]).list["--h2"], 328), 0, "an empty list has no height");
+});
+
 test("public result payload has aspect and no user_id/owner/character_id", async () => {
   const row = (pose) => ({ id: "00000000-0000-4000-8000-000000000001", owner: OWNER, pose, result_path: `${OWNER}/x.png`, visibility: "composition", created_at: "2026-12-06T00:00:00Z" });
   const counts = { uses: 0, likes: 0, liked: false, mine: false };

@@ -3,6 +3,9 @@ import { HomeView } from "@/components/home/home-view";
 import { HOME_FAQ, HomeFaq } from "@/components/home/home-faq";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
 
+/** Made for each visit: the first feed page holds the current ranking and the visitor's own likes. */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
   alternates: { canonical: "/" },
@@ -52,7 +55,7 @@ const structuredData = {
   ],
 };
 
-/** Home (S01): server shell for metadata and structured data; the interactive view is a client component. */
+/** Home (S01): metadata, structured data and the first feed page; the interactive view is a client component. */
 export default function HomePage() {
   return (
     <>

@@ -11,6 +11,9 @@ export const POSE_CARD_RATIO = ASPECT_RATIOS["4:3"];
 /** Height of the caption block (title, author line, tag row) in px. Skeleton and card use the same value. */
 export const CARD_CAPTION_HEIGHT = 96;
 
+/** Width the picture's width/height attributes are computed at; CSS scales the box, the ratio stays. */
+export const PICTURE_BOX_WIDTH = 480;
+
 /** Gap between cards in px (grid gap and column gap). */
 export const CARD_GAP = 12;
 
@@ -49,4 +52,38 @@ export function placeInColumns(ratios: readonly number[], columns: number, colum
     heights[target] += cardHeight(ratio, columnWidth) + CARD_GAP;
   });
   return placed;
+}
+
+/** Column counts by breakpoint: default, md, lg. */
+export const FEED_COLUMNS = [2, 3, 4] as const;
+
+/**
+ * Where each card goes, as CSS that needs no script: the server's HTML already has the final layout
+ * at every width. A card's top is `a` column widths plus `b` px, because every card above it is
+ * a picture box (column width / ratio, inside a 1px border), the fixed caption and the gap.
+ * Each breakpoint's values sit in custom properties (--l2, --t3, ...) that `FeedColumns` picks from.
+ * `100cqw` is the feed's own width, so the parent must be a size container.
+ */
+export function feedLayout(ratios: readonly number[]): { list: Record<string, string>; cards: Record<string, string>[] } {
+  const list: Record<string, string> = {};
+  const cards = ratios.map((): Record<string, string> => ({}));
+  const css = (a: number, b: number, width: string) => `calc(${width} * ${+a.toFixed(5)} + ${+b.toFixed(3)}px)`;
+  for (const count of FEED_COLUMNS) {
+    const width = `(100cqw - ${(count - 1) * CARD_GAP}px) / ${count}`;
+    list[`--w${count}`] = `calc(${width})`;
+    const bottoms = placeInColumns(ratios, count).map((indexes, column) => {
+      let a = 0, b = 0;
+      for (const index of indexes) {
+        cards[index][`--l${count}`] = css(column, column * CARD_GAP, width);
+        cards[index][`--t${count}`] = css(a, b, width);
+        const box = cardBox(ratios[index], PICTURE_BOX_WIDTH);
+        const tall = box.height / box.width;
+        a += tall;
+        b += 2 - 2 * tall + CARD_CAPTION_HEIGHT + CARD_GAP;
+      }
+      return css(a, Math.max(0, b - CARD_GAP), width);
+    });
+    list[`--h${count}`] = `max(${bottoms.join(", ")})`;
+  }
+  return { list, cards };
 }

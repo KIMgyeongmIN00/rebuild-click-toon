@@ -118,7 +118,7 @@ test("before 0018 (no title column) the lookup is empty and the feed keeps worki
 
 test("the answers and screens render the title as text and send no new owner field", () => {
   const feed = fs.readFileSync("app/api/feed/route.ts", "utf8");
-  assert.match(feed, /publicTitles\(rows\.filter/);
+  assert.match(fs.readFileSync("lib/server/feed-page.ts", "utf8"), /publicTitles\(rows\.filter/);
   assert.match(feed, /no-store/);
   assert.match(fs.readFileSync("app/api/compositions/popular/route.ts", "utf8"), /publicTitles\(\[\.\.\.byId\.keys\(\)\]\)/);
   for (const file of ["components/home/feed-detail.tsx", "components/home/composition-feed.tsx", "components/home/popular-poses.tsx", "components/profile/creator-works.tsx"]) {

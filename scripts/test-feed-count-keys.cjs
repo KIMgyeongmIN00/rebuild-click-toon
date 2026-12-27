@@ -32,8 +32,10 @@ function wire(rows = []) {
   const db = { from: () => db, select: () => db, in: (_column, keys) => { seen.selected.push(keys); return db; }, gt: () => db, limit: () => ({ data: rows.map((key) => ({ composition_key: key })) }) };
   const { GET } = load("app/api/compositions/counts/route.ts", {
     "next/server": { NextResponse: { json: (body) => body } },
-    "@/lib/supabase/server": { serverSupabase: () => db },
-    "@/lib/server/log": { logFailure: () => {} },
+    "@/lib/server/composition-counts": load("lib/server/composition-counts.ts", {
+      "@/lib/supabase/server": { serverSupabase: () => db },
+      "@/lib/server/log": { logFailure: () => {} },
+    }),
   });
   const fetchCounts = async (keys) => {
     const previous = global.fetch;
@@ -100,12 +102,12 @@ test("no example key falls outside the route's 50-key limit at 60 shared items",
 
 test("the feed asks through countKeys and keeps the shown number and the suggestion query", () => {
   assert.match(feedSource, /const keys = countKeys\(EXAMPLE_USE_KEYS, sharedItems\);/);
-  assert.match(feedSource, /useQuery\(compositionCountsQuery\(keys\)\)\.data \?\? \{\}/);
+  assert.match(feedSource, /useQuery\(compositionCountsQuery\(keys\)\)\.data \?\? first\?\.counts \?\? \{\}/);
   // A shared card shows the feed's own number; the count answer is the fallback.
   assert.match(feedSource, /const uses = \(card: Card\) => card\.shared\?\.uses \?\? counts\[card\.useKey\] \?\? 0;/);
   assert.match(feedSource, /card\.shared\?\.uses \?\? presetCounts\.data\?\.\[card\.useKey\] \?\? counts\[card\.useKey\] \?\? 0/);
   // Examples are still ordered by their own counts, and a search with no result still asks for the default compositions.
-  assert.match(feedSource, /\(counts\[b\.useKey\] \?\? 0\) - \(counts\[a\.useKey\] \?\? 0\)/);
+  assert.match(feedSource, /\(exampleCounts\[b\.useKey\] \?\? 0\) - \(exampleCounts\[a\.useKey\] \?\? 0\)/);
   assert.match(feedSource, /compositionCountsQuery\(suggesting \? PRESET_KEYS : \[\]\)/);
   // Card keys come from the same function the count keys do.
   assert.equal((feedSource.match(/useKey: sharedUseKey\(item\)/g) ?? []).length, 2);

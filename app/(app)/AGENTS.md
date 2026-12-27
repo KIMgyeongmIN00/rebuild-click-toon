@@ -14,7 +14,7 @@
 ## 이 문서가 직접 담당하는 곳
 | 경로 | 하는 일 | 관련 |
 | --- | --- | --- |
-| `page.tsx` (`/`) | 홈: 피드·FAQ·JSON-LD | `components/home`, `lib/home`, `lib/pose` |
+| `page.tsx` (`/`) | 홈: 피드·FAQ·JSON-LD. 방문마다 서버에서 만든다(SSR), 첫 피드는 `lib/server/home-feed.ts`. 내 좋아요가 들어가므로 캐시하지 않는다. `loading.tsx`를 두면 첫 사진이 약 1초 늦어진다 | `components/home`, `lib/home`, `lib/pose` |
 | `characters/` (`new`, `[id]`) | 캐릭터 목록·등록·상세, AI 컨셉아트 | `components/characters`, `app/api/generate` |
 | `gallery/` | 내 결과물. 상세 창은 `components/result-detail-dialog.tsx`(페이지는 저장·내려받기 처리만). 상세에서 제목 입력(공개한 작품은 피드·인기·프로필에도 이 제목으로 보임, 저장하면 피드·인기·프로필 쿼리를 무효화)(0018 전 DB에서는 숨김), 결과 평가(작업실 결과와 같은 값, 0021 전이나 컨셉·시연은 숨김) | `lib/data`, `components/result-detail-dialog.tsx`, `components/result-title-form.tsx`, `lib/generation/title.ts` |
 | `me/` | 마이페이지: 플랜·크레딧·사용·결제 내역·공개 프로필(닉네임·사진)·탈퇴 | `components/account`, `components/profile` |

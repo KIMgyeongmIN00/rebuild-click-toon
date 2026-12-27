@@ -1,9 +1,9 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { Eye, Heart, Repeat2, Wand2 } from "lucide-react";
-import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
@@ -18,9 +18,10 @@ import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggesti
 import { FEATURED_DUO_IDS, RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
 import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
 import { ULTIMATE_RIG_PRESETS } from "@/lib/pose/ultimate-rig-presets";
-import { CARD_CAPTION_HEIGHT, CARD_GAP, DEFAULT_ASPECT, POSE_CARD_RATIO, cardBox, placeInColumns, safeRatio } from "@/lib/feed/card-box";
+import { CARD_CAPTION_HEIGHT, DEFAULT_ASPECT, PICTURE_BOX_WIDTH, POSE_CARD_RATIO, cardBox, feedLayout, safeRatio } from "@/lib/feed/card-box";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
+import type { HomeFeed } from "@/lib/server/home-feed";
 import { compositionInfo } from "./composition-info";
 import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
@@ -112,6 +113,9 @@ function presetCard(key: string): Card[] {
 
 const matches = (words: string[], texts: string[]) => !words.length || words.some((word) => texts.some((text) => text.toLowerCase().includes(word)));
 
+/** When the server page a query cache last took was read (HomeFeed.at). */
+const takenAt = new WeakMap<QueryClient, number>();
+
 /**
  * 다른 사람들의 결과물 (H5, 11-26 plan A): public results and public saved
  * poses in one ranking (인기 = 7-day uses x 3 + likes, 급상승 = 24-hour uses,
@@ -120,30 +124,49 @@ const matches = (words: string[], texts: string[]) => !words.length || words.som
  * the detail window at /feed/{id}. A search that finds nothing offers other
  * compositions under "이런 포즈는 어때요?" (lib/feed/suggestions.ts).
  */
-export function CompositionFeed({ query = "" }: { /** [현재 미사용 · 추후 사용] scene-search.tsx의 검색어. 2026-12-26부터 넘기는 화면이 없다. */ query?: string }) {
+export function CompositionFeed({ first, query = "" }: {
+  /** The first 인기 page, read by the server for this visit with my likes. null: the browser loads it. */
+  first: HomeFeed | null;
+  /** [현재 미사용 · 추후 사용] scene-search.tsx의 검색어. 2026-12-26부터 넘기는 화면이 없다. */
+  query?: string;
+}) {
   const [sort, setSort] = useState<Sort>("popular");
   const [filter, setFilter] = useState<Filter>("전체");
   const [open, setOpen] = useState<DetailTarget | null>(null);
   const hydrated = useHydrated();
   const client = useQueryClient();
   const signedIn = !!useQuery(sessionQuery).data;
-  const feed = useInfiniteQuery(feedQuery(sort));
-  const sharedItems = hydrated && feed.data ? mergePages(feed.data.pages) : [];
+  // The server's first page goes into the query cache once. A newer one replaces the list; the one already
+  // taken (Back to the home, or after a sign-out cleared the cache) does not undo what the browser has.
+  const [seeded] = useState(() => {
+    if (first && first.at > (takenAt.get(client) ?? 0)) {
+      takenAt.set(client, first.at);
+      client.setQueryData<InfiniteData<FeedPage, string | null>>(queryKeys.feed("popular"), { pages: [{ items: first.items, next: first.next }], pageParams: [null] });
+      client.setQueryData(compositionCountsQuery(countKeys(EXAMPLE_USE_KEYS, first.items)).queryKey, first.counts);
+    }
+    return !!first;
+  });
+  // 인기 is read once per visit: no refresh on focus or after 30 seconds, so cards never change places while
+  // someone looks at them. The next visit brings the new ranking.
+  const feed = useInfiniteQuery({ ...feedQuery(sort), ...(seeded && sort === "popular" ? { staleTime: Infinity } : {}) });
+  const ready = hydrated || seeded;
+  const sharedItems = ready && feed.data ? mergePages(feed.data.pages) : [];
   const sharedCards = sharedItems.map(sharedCard);
-  // Skeletons until the server answers the first page (and before hydration, to match the server HTML).
-  const firstLoading = !hydrated || feed.isPending;
-  const morePages = hydrated && feed.hasNextPage;
-  const columns = useColumnCount();
+  // Placeholders until a first page is there (and before hydration without one, to match the server HTML).
+  const firstLoading = !ready || feed.isPending;
+  const morePages = ready && feed.hasNextPage;
   const sentinel = useNearEnd<HTMLLIElement>(() => void feed.fetchNextPage(), morePages && !feed.isFetchingNextPage && !feed.isFetchNextPageError);
   // Shared cards bring their own count (`uses`), so the count request does not grow with the feed.
   const keys = countKeys(EXAMPLE_USE_KEYS, sharedItems);
-  const counts = useQuery(compositionCountsQuery(keys)).data ?? {};
+  const counts = useQuery(compositionCountsQuery(keys)).data ?? first?.counts ?? {};
   const uses = (card: Card) => card.shared?.uses ?? counts[card.useKey] ?? 0;
 
   // Operator examples close the list: they would jump around if shown while pages still arrive.
+  // Their order stays as the page opened; the numbers on the cards follow the minute-by-minute counts.
+  const exampleCounts = first?.counts ?? counts;
   const examples = firstLoading || morePages || feed.isFetchingNextPage ? []
     : sort === "latest" ? EXAMPLE_CARDS
-    : [...EXAMPLE_CARDS].sort((a, b) => (counts[b.useKey] ?? 0) - (counts[a.useKey] ?? 0));
+    : [...EXAMPLE_CARDS].sort((a, b) => (exampleCounts[b.useKey] ?? 0) - (exampleCounts[a.useKey] ?? 0));
   const words = searchWords(query);
   const visible = [...sharedCards, ...examples].filter((card) =>
     (filter === "전체" || (filter === "2인" ? card.figures.length >= 2 : card.tags.includes(filter)))
@@ -207,24 +230,7 @@ export function CompositionFeed({ query = "" }: { /** [현재 미사용 · 추�
 
   return (
     <section id="feed" aria-labelledby="feed-title" className="scroll-mt-20 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* The page's only top heading since the hero went away. */}
-          <h1 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h1>
-          <div role="tablist" aria-label="피드 정렬" className="flex gap-1">
-            {SORTS.map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => setSort(item.id)}
-                className={`rounded-full px-3 py-1 text-xs transition ${sort === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
-            ))}
-          </div>
-        </div>
-        <div role="group" aria-label="상황" className="flex flex-wrap gap-1">
-          {FILTERS.map((item) => (
-            <button key={item} type="button" aria-pressed={filter === item} onClick={() => setFilter(item)}
-              className={`rounded-full px-3 py-1 text-[11px] transition ${filter === item ? "bg-[var(--accent)]/15 font-medium text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item}</button>
-          ))}
-        </div>
-      </div>
+      <FeedHeader sort={sort} filter={filter} onSort={setSort} onFilter={setFilter} />
       {noResults ? (
         <div className="space-y-6">
           <div className="space-y-3 rounded-2xl bg-[var(--surface)] p-8">
@@ -236,23 +242,16 @@ export function CompositionFeed({ query = "" }: { /** [현재 미사용 · 추�
           {suggestions.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-base font-semibold">이런 포즈는 어때요?</h2>
-              <FeedColumns columns={columns} sentinel={null} skeletons={0}
+              <FeedColumns sentinel={null} skeletons={0}
                 cards={suggestions.map(({ card, uses: used }) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={used} eager={false} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))} />
             </div>
           )}
         </div>
       ) : (
         <div aria-busy={firstLoading || feed.isFetchingNextPage}>
-          {hydrated ? (
-            <FeedColumns columns={columns} sentinel={morePages ? sentinel : null}
-              cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))}
-              skeletons={firstLoading || (morePages && !feed.isFetchNextPageError) ? FEED_PAGE_SIZE : 0} />
-          ) : (
-            // Before hydration the column count is unknown: equal-height placeholders in a CSS grid.
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {Array.from({ length: FEED_PAGE_SIZE }, (_, index) => <FeedCardSkeleton key={index} />)}
-            </ul>
-          )}
+          <FeedColumns sentinel={morePages ? sentinel : null}
+            cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))}
+            skeletons={firstLoading || (morePages && !feed.isFetchNextPageError) ? FEED_PAGE_SIZE : 0} />
         </div>
       )}
       {feed.isFetchNextPageError && (
@@ -273,43 +272,69 @@ export function CompositionFeed({ query = "" }: { /** [현재 미사용 · 추�
   );
 }
 
-const EAGER_CARDS = 4;
-/** Width the width/height attributes are computed at; CSS scales the box, the ratio stays. */
-const PICTURE_BOX_WIDTH = 480;
-const MEDIA = ["(min-width: 64rem)", "(min-width: 48rem)"] as const;
-
-/** 4 / 3 / 2 columns at the lg / md / default breakpoints (same as the old CSS columns). */
-function useColumnCount(): number {
-  return useSyncExternalStore(
-    (notify) => { const lists = MEDIA.map((query) => window.matchMedia(query)); lists.forEach((list) => list.addEventListener("change", notify)); return () => lists.forEach((list) => list.removeEventListener("change", notify)); },
-    () => (window.matchMedia(MEDIA[0]).matches ? 4 : window.matchMedia(MEDIA[1]).matches ? 3 : 2),
-    () => 2,
+function FeedHeader({ sort, filter, onSort, onFilter }: { sort: Sort; filter: Filter; onSort: (sort: Sort) => void; onFilter: (filter: Filter) => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {/* The page's only top heading since the hero went away. */}
+        <h1 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h1>
+        <div role="tablist" aria-label="피드 정렬" className="flex gap-1">
+          {SORTS.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
+              className={`rounded-full px-3 py-1 text-xs transition ${sort === item.id ? "bg-[var(--foreground)] font-medium text-[var(--background)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item.label}</button>
+          ))}
+        </div>
+      </div>
+      <div role="group" aria-label="상황" className="flex flex-wrap gap-1">
+        {FILTERS.map((item) => (
+          <button key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
+            className={`rounded-full px-3 py-1 text-[11px] transition ${filter === item ? "bg-[var(--accent)]/15 font-medium text-[var(--accent)]" : "bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"}`}>{item}</button>
+        ))}
+      </div>
+    </div>
   );
 }
 
+const ignore = () => {};
+
+/** The feed's shape while the server reads it: same header, a page of skeletons. It asks for nothing. */
+export function FeedPlaceholder() {
+  return (
+    <section aria-labelledby="feed-title" aria-busy="true" className="space-y-4">
+      <FeedHeader sort="popular" filter="전체" onSort={ignore} onFilter={ignore} />
+      <FeedColumns cards={[]} skeletons={FEED_PAGE_SIZE} sentinel={null} />
+    </section>
+  );
+}
+
+const EAGER_CARDS = 4;
+
 type PlacedCard = { key: string; ratio: number; node: ReactNode };
 
+/** The position of the card being drawn, for its own <li>. */
+const CardSpot = createContext<CSSProperties>({});
+const SPOT = "absolute left-[var(--l2)] top-[var(--t2)] w-[var(--w2)] md:left-[var(--l3)] md:top-[var(--t3)] md:w-[var(--w3)] lg:left-[var(--l4)] lg:top-[var(--t4)] lg:w-[var(--w4)]";
+
 /**
- * Masonry without CSS columns: each card goes to the shortest column by its reserved
- * height (`placeInColumns`), so a card never moves when pictures load or a page is appended.
+ * 2 / 3 / 4-column masonry in plain CSS (`feedLayout`): each card goes to the shortest column by its
+ * reserved height, so a card never moves when pictures load, a page is appended or the script starts,
+ * and the server's HTML is already laid out for every width. The list order stays the ranking order.
  * Skeletons take the same slots (3:4 box, same caption) at the end: a whole page of them for as
  * long as more is coming, so the FAQ and footer below are not pushed down when the page lands.
  * The first one is the sentinel that asks for that page. Their keys are list positions: a new page
  * brings new skeletons instead of moving the visible ones down.
  */
-function FeedColumns({ cards, skeletons, columns, sentinel }: { cards: PlacedCard[]; skeletons: number; columns: number; sentinel: Ref<HTMLLIElement> | null }) {
+function FeedColumns({ cards, skeletons, sentinel }: { cards: PlacedCard[]; skeletons: number; sentinel: Ref<HTMLLIElement> | null }) {
   const all: PlacedCard[] = [
     ...cards,
     ...Array.from({ length: skeletons }, (_, index) => ({ key: `skeleton-${cards.length + index}`, ratio: DEFAULT_ASPECT, node: <FeedCardSkeleton ref={index === 0 ? sentinel : null} /> })),
   ];
-  const placed = placeInColumns(all.map((card) => card.ratio), columns);
+  const layout = feedLayout(all.map((card) => card.ratio));
   return (
-    <div className="flex items-start" style={{ gap: CARD_GAP }}>
-      {placed.map((indexes, column) => (
-        <ul key={column} className="flex min-w-0 flex-1 flex-col" style={{ gap: CARD_GAP }}>
-          {indexes.map((index) => <Fragment key={all[index].key}>{all[index].node}</Fragment>)}
-        </ul>
-      ))}
+    <div className="[container-type:inline-size]">
+      <ul className="relative h-[var(--h2)] md:h-[var(--h3)] lg:h-[var(--h4)]" style={layout.list as CSSProperties}>
+        {all.map((card, index) => <CardSpot key={card.key} value={layout.cards[index] as CSSProperties}>{card.node}</CardSpot>)}
+      </ul>
     </div>
   );
 }
@@ -317,7 +342,7 @@ function FeedColumns({ cards, skeletons, columns, sentinel }: { cards: PlacedCar
 /** Placeholder with the card's final shape: the same picture box (3:4) and the same fixed caption height. */
 function FeedCardSkeleton({ ref }: { ref?: Ref<HTMLLIElement> }) {
   return (
-    <li ref={ref} aria-hidden="true" className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+    <li ref={ref} aria-hidden="true" style={useContext(CardSpot)} className={`${SPOT} overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]`}>
       <div className="animate-pulse bg-[var(--surface-2)] motion-reduce:animate-none" style={{ aspectRatio: String(DEFAULT_ASPECT) }} />
       <div className="space-y-2 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
         <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--foreground)]/10 motion-reduce:animate-none" />
@@ -344,8 +369,10 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
   const box = cardBox(card.ratio, PICTURE_BOX_WIDTH);
   const loading = eager ? "eager" : "lazy";
   return (
-    <li className={`group overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
-      <div className={`relative bg-[var(--surface-2)] ${loaded || !card.image ? "" : "animate-pulse motion-reduce:animate-none"}`} style={{ aspectRatio: String(box.width / box.height) }}>
+    <li style={useContext(CardSpot)} className={`${SPOT} group overflow-hidden rounded-2xl border bg-[var(--surface)] transition hover:border-[var(--accent)] ${pose ? "border-dashed border-[var(--border)]" : "border-[var(--border)]"}`}>
+      <div className="relative bg-[var(--surface-2)]" style={{ aspectRatio: String(box.width / box.height) }}>
+        {/* Behind the picture: a picture in the server's HTML shows before `loaded` can be set. */}
+        {card.image && !loaded && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-[var(--foreground)]/5 motion-reduce:animate-none" />}
         <PictureAction card={card} onOpen={onOpen}>
           {card.image && !pose
             // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL

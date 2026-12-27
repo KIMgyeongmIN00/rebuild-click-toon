@@ -91,9 +91,10 @@
 | [download-image](../../../scripts/test-download-image.cjs) | 모듈+대역 | `generations.owner`, 비공개 이미지 `owner` | 파일 이름 규칙과 만료·없는 원본 처리 비교 | 7 |
 | [example-card-images](../../../scripts/test-example-card-images.cjs) | 파일 검사 | 홈 예시 그림 | 카드 크기 표기와 실제 이미지 너비 비교 | 1 |
 | [feed-camera-restore](../../../scripts/test-feed-camera-restore.cjs) | 순수 계산 | 공개 구도 | 카메라가 있거나 없거나 잘못된 작품을 여는 결과 비교 | 5 |
-| [feed-card-box](../../../scripts/test-feed-card-box.cjs) | 모듈+대역 | 공개 응답 | 비율별 카드 크기와 공개 응답 항목 비교 | 4 |
+| [feed-card-box](../../../scripts/test-feed-card-box.cjs) | 모듈+대역 | 공개 응답 | 비율별 카드 크기, 열 수별 CSS 위치, 공개 응답 항목 비교 | 5 |
 | [feed-count-keys](../../../scripts/test-feed-count-keys.cjs) | 모듈+대역, 소스 검사 | 사용 횟수 조회 | 피드 길이별 요청 키 개수 비교 | 7 |
 | [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지 | 정렬별 다음 페이지 값과 중복 제거 비교 | 9 |
+| [home-feed-ssr](../../../scripts/test-home-feed-ssr.cjs) | 모듈+대역, 소스 검사 | 홈 첫 피드 | 비회원·회원별 첫 HTML 항목, DB 오류·지연, 캐시하지 않음, 순서 유지 확인 | 6 |
 | [feed-suggestions](../../../scripts/test-feed-suggestions.cjs) | 순수 계산 | 검색 추천 | 검색어별 추천 순서 비교 | 5 |
 | [home-compositions](../../../scripts/test-home-compositions.cjs) | 순수 계산 | 홈 구도 | 카드 연결 대상과 인원별 장면 비교 | 3 |
 | [image-storage](../../../scripts/test-image-storage.cjs) | 모듈+메모리 저장소 | `copy_state`, 비공개 이미지 `owner` | 올리기·읽기·교체·삭제 순서별 파일과 연결표 비교 | 9 |
