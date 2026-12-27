@@ -6,9 +6,10 @@
  * therefore never sign: they point at /api/public-images/…, which checks that the item
  * is public at that moment and streams the file. Shared by server and browser.
  */
-export type PublicImageKind = "saved" | "result" | "avatar";
+/** "card" is the same picture as "result", made small for lists (lib/storage/card-image.ts). */
+export type PublicImageKind = "saved" | "result" | "card" | "avatar";
 
-export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result", "avatar"];
+export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result", "card", "avatar"];
 export const PUBLIC_AVATAR_PATH = /^[0-9a-f]{10}\/[0-9a-f]{16}\.(webp|jpg)$/;
 
 // Only the browser may reuse a response without asking the Worker to authorize it again.
@@ -22,3 +23,7 @@ export const PUBLIC_IMAGE_ERROR_CACHE_CONTROL = "private, no-store";
 
 /** A saved thumbnail, result picture, or versioned public avatar. */
 export const publicImageUrl = (kind: PublicImageKind, id: string) => `/api/public-images/${kind}/${encodeURIComponent(id)}`;
+
+/** The list-sized address of a result picture. Other addresses (thumbnails, examples) stay as they are. */
+export const cardImageUrl = (image: string | null): string | null =>
+  image?.replace(/^\/api\/public-images\/result\//, "/api/public-images/card/") ?? null;

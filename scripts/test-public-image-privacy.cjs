@@ -171,7 +171,7 @@ test("feed, popular, feed detail and creator profile carry no owner or character
   assert.equal(payloads.popularResult.items[0].result.image, `/api/public-images/result/${RESULT}`);
   assert.equal(payloads.detailResult.item.image, `/api/public-images/result/${RESULT}`);
   assert.equal(payloads.publicPose.item.thumbUrl, `/api/public-images/saved/${POSE}`);
-  assert.deepEqual(payloads.creator.items.map((item) => item.image), [`/api/public-images/result/${RESULT}`, null, `/api/public-images/result/${SHOWN_RESULT}`]);
+  assert.deepEqual(payloads.creator.items.map((item) => item.image), [`/api/public-images/card/${RESULT}`, null, `/api/public-images/card/${SHOWN_RESULT}`]);
 });
 
 test("public payloads make no storage request (no per-row signing)", async () => {
@@ -234,7 +234,7 @@ test("/api/public-images: private, deleted, unfinished, unknown or malformed →
   for (const [kind, id] of [
     ["saved", PRIVATE_POSE], ["saved", DELETED_POSE], ["saved", "99999999-9999-4999-8999-999999999999"],
     ["result", PRIVATE_RESULT], ["result", UNFINISHED], ["result", POSE], ["saved", RESULT],
-    ["saved", "../x"], ["result", `${OWNER}/x`], ["avatar", POSE], ["refs", RESULT],
+    ["saved", "../x"], ["result", `${OWNER}/x`], ["avatar", POSE], ["refs", RESULT], ["card", PRIVATE_RESULT], ["card", UNFINISHED], ["card", POSE],
   ]) {
     const res = await get(kind, id);
     assert.equal(res.status, 404, `${kind}/${id}`);
@@ -301,4 +301,72 @@ test("/api/public-images: a public item whose picture is not in R2 is a 404 with
   // Object missing in R2 although the row says verified.
   store.objects.delete(store.row("pose-thumbs", `${OWNER}/${POSE_WITH_IMAGE}.webp`).r2_key);
   assert.equal((await get("saved", POSE_WITH_IMAGE)).status, 404);
+});
+
+test("/api/public-images/card: one small WebP per result, kept internally, 304 without a new transformation", async () => {
+  reset();
+  const edgeStore = new Map();
+  globalThis.caches = { default: { match: async (req) => edgeStore.get(req.url)?.clone(), put: async (req, res) => { edgeStore.set(req.url, res); } } };
+  const made = [];
+  let fail = false;
+  store.cloudflare.env.CARD_IMAGES = { input: (stream) => ({ transform: (size) => ({ output: async (format) => {
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    made.push({ size, format, bytes: [...bytes] });
+    if (fail) throw new Error("9422");
+    return { response: () => new Response(new Uint8Array([9, 9])) };
+  } }) }) };
+  const errors = console.error;
+  try {
+    const get = (id, headers = {}, query = "") => imageRoute(new Request(`https://app.example/api/public-images/card/${id}${query}`, { headers }), params({ kind: "card", id }));
+    const run = async () => { for (const task of afterTasks.splice(0)) await task(); };
+    afterTasks.length = 0;
+    const first = await get(RESULT, {}, "?w=5000");
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("content-type"), "image/webp");
+    assert.equal(first.headers.get("content-length"), "2");
+    assert.equal(first.headers.get("cache-control"), "private, max-age=300, must-revalidate");
+    assert.equal(first.headers.get("etag"), '"v1-card"');
+    assert.deepEqual([...new Uint8Array(await first.arrayBuffer())], [9, 9]);
+    assert.deepEqual(made, [{ size: { width: 640, fit: "scale-down" }, format: { format: "image/webp", quality: 80 }, bytes: [1, 2, 3] }], "the address cannot choose a size");
+    await run();
+    assert.equal((await get(RESULT)).headers.get("etag"), '"v1-card"');
+    assert.equal((await get(RESULT, { "if-none-match": '"v1-card"' })).status, 304);
+    assert.equal(made.length, 1, "repeats come from the internal copy");
+    edgeStore.clear();
+    const same = await get(RESULT, { "if-none-match": '"v1-card"' });
+    assert.equal(same.status, 304);
+    assert.equal(same.headers.get("etag"), '"v1-card"');
+    assert.equal(made.length, 1, "an unchanged original needs no new card");
+    // Private again: neither the copy nor the picture is served.
+    await get(RESULT); await run();
+    tables.generations[0].visibility = "private";
+    assert.equal((await get(RESULT)).status, 404);
+    tables.generations[0].visibility = "composition";
+    // Out of transformations: the original, not kept, so the card comes back later.
+    edgeStore.clear(); fail = true; console.error = () => {};
+    const original = await get(RESULT, { "if-none-match": '"v1"' });
+    assert.equal(original.status, 200);
+    assert.equal(original.headers.get("content-type"), "image/png");
+    assert.equal(original.headers.get("etag"), '"v1"');
+    assert.deepEqual([...new Uint8Array(await original.arrayBuffer())], [1, 2, 3]);
+    assert.equal(afterTasks.length, 0);
+    fail = false;
+    assert.equal((await get(RESULT, { "if-none-match": '"v1"' })).headers.get("content-type"), "image/webp", "the original's tag is not a card");
+    // The detail window still gets the original, untouched.
+    const before = made.length;
+    const detail = await imageRoute(new Request(`https://app.example/api/public-images/result/${RESULT}`), params({ kind: "result", id: RESULT }));
+    assert.equal(detail.headers.get("content-type"), "image/png");
+    assert.equal(made.length, before);
+  } finally { console.error = errors; delete globalThis.caches; delete store.cloudflare.env.CARD_IMAGES; }
+});
+
+test("cards use the small picture and the binding stays out of /_next/image", () => {
+  const { cardImageUrl } = require("../lib/feed/public-images.ts");
+  assert.equal(cardImageUrl(`/api/public-images/result/${RESULT}`), `/api/public-images/card/${RESULT}`);
+  assert.equal(cardImageUrl(`/api/public-images/saved/${POSE}`), `/api/public-images/saved/${POSE}`);
+  assert.equal(cardImageUrl(null), null);
+  assert.match(fs.readFileSync("components/home/composition-feed.tsx", "utf8"), /image: cardImageUrl\(item\.image\)/);
+  const wrangler = fs.readFileSync("wrangler.jsonc", "utf8");
+  assert.match(wrangler, /"images": \{ "binding": "CARD_IMAGES" \}/);
+  assert.doesNotMatch(wrangler, /"binding": "IMAGES"/);
 });

@@ -100,7 +100,7 @@
 | [image-storage](../../../scripts/test-image-storage.cjs) | 모듈+메모리 저장소 | `copy_state`, 비공개 이미지 `owner` | 올리기·읽기·교체·삭제 순서별 파일과 연결표 비교 | 9 |
 | [no-supabase-storage](../../../scripts/test-no-supabase-storage.cjs) | 소스 검사 | `copy_state` | 이전 저장소 호출이 남아 있지 않은지 전체 검색 | 4 |
 | [popular-chart](../../../scripts/test-popular-chart.cjs) | API+대역, SQL 검사 | `generations.visibility`, `saved_poses.visibility`, `*_likes` | 동점·비공개·삭제가 섞인 순위 비교 | 12 |
-| [public-image-privacy](../../../scripts/test-public-image-privacy.cjs) | API+대역 | `visibility` | 공개 응답 전체에서 회원·캐릭터 ID 검색, 비공개 404 | 8 |
+| [public-image-privacy](../../../scripts/test-public-image-privacy.cjs) | API+대역 | `visibility` | 공개 응답 전체에서 회원·캐릭터 ID 검색, 비공개 404, 카드용 축소본의 크기 고정·캐시·실패 처리 | 10 |
 | [public-result-title](../../../scripts/test-public-result-title.cjs) | 모듈+대역, 소스 검사 | `generations.visibility` | 공개·비공개 제목과 제목 열이 없는 DB 비교 | 5 |
 | [result-feedback](../../../scripts/test-result-feedback.cjs) | API+메모리 DB, SQL 검사 | `rating` | 평가·변경·취소, 타인, 0021 적용 전 비교 | 12 |
 | [result-thumbs](../../../scripts/test-result-thumbs.cjs) | API+대역 | `generations.owner`, 업로드 크기 | 목록 페이지와 썸네일 바이트 검사 | 4 |

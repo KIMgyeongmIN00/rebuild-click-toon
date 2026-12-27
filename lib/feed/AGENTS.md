@@ -5,7 +5,7 @@
 `types.ts` — 결과물의 생성 설정(`ResultSettings`: 스타일, 배경 등, 생성 기록에서 읽은 값), 공개 자세 항목.
 `creator.ts` — 작가 공개 프로필(QA-10): 닉네임 검사(길이·문자·예약어·금칙어), 기본 이름 "작가 XXXX", 공개 응답 형태(`PublicAuthor`, `CreatorWork` 허용 목록). 클라이언트·서버 공용.
 `creator-queries.ts` — 내 프로필·작가 작품 TanStack 쿼리(클라이언트).
-`public-images.ts` — 공개 응답의 그림 주소 `/api/public-images/{saved|result}/{id}`(`publicImageUrl`), 브라우저(`max-age`)·엣지(`s-maxage`) 캐시 시간. Worker는 내부 사본이 있어도 먼저 공개 여부를 확인한다. 캐시 계약을 바꾸면 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`도 고친다. 클라이언트·서버 공용.
+`public-images.ts` — 공개 응답의 그림 주소 `/api/public-images/{saved|result|card|avatar}/{id}`(`publicImageUrl`). 목록 카드는 `cardImageUrl`로 640px 축소본(`card`)을, 상세는 원본(`result`)을 쓴다, 브라우저(`max-age`)·엣지(`s-maxage`) 캐시 시간. Worker는 내부 사본이 있어도 먼저 공개 여부를 확인한다. 캐시 계약을 바꾸면 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`도 고친다. 클라이언트·서버 공용.
 `pagination.ts` — 홈 피드 페이지 규칙(한 페이지 `FEED_PAGE_SIZE`=24, 최신은 `before` 시간 커서·인기/급상승은 `offset`·`FEED_RANKED_MAX`=60, `nextCursor`, `feedPageQuery`, 중복 id를 거르는 `mergePages`). 클라이언트·서버 공용.
 `suggestions.ts` — 홈 검색 0건의 포즈 제안 순수 함수: 표시 조건(`shouldSuggest`), 검색어와의 가까움(단어·몇 가지 표현·2인·두 글자 조각, AI·임베딩 없음), 인기(7일 사용×3+좋아요)·기본 순으로 채우기. 관련 없는 공개 결과는 원본을 받게 되므로 채우기에 쓰지 않는다(`scripts/test-feed-suggestions.cjs`).
 `card-box.ts` — 피드 카드 크기 순수 함수: 저장 자세 비율 → 숫자(`aspectToRatio`, 없으면 3:4), 사진 상자(`cardBox`), 고정 캡션 높이, 앞 카드만 보고 정하는 열 배치(`placeInColumns`)와 이를 스크립트 없이 그리는 CSS 값(`feedLayout`). 공개 결과 항목의 `aspect`(너비/높이)는 `lib/server/feed.ts`가 채운다.

@@ -9,6 +9,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "clicktoon-rebuild" }],
   "r2_buckets": [{ "binding": "CLICKTOON_IMAGES", "bucket_name": "clicktoon-rebuild-images" }],
+  // Small pictures for feed cards (lib/storage/card-image.ts). Do not name it IMAGES: /_next/image would use it.
+  "images": { "binding": "CARD_IMAGES" },
   // Workers Logs: console output and request logs kept a few days, to trace failed jobs.
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // 일반값(공개돼도 되는 설정)은 여기, 비밀값(키·토큰·서명키·PAYAPP_TESTERS·ADMIN_DEMO_SECRET)은 wrangler secret. 모델 ID는 지정하지 않아 lib/providers/models.ts 기본값을 쓴다.

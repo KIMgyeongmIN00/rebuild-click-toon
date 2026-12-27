@@ -1,6 +1,7 @@
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import type { Figure } from "@/types/pose";
+import { cardImageUrl } from "./public-images";
 import type { FeedItem } from "./types";
 
 /**
@@ -109,7 +110,7 @@ export const workTitle = (style: string | null, figureCount: number, title?: str
 export function toCreatorWork(item: FeedItem): CreatorWork {
   if (item.kind === "result") {
     return {
-      kind: "result", id: item.id, title: workTitle(item.settings.style ?? null, item.figures.length, item.title), image: item.image,
+      kind: "result", id: item.id, title: workTitle(item.settings.style ?? null, item.figures.length, item.title), image: cardImageUrl(item.image),
       createdAt: item.createdAt, likes: item.likes, silhouette: silhouetteOf(item.figures),
     };
   }
@@ -118,7 +119,7 @@ export function toCreatorWork(item: FeedItem): CreatorWork {
   // `<user id>/…`; it is now /api/public-images and could be shown). The card draws the
   // silhouette instead (or the public result picture, if shown with one).
   return {
-    kind: "pose", id: item.id, title: item.name, image: item.resultUrl ?? null,
+    kind: "pose", id: item.id, title: item.name, image: cardImageUrl(item.resultUrl ?? null),
     createdAt: item.createdAt, likes: item.likes, silhouette,
   };
 }

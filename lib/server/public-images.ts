@@ -12,7 +12,7 @@ export type ImageSource = { bucket: string; path: string };
  * may see it; null otherwise (unknown id, private, deleted, unfinished).
  * - avatar: the public profile still references this picture version.
  * - saved:  a public, not deleted saved pose with a thumbnail.
- * - result: a finished result with a picture that is public itself, or that a public
+ * - result, card: a finished result with a picture that is public itself, or that a public
  *   saved pose shows "결과 그림과 함께 공개" (the feed lists it through the pose).
  */
 export async function publicImageSource(kind: PublicImageKind, id: string): Promise<ImageSource | null> {

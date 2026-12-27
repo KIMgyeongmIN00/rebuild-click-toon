@@ -13,6 +13,7 @@ import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedIt
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
 import { FEED_PAGE_SIZE, mergePages } from "@/lib/feed/pagination";
+import { cardImageUrl } from "@/lib/feed/public-images";
 import { countKeys, sharedUseKey } from "@/lib/feed/count-keys";
 import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggestions";
 import { FEATURED_DUO_IDS, RECOMMENDED_POSE_IDS } from "@/lib/pose/home-compositions";
@@ -80,7 +81,7 @@ function sharedCard(item: FeedItem): Card {
     const style = item.settings.style ? PAINT_STYLES[item.settings.style].label : null;
     const title = resultTitle(item.settings, item.figures.length, item.title);
     return {
-      key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: item.image, ratio: safeRatio(item.aspect), figures: silhouetteOf(item.figures),
+      key: `result-${item.id}`, kind: "result", target: { kind: "item", id: item.id }, title, image: cardImageUrl(item.image), ratio: safeRatio(item.aspect), figures: silhouetteOf(item.figures),
       href: `/workshop?from=${item.id}&mode=composition`, useKey: sharedUseKey(item),
       byline: [style, item.figures.length >= 2 ? "2인 구도" : "1인 구도"].filter(Boolean).join(" · "), author, tags: item.tags,
       search: [title, style ?? "", ...item.tags], shared: item, variants: [],
