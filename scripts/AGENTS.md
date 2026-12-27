@@ -49,7 +49,7 @@
 - `main`은 `worker.ts`이고 빌드된 OpenNext 핸들러를 감싼다. 오류 보고는 [브라우저 빌드 설정과 Worker 설정](../lib/observability/AGENTS.md)을 따로 사용하며 기본 꺼짐이다.
 - `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`는 기본 꺼짐이다. 0022·0023과 서명 스케줄 확인 후 임대부터 켠다. [전환 기준](../docs/rebuild/common/sprint-J.md)
 - 배포는 `vars`를 파일 내용으로 **통째로 덮어쓴다**(시크릿은 유지). 대시보드에서 일반 변수를 따로 넣지 말고 파일에 적는다.
-- 일반값은 파일 `vars`: `APP_URL`, `PAYAPP_OPEN=all`(결제 전체 공개), 분석(`NEXT_PUBLIC_ANALYTICS_*`, Mixpanel), `PRE_ANALYSIS_MODE=full`, `PRE_ANALYSIS_RAG`, `GENERATION_RAG`, `PHOTO_POSE_RAG`, `RAG_AUTO_INDEX`, `RAG_AUTO_INDEX_DAILY_LIMIT`(5). 모델 ID(`OPENAI_*_MODEL`)는 지정하지 않고 `lib/providers/models.ts` 기본값을 쓴다.
+- 일반값은 파일 `vars`: `APP_URL`, `PAYAPP_OPEN=all`(결제 전체 공개), 분석(`NEXT_PUBLIC_ANALYTICS_*`, Mixpanel), `PRE_ANALYSIS_MODE=full`, `PRE_ANALYSIS_RAG`, `GENERATION_RAG`, `PHOTO_POSE_RAG`, `RAG_AUTO_INDEX`, `RAG_AUTO_INDEX_DAILY_LIMIT`(5), 생성 실행 큐 `GENERATION_EXECUTION_LEASE`·`GENERATION_OUTBOX_PUBLISH`(DB에 0022·0023이 있어야 한다. 없으면 생성이 모두 실패한다). 모델 ID(`OPENAI_*_MODEL`)는 지정하지 않고 `lib/providers/models.ts` 기본값을 쓴다.
 - 비밀값은 `wrangler secret`: OpenAI·Supabase 서비스·QStash 키, PayApp 키와 `PAYAPP_TESTERS`, `ADMIN_DEMO_SECRET`. 레포·문서에 값을 쓰지 않는다.
 - `NEXT_PUBLIC_*`는 빌드 때 `.env.local`에서 코드에 박힌다(빌드한 PC의 값이 운영 값).
 - 이 파일에 변수를 더하거나 빼면 같은 커밋에서 이 목록도 고친다.
