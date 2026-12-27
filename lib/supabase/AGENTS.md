@@ -6,6 +6,8 @@
 | --- | --- |
 | `server.ts` | `serverSupabase()`(service role, 캐시), 논리 버킷 이름 상수 `REF_BUCKET="refs"`·`RESULT_BUCKET="results"`(`image_object_map.source_bucket` 값이며 Supabase Storage 버킷이 아니다) |
 | `browser.ts` | 브라우저 클라이언트(anon) — 인증·읽기 전용 |
+| `public-paths.ts` | 비로그인 공개 경로. `proxy.ts`와 `components/session-sync.tsx`가 함께 쓴다 |
+| `tab-session.ts` | 탭 간 로그인 상태. 알림 자체는 Supabase가 `BroadcastChannel`로 보낸다. 로그아웃은 `auth.signOut()` 대신 `signOutHere()`를 쓴다(누른 탭 구분, 집계 1회). 로그인·가입 화면은 `useFollowSignIn` |
 | `session.ts` | `getSessionUser()` — 라우트 인증 |
 
 ## 규칙

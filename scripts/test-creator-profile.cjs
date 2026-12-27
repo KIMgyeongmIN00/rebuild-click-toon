@@ -421,8 +421,8 @@ test("an unknown avatar update outcome preserves both paths for safe recovery", 
 });
 
 test("the profile page is public, noindex and not in the sitemap", () => {
-  const proxy = fs.readFileSync("proxy.ts", "utf8");
-  assert.match(proxy, /PUBLIC_PREFIXES = \[[^\]]*"\/creators"/);
+  const paths = fs.readFileSync("lib/supabase/public-paths.ts", "utf8");
+  assert.match(paths, /PUBLIC_PREFIXES = \[[^\]]*"\/creators"/);
   const page = fs.readFileSync("app/(app)/creators/[id]/page.tsx", "utf8");
   assert.match(page, /index: false/);
   assert.doesNotMatch(fs.readFileSync("lib/seo/site.ts", "utf8"), /\/creators/);

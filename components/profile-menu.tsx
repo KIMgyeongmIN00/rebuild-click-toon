@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucide-react";
-import { browserSupabase } from "@/lib/supabase/browser";
+import { signOutHere } from "@/lib/supabase/tab-session";
 import { policyQuery, type Quota } from "@/lib/data/queries";
 import { DEFAULT_POLICY } from "@/lib/service-policy";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
 
   async function signOut() {
     setSigningOut(true);
-    await browserSupabase().auth.signOut();
+    await signOutHere();
     setOpen(false);
     router.push("/login");
     setSigningOut(false);

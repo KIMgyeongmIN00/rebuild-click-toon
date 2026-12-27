@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { isSigningOutHere } from "@/lib/supabase/tab-session";
 import { identifyAnalytics, initAnalytics, track } from "@/lib/analytics/browser";
 import { analyticsPage } from "@/lib/analytics/config";
 import { CONSENT_EVENT, followAccount } from "@/lib/analytics/consent";
@@ -42,7 +43,8 @@ export function AnalyticsProvider() {
           }
         } catch { /* Storage may be blocked. */ }
       }
-      if (event === "SIGNED_OUT") track("logout_completed", {});
+      // Every open tab hears the sign-out; only the one that did it counts.
+      if (event === "SIGNED_OUT" && isSigningOutHere()) track("logout_completed", {});
     });
     return () => subscription.unsubscribe();
   }, [consentVersion]);

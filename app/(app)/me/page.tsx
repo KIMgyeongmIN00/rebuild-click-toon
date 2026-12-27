@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, Coins, History, LogOut, Receipt, User, UserPen, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { browserSupabase } from "@/lib/supabase/browser";
+import { signOutHere } from "@/lib/supabase/tab-session";
 import { sessionQuery } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { CreditsPanel } from "@/components/account/credits-panel";
@@ -92,7 +92,7 @@ function AccountPanel() {
 
   async function signOut() {
     setSigningOut(true);
-    await browserSupabase().auth.signOut();
+    await signOutHere();
     router.push("/login");
   }
 

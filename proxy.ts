@@ -1,17 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasRequiredAgreements } from "@/lib/legal/agreements";
+import { isPublicPath } from "@/lib/supabase/public-paths";
 
 // Next 16: middleware → proxy. 요청마다 Supabase 세션을 갱신하고, 비로그인 유저를
 // 보호된 페이지에서 /login으로 보낸다. (API 라우트는 matcher에서 제외 — 워커 콜백 등은
 // 자체 HMAC 인증, 유저 API는 라우트에서 세션 체크 — C3)
-// 포즈 편집과 캐릭터 화면은 공개하되 레퍼런스 업로드와 AI 생성은 로그인 후 허용한다.
 // API는 각각 서버에서 인증을 검증한다. 갤러리/마이페이지는 페이지에서 게이트.
-// '/policy/**'는 환불 정책 등 법정 고지 문서라 반드시 비로그인 공개여야 한다 —
-// 푸터에서 누구나 닿아야 하고, PG 심사도 계정 없이 확인한다.
-// '/feed/{id}'는 공개 결과물 · 자세의 공유 링크라 비로그인도 볼 수 있다(검색 노출은 noindex로 막는다).
-// '/creators/{id}'는 작가 공개 프로필(QA-10)로, 같은 이유로 공개하고 noindex로 둔다.
-const PUBLIC_PREFIXES = ["/login", "/signup", "/auth", "/", "/workshop", "/characters", "/policy", "/pricing", "/studio/new-rig", "/feed", "/creators"];
+// 비로그인 공개 경로는 lib/supabase/public-paths.ts.
 
 export default async function proxy(req: NextRequest) {
   // Experimental JSON tooling is local-development only, including preview builds.
@@ -43,11 +39,7 @@ export default async function proxy(req: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = req.nextUrl.pathname;
-  const isPublic = path === "/charge" || PUBLIC_PREFIXES.some(
-    (p) => path === p || path.startsWith(`${p}/`),
-  );
-
-  if (!user && !isPublic) {
+  if (!user && !isPublicPath(path)) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

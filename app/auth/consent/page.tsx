@@ -6,6 +6,7 @@ import { AgreementFields } from "@/components/legal/agreement-fields";
 import { agreementRecord, agreementsToAsk, type Agreement, type Agreements } from "@/lib/legal/agreements";
 import { BUSINESS } from "@/lib/legal/business";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { signOutHere } from "@/lib/supabase/tab-session";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 
 export default function ConsentPage() {
@@ -53,7 +54,7 @@ function Consent() {
   }
 
   async function leave() {
-    await browserSupabase().auth.signOut();
+    await signOutHere();
     window.location.replace("/");
   }
 

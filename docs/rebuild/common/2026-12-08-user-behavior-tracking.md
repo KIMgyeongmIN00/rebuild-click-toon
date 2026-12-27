@@ -9,7 +9,7 @@
 | 방문 | `page_viewed` | 페이지 진입·경로 변경. 쿼리를 제외한 경로, 유입 호스트, 허용 형식의 `utm_source`, `utm_medium`, `utm_campaign`. 캐릭터 상세 경로는 `/characters/:id`로 통합한다. |
 | 인증 | `login_started` | 로그인 인증 요청. 방식은 `google` 또는 `password`. |
 | 인증 | `login_completed` | 브라우저에서 시작한 로그인이 10분 안에 사용자 전이로 이어졌을 때 기록. 로그인 방식은 시작 이벤트에 있다. |
-| 인증 | `logout_completed` | 로그아웃 후 Mixpanel 식별자를 초기화하고 익명 상태에서 기록. |
+| 인증 | `logout_completed` | 로그아웃을 누른 탭에서만 한 번, Mixpanel 식별자를 초기화하고 익명 상태에서 기록. |
 | 캐릭터 | `character_creation_started` | 업로드 또는 컨셉 생성 모드 진입. |
 | 캐릭터 | `character_step_completed` | 이미지 업로드 흐름에서 다음 단계로 이동. 완료 단계 번호. |
 | 캐릭터 | `character_created` | 업로드 저장 성공 또는 컨셉 캐릭터·작업 접수 성공. 모드와 저장 위치를 보낸다. 현재 호출 지점은 서버 저장 건이며, 컨셉 이미지의 완성 시점은 별도 이벤트다. |

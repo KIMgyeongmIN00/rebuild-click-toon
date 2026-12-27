@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, LogIn } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase/browser";
+import { useFollowSignIn } from "@/lib/supabase/tab-session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"google" | "password" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useFollowSignIn(next, busy !== null);
 
   async function signInWithGoogle() {
     trackLoginStarted("google");

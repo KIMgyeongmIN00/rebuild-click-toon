@@ -6,7 +6,7 @@
 
 [변수로 보는 테스트 조건](test-conditions.md) · [테스트 규칙](../../../scripts/AGENTS.md)
 
-`npm test`가 실행하는 127개 파일, 822건의 구성이다(통과 791, 제외 31). '다루는 변수'의 뜻과 연결은 [조건 문서](test-conditions.md)를 따르고, 변수 이름이 아닌 것은 화면·계산 규칙이다. 브라우저 테스트는 파일 하나를 1건으로 센다.
+`npm test`가 실행하는 테스트의 구성이다. 파일과 건수는 적은 날 기준 127개, 822건이다(통과 791, 제외 31). '다루는 변수'의 뜻과 연결은 [조건 문서](test-conditions.md)를 따르고, 변수 이름이 아닌 것은 화면·계산 규칙이다. 브라우저 테스트는 파일 하나를 1건으로 센다.
 
 ## 형식
 
@@ -34,6 +34,7 @@
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
 | [account-consent](../../../scripts/test-account-consent.cjs) | 모듈+대역 | `analytics_consent` | 가짜 계정 하나를 여러 브라우저가 쓰는 순서를 재현하고 최종 허용 값을 비교 | 6 |
+| [tab-session](../../../scripts/test-tab-session.cjs) | 모듈+대역 | 로그인 세션 | 다른 탭의 로그인·로그아웃 알림을 흉내 내고 화면별 이동, 집계 1회, 서버가 거부한 세션의 제자리 유지를 확인 | 6 |
 | [account-delete](../../../scripts/test-account-delete.cjs) | 모듈+대역 | `withdrawn_accounts`, `run_after` | DB 삭제 성공·실패, 파일 저장소 실패, 재시도 순서별로 남은 자료 비교 | 5 |
 | [account-history-api](../../../scripts/test-account-history-api.cjs) | API+대역 | `user.id` | 비로그인과 본인으로 원장·결제 내역을 불러 응답 항목 비교 | 3 |
 | [admin-auth](../../../scripts/test-admin-auth.cjs) | 순수 계산 | `app_metadata.role` | 권한 값 여러 개를 넣어 정확히 일치할 때만 허용 | 1 |

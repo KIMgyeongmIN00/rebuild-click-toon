@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { browserSupabase } from "@/lib/supabase/browser";
+import { signOutHere } from "@/lib/supabase/tab-session";
 import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
 
 /** 회원 탈퇴: explains what is deleted and kept, then asks for "탈퇴" typed in. */
@@ -26,7 +26,7 @@ export function DeleteAccount() {
       setError(serverMessage(response.status, body, FRIENDLY.accountDelete));
       return;
     }
-    await browserSupabase().auth.signOut().catch(() => undefined);
+    await signOutHere().catch(() => undefined);
     window.location.replace("/?deleted=1");
   }
 

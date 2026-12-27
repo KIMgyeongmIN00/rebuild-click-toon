@@ -25,7 +25,7 @@ export const ANALYTICS_EVENTS = {
   page_viewed: event("페이지 진입·경로 변경 (쿼리 제외)", "browser", ["components/analytics-provider.tsx"], { page: id, referrer_host: z.string().max(253).optional(), utm_source: id.optional(), utm_medium: id.optional(), utm_campaign: id.optional() }),
   login_started: event("로그인 방식 선택 후 인증 요청", "browser", ["app/login/page.tsx"], { method: z.enum(["google", "password"]) }),
   login_completed: event("실제 SIGNED_IN 전이; 세션 복원 제외", "browser", ["components/analytics-provider.tsx"], {}),
-  logout_completed: event("로그아웃 후 익명 식별자로 초기화", "browser", ["components/analytics-provider.tsx"], {}),
+  logout_completed: event("로그아웃을 누른 탭에서 한 번; 익명 식별자로 초기화한 뒤 기록", "browser", ["components/analytics-provider.tsx"], {}),
   character_creation_started: event("캐릭터 생성 모드 진입", "browser", ["app/(app)/characters/new/page.tsx"], { mode: z.enum(["upload", "concept"]) }),
   character_step_completed: event("업로드 퍼널 다음 단계 진행", "browser", ["app/(app)/characters/new/page.tsx"], { step: count }),
   character_created: event("사용자 저장 완료; 로그인 시 로컬 동기화는 중복 집계하지 않음", "browser", ["app/(app)/characters/new/page.tsx"], { mode: z.enum(["upload", "concept"]), storage: z.enum(["local", "server"]) }),
