@@ -539,6 +539,7 @@ const ROUTES = {
   "saved-poses/[id]": ["session", "DELETE"],
   "saved-poses/import": ["session", "POST"],
   "saved-poses": ["session", "GET,POST"],
+  "survey": ["session", "POST,PUT,DELETE"],
   "usage/history": ["session", "GET"],
   "wallet/ledger": ["session", "GET"],
   "wallet": ["session", "GET"],

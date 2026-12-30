@@ -53,3 +53,5 @@
 0033 [평가 이유와 평가 창](0033_result_feedback_reasons.sql)은 0021 다음이면 된다. `result_feedback`에 이유·평가한 곳·창을 띄운 시각을 더하고, 창을 띄울지(완성 3장마다 한 번, 작품마다 한 번)를 `offer_generation_feedback`이 정한다. 앱은 0033이 없어도 동작한다(평가만 저장, 창 없음). 로컬에서만 검증했다. **운영 미적용.**
 
 0034 [작품 장르와 따라 만들기](0034_work_genre_and_follows.sql)는 0016 다음이면 된다. `generations.genre`, 남의 공개 작품으로 만든 그림의 기록 `generation_follows`, 기록 함수 `record_generation_follow`, 정렬·기간·장르를 받는 `feed_items_v2`를 더한다. 인기는 완성된 그림만, 한 작품에 한 사람 한 번으로 센다. 앱은 0034가 없어도 동작한다(예전 순위, 장르·기간 칩 없음). 로컬에서만 검증했다. **운영 미적용.**
+
+0035 [서비스 만족도 조사](0035_service_survey.sql)는 순서 제약이 없다. 응답 `service_surveys`, 띄운 기록 `service_survey_prompts`, 함수 `offer_service_survey`(완성 5장부터, 7일 뒤 다시, 두 번 닫으면 그만, 응답 뒤 90일 쉼)·`close_service_survey`·`submit_service_survey`(하루 5번)·`service_survey_summary`(관리자)를 더한다. 앱은 0035가 없어도 동작한다(묻지 않고, 의견 보내기는 잠시 후 안내). 로컬에서만 검증했다. **운영 미적용.**

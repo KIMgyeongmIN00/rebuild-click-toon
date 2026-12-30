@@ -5,6 +5,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { isMissingFeedbackSchema } from "@/lib/server/result-feedback";
 import { BAD_REASONS, FEEDBACK_SURFACES, REASON_LABELS } from "@/lib/ui/result-feedback";
+import { SURVEY_REASONS, SURVEY_REASON_LABELS, SURVEY_SCORES } from "@/lib/ui/service-survey";
 import { ButtonLink } from "@/components/ui/button";
 import { choice } from "@/lib/ui/selected";
 
@@ -31,6 +32,10 @@ const GROUPS = [
 const SURFACE_NAMES = { popup: "평가 창", toolbar: "작업실 버튼", works: "내 작품" };
 const counts = z.record(z.string(), z.number());
 const reasonsSchema = z.object({ reasons: counts, surfaces: counts, prompted: z.number(), answered: z.number() });
+const surveySchema = z.object({
+  answers: z.number(), average: z.number().nullable(), scores: counts, reasons: counts, devices: counts, shown: z.number(), closed: z.number(),
+  opinions: z.array(z.object({ score: z.number(), other: z.string().nullable(), opinion: z.string().nullable(), works: z.number(), days: z.number(), at: z.string() })),
+});
 /** Most frequent first; "이유 없음" is a rating left without a reason. */
 function reasonRows(reasons: Record<string, number>): [string, number, number][] {
   const total = Object.values(reasons).reduce((sum, n) => sum + n, 0);
@@ -50,10 +55,12 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
   const now = new Date();
   const from = new Date(now.getTime() - days * 86_400_000).toISOString();
   const period = { p_from: from, p_to: now.toISOString() };
-  const [{ data, error }, reasonAnswer] = await Promise.all([
+  const [{ data, error }, reasonAnswer, surveyAnswer] = await Promise.all([
     serverSupabase().rpc("result_feedback_summary", period), serverSupabase().rpc("result_feedback_reason_summary", period),
+    serverSupabase().rpc("service_survey_summary", period),
   ]);
   const details = reasonsSchema.safeParse(reasonAnswer.data);
+  const survey = surveySchema.safeParse(surveyAnswer.data);
   const rows = Array.isArray(data) ? data as Row[] : [];
   const find = (target: string, group: string) => rows.find((row) => row.target === target && row.rag_group === group);
 
@@ -143,6 +150,36 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
               </tbody>
             </table>
           </div>
+        </>}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="feedback-survey">
+        <h2 id="feedback-survey" className="text-lg font-semibold">서비스 만족도</h2>
+        {!survey.success ? (
+          <p className="text-sm text-[var(--muted)]">
+            {isMissingFeedbackSchema(surveyAnswer.error) ? "만족도 조사 마이그레이션(0035)이 아직 적용되지 않았습니다." : "만족도 집계를 불러오지 못했습니다."}
+          </p>
+        ) : <>
+          <p className="text-sm">
+            평균 <b className="font-semibold">{survey.data.average?.toFixed(2) ?? "—"}</b> / 5 · 응답 {count.format(survey.data.answers)}건 (PC {count.format(survey.data.devices.pc ?? 0)} · 모바일 {count.format(survey.data.devices.mobile ?? 0)})
+            {" "}· {SURVEY_SCORES.map((score) => `${score}점 ${count.format(survey.data.scores[score] ?? 0)}`).join(" · ")}
+          </p>
+          <p className="text-sm text-[var(--muted)]">지금까지 홈에서 {count.format(survey.data.shown)}번 띄웠고, 한 번이라도 닫은 회원은 {count.format(survey.data.closed)}명입니다.</p>
+          <ol className="list-inside list-decimal text-sm">
+            {[...SURVEY_REASONS].sort((a, b) => (survey.data.reasons[b] ?? 0) - (survey.data.reasons[a] ?? 0)).map((reason) => (
+              <li key={reason} className="py-1">{SURVEY_REASON_LABELS[reason]} <span className="text-[var(--muted)]">{count.format(survey.data.reasons[reason] ?? 0)}건</span></li>
+            ))}
+          </ol>
+          {survey.data.opinions.length > 0 && (
+            <ul aria-label="최근 의견" className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+              {survey.data.opinions.map((item) => (
+                <li key={item.at} className="space-y-1 p-4 text-sm">
+                  <p className="whitespace-pre-wrap break-words">{[item.other && `[기타] ${item.other}`, item.opinion].filter(Boolean).join("\n")}</p>
+                  <p className="text-xs text-[var(--muted)]">{item.score}점 · 그림 {count.format(item.works)}장 · 가입 {count.format(item.days)}일째 · {new Date(item.at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </>}
       </section>
     </main>

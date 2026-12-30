@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Images, LogIn, LogOut, Tag, User, UserRound } from "lucide-react";
+import { ChevronRight, Images, LogIn, LogOut, MessageSquare, Tag, User, UserRound } from "lucide-react";
 import { signOutHere } from "@/lib/supabase/tab-session";
 import { policyQuery, type Quota } from "@/lib/data/queries";
+import { OPEN_SURVEY_EVENT } from "@/lib/ui/service-survey";
 import { DEFAULT_POLICY } from "@/lib/service-policy";
 import { BRAND_URL } from "@/lib/seo/site";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -99,6 +100,7 @@ export function ProfileMenu({ authed, email, quota }: ProfileMenuProps) {
               <div className="border-t border-[var(--border)] py-1">
                 <Link role="menuitem" href="/me" className={ITEM}><User size={16} className="text-[var(--muted)]" aria-hidden="true" /><span><span className="block">마이페이지</span><span className="block text-[11px] text-[var(--muted)]">크레딧 · 이용 내역 · 플랜 · 계정</span></span></Link>
                 <Link role="menuitem" href="/gallery" className={ITEM}><Images size={16} className="text-[var(--muted)]" aria-hidden="true" />내 작품</Link>
+                <Button variant="plain" role="menuitem" type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event(OPEN_SURVEY_EVENT)); }} className={`${ITEM} w-full`}><MessageSquare size={16} className="text-[var(--muted)]" aria-hidden="true" />의견 보내기</Button>
               </div>
               <div className="border-t border-[var(--border)] py-1">
                 <Button variant="plain" role="menuitem" type="button" onClick={() => void signOut()} disabled={signingOut} className={`${ITEM} w-full text-[var(--danger)] disabled:opacity-60`}><LogOut size={16} aria-hidden="true" />로그아웃</Button>

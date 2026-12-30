@@ -173,7 +173,7 @@ const LISTS = ["GET characters", "GET collections", "GET generations", "GET paym
 // Only the session decides whose data these touch: they take no item id.
 const SESSION_ONLY = ["POST account/delete", "GET hourly-usage", "GET quota", "GET profile", "PATCH profile", "PUT profile/avatar",
   "DELETE profile/avatar", "POST characters", "POST characters/from-concept", "POST collections", "POST payments/payapp/orders",
-  "POST reference-pose", "POST saved-poses/import"];
+  "POST reference-pose", "POST saved-poses/import", "POST survey", "PUT survey", "DELETE survey"];
 // Bodies that name another row: the collection is checked below, the characters of a generation in test-beta-quota.cjs.
 const BODY = ["POST saved-poses", "POST generate"];
 

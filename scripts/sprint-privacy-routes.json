@@ -22,6 +22,6 @@
     "GET hourly-usage", "GET payments/history", "POST payments/payapp/orders", "GET payments/payapp/orders/[orderId]",
     "GET private-images/[id]", "GET profile", "PATCH profile", "DELETE profile/avatar", "PUT profile/avatar", "GET quota",
     "POST reference-pose", "PUT reference-pose/[id]/feedback", "GET saved-poses", "POST saved-poses",
-    "DELETE saved-poses/[id]", "POST saved-poses/import", "GET usage/history", "GET wallet", "GET wallet/ledger"
+    "DELETE saved-poses/[id]", "POST saved-poses/import", "DELETE survey", "POST survey", "PUT survey", "GET usage/history", "GET wallet", "GET wallet/ledger"
   ]
 }
