@@ -29,4 +29,4 @@
 - 돈·크레딧 문구는 `lib/quota.ts`의 `balanceLabel`, `priceNote` 재사용.
 
 ## 같이 바꿀 것
-- 메뉴 위치: `components/nav.tsx`, `components/profile-menu.tsx`.
+- 메뉴 위치: `components/nav.tsx`(모바일 햄버거는 `components/mobile-nav.tsx`), `components/profile-menu.tsx`.

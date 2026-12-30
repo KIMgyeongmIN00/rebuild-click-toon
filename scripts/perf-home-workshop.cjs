@@ -63,6 +63,8 @@ async function main() {
         // Clear after the home snapshot so the second list contains only entries
         // completed after this point; in-flight requests can still span the cut.
         result.resourceCutMs = await page.evaluate(() => { performance.clearResourceTimings(); return performance.now(); });
+        // Below 768px the links sit behind the hamburger button.
+        if (opts.preset === 'mobile') await page.getByRole('button', { name: '메뉴 열기' }).click();
         const start = process.hrtime.bigint();
         await page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', { name: '포즈 작업실' }).click();
         await page.waitForURL(url => url.origin === origin && url.pathname === '/workshop', { timeout: 60000 });

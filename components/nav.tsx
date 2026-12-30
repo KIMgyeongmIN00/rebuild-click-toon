@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
 import { useHydrated } from "@/lib/ui/use-hydrated";
+import { MobileNav } from "@/components/mobile-nav";
 import { ProfileMenu } from "@/components/profile-menu";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -36,42 +37,39 @@ export function Nav() {
   }, [pathname]);
 
 
+  const tabs = TABS.map(({ exact, ...tab }) => ({ ...tab, active: exact ? pathname === tab.href : pathname.startsWith(tab.href) }));
+
   return (
-    <header className="sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2 sm:h-16 sm:flex-nowrap sm:gap-6 sm:px-6 sm:py-0">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--border)] bg-[var(--background)] px-4 md:h-16 md:gap-4 md:px-6 lg:gap-6">
+      <MobileNav tabs={tabs} />
       <Link
         href="/"
         aria-label="클릭툰 홈"
-        className="w-32 shrink-0 pt-2 mix-blend-multiply"
+        className="w-28 shrink-0 pt-2 mix-blend-multiply md:w-32"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- already cut to the size it is shown at (3x) */}
         <img src="/brand/clicktoon-logo-nav.webp" alt="" width={1880} height={730} className="block h-auto w-full" />
       </Link>
-      <nav aria-label="주 메뉴" className="order-3 flex w-full items-center gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto sm:shrink-0 sm:overflow-visible">
-        {TABS.map((t) => {
-          const active = t.exact
-            ? pathname === t.href
-            : pathname.startsWith(t.href);
-          const Icon = t.icon;
-          return (
-            <Link
-              key={t.href}
-              href={t.href}
-              aria-current={active ? "page" : undefined}
-              className={[
-                "relative flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-3 transition sm:h-16",
-                "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:transition",
-                active
-                  ? "font-semibold text-[var(--accent)] after:bg-[var(--accent)]"
-                  : "text-[var(--muted)] after:bg-transparent hover:text-[var(--foreground)]",
-              ].join(" ")}
-            >
-              <Icon size={15} />
-              {t.label}
-            </Link>
-          );
-        })}
+      <nav aria-label="주 메뉴" className="hidden shrink-0 items-center gap-1 text-sm md:flex">
+        {tabs.map(({ href, label, icon: Icon, active }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={[
+              "relative flex h-16 shrink-0 items-center gap-2 whitespace-nowrap px-2 transition lg:px-3",
+              "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition lg:after:inset-x-3",
+              active
+                ? "font-semibold text-[var(--accent)] after:bg-[var(--accent)]"
+                : "text-[var(--muted)] after:bg-transparent hover:text-[var(--foreground)]",
+            ].join(" ")}
+          >
+            <Icon size={15} />
+            {label}
+          </Link>
+        ))}
       </nav>
-      <div className="ml-auto flex max-w-[calc(100%-9rem)] shrink items-center gap-2 overflow-x-auto sm:max-w-none sm:shrink-0 sm:overflow-visible">
+      <div className="ml-auto flex min-w-0 items-center gap-2 overflow-x-auto">
         {demo && (
           <span
             title="시연 모드 — 실제 AI 호출 없이 지정 이미지로 생성을 흉내냅니다"
@@ -85,7 +83,7 @@ export function Nav() {
           <ButtonLink variant="outline" size="sm"
             href="/me?tab=credits"
             title="이용 현황 열기"
-            className="shrink-0 gap-1 bg-[var(--surface)] font-normal"
+            className="shrink-0 gap-1 bg-[var(--surface)] font-normal max-[374px]:hidden"
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">
@@ -99,8 +97,8 @@ export function Nav() {
             </span>
           </ButtonLink>
         )}
-        <ProfileMenu authed={authed} email={session.data?.email ?? null} quota={quota} />
       </div>
+      <ProfileMenu authed={authed} email={session.data?.email ?? null} quota={quota} />
     </header>
   );
 }
