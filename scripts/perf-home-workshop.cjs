@@ -43,7 +43,7 @@ async function main() {
   const results = [];
   try {
     for (let run = 1; run <= +opts.runs; run++) {
-      const context = await browser.newContext({ viewport, deviceScaleFactor, isMobile: opts.preset === 'mobile', hasTouch: opts.preset === 'mobile', serviceWorkers: 'block' });
+      const context = await browser.newContext({ locale: "ko-KR", viewport, deviceScaleFactor, isMobile: opts.preset === 'mobile', hasTouch: opts.preset === 'mobile', serviceWorkers: 'block' });
       const page = await context.newPage();
       await page.addInitScript(() => performance.setResourceTimingBufferSize(2000));
       const blocked = [];

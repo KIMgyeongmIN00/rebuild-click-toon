@@ -67,7 +67,7 @@ const SCROLLS = {
 
 async function run(browser, preset, total, scroll, delay) {
   const feed = items(total);
-  const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: "ko-KR", ...PRESETS[preset], serviceWorkers: 'block' });
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();

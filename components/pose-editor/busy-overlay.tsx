@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ClickRunner } from "./click-runner";
 
@@ -33,6 +34,7 @@ export function BusyOverlay({ title, detail, expected, finish }: {
   expected: string;
   finish?: BusyFinish | null;
 }) {
+  const t = useT();
   const seconds = useElapsedSeconds();
   const panel = useRef<HTMLDivElement>(null);
   const finishBox = useRef<HTMLDivElement>(null);
@@ -57,20 +59,20 @@ export function BusyOverlay({ title, detail, expected, finish }: {
         className="flex w-full max-w-md flex-col items-center gap-4 rounded-xl bg-[var(--background)] px-6 py-8 text-center shadow-2xl outline-none">
         {finish ? (
           <div className="space-y-1" role="status">
-            <h2 id="busy-title" className={`text-base font-semibold ${finish.tone === "done" ? "text-[var(--accent)]" : ""}`}>{finish.title}</h2>
-            <p id="busy-detail" className="text-xs text-[var(--muted)]">{finish.message ?? "게임은 계속할 수 있어요. 준비되면 아래 버튼을 눌러 주세요."}</p>
+            <h2 id="busy-title" className={`text-base font-semibold ${finish.tone === "done" ? "text-[var(--accent)]" : ""}`}>{t(finish.title)}</h2>
+            <p id="busy-detail" className="text-xs text-[var(--muted)]">{t(finish.message) || t("게임은 계속할 수 있어요. 준비되면 아래 버튼을 눌러 주세요.")}</p>
           </div>
         ) : (
           <div className="space-y-1">
-            <h2 id="busy-title" className="text-base font-semibold">{title}</h2>
-            <p id="busy-detail" className="text-xs text-[var(--muted)]">{detail ? `${detail} · ` : ""}{expected} · <span className="tabular-nums">{elapsed}</span></p>
+            <h2 id="busy-title" className="text-base font-semibold">{t(title)}</h2>
+            <p id="busy-detail" className="text-xs text-[var(--muted)]">{detail ? `${detail} · ` : ""}{t(expected)} · <span className="tabular-nums">{elapsed}</span></p>
           </div>
         )}
         <ClickRunner />
         {finish ? (
           <div ref={finishBox} className="flex flex-wrap justify-center gap-2">{finish.action}</div>
         ) : (
-          <p className="text-[11px] text-[var(--muted)]">끝날 때까지 장면을 편집할 수 없어요. 창을 닫지 말고 잠시만 기다려 주세요.</p>
+          <p className="text-[11px] text-[var(--muted)]">{t("끝날 때까지 장면을 편집할 수 없어요. 창을 닫지 말고 잠시만 기다려 주세요.")}</p>
         )}
       </div>
     </div>

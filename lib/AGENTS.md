@@ -20,6 +20,7 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 - [ui/](./ui/AGENTS.md) — 에러 문구·UI 훅
 - [local/](./local/AGENTS.md) — 비로그인 로컬 저장
 - [feed/](./feed/AGENTS.md) — 공개 피드 타입
+- [i18n/](./i18n/AGENTS.md) — 화면 언어(한국어·영어·일본어)와 번역문
 - [server/](./server/AGENTS.md) — 서버 읽기·검증
 - [home/](./home/AGENTS.md) — 홈 예시
 - [characters/](./characters/AGENTS.md) — 시작용 캐릭터

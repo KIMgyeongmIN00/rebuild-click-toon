@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useMemo, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { PRESET_GROUPS, presetsByGroup } from "./presets";
@@ -20,6 +21,7 @@ export function PosePresets({
   onApplyPreset: (id: string) => void;
   onApplyBones: (bones: Record<string, [number, number, number]>) => void;
 }) {
+  const t = useT();
   const [saved, setSaved] = useState<SavedPose[]>([]);
   const [name, setName] = useState("");
   const grouped = useMemo(() => presetsByGroup(), []);
@@ -44,12 +46,12 @@ export function PosePresets({
       {/* Built-in presets — 그룹별로 나눠 스캔 가능하게 */}
       <div className="space-y-3">
         <div className="text-[10px] uppercase text-[var(--muted)]">
-          자세 프리셋
+          {t("자세 프리셋")}
         </div>
         {PRESET_GROUPS.map((g) => (
           <div key={g}>
             <div className="mb-1 text-[10px] font-medium text-[var(--muted)]">
-              {g}
+              {t(g)}
             </div>
             <div className="grid grid-cols-2 gap-1">
               {grouped[g].map((p) => (
@@ -59,7 +61,7 @@ export function PosePresets({
                   onClick={() => onApplyPreset(p.id)}
 
                 >
-                  {p.label}
+                  {t(p.label)}
                 </Button>
               ))}
             </div>
@@ -70,13 +72,13 @@ export function PosePresets({
       {/* Save current pose */}
       <div>
         <div className="mb-1 text-[10px] uppercase text-[var(--muted)]">
-          현재 자세 저장
+          {t("현재 자세 저장")}
         </div>
         <div className="flex gap-1">
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="자세 이름"
+            placeholder={t("자세 이름")}
             className="h-8 text-xs"
             onKeyDown={(e) => {
               if (e.key === "Enter") handleSave();
@@ -89,7 +91,7 @@ export function PosePresets({
             onClick={handleSave}
             className="shrink-0"
           >
-            <Save size={14} /> 저장
+            <Save size={14} /> {t("저장")}
           </Button>
         </div>
       </div>
@@ -98,7 +100,7 @@ export function PosePresets({
       {saved.length > 0 && (
         <div>
           <div className="mb-1 text-[10px] uppercase text-[var(--muted)]">
-            저장한 자세
+            {t("저장한 자세")}
           </div>
           <div className="space-y-1">
             {saved.map((p) => (
@@ -118,7 +120,7 @@ export function PosePresets({
                   type="button"
                   onClick={() => handleDelete(p.id)}
                   className="shrink-0 text-[var(--muted)] hover:text-[var(--danger)]"
-                  title="삭제"
+                  title={t("삭제")}
                 >
                   <Trash2 size={13} />
                 </Button>

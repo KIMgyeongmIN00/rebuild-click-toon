@@ -43,7 +43,7 @@ async function main() {
   try {
     for (const [device, condition] of Object.entries(conditions)) {
       for (let run = 1; run <= +args.runs; run++) {
-        const context = await browser.newContext({ ...condition, serviceWorkers: 'block' });
+        const context = await browser.newContext({ locale: "ko-KR", ...condition, serviceWorkers: 'block' });
         const page = await context.newPage();
         await context.route('**/*', route => {
           const url = new URL(route.request().url());

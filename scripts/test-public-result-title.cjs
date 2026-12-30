@@ -96,10 +96,10 @@ test("title when there is one, the automatic name when not", async () => {
   assert.match(workTitle(null, 2, null), /^클릭툰 · 2인 장면$/);
   // The card, detail and chart all go through the same name.
   const detail = fs.readFileSync("components/home/feed-detail.tsx", "utf8");
-  assert.match(detail, /resultTitle = \(settings: ResultSettings, figureCount: number, title\?: string \| null\) =>\s+workTitle\(/);
-  assert.match(detail, /resultTitle\(item\.settings, item\.figures\.length, item\.title\)/);
-  assert.match(fs.readFileSync("components/home/composition-feed.tsx", "utf8"), /resultTitle\(item\.settings, item\.figures\.length, item\.title\)[\s\S]*search: \[title,/);
-  assert.match(fs.readFileSync("components/home/popular-poses.tsx", "utf8"), /resultTitle\(result\.settings, result\.figures\.length, result\.title\)/);
+  assert.match(detail, /resultTitle = \(t: Translate, settings: ResultSettings, figureCount: number, title\?: string \| null\) =>\s+title\?\.trim\(\) \|\| t\(workTitle\(/);
+  assert.match(detail, /resultTitle\(t, item\.settings, item\.figures\.length, item\.title\)/);
+  assert.match(fs.readFileSync("components/home/composition-feed.tsx", "utf8"), /resultTitle\(t, item\.settings, item\.figures\.length, item\.title\)[\s\S]*search: \[title,/);
+  assert.match(fs.readFileSync("components/home/popular-poses.tsx", "utf8"), /resultTitle\(t, result\.settings, result\.figures\.length, result\.title\)/);
 });
 
 test("before 0018 (no title column) the lookup is empty and the feed keeps working", async () => {

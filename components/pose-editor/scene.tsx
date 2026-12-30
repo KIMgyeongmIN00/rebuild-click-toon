@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { addAfterEffect, Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, TransformControls, Grid, Html } from "@react-three/drei";
@@ -109,6 +110,7 @@ export function PoseScene({
   onGesture,
   onReady,
 }: Props) {
+  const t = useT();
   const [dragging, setDraggingState] = useState(false);
   const setDragging = useCallback((active: boolean) => { setDraggingState(active); onGesture?.(active); }, [onGesture]);
   const movingFigure = pickedFigureId && selection?.figureId === pickedFigureId && !selection.bone
@@ -259,11 +261,11 @@ export function PoseScene({
               <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[5, 0]}>
                 <Button variant="plain" type="button" draggable={false}
                   onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-                  onClick={(event) => { event.stopPropagation(); onPickFigure?.(figure.id); onSelect({ figureId: figure.id, bone: null }); onHint("발밑 링을 끌어서 위치를 옮겨요"); }}
+                  onClick={(event) => { event.stopPropagation(); onPickFigure?.(figure.id); onSelect({ figureId: figure.id, bone: null }); onHint(t("발밑 링을 끌어서 위치를 옮겨요")); }}
                   aria-pressed={movingFigure?.id === figure.id}
-                  title="눌러서 이 인물 선택"
+                  title={t("눌러서 이 인물 선택")}
                   className={`cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-[var(--on-dark)] transition [-webkit-user-drag:none] ${movingFigure?.id === figure.id ? "bg-[var(--figure-moving)] ring-2 ring-[var(--surface)]/80" : "bg-[var(--foreground)]/80 hover:bg-[var(--foreground)]"}`}>
-                  {figureLabels[figure.id]}
+                  {t(figureLabels[figure.id])}
                 </Button>
               </Html>
             )}
@@ -306,6 +308,7 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
   onDragging: (dragging: boolean) => void;
   onHint: (hint: string | null) => void;
 }) {
+  const t = useT();
   const drag = useRef<{ pointerId: number; offset: THREE.Vector3 } | null>(null);
   const [hovered, setHovered] = useState(false);
   const [active, setActive] = useState(false);
@@ -327,7 +330,7 @@ function FigureMoveHandle({ figure, onMove, onDragging, onHint }: {
           document.body.style.cursor = "grabbing";
           setActive(true);
           onDragging(true);
-          onHint("바닥 위에서 위치를 옮기는 중");
+          onHint(t("바닥 위에서 위치를 옮기는 중"));
         }}
         onPointerMove={(event) => {
           if (!drag.current || event.pointerId !== drag.current.pointerId) return;
@@ -488,6 +491,7 @@ function CaptureBinder({
   figures: Figure[];
   aspect: number;
 }) {
+  const t = useT();
   const { gl, scene, camera, controls } = useThree();
   useEffect(() => {
     registerCapture((requested) => {
@@ -520,7 +524,7 @@ function CaptureBinder({
         output.width = Math.max(1, Math.round(frame.width));
         output.height = Math.max(1, Math.round(frame.height));
         const context = output.getContext("2d");
-        if (!context) throw new Error("캔버스 캡처를 준비할 수 없습니다");
+        if (!context) throw new Error(t("캔버스 캡처를 준비할 수 없습니다"));
         context.drawImage(gl.domElement, frame.x, frame.y, frame.width, frame.height, 0, 0, output.width, output.height);
         dataUrl = output.toDataURL("image/png");
       } finally {
@@ -559,7 +563,7 @@ function CaptureBinder({
 
       return { dataUrl, layout, camera: view };
     });
-  }, [gl, scene, camera, controls, registerCapture, figureRefs, figureRigRefs, figures, aspect]);
+  }, [gl, scene, camera, controls, registerCapture, figureRefs, figureRigRefs, figures, aspect, t]);
   return null;
 }
 

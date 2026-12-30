@@ -25,7 +25,7 @@ async function main() {
 
 /** /studio/new-rig: per-joint sliders show every value during one drag. */
 async function studio(browser) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
@@ -108,7 +108,7 @@ async function studio(browser) {
 
 /** Workshop (guest): the chain applies there too, and one drag is one undo step. */
 async function workshop(browser) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 900 } });
   await context.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   try {
     const page = await context.newPage();

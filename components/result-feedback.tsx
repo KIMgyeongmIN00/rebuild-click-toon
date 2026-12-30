@@ -1,7 +1,8 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/data/queries";
@@ -24,10 +25,11 @@ const PANEL_CARD = "space-y-2 rounded-lg border border-[var(--border)] bg-[var(-
 
 /** Two toggle buttons; the pressed one uses the shared selected look (DESIGN.md). */
 function PanelChoice({ rating, onChoose, question, hint, className = PANEL_CARD, children }: ChoiceProps & { question: string; hint?: string; className?: string; children?: ReactNode }) {
+  const t = useT();
   return (
-    <section aria-label="결과 평가" className={className}>
-      <p className="font-semibold">{question}</p>
-      <div role="group" aria-label={question} className="flex flex-wrap gap-2">
+    <section aria-label={t("결과 평가")} className={className}>
+      <p className="font-semibold">{t(question)}</p>
+      <div role="group" aria-label={t(question)} className="flex flex-wrap gap-2">
         {RESULT_RATINGS.map((value) => {
           const Icon = ICONS[value];
           const pressed = rating === value;
@@ -35,12 +37,12 @@ function PanelChoice({ rating, onChoose, question, hint, className = PANEL_CARD,
             <ChoiceButton look="cell" selected={pressed} key={value} type="button" aria-pressed={pressed} onClick={() => onChoose(value)}
               className="h-10 gap-2 ps-3 pe-4">
               <Icon size={16} aria-hidden="true" />
-              {RATING_LABELS[value]}
+              {t(RATING_LABELS[value])}
             </ChoiceButton>
           );
         })}
       </div>
-      {hint && <p className="text-xs text-[var(--muted)]">{hint}</p>}
+      {hint && <p className="text-xs text-[var(--muted)]">{t(hint)}</p>}
       {children}
     </section>
   );
@@ -48,14 +50,15 @@ function PanelChoice({ rating, onChoose, question, hint, className = PANEL_CARD,
 
 /** Icon buttons for the workshop's result toolbar, styled like its other buttons. */
 function ToolbarChoice({ rating, onChoose, tip }: ChoiceProps & { tip: (label: string, child: ReactNode) => ReactNode }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="이 결과가 마음에 드세요?" className="flex items-center gap-2">
+    <div role="group" aria-label={t("이 결과가 마음에 드세요?")} className="flex items-center gap-2">
       <span aria-hidden="true" className="h-6 w-px bg-[var(--surface)]/70" />
       {RESULT_RATINGS.map((value) => {
         const Icon = ICONS[value];
         const pressed = rating === value;
-        return <span key={value}>{tip(pressed ? `${RATING_LABELS[value]} (다시 누르면 취소)` : RATING_LABELS[value], (
-          <Button variant="float" size="iconLg" type="button" aria-pressed={pressed} aria-label={RATING_LABELS[value]} onClick={() => onChoose(value)}
+        return <span key={value}>{tip(pressed ? t("{0} (다시 누르면 취소)", t(RATING_LABELS[value])) : t(RATING_LABELS[value]), (
+          <Button variant="float" size="iconLg" type="button" aria-pressed={pressed} aria-label={t(RATING_LABELS[value])} onClick={() => onChoose(value)}
             className={pressed ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] ring-2 ring-[var(--surface)] hover:bg-[var(--accent)]" : ""}>
             <Icon size={17} aria-hidden="true" />
           </Button>
@@ -150,19 +153,20 @@ function useGenerationFeedback(id: string, surface: FeedbackSurface) {
 
 /** Pick one reason, then send it. */
 function ReasonForm({ saved, onSend }: { saved: BadReason | null; onSend: (reason: BadReason) => void }) {
+  const t = useT();
   const [picked, setPicked] = useState<BadReason | null>(saved);
   return (
     <div className="space-y-2">
-      <div role="radiogroup" aria-label="아쉬운 이유" className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={t("아쉬운 이유")} className="flex flex-wrap gap-2">
         {BAD_REASONS.map((reason) => (
           <ChoiceButton look="chip" selected={picked === reason} key={reason} type="button" role="radio" aria-checked={picked === reason}
             onClick={() => setPicked(reason)} className="min-h-10 px-3 text-xs">
-            {REASON_LABELS[reason]}
+            {t(REASON_LABELS[reason])}
           </ChoiceButton>
         ))}
       </div>
       <Button variant="secondary" type="button" className="h-10 w-full" disabled={!picked || picked === saved} onClick={() => { if (picked) onSend(picked); }}>
-        {saved && picked === saved ? "보냈어요" : "보내기"}
+        {saved && picked === saved ? t("보냈어요") : t("보내기")}
       </Button>
     </div>
   );
@@ -179,14 +183,15 @@ export function GenerationFeedback({ id, variant, className, tip = (_label, chil
   className?: string;
   tip?: (label: string, child: ReactNode) => ReactNode;
 }) {
+  const t = useT();
   const feedback = useGenerationFeedback(id, variant === "panel" ? "works" : "toolbar");
   if (!feedback.available) return null;
   if (variant === "toolbar") return <ToolbarChoice rating={feedback.rating} onChoose={(rating) => void feedback.press(rating)} tip={tip} />;
   return (
-    <PanelChoice rating={feedback.rating} onChoose={(rating) => void feedback.press(rating)} question="이 결과가 마음에 드세요?"
-      hint="AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요." className={className}>
+    <PanelChoice rating={feedback.rating} onChoose={(rating) => void feedback.press(rating)} question={t("이 결과가 마음에 드세요?")}
+      hint={t("AI 결과를 더 좋게 만드는 데 참고해요. 다시 누르면 취소돼요.")} className={className}>
       {feedback.rating === "bad" && <div className="space-y-2 pt-1">
-        <p className="text-xs font-semibold">어떤 점이 아쉬웠나요?</p>
+        <p className="text-xs font-semibold">{t("어떤 점이 아쉬웠나요?")}</p>
         <ReasonForm key={feedback.reason ?? "none"} saved={feedback.reason} onSend={(reason) => void feedback.sendReason(reason)} />
       </div>}
     </PanelChoice>
@@ -199,6 +204,7 @@ export function GenerationFeedback({ id, variant, className, tip = (_label, chil
  * toolbar, asks for a reason. Closing it keeps the rating.
  */
 export function ResultRatingPopup({ id }: { id: string }) {
+  const t = useT();
   const feedback = useGenerationFeedback(id, "toolbar");
   const offer = useQuery({
     queryKey: queryKeys.feedbackOffer(id),
@@ -225,19 +231,19 @@ export function ResultRatingPopup({ id }: { id: string }) {
   if (!feedback.available || !step) return null;
   const from: FeedbackSurface = asked ? "popup" : "toolbar";
   return (
-    <section data-result-ui data-rating-popup={step} aria-label="결과 평가" role="status"
+    <section data-result-ui data-rating-popup={step} aria-label={t("결과 평가")} role="status"
       className="pointer-events-auto absolute inset-x-3 bottom-20 z-20 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm text-[var(--foreground)] shadow-lg sm:left-auto sm:right-4 sm:w-60 @[52rem]:bottom-4">
-      {step === "thanks" ? <p className="py-1 font-semibold">의견을 보냈어요. 고마워요!</p> : <>
+      {step === "thanks" ? <p className="py-1 font-semibold">{t("의견을 보냈어요. 고마워요!")}</p> : <>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="font-semibold">{step === "ask" ? "이 그림이 마음에 드세요?" : "어떤 점이 아쉬웠나요?"}</p>
-          <Button variant="ghost" size="icon" type="button" aria-label="평가 창 닫기" onClick={close} className="-my-1 -mr-1 shrink-0"><X size={16} aria-hidden="true" /></Button>
+          <p className="font-semibold">{step === "ask" ? t("이 그림이 마음에 드세요?") : t("어떤 점이 아쉬웠나요?")}</p>
+          <Button variant="ghost" size="icon" type="button" aria-label={t("평가 창 닫기")} onClick={close} className="-my-1 -mr-1 shrink-0"><X size={16} aria-hidden="true" /></Button>
         </div>
         {step === "ask" ? (
           <div className="grid grid-cols-2 gap-2">
             {RESULT_RATINGS.map((value) => {
               const Icon = ICONS[value];
               return <Button variant="outline" key={value} type="button" className="h-10 px-2 text-xs" onClick={() => { setClosed(true); void feedback.press(value, "popup"); }}>
-                <Icon size={16} aria-hidden="true" />{RATING_LABELS[value]}
+                <Icon size={16} aria-hidden="true" />{t(RATING_LABELS[value])}
               </Button>;
             })}
           </div>
@@ -249,8 +255,9 @@ export function ResultRatingPopup({ id }: { id: string }) {
 
 /** The photo analysis popup. `feedbackId` is absent when the server kept no record. */
 export function PhotoPoseFeedback({ feedbackId }: { feedbackId: string | null | undefined }) {
+  const t = useT();
   const [rating, setRating] = useState<ResultRating | null>(null);
   const choose = useRatingWriter(feedbackId ? `/api/reference-pose/${feedbackId}/feedback` : null, rating, setRating);
   if (!feedbackId) return null;
-  return <PanelChoice rating={rating} onChoose={choose} question="이미지의 자세를 잘 가져왔나요?" />;
+  return <PanelChoice rating={rating} onChoose={choose} question={t("이미지의 자세를 잘 가져왔나요?")} />;
 }

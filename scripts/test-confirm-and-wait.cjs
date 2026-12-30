@@ -71,6 +71,7 @@ const element = (type, props) => ({ type, props });
 const stubs = {
   "react/jsx-runtime": { jsx: element, jsxs: element, Fragment: "fragment" },
   react: React,
+  "@/lib/i18n/client": { useT: () => require("../lib/i18n/translate.ts").translator("ko", {}) },
   "next/link": () => null,
   "next/dynamic": () => () => null,
   "lucide-react": { ImagePlus: () => null },

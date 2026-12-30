@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Grid, OrbitControls, useGLTF } from "@react-three/drei";
@@ -42,6 +43,7 @@ function Rig({ pose, x }: { pose: UltimateRigPose; x: number }) {
 }
 
 export function UltimateRigLab() {
+  const t = useT();
   const [poses, setPoses] = useState<UltimateRigPose[]>(() => [createUltimateRigPose(), createUltimateRigPose()]);
   const [selected, setSelected] = useState(0);
   const [joint, setJoint] = useState<UltimateJointId>("elbow_l");
@@ -59,8 +61,8 @@ export function UltimateRigLab() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl bg-[var(--background)] p-6 text-[var(--foreground)]">
-      <h1 className="text-2xl font-semibold">신규 리그 실험실</h1>
-      <p className="mt-2 text-sm text-[var(--muted)]">개발 전용 미리보기입니다. 기존 포즈와 저장 데이터는 변경되지 않습니다. 각 인물의 관절을 독립적으로 시험할 수 있습니다.</p>
+      <h1 className="text-2xl font-semibold">{t("신규 리그 실험실")}</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">{t("개발 전용 미리보기입니다. 기존 포즈와 저장 데이터는 변경되지 않습니다. 각 인물의 관절을 독립적으로 시험할 수 있습니다.")}</p>
       <div className="mt-5 grid gap-4 md:grid-cols-[1fr_270px]">
         <div className="h-[65vh] min-h-[400px] overflow-hidden rounded-lg bg-[var(--canvas-surround)]">
           <Canvas shadows camera={{ position: [0, 1.5, 7], fov: 42 }}>
@@ -75,18 +77,18 @@ export function UltimateRigLab() {
           </Canvas>
         </div>
         <section className="space-y-5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--foreground)]">
-          <label className="block">인물 수
-            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={count} onChange={(event) => { const n = Number(event.target.value); setCount(n); if (selected >= n) setSelected(0); }}><option value={1}>1명</option><option value={2}>2명</option></select>
+          <label className="block">{t("인물 수")}
+            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={count} onChange={(event) => { const n = Number(event.target.value); setCount(n); if (selected >= n) setSelected(0); }}><option value={1}>{t("1명")}</option><option value={2}>{t("2명")}</option></select>
           </label>
-          <label className="block">선택 인물
-            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{poses.slice(0, count).map((_, index) => <option key={index} value={index}>{index + 1}번 인물</option>)}</select>
+          <label className="block">{t("선택 인물")}
+            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{poses.slice(0, count).map((_, index) => <option key={index} value={index}>{t("{0}번 인물", index + 1)}</option>)}</select>
           </label>
-          <label className="block">관절
-            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={joint} onChange={(event) => setJoint(event.target.value as UltimateJointId)}>{jointIds.map((id) => <option key={id} value={id}>{ULTIMATE_JOINTS[id].label}</option>)}</select>
+          <label className="block">{t("관절")}
+            <select className="mt-1 w-full rounded-lg border border-[var(--border)] p-2" value={joint} onChange={(event) => setJoint(event.target.value as UltimateJointId)}>{jointIds.map((id) => <option key={id} value={id}>{t(ULTIMATE_JOINTS[id].label)}</option>)}</select>
           </label>
           {(["X", "Y", "Z"] as const).map((axis, index) => <label key={axis} className="block">{axis}: {Math.round(rotation[index] * 180 / Math.PI)}°<input className="mt-2 block w-full" type="range" min={ULTIMATE_JOINT_LIMITS[joint][index][0]} max={ULTIMATE_JOINT_LIMITS[joint][index][1]} disabled={ULTIMATE_JOINT_LIMITS[joint][index][0] === ULTIMATE_JOINT_LIMITS[joint][index][1]} value={Math.round(rotation[index] * 180 / Math.PI)} onChange={(event) => setAxis(index, Number(event.target.value))} /></label>)}
-          <Button  onClick={() => setPoses((current) => current.map((pose, index) => index === selected ? createUltimateRigPose() : pose))}>선택 인물 초기화</Button>
-          <p className="text-xs text-[var(--muted)]">제한값은 검증 중인 실험용 초안이며 실제 관절의 해부학적 한계나 충돌 방지를 보장하지 않습니다.</p>
+          <Button  onClick={() => setPoses((current) => current.map((pose, index) => index === selected ? createUltimateRigPose() : pose))}>{t("선택 인물 초기화")}</Button>
+          <p className="text-xs text-[var(--muted)]">{t("제한값은 검증 중인 실험용 초안이며 실제 관절의 해부학적 한계나 충돌 방지를 보장하지 않습니다.")}</p>
         </section>
       </div>
     </main>

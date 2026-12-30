@@ -12,7 +12,7 @@ const shots = process.env.SCREENSHOT_DIR;
 const KEY = "clicktoon:pose:ultimate:last:v2";
 
 async function open(browser, viewport) {
-  const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
+  const page = await browser.newPage({ locale: "ko-KR", viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
   // A returning visitor: the photo intro was seen and the cookie notice, which overlaps the toolbar, answered.
   await page.addInitScript(() => {
     localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1");

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { Bone, Move, RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,11 +40,12 @@ export function FigureControls({
   onHeightChange: (next: number) => void;
   onResetPlacement: () => void;
 }) {
+  const t = useT();
   return (
     <div className="space-y-3">
       <div className="space-y-2">
         <div className="text-[10px] uppercase text-[var(--muted)]">
-          조작 모드
+          {t("조작 모드")}
         </div>
         <div className="grid grid-cols-3 gap-1">
           {MODES.map((m) => {
@@ -57,8 +59,8 @@ export function FigureControls({
                 className="flex-col gap-0"
               >
                 <Icon size={14} />
-                <span className="text-[11px] font-medium">{m.label}</span>
-                <span className="text-[9px] text-[var(--muted)]">{m.hint}</span>
+                <span className="text-[11px] font-medium">{t(m.label)}</span>
+                <span className="text-[9px] text-[var(--muted)]">{t(m.hint)}</span>
               </ChoiceButton>
             );
           })}
@@ -67,13 +69,13 @@ export function FigureControls({
 
       {!figure ? (
         <div className="rounded-md bg-[var(--surface-2)] p-3 text-xs text-[var(--muted)]">
-          왼쪽 목록이나 캔버스에서 피규어를 고르면 조작할 수 있어요.
+          {t("왼쪽 목록이나 캔버스에서 피규어를 고르면 조작할 수 있어요.")}
         </div>
       ) : (
         <div className="space-y-3 py-2">
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="text-[var(--muted)]">크기</span>
+              <span className="text-[var(--muted)]">{t("크기")}</span>
               <span className="tabular-nums text-[var(--foreground)]">
                 {figure.scale.toFixed(2)}×
               </span>
@@ -93,10 +95,10 @@ export function FigureControls({
 
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="text-[var(--muted)]">높이</span>
+              <span className="text-[var(--muted)]">{t("높이")}</span>
               <span className="tabular-nums text-[var(--foreground)]">
                 {figure.position[1] === 0
-                  ? "지면"
+                  ? t("지면")
                   : figure.position[1].toFixed(2)}
               </span>
             </div>
@@ -116,10 +118,10 @@ export function FigureControls({
 
           <div className="flex items-center justify-between text-[10px] text-[var(--muted)]">
             <span className="tabular-nums">
-              위치 {figure.position[0].toFixed(2)}, {figure.position[2].toFixed(2)}
+              {t("위치 {0}, {1}", figure.position[0].toFixed(2), figure.position[2].toFixed(2))}
             </span>
             <span className="tabular-nums">
-              방향 {Math.round((figure.rotationY * 180) / Math.PI)}°
+              {t("방향 {0}°", Math.round((figure.rotationY * 180) / Math.PI))}
             </span>
           </div>
 
@@ -130,7 +132,7 @@ export function FigureControls({
             onClick={onResetPlacement}
             className="w-full"
           >
-            배치 초기화
+            {t("배치 초기화")}
           </Button>
         </div>
       )}

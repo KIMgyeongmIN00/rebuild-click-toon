@@ -90,7 +90,7 @@ test("ranks, like counts and rise/fall come from the server, not from row positi
 test("the chart shows like counts with hearts", () => {
   const chart = fs.readFileSync("components/home/popular-poses.tsx", "utf8");
   assert.match(chart, /<Heart size=\{10\}/);
-  assert.match(chart, /aria-label=\{`좋아요 \$\{row\.likes\}개`\}/);
+  assert.match(chart, /aria-label=\{t\("좋아요 \{0\}개", row\.likes\)\}/);
   assert.doesNotMatch(chart, /회 사용|\.uses\b/);
 });
 

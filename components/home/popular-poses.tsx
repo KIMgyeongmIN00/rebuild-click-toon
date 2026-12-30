@@ -3,6 +3,7 @@
 // [현재 미사용 · 추후 사용] 2026-12-26 홈 화면을 피드만 남기도록 바꾸면서 화면에서 뺐다.
 // 순위 API(app/api/compositions/popular)와 집계 함수는 그대로 동작한다. 다시 쓰려면 home-view.tsx에 <PopularPoses />를 넣는다.
 
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { ArrowRight, Flame, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -26,17 +27,19 @@ const silhouette = (figures: { ultimateRigPose?: unknown; position: [number, num
 
 /** Likes in the window (heart and number). */
 function Count({ row, className }: { row: ChartRow; className: string }) {
+  const t = useT();
   if (row.likes !== null) {
-    return <span className={`inline-flex items-center gap-1 tabular-nums ${className}`} aria-label={`좋아요 ${row.likes}개`}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
+    return <span className={`inline-flex items-center gap-1 tabular-nums ${className}`} aria-label={t("좋아요 {0}개", row.likes)}><Heart size={10} aria-hidden="true" />{row.likes}</span>;
   }
   return null;
 }
 
 function ChangeMark({ row }: { row: ChartRow }) {
+  const t = useT();
   if (!row.change) return <span className="w-8" />;
   if (row.change === "new") return <span className="w-8 text-right text-[10px] font-bold text-[var(--accent)]">NEW</span>;
-  if (row.change === "same") return <span className="w-8 text-right text-[10px] text-[var(--muted)]" aria-label="순위 유지">–</span>;
-  return <span className={`w-8 text-right text-[10px] font-semibold tabular-nums ${row.change === "up" ? "text-[var(--trend-up)]" : "text-[var(--trend-down)]"}`} aria-label={`${row.delta}계단 ${row.change === "up" ? "상승" : "하락"}`}>{row.change === "up" ? "▲" : "▼"}{row.delta}</span>;
+  if (row.change === "same") return <span className="w-8 text-right text-[10px] text-[var(--muted)]" aria-label={t("순위 유지")}>–</span>;
+  return <span className={`w-8 text-right text-[10px] font-semibold tabular-nums ${row.change === "up" ? "text-[var(--trend-up)]" : "text-[var(--trend-down)]"}`} aria-label={t("{0}계단 {1}", row.delta, row.change === "up" ? t("상승") : t("하락"))}>{row.change === "up" ? "▲" : "▼"}{row.delta}</span>;
 }
 
 const SKELETON_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-3/4", "w-2/5", "w-3/5", "w-1/2", "w-2/3", "w-2/5", "w-1/2"];
@@ -46,10 +49,11 @@ const SKELETON_WIDTHS = ["w-3/5", "w-2/5", "w-1/2", "w-3/4", "w-2/5", "w-3/5", "
  * loads, so editorial picks do not flash before the real chart.
  */
 function ChartSkeleton() {
+  const t = useT();
   const bar = "animate-pulse rounded bg-[var(--surface-2)]";
   return (
     <div aria-busy="true" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <span role="status" className="sr-only">인기 포즈 순위를 불러오는 중</span>
+      <span role="status" className="sr-only">{t("인기 포즈 순위를 불러오는 중")}</span>
       <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-lg bg-[var(--surface-2)]">
         <div className="aspect-[4/3] w-full animate-pulse bg-[var(--foreground)]/5 sm:aspect-[4/5]" />
         <div className="space-y-2 p-3">
@@ -81,6 +85,7 @@ function ChartSkeleton() {
  * narrows only the feed.
  */
 export function PopularPoses() {
+  const t = useT();
   const [window, setWindow] = useState<Window>("realtime");
   const [kind, setKind] = useState<Kind>("pose");
   // The list picks what the big card shows; only its button opens the workroom.
@@ -91,7 +96,7 @@ export function PopularPoses() {
   const phase = chartPhase(hydrated, ranking);
   const status = chartStatus(hydrated, ranking);
   const { rows, measured } = chartRows(phase === "ranked" ? ranking.data ?? [] : [], kind, (result) => ({
-    key: `result:${result.id}`, label: resultTitle(result.settings, result.figures.length, result.title), group: result.figures.length >= 2 ? "공개 결과 · 2인" : "공개 결과",
+    key: `result:${result.id}`, label: resultTitle(t, result.settings, result.figures.length, result.title), group: result.figures.length >= 2 ? t("공개 결과 · 2인") : t("공개 결과"),
     href: `/workshop?from=${result.id}&mode=composition`, figures: silhouette(result.figures),
   }), status);
   const note = chartNote(status, kind, measured, rows.length);
@@ -106,20 +111,20 @@ export function PopularPoses() {
     <section aria-labelledby="popular-title" className="flex flex-col gap-3 rounded-lg border-2 border-[var(--foreground)]/80 bg-[var(--background)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="popular-title" className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold">
-          <Flame size={15} className="text-[var(--trend-up)]" aria-hidden="true" /> 실시간 인기 포즈
-          <span className="hidden text-[10px] font-normal text-[var(--muted)] sm:inline">· 1분마다 갱신</span>
+          <Flame size={15} className="text-[var(--trend-up)]" aria-hidden="true" /> {t("실시간 인기 포즈")}
+          <span className="hidden text-[10px] font-normal text-[var(--muted)] sm:inline">{t("· 1분마다 갱신")}</span>
         </h2>
         <div className="flex items-center gap-1">
-        <div role="tablist" aria-label="순위 종류" className="flex rounded-lg bg-[var(--surface-2)] p-1">
+        <div role="tablist" aria-label={t("순위 종류")} className="flex rounded-lg bg-[var(--surface-2)] p-1">
           {KINDS.map((item) => (
             <ChoiceButton look="tab" selected={kind === item.id} key={item.id} type="button" role="tab" aria-selected={kind === item.id} onClick={() => { setKind(item.id); setPickedKey(null); }}
-              className="h-7 whitespace-nowrap px-3 text-[11px]">{item.label}</ChoiceButton>
+              className="h-7 whitespace-nowrap px-3 text-[11px]">{t(item.label)}</ChoiceButton>
           ))}
         </div>
-        <div role="tablist" aria-label="집계 기간" className="flex rounded-lg bg-[var(--surface-2)] p-1">
+        <div role="tablist" aria-label={t("집계 기간")} className="flex rounded-lg bg-[var(--surface-2)] p-1">
           {WINDOWS.map((item) => (
             <ChoiceButton look="tab" selected={window === item.id} key={item.id} type="button" role="tab" aria-selected={window === item.id} onClick={() => { setWindow(item.id); setPickedKey(null); }}
-              className="h-7 whitespace-nowrap px-3 text-[11px]">{item.label}</ChoiceButton>
+              className="h-7 whitespace-nowrap px-3 text-[11px]">{t(item.label)}</ChoiceButton>
           ))}
         </div>
         </div>
@@ -131,30 +136,30 @@ export function PopularPoses() {
             <div className="relative aspect-[4/3] w-full sm:aspect-[4/5]">
               {topImage
                 // eslint-disable-next-line @next/next/no-img-element -- static example picture or signed result
-                ? <img src={topImage} alt={picture?.title ?? top.label} className="absolute inset-0 h-full w-full object-cover" />
+                ? <img src={topImage} alt={t(picture?.title ?? top.label)} className="absolute inset-0 h-full w-full object-cover" />
                 : <PoseSilhouette figures={top.figures} className="absolute inset-0 m-auto h-4/5 w-4/5 text-[var(--foreground)]" />}
-              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{top.rank !== null ? `${WINDOWS.find((item) => item.id === window)?.label} ${top.rank}위` : measured ? "추천" : `추천 ${pickedIndex + 1}위`}</span>
+              <span className="absolute left-2 top-2 rounded-md bg-[var(--foreground)] px-2 py-1 text-[10px] font-semibold text-[var(--background)]">{top.rank !== null ? t("{0} {1}위", t(WINDOWS.find((item) => item.id === window)?.label), top.rank) : measured ? t("추천") : t("추천 {0}위", pickedIndex + 1)}</span>
               {topImage && (
-                <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[var(--stage)]/85 p-1 text-[var(--surface-2)] shadow" title="3D 구도">
+                <span className="absolute bottom-2 right-2 flex h-16 w-14 items-center justify-center rounded-lg bg-[var(--stage)]/85 p-1 text-[var(--surface-2)] shadow" title={t("3D 구도")}>
                   <PoseSilhouette figures={top.figures} className="h-full w-full" />
                 </span>
               )}
             </div>
             <div className="space-y-2 p-3">
-              <p className="truncate text-sm font-semibold">{picture?.title ?? top.label}</p>
-              <p className="text-[11px] text-[var(--muted)]">{top.label} · {top.group}{top.likes !== null && <> · <Count row={top} className="align-middle" /></>}</p>
-              <ButtonLink size="sm" href={top.href}>이 구도로 만들기 <ArrowRight size={13} aria-hidden="true" /></ButtonLink>
+              <p className="truncate text-sm font-semibold">{t(picture?.title ?? top.label)}</p>
+              <p className="text-[11px] text-[var(--muted)]">{t(top.label)} · {t(top.group)}{top.likes !== null && <> · <Count row={top} className="align-middle" /></>}</p>
+              <ButtonLink size="sm" href={top.href}>{t("이 구도로 만들기")} <ArrowRight size={13} aria-hidden="true" /></ButtonLink>
             </div>
           </div>
         )}
-        <ol className="flex flex-col" aria-label="인기 포즈 순위">
+        <ol className="flex flex-col" aria-label={t("인기 포즈 순위")}>
           {rows.map((row, index) => (
             <li key={row.key}>
               <ChoiceButton look="row" selected={index === pickedIndex} type="button" aria-pressed={index === pickedIndex} onClick={() => setPickedKey(row.key)}
                 className="px-2 py-2 text-xs">
-                <span className={`w-4 text-center font-bold tabular-nums ${(place(row, index) ?? 99) <= 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} aria-label={row.rank === null ? "추천" : undefined}>{place(row, index) ?? "–"}</span>
+                <span className={`w-4 text-center font-bold tabular-nums ${(place(row, index) ?? 99) <= 3 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`} aria-label={row.rank === null ? t("추천") : undefined}>{place(row, index) ?? "–"}</span>
                 <PoseSilhouette figures={row.figures} className="h-6 w-6 shrink-0 text-[var(--foreground)]" />
-                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <span className="min-w-0 flex-1 truncate">{t(row.label)}</span>
                 <Count row={row} className="text-[10px] text-[var(--muted)]" />
                 <ChangeMark row={row} />
               </ChoiceButton>
@@ -163,7 +168,7 @@ export function PopularPoses() {
         </ol>
       </div>
       )}
-      {note && <p role={status === "error" ? "status" : undefined} className={status === "ready" && kind === "result" ? "rounded-lg bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]" : "text-[10px] text-[var(--muted)]"}>{note}</p>}
+      {note && <p role={status === "error" ? "status" : undefined} className={status === "ready" && kind === "result" ? "rounded-lg bg-[var(--surface-2)] p-4 text-center text-xs text-[var(--muted)]" : "text-[10px] text-[var(--muted)]"}>{t(note)}</p>}
     </section>
   );
 }

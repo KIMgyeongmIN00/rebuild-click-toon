@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
   onSave: (request: SaveSceneRequest) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(defaultName);
   const [scope, setScope] = useState<SavedScene["scope"]>(initialScope === "figure" && !canSaveFigure ? "scene" : initialScope);
   const [tagText, setTagText] = useState("");
@@ -107,50 +109,50 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <form role="dialog" aria-modal="true" aria-labelledby="save-scene-title" onSubmit={(event) => { event.preventDefault(); void submit(); }}
         className="relative max-h-[92dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl bg-[var(--background)] p-5 shadow-xl">
-        <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label="닫기" className="absolute right-3 top-3 text-[var(--muted)]"><X size={18} /></Button>
-        <h2 id="save-scene-title" className="text-base font-semibold">자세 저장</h2>
+        <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label={t("닫기")} className="absolute right-3 top-3 text-[var(--muted)]"><X size={18} /></Button>
+        <h2 id="save-scene-title" className="text-base font-semibold">{t("자세 저장")}</h2>
 
         {inAccount && (
           <div className="flex items-center gap-3">
             <span className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]">
               {/* eslint-disable-next-line @next/next/no-img-element -- local capture */}
-              {thumb ? <img src={thumb} alt="저장할 썸네일" className="h-full w-full object-cover" /> : <span className="text-[10px] text-[var(--muted)]">썸네일 없음</span>}
+              {thumb ? <img src={thumb} alt={t("저장할 썸네일")} className="h-full w-full object-cover" /> : <span className="text-[10px] text-[var(--muted)]">{t("썸네일 없음")}</span>}
             </span>
             <div className="space-y-1 text-[11px] text-[var(--muted)]">
-              <p>지금 캔버스 화면이 썸네일로 저장돼요.</p>
-              <Button variant="secondary" size="sm" type="button" onClick={shoot} className="gap-1 px-2 [&_svg]:size-3"><RefreshCw size={12} /> 다시 찍기</Button>
+              <p>{t("지금 캔버스 화면이 썸네일로 저장돼요.")}</p>
+              <Button variant="secondary" size="sm" type="button" onClick={shoot} className="gap-1 px-2 [&_svg]:size-3"><RefreshCw size={12} /> {t("다시 찍기")}</Button>
             </div>
           </div>
         )}
 
         <label className="block space-y-1 text-xs font-medium">
-          이름
+          {t("이름")}
           <input ref={nameInput} value={name} maxLength={40} onChange={(event) => setName(event.target.value)}
             className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]" />
         </label>
 
         <fieldset className="space-y-1">
-          <legend className="mb-1 text-xs font-medium">저장 범위</legend>
+          <legend className="mb-1 text-xs font-medium">{t("저장 범위")}</legend>
           <div className="grid grid-cols-3 gap-1">
             {(Object.keys(SCOPE_LABELS) as SavedScene["scope"][]).map((item) => (
               <label key={item} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-xs transition has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40 ${choice(scope === item)}`}>
                 <input type="radio" name="scope" value={item} checked={scope === item} disabled={item === "figure" && !canSaveFigure} onChange={() => setScope(item)} className="sr-only" />
-                {SCOPE_LABELS[item]}
+                {t(SCOPE_LABELS[item])}
               </label>
             ))}
           </div>
           <p className="text-[11px] text-[var(--muted)]">
-            {scope === "scene" ? "모든 인물의 자세와 배치를 저장해요." : scope === "figure" ? "선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요." : "지금 캔버스의 시점과 렌즈 값만 저장해요."}
+            {scope === "scene" ? t("모든 인물의 자세와 배치를 저장해요.") : scope === "figure" ? t("선택한 인물의 자세만 저장해요. 다른 인물에게도 적용할 수 있어요.") : t("지금 캔버스의 시점과 렌즈 값만 저장해요.")}
           </p>
         </fieldset>
 
         {scope === "scene" && (
           <fieldset className="space-y-1 text-xs">
-            <legend className="mb-1 font-medium">함께 저장</legend>
-            {([["characters", "캐릭터 배정"], ["settings", "비율·조명·그림 스타일"]] as const).map(([key, label]) => (
+            <legend className="mb-1 font-medium">{t("함께 저장")}</legend>
+            {([["characters", t("캐릭터 배정")], ["settings", t("비율·조명·그림 스타일")]] as const).map(([key, label]) => (
               <label key={key} className="flex items-center gap-2">
                 <input type="checkbox" checked={include[key]} onChange={(event) => setInclude((current) => ({ ...current, [key]: event.target.checked }))} />
-                {label}
+                {t(label)}
               </label>
             ))}
           </fieldset>
@@ -158,14 +160,14 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
 
         <div className="space-y-1">
           <label className="block space-y-1 text-xs font-medium">
-            태그 <span className="font-normal text-[var(--muted)]">(쉼표로 구분, 최대 8개)</span>
-            <input value={tagText} onChange={(event) => setTagText(event.target.value)} placeholder="예: 액션, 전투"
+            {t("태그")} <span className="font-normal text-[var(--muted)]">{t("(쉼표로 구분, 최대 8개)")}</span>
+            <input value={tagText} onChange={(event) => setTagText(event.target.value)} placeholder={t("예: 액션, 전투")}
               className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]" />
           </label>
           <div className="flex flex-wrap gap-2">
             {SUGGESTED_TAGS.map((tag) => (
               <ChoiceButton look="chip" selected={tags.includes(tag)} key={tag} type="button" aria-pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}
-                >#{tag}</ChoiceButton>
+                >#{t(tag)}</ChoiceButton>
             ))}
           </div>
         </div>
@@ -173,59 +175,59 @@ export function SaveSceneDialog({ initialScope, canSaveFigure, defaultName, inAc
         {inAccount ? (
           <>
             <label className="block space-y-1 text-xs font-medium">
-              모음
+              {t("모음")}
               <select value={collection} onChange={(event) => setCollection(event.target.value)}
                 className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]">
-                <option value="">모음 없음</option>
+                <option value="">{t("모음 없음")}</option>
                 {collections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                <option value={NEW_COLLECTION}>+ 새 모음 만들기</option>
+                <option value={NEW_COLLECTION}>{t("+ 새 모음 만들기")}</option>
               </select>
             </label>
             {collection === NEW_COLLECTION && (
-              <input value={newCollection} maxLength={40} onChange={(event) => setNewCollection(event.target.value)} placeholder="새 모음 이름 (예: 1화 콘티)" aria-label="새 모음 이름"
+              <input value={newCollection} maxLength={40} onChange={(event) => setNewCollection(event.target.value)} placeholder={t("새 모음 이름 (예: 1화 콘티)")} aria-label={t("새 모음 이름")}
                 className="block w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]" />
             )}
 
             <label className="block space-y-1 text-xs font-medium">
-              설명 <span className="font-normal text-[var(--muted)]">(선택 · 공개하면 홈 피드의 원작자 정보에 보여요)</span>
-              <textarea value={description} maxLength={300} rows={2} onChange={(event) => setDescription(event.target.value)} placeholder="예: 2화 첫 컷, 주인공이 문을 박차고 들어오는 장면"
+              {t("설명")} <span className="font-normal text-[var(--muted)]">{t("(선택 · 공개하면 홈 피드의 원작자 정보에 보여요)")}</span>
+              <textarea value={description} maxLength={300} rows={2} onChange={(event) => setDescription(event.target.value)} placeholder={t("예: 2화 첫 컷, 주인공이 문을 박차고 들어오는 장면")}
                 className="block w-full resize-none rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-normal outline-none focus:border-[var(--accent)]" />
             </label>
 
             <fieldset className="space-y-1 text-xs">
-              <legend className="mb-1 font-medium">공개 범위</legend>
+              <legend className="mb-1 font-medium">{t("공개 범위")}</legend>
               <div className="grid grid-cols-3 gap-1">
                 {VISIBILITIES.map((item) => (
                   <label key={item} className={`cursor-pointer rounded-md border px-2 py-2 text-center text-[11px] transition ${choice(visibility === item)}`}>
                     <input type="radio" name="visibility" value={item} checked={visibility === item} onChange={() => setVisibility(item)} className="sr-only" />
-                    {VISIBILITY_LABELS[item]}
+                    {t(VISIBILITY_LABELS[item])}
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-[var(--muted)]">{VISIBILITY_HINTS[visibility]}</p>
+              <p className="text-[11px] text-[var(--muted)]">{t(VISIBILITY_HINTS[visibility])}</p>
               {visibility === "with_image" && (results.length ? (
-                <ul className="grid max-h-36 grid-cols-4 gap-1 overflow-y-auto" aria-label="함께 공개할 그림">
+                <ul className="grid max-h-36 grid-cols-4 gap-1 overflow-y-auto" aria-label={t("함께 공개할 그림")}>
                   {results.slice(0, 24).map((item) => (
                     <li key={item.id}>
                       <Button variant="plain" type="button" aria-pressed={resultId === item.id} onClick={() => setResultId(item.id)}
                         className={`block aspect-square w-full overflow-hidden rounded-md ${resultId === item.id ? "ring-2 ring-[var(--accent)]" : "opacity-80 hover:opacity-100"}`}>
-                        <ResultThumb id={item.id} thumbUrl={item.thumb_url} resultUrl={item.result_url} alt={`${item.character_name} 그림`} className="h-full w-full object-cover" />
+                        <ResultThumb id={item.id} thumbUrl={item.thumb_url} resultUrl={item.result_url} alt={t("{0} 그림", item.character_name)} className="h-full w-full object-cover" />
                       </Button>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[11px] text-[var(--muted)]">아직 완성한 그림이 없어요. 그림을 만든 뒤 함께 공개할 수 있어요.</p>)}
+              ) : <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[11px] text-[var(--muted)]">{t("아직 완성한 그림이 없어요. 그림을 만든 뒤 함께 공개할 수 있어요.")}</p>)}
             </fieldset>
           </>
         ) : (
           <p className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[11px] leading-relaxed text-[var(--muted)]">
-            로그인하지 않으면 이 브라우저에만 저장돼요. 로그인하면 계정으로 옮겨지고, 썸네일 · 모음 · 공개 범위를 쓸 수 있어요.
+            {t("로그인하지 않으면 이 브라우저에만 저장돼요. 로그인하면 계정으로 옮겨지고, 썸네일 · 모음 · 공개 범위를 쓸 수 있어요.")}
           </p>
         )}
-        {error && <p role="alert" className="text-xs text-[var(--danger)]">{error}</p>}
+        {error && <p role="alert" className="text-xs text-[var(--danger)]">{t(error)}</p>}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>취소</Button>
-          <Button type="submit" disabled={busy}>{busy ? "저장 중…" : "저장"}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t("취소")}</Button>
+          <Button type="submit" disabled={busy}>{busy ? t("저장 중…") : t("저장")}</Button>
         </div>
       </form>
     </div>

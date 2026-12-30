@@ -27,7 +27,7 @@ const summary = (values) => {
 };
 
 async function run(browser, preset, slow) {
-  const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: "ko-KR", ...PRESETS[preset], serviceWorkers: 'block' });
   await context.addInitScript(() => {
     localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1");
     window.__events = [];

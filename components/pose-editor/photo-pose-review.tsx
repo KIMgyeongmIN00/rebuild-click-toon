@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Canvas, useThree } from "@react-three/fiber";
@@ -45,6 +46,7 @@ type Props = {
  * the scene's figures directly; there is no separate preview step.
  */
 export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, characters, currentCharacterIds, onApply, onClose }: Props) {
+  const t = useT();
   const known = useMemo(() => new Set(characters.map((character) => character.id)), [characters]);
   const [choices, setChoices] = useState<PhotoSceneChoice[]>(() => {
     const used = new Set<string>();
@@ -81,25 +83,25 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
   const airborne = analysis.people.some((person, index) => choices[index]?.include && person.placement.support === "airborne");
   const labelFor = (index: number) => {
     const id = choices[index]?.characterId;
-    return `피규어 ${index + 1} · ${id ? (byId.get(id)?.name ?? "미배정") : "미배정"}`;
+    return t("피규어 {0} · {1}", index + 1, id ? (byId.get(id)?.name ?? t("미배정")) : t("미배정"));
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="photo-pose-review-title" className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-[var(--background)] shadow-xl">
         <div className="space-y-1 border-b border-[var(--border)] p-4">
-          <h2 id="photo-pose-review-title" className="text-base font-semibold">사진 속 인물 확인</h2>
+          <h2 id="photo-pose-review-title" className="text-base font-semibold">{t("사진 속 인물 확인")}</h2>
           <p className="text-xs leading-relaxed text-[var(--muted)]">
-            사진에서 {analysis.people.length}명을 찾았어요. 장면에 넣을 인물과 연기할 캐릭터를 골라 주세요. 가려진 부위는 AI가 추론해 채운 값이라 실제와 다를 수 있어요.
+            {t("사진에서 {0}명을 찾았어요. 장면에 넣을 인물과 연기할 캐릭터를 골라 주세요. 가려진 부위는 AI가 추론해 채운 값이라 실제와 다를 수 있어요.", analysis.people.length)}
           </p>
         </div>
         <div className="min-h-0 space-y-4 overflow-y-auto p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <figure className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]">
               {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, never uploaded anywhere else */}
-              <img src={photoUrl} alt="올린 사진" className="max-h-full max-w-full object-contain" />
+              <img src={photoUrl} alt={t("올린 사진")} className="max-h-full max-w-full object-contain" />
             </figure>
-            <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[var(--canvas-surround)]" aria-label="AI가 추정한 자세 미리보기">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[var(--canvas-surround)]" aria-label={t("AI가 추정한 자세 미리보기")}>
               <Canvas camera={{ position: [0, 1.5, 6], fov: PREVIEW_FOV }}>
                 <color attach="background" args={[CANVAS_SURROUND]} />
                 <ambientLight intensity={1.2} />
@@ -115,14 +117,14 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                         onSelect={noop} onRotate={noop} onDragging={noop} onHint={noop}
                       />
                       <Html position={[0, poseTopHeight(figure.ultimateRigPose!) + BADGE_GAP, 0]} center zIndexRange={[10, 0]}>
-                        <span className="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-[var(--on-dark)]" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{labelFor(index)}</span>
+                        <span className="whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium text-[var(--on-dark)]" style={{ background: choices[index]?.include ? PERSON_COLORS[index] : EXCLUDED_COLOR }}>{t(labelFor(index))}</span>
                       </Html>
                     </group>
                   ))}
                 </Suspense>
                 <FrameEstimate analysis={analysis} figures={figures} aspect={imageAspect} />
               </Canvas>
-              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] text-[var(--muted)]">드래그해서 돌려 볼 수 있어요</p>
+              <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[var(--surface)]/80 px-2 py-1 text-[10px] text-[var(--muted)]">{t("드래그해서 돌려 볼 수 있어요")}</p>
             </div>
           </div>
           {/* Optional: rating never gates applying or closing. */}
@@ -136,11 +138,11 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={choice.include} onChange={(event) => setChoices((current) => current.map((item, i) => i === index ? { ...item, include: event.target.checked } : item))} />
                     <span aria-hidden="true" className="h-3 w-3 rounded-full" style={{ background: PERSON_COLORS[index] }} />
-                    피규어 {index + 1}
-                    {analysis.people.length > 1 && <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? "사진 왼쪽" : "사진 오른쪽"}</span>}
+                    {t("피규어 {0}", index + 1)}
+                    {analysis.people.length > 1 && <span className="text-xs font-normal text-[var(--muted)]">{index === 0 ? t("사진 왼쪽") : t("사진 오른쪽")}</span>}
                   </label>
                   {characters.length > 0 && (
-                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`피규어 ${index + 1}의 캐릭터`}>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("피규어 {0}의 캐릭터", index + 1)}>
                       {characters.map((character) => (
                         <ChoiceButton look="chip" selected={choice.characterId === character.id} key={character.id} type="button" role="radio" aria-checked={choice.characterId === character.id} disabled={!choice.include}
                           onClick={() => choose(index, character.id)}
@@ -154,7 +156,7 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                       ))}
                       <ChoiceButton look="chip" selected={choice.characterId === null} type="button" role="radio" aria-checked={choice.characterId === null} disabled={!choice.include} onClick={() => choose(index, null)}
                         >
-                        미적용
+                        {t("미적용")}
                       </ChoiceButton>
                     </div>
                   )}
@@ -164,19 +166,18 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
           </ul>
           {characters.length === 0 && (
             <p className="rounded-lg bg-[var(--surface-2)] p-3 text-xs leading-relaxed text-[var(--muted)]">
-              아직 등록한 캐릭터가 없어요. 자세만 마네킹에 적용하고, 캐릭터는 나중에 장면 구성에서 배정할 수 있어요.{" "}
-              <Link href="/characters/new" className="font-medium text-[var(--accent)] underline">캐릭터 등록하러 가기</Link>
+              {t("아직 등록한 캐릭터가 없어요. 자세만 마네킹에 적용하고, 캐릭터는 나중에 장면 구성에서 배정할 수 있어요.")}
+              <Link href="/characters/new" className="font-medium text-[var(--accent)] underline">{t("캐릭터 등록하러 가기")}</Link>
             </p>
           )}
           <p className="text-xs leading-relaxed text-[var(--muted)]">
-            적용하면 지금 장면의 인물이 사진 속 인물로 바뀌어요. 캔버스를 드래그해 각도를 맞춰 보세요.
-            {airborne && " 공중 자세는 높이를 추정했을 뿐이니 적용 후 직접 조절해 주세요."}
+            {t("적용하면 지금 장면의 인물이 사진 속 인물로 바뀌어요. 캔버스를 드래그해 각도를 맞춰 보세요.{0}", airborne && t(" 공중 자세는 높이를 추정했을 뿐이니 적용 후 직접 조절해 주세요."))}
           </p>
         </div>
         <div className="flex justify-end gap-2 border-t border-[var(--border)] p-4">
-          <Button type="button" variant="secondary" onClick={onClose}>취소</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t("취소")}</Button>
           <Button ref={applyRef} type="button" disabled={included === 0} onClick={() => onApply(choices)}>
-            {characters.length === 0 ? "마네킹에 자세만 적용" : "이 캐릭터로 3D 모델에 적용"}
+            {characters.length === 0 ? t("마네킹에 자세만 적용") : t("이 캐릭터로 3D 모델에 적용")}
           </Button>
         </div>
       </div>

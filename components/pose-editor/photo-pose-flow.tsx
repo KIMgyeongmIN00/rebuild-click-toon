@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -116,6 +117,7 @@ type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number; 
  * review's photo is a local object URL revoked when it closes.
  */
 export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, suppressIntro = false, onApply, onEntryClear }: PhotoPoseFlowProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [staged, setStaged] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -168,7 +170,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     const request = ++generation.current;
     try {
       // Asked before anything is sent or saved: cancelling leaves no request.
-      if (!(await confirm({ title: "사진을 분석하시겠습니까?", description: "AI가 사진에서 인물의 자세를 찾아요.", confirmLabel: "분석하기" }))) return;
+      if (!(await confirm({ title: t("사진을 분석하시겠습니까?"), description: t("AI가 사진에서 인물의 자세를 찾아요."), confirmLabel: t("분석하기") }))) return;
       if (photoConsent === false) {
         const supabase = browserSupabase();
         const { data } = await supabase.auth.getUser();
@@ -211,7 +213,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       startingRef.current = false;
       if (request === generation.current) setBusy(false);
     }
-  }, [photoConsent, consentChecked, confirm]);
+  }, [photoConsent, consentChecked, confirm, t]);
 
   // Without consent a file waits; checking the box starts it.
   // A new photo is only staged: the user checks the preview, then starts the analysis.
@@ -289,14 +291,14 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
           <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="photo-upload-title" className="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-[var(--background)] shadow-xl outline-none">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
               <div className="space-y-2">
-                <ol className="flex items-center gap-2 text-xs" aria-label="진행 단계">
-                  <li aria-current="step" className="flex items-center gap-1 font-semibold text-[var(--accent)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] text-[var(--accent-fg)]">1</span>사진 올리기</li>
+                <ol className="flex items-center gap-2 text-xs" aria-label={t("진행 단계")}>
+                  <li aria-current="step" className="flex items-center gap-1 font-semibold text-[var(--accent)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[10px] text-[var(--accent-fg)]">1</span>{t("사진 올리기")}</li>
                   <li aria-hidden="true" className="h-px w-6 bg-[var(--border)]" />
-                  <li className="flex items-center gap-1 text-[var(--muted)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-2)] text-[10px]">2</span>인물 · 캐릭터 확인</li>
+                  <li className="flex items-center gap-1 text-[var(--muted)]"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface-2)] text-[10px]">2</span>{t("인물 · 캐릭터 확인")}</li>
                 </ol>
-                <h2 id="photo-upload-title" className="text-base font-semibold">사진에서 자세 가져오기</h2>
+                <h2 id="photo-upload-title" className="text-base font-semibold">{t("사진에서 자세 가져오기")}</h2>
               </div>
-              <Button type="button" variant="ghost" size="sm" onClick={close}>건너뛰고 직접 만들기</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={close}>{t("건너뛰고 직접 만들기")}</Button>
             </div>
             <div className="grid min-h-0 gap-5 overflow-y-auto p-5 sm:grid-cols-[minmax(0,1fr)_230px]">
               <div className="space-y-3">
@@ -312,54 +314,54 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
                   >
                     {staged && previewUrl ? <>
                       {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, nothing is uploaded yet */}
-                      <img src={previewUrl} alt="올릴 사진 미리보기" className="max-h-56 max-w-full rounded-lg object-contain" />
-                      <p className="text-xs text-[var(--muted)]"><span className="font-medium text-[var(--foreground)]">{staged.name || "붙여 넣은 사진"}</span> · 다른 사진으로 바꾸려면 누르거나 끌어다 놓으세요</p>
+                      <img src={previewUrl} alt={t("올릴 사진 미리보기")} className="max-h-56 max-w-full rounded-lg object-contain" />
+                      <p className="text-xs text-[var(--muted)]"><span className="font-medium text-[var(--foreground)]">{staged.name || t("붙여 넣은 사진")}</span> {t("· 다른 사진으로 바꾸려면 누르거나 끌어다 놓으세요")}</p>
                     </> : <>
                       <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
-                      <p className="text-sm">사진을 끌어다 놓거나 <span className="font-medium text-[var(--accent)]">눌러서 선택</span>하세요</p>
-                      <p className="text-xs text-[var(--muted)]">복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요 · JPG·PNG·WebP, 10MB 이하</p>
+                      <p className="text-sm">{t("사진을 끌어다 놓거나")} <span className="font-medium text-[var(--accent)]">{t("눌러서 선택")}</span>{t("하세요")}</p>
+                      <p className="text-xs text-[var(--muted)]">{t("복사한 사진은 Ctrl+V로 붙여 넣을 수 있어요 · JPG·PNG·WebP, 10MB 이하")}</p>
                     </>}
                   </div>
-                  <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="자세를 가져올 사진 선택"
+                  <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t("자세를 가져올 사진 선택")}
                     onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) take(file); }} />
-                  {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{message}</p>}
+                  {message && <p role="alert" className="rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">{t(message)}</p>}
                   {photoConsent === false && (
                     <label className="flex items-start gap-2 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-xs leading-relaxed">
                       <input type="checkbox" checked={consentChecked} onChange={(event) => setConsentChecked(event.target.checked)} />
-                      <span>(필수) 사진이 자세 분석을 위해 OpenAI(미국)로 전송되고 24시간 이내에 삭제되는 <Link href="/policy/photo" target="_blank" className="underline">사진 처리 방식</Link>에 동의해요.</span>
+                      <span>{t("(필수) 사진이 자세 분석을 위해 OpenAI(미국)로 전송되고 24시간 이내에 삭제되는")} <Link href="/policy/photo" target="_blank" className="underline">{t("사진 처리 방식")}</Link>{t("에 동의해요.")}</span>
                     </label>
                   )}
                   {staged && (
                     <div className="flex justify-end gap-2">
-                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>다른 사진 고르기</Button>
-                      <Button type="button" size="sm" disabled={busy || (photoConsent === false && !consentChecked)} onClick={() => void analyze(staged)}>이 사진으로 분석하기</Button>
+                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setStaged(null); setMessage(""); }}>{t("다른 사진 고르기")}</Button>
+                      <Button type="button" size="sm" disabled={busy || (photoConsent === false && !consentChecked)} onClick={() => void analyze(staged)}>{t("이 사진으로 분석하기")}</Button>
                     </div>
                   )}
                   <p className="text-[11px] text-[var(--muted)]">
-                    올린 사진은 자세 추출에만 쓰이고 24시간 이내에 삭제돼요. <Link href="/policy/photo" target="_blank" className="underline underline-offset-2 hover:text-[var(--foreground)]">사진 처리 안내</Link>
+                    {t("올린 사진은 자세 추출에만 쓰이고 24시간 이내에 삭제돼요.")} <Link href="/policy/photo" target="_blank" className="underline underline-offset-2 hover:text-[var(--foreground)]">{t("사진 처리 안내")}</Link>
                   </p>
                 </> : (
                   <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[var(--border)] px-4 py-8 text-center">
                     <ImagePlus size={32} className="text-[var(--accent)]" aria-hidden="true" />
-                    <p className="text-sm">가입하면 사진 한 장으로 자세와 구도를 바로 가져올 수 있어요.</p>
-                    <ButtonLink href="/signup?next=/workshop" type="button">가입하고 사진으로 자세 가져오기</ButtonLink>
+                    <p className="text-sm">{t("가입하면 사진 한 장으로 자세와 구도를 바로 가져올 수 있어요.")}</p>
+                    <ButtonLink href="/signup?next=/workshop" type="button">{t("가입하고 사진으로 자세 가져오기")}</ButtonLink>
                   </div>
                 )}
               </div>
-              <aside aria-label="잘 되는 사진" className="space-y-3 rounded-lg bg-[var(--surface)] p-4 text-xs">
-                <p className="text-sm font-semibold">잘 되는 사진</p>
+              <aside aria-label={t("잘 되는 사진")} className="space-y-3 rounded-lg bg-[var(--surface)] p-4 text-xs">
+                <p className="text-sm font-semibold">{t("잘 되는 사진")}</p>
                 <ul className="space-y-1 text-[var(--muted)]">
-                  <li>· 머리부터 발끝까지 보이는 전신</li>
-                  <li>· 한 명 또는 두 명</li>
-                  <li>· 팔다리가 몸에 가리지 않은 자세</li>
-                  <li>· 일러스트 · 만화 컷도 좋아요</li>
-                  <li>· 너무 작거나 흐린 사진은 피해 주세요</li>
+                  <li>{t("· 머리부터 발끝까지 보이는 전신")}</li>
+                  <li>{t("· 한 명 또는 두 명")}</li>
+                  <li>{t("· 팔다리가 몸에 가리지 않은 자세")}</li>
+                  <li>{t("· 일러스트 · 만화 컷도 좋아요")}</li>
+                  <li>{t("· 너무 작거나 흐린 사진은 피해 주세요")}</li>
                 </ul>
                 {authenticated && <div className="border-t border-[var(--border)] pt-3"><HourlyUsage kind="reference" /></div>}
               </aside>
             </div>
             <div className="flex items-center justify-end gap-3 border-t border-[var(--border)] px-5 py-3">
-              <Button type="button" variant="secondary" size="sm" onClick={close}>닫기</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={close}>{t("닫기")}</Button>
             </div>
           </div>
         </div>
@@ -367,18 +369,18 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
       {confirmDialog}
       {waiting && (
         <BusyOverlay
-          title="사진에서 자세를 찾고 있어요"
-          detail="인물과 관절을 살펴보고 있어요"
-          expected="보통 20~30초"
+          title={t("사진에서 자세를 찾고 있어요")}
+          detail={t("인물과 관절을 살펴보고 있어요")}
+          expected={t("보통 20~30초")}
           finish={ready ? {
             tone: "done",
-            title: `사진에서 ${ready.analysis.people.length}명을 찾았어요!`,
-            action: <Button type="button" onClick={() => { setOpen(false); setReview(ready); setReady(null); }}>인물 확인하러 가기</Button>,
+            title: t("사진에서 {0}명을 찾았어요!", ready.analysis.people.length),
+            action: <Button type="button" onClick={() => { setOpen(false); setReview(ready); setReady(null); }}>{t("인물 확인하러 가기")}</Button>,
           } : failure ? {
             tone: "failed",
-            title: "사진을 분석하지 못했어요",
+            title: t("사진을 분석하지 못했어요"),
             message: failure,
-            action: <Button type="button" variant="secondary" onClick={() => { setMessage(failure); setFailure(null); }}>다른 사진 올리기</Button>,
+            action: <Button type="button" variant="secondary" onClick={() => { setMessage(failure); setFailure(null); }}>{t("다른 사진 올리기")}</Button>,
           } : null}
         />
       )}

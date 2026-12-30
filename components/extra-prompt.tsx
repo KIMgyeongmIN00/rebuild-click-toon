@@ -1,8 +1,10 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
+import type { Translate } from "@/lib/i18n/translate";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { Button } from "@/components/ui/button";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { cn } from "@/lib/utils";
@@ -10,10 +12,10 @@ import { cn } from "@/lib/utils";
 /** Lines shown while folded. Keep `line-clamp-4` below in step. */
 const FOLDED_LINES = 4;
 
-async function copyPrompt(prompt: string) {
+async function copyPrompt(t: Translate, prompt: string) {
   try {
     await navigator.clipboard.writeText(prompt);
-    toast.success("복사 완료", { duration: 2000, position: "bottom-center" });
+    toast.success(t("복사 완료"), { duration: 2000, position: "bottom-center" });
   } catch {
     toast.error(FRIENDLY.copyFailed);
   }
@@ -25,6 +27,7 @@ async function copyPrompt(prompt: string) {
  * text even while folded. A text that fits has no fade and no arrow.
  */
 export function ExtraPrompt({ prompt, className, headingClassName }: { prompt: string; className?: string; headingClassName?: string }) {
+  const t = useT();
   const id = useId();
   const text = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
@@ -50,9 +53,9 @@ export function ExtraPrompt({ prompt, className, headingClassName }: { prompt: s
   return (
     <section aria-labelledby={`${id}-heading`} className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">
-        <h3 id={`${id}-heading`} className={cn("font-semibold", headingClassName)}>추가 지시 (프롬프트)</h3>
+        <h3 id={`${id}-heading`} className={cn("font-semibold", headingClassName)}>{t("추가 지시 (프롬프트)")}</h3>
         {/* The negative margin keeps the 40px touch target from making the heading row taller. */}
-        <Button variant="ghost" size="iconLg" type="button" aria-label="추가 지시 복사" onClick={() => void copyPrompt(prompt)} className="-my-3 -me-3 shrink-0 text-[var(--muted)]">
+        <Button variant="ghost" size="iconLg" type="button" aria-label={t("추가 지시 복사")} onClick={() => void copyPrompt(t, prompt)} className="-my-3 -me-3 shrink-0 text-[var(--muted)]">
           <Copy aria-hidden="true" />
         </Button>
       </div>
@@ -66,7 +69,7 @@ export function ExtraPrompt({ prompt, className, headingClassName }: { prompt: s
           {prompt}
         </p>
         {long && (
-          <Button variant="plain" type="button" aria-expanded={open} aria-controls={`${id}-text`} aria-label={open ? "추가 지시 접기" : "추가 지시 펼치기"}
+          <Button variant="plain" type="button" aria-expanded={open} aria-controls={`${id}-text`} aria-label={open ? t("추가 지시 접기") : t("추가 지시 펼치기")}
             onClick={(event) => { event.stopPropagation(); toggle(); }}
             className="flex h-10 w-full items-center justify-center rounded-lg text-[var(--foreground)]">
             <Arrow size={16} aria-hidden="true" />

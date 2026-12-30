@@ -1,3 +1,4 @@
+import { Localized } from "@/lib/i18n/server";
 import { Nav } from "@/components/nav";
 import { WorkspaceLayout } from "@/components/workspace-layout";
 import { QueryProvider } from "@/components/query-provider";
@@ -10,6 +11,7 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   return (
+    <Localized>
     <QueryProvider>
       <GenerationProvider>
         <WorkspaceLayout nav={<Nav />}>
@@ -18,5 +20,6 @@ export default function AppLayout({
         <ServiceSurvey />
       </GenerationProvider>
     </QueryProvider>
+    </Localized>
   );
 }

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,11 +27,12 @@ export function AuthorLink({ author, fallback, className, avatarClassName }: {
   className?: string;
   avatarClassName?: string;
 }) {
+  const t = useT();
   if (!author) {
     return (
       <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
         <CreatorAvatar author={null} className={avatarClassName ?? "h-4 w-4"} />
-        <span className="truncate">{fallback}</span>
+        <span className="truncate">{t(fallback)}</span>
       </span>
     );
   }

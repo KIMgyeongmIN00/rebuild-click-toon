@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { ChevronsLeftRight, Eye, EyeOff, ImagePlus, Redo2, Undo2 } from "lucide-react";
@@ -78,6 +79,7 @@ export function WorkshopCanvas({
   onShowFingerPointsChange, onIkDraggingChange, onLimitJointsChange, history, onPhotoRequest, result,
   gizmo, onGizmoChange: setGizmo, pins, onPinsChange, link: overlay, onGesture,
 }: Props) {
+  const t = useT();
   // False from the first paint until the mannequins stand in the scene (3D code, then a 1.7 MB model).
   const [sceneReady, setSceneReady] = useState(false);
   const [rigHint, setRigHint] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export function WorkshopCanvas({
   useGizmoKeys(controlsVisible, setGizmo);
   // Only passing feedback takes the line above the bar: a miss while dragging, else a scene hint
   // (figure move ring, ring hover). What each mode does lives in the bar's tooltips.
-  const missHint = reachMiss && controlsVisible ? { text: `${reachMiss}${reachMiss === "팔" ? "이" : "가"} 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요`, danger: true } : null;
+  const missHint = reachMiss && controlsVisible ? { text: reachMiss === "팔" ? t("팔이 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요") : t("다리가 닿지 않아요 · 몸을 옮기거나 고정을 풀어 보세요"), danger: true } : null;
   const hint: { text: string; danger?: boolean } | null = missHint ?? (rigHint ? { text: rigHint } : null);
 
   // Pointer or wheel on the canvas (outside the result buttons) means the user is
@@ -159,18 +161,18 @@ export function WorkshopCanvas({
           </JointOverlay>
           {!sceneReady && !resultVisible && <MannequinLoadingNote />}
           <div
-            aria-label={`출력 프레임 ${aspect}`}
+            aria-label={t("출력 프레임 {0}", aspect)}
             className={`pointer-events-none absolute left-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2 border border-[var(--surface)]/80 transition-shadow ${resultVisible ? "shadow-[0_0_0_9999px_color-mix(in_srgb,var(--stage)_82%,transparent)]" : "shadow-[0_0_0_9999px_color-mix(in_srgb,var(--stage)_16%,transparent)]"}`}
             style={{ width: `min(100cqw, calc(100cqh * ${arNum}))`, height: `min(100cqh, calc(100cqw / ${arNum}))` }}
           >
             {resultVisible && result.url && <ResultCompare key={result.url} url={result.url} frameRatio={arNum} />}
           </div>
           <CanvasToolbar leading={<>
-            <ToolbarButton label="되돌리기 (Ctrl+Z)" icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
-            <ToolbarButton label="다시 실행 (Ctrl+Y)" icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
-            <ToolbarButton strong label="사진에서 자세 가져오기 (Ctrl+V)" icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => onPhotoRequest()} />
+            <ToolbarButton label={t("되돌리기 (Ctrl+Z)")} icon={<Undo2 size={16} aria-hidden="true" />} onClick={history.undo} disabled={!history.canUndo} />
+            <ToolbarButton label={t("다시 실행 (Ctrl+Y)")} icon={<Redo2 size={16} aria-hidden="true" />} onClick={history.redo} disabled={!history.canRedo} />
+            <ToolbarButton strong label={t("사진에서 자세 가져오기 (Ctrl+V)")} icon={<ImagePlus size={16} aria-hidden="true" />} onClick={() => onPhotoRequest()} />
           </>} trailing={
-            <ToolbarButton data-result-ui label={!result.url ? "결과 없음" : !result.matchesAspect ? "결과와 비율이 달라요" : resultVisible ? "결과 보기 켜짐" : "결과 보기 꺼짐"}
+            <ToolbarButton data-result-ui label={!result.url ? t("결과 없음") : !result.matchesAspect ? t("결과와 비율이 달라요") : resultVisible ? t("결과 보기 켜짐") : t("결과 보기 꺼짐")}
               icon={resultVisible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
               aria-pressed={resultVisible} disabled={!result.matchesAspect} onClick={result.onToggle}
               className={resultVisible ? "!border-[var(--accent)] !bg-[var(--accent)] !text-[var(--accent-fg)]" : ""} />
@@ -188,7 +190,7 @@ export function WorkshopCanvas({
                 className={`${controlsVisible ? "absolute bottom-full left-1/2 mb-2 -translate-x-1/2" : ""} w-max max-w-[calc(100cqw-1.5rem)] text-xs transition-opacity ${pointActive && !hint.danger ? "opacity-0" : ""} ${hint.danger
                   ? "rounded-md border border-[var(--danger)] bg-[var(--surface)] px-3 py-1 font-medium text-[var(--danger)] shadow-md"
                   : "rounded-full bg-[var(--foreground)]/90 px-3 py-1 text-[var(--on-dark)] max-sm:hidden"}`}>
-                <span className="block truncate">{hint.text}</span>
+                <span className="block truncate">{t(hint.text)}</span>
                 {hint.danger && controlsVisible && <span aria-hidden="true" className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-[var(--danger)]" />}
               </div>}
               {controlsVisible && <GizmoBar active={gizmo} onChange={setGizmo} ik={ikDragging} onIkChange={onIkDraggingChange} joint={joint} hasPoints={hasPoints} />}
@@ -207,6 +209,7 @@ export function WorkshopCanvas({
  * the result right of it (0 = whole result). Keyed by the result, so a new one starts over.
  */
 function ResultCompare({ url, frameRatio }: { url: string; frameRatio: number }) {
+  const t = useT();
   const [comparePercent, setComparePercent] = useState(0);
   const compareRef = useRef<HTMLDivElement>(null);
   const comparing = useRef(false);
@@ -231,12 +234,12 @@ function ResultCompare({ url, frameRatio }: { url: string; frameRatio: number })
         onPointerCancel={() => { comparing.current = false; }}
         onWheel={(event) => event.stopPropagation()}>
         {/* eslint-disable-next-line @next/next/no-img-element -- signed result URL */}
-        <img src={url} alt="생성 결과" draggable={false} className="h-full w-full object-cover"
+        <img src={url} alt={t("생성 결과")} draggable={false} className="h-full w-full object-cover"
           onLoad={(event) => { const image = event.currentTarget; if (image.naturalWidth && image.naturalHeight) setResultRatio(image.naturalWidth / image.naturalHeight); }}
           style={{ clipPath: `inset(0 0 0 ${comparePercent}%)` }} />
         {/* Compare handle: the pose shows left of it, the result right of it. */}
-        <div role="slider" tabIndex={0} aria-label="포즈와 결과 비교" aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
-          aria-valuetext={`왼쪽 포즈 ${comparePercent}% · 오른쪽 결과 ${100 - comparePercent}%`}
+        <div role="slider" tabIndex={0} aria-label={t("포즈와 결과 비교")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={comparePercent}
+          aria-valuetext={t("왼쪽 포즈 {0}% · 오른쪽 결과 {1}%", comparePercent, 100 - comparePercent)}
           className="absolute inset-y-0 z-[2] -ml-4 flex w-8 justify-center outline-none focus-visible:[&>span:last-child]:ring-2 focus-visible:[&>span:last-child]:ring-[var(--surface)]"
           style={{ left: `${comparePercent}%` }}
           onKeyDown={(event) => {
@@ -244,7 +247,7 @@ function ResultCompare({ url, frameRatio }: { url: string; frameRatio: number })
             else if (event.key === "ArrowRight") { event.preventDefault(); setComparePercent((value) => Math.min(100, value + 5)); }
           }}>
           <span aria-hidden="true" className="h-full w-0.5 bg-[var(--surface)] shadow-[0_0_4px_color-mix(in_srgb,var(--stage)_50%,transparent)]" />
-          <span aria-hidden="true" title="좌우로 끌어 포즈와 결과 비교" className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-lg">
+          <span aria-hidden="true" title={t("좌우로 끌어 포즈와 결과 비교")} className="absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] text-[var(--accent-fg)] shadow-lg">
             <ChevronsLeftRight size={16} />
           </span>
         </div>

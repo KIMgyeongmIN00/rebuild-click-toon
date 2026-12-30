@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import type { SyntheticEvent } from "react";
 
 const MAX_SIDE = 480;
@@ -18,6 +19,7 @@ export function ResultThumb({ id, thumbUrl, resultUrl, alt, className }: {
   alt: string;
   className?: string;
 }) {
+  const t = useT();
   const src = thumbUrl ?? resultUrl;
   if (!src) return null;
   return (
@@ -25,7 +27,7 @@ export function ResultThumb({ id, thumbUrl, resultUrl, alt, className }: {
     <img
       key={src}
       src={src}
-      alt={alt}
+      alt={t(alt)}
       className={className}
       loading="lazy"
       decoding="async"

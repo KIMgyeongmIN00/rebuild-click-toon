@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -21,6 +22,7 @@ export default function LoginPage() {
 }
 
 function Login() {
+  const t = useT();
   const reducedMotion = useReducedMotion();
   const router = useRouter();
   const sp = useSearchParams();
@@ -76,19 +78,19 @@ function Login() {
   return (
     <main className="flex min-h-dvh flex-col bg-[var(--background)] md:grid md:grid-cols-2">
       <motion.section
-        aria-label="로그인"
+        aria-label={t("로그인")}
         initial={reducedMotion ? false : { opacity: 0, x: -18 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: reducedMotion ? 0 : 1, duration: 0.55, ease: "easeOut" }}
         className="order-2 flex flex-1 items-center justify-center px-6 pb-14 pt-8 sm:px-12 md:order-1 md:py-16"
       >
       <div className="w-full max-w-[390px]">
-        <Link href="/workshop" className="mb-10 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> 작업실로 돌아가기</Link>
+        <Link href="/workshop" className="mb-10 inline-flex items-center gap-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--accent)]"><ArrowLeft size={16} /> {t("작업실로 돌아가기")}</Link>
         <div className="mb-8">
           <p className="mb-3 text-xs font-semibold text-[var(--accent)]">WELCOME TO CLICKTOON</p>
-          <h1 className="text-3xl font-semibold tracking-tight">다시 만나 반가워요</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("다시 만나 반가워요")}</h1>
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            로그인하고 나만의 장면을 이어서 만들어 보세요.
+            {t("로그인하고 나만의 장면을 이어서 만들어 보세요.")}
           </p>
         </div>
 
@@ -97,19 +99,19 @@ function Login() {
           disabled={!!busy}
           className="h-12 w-full"
         >
-          {busy === "google" ? "이동 중…" : "Google로 계속하기"}
+          {busy === "google" ? t("이동 중…") : t("Google로 계속하기")}
         </Button>
 
         <div className="my-5 flex items-center gap-3">
           <span className="h-px flex-1 bg-[var(--border)]" />
-          <span className="text-[11px] text-[var(--muted)]">또는</span>
+          <span className="text-[11px] text-[var(--muted)]">{t("또는")}</span>
           <span className="h-px flex-1 bg-[var(--border)]" />
         </div>
 
         <form onSubmit={signInWithPassword} className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="email" className="text-xs">
-              이메일
+              {t("이메일")}
             </Label>
             <Input
               id="email"
@@ -124,7 +126,7 @@ function Login() {
           </div>
           <div className="space-y-1">
             <Label htmlFor="password" className="text-xs">
-              비밀번호
+              {t("비밀번호")}
             </Label>
             <Input
               id="password"
@@ -144,17 +146,17 @@ function Login() {
             className="h-12 w-full"
           >
             <LogIn size={15} />
-            {busy === "password" ? "로그인 중…" : "이메일로 로그인"}
+            {busy === "password" ? t("로그인 중…") : t("이메일로 로그인")}
           </Button>
         </form>
 
         <p className="mt-5 text-xs text-[var(--muted)]">
-          처음이세요? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">이메일로 가입하기</Link>
+          {t("처음이세요?")} <Link href={`/signup?next=${encodeURIComponent(next)}`} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">{t("이메일로 가입하기")}</Link>
         </p>
 
         {(error || oauthError) && (
           <p role="alert" className="mt-4 rounded-md border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-3 py-2 text-xs text-[var(--danger)]">
-            {error ?? FRIENDLY.loginFailed}
+            {t(error) || t(FRIENDLY.loginFailed)}
           </p>
         )}
       </div>
@@ -174,8 +176,8 @@ function Login() {
           className="relative w-full max-w-[580px] text-center mix-blend-multiply"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- already cut to the size it is shown at (2x) */}
-          <img src="/brand/clicktoon-logo-wide.webp" alt="ClickToon 클릭툰" width={1880} height={730} className="h-auto w-full" />
-          <p className="mt-3 text-sm leading-relaxed text-[var(--accent)] md:mt-6">상상하던 장면, 클릭으로 시작해요.</p>
+          <img src="/brand/clicktoon-logo-wide.webp" alt={t("ClickToon 클릭툰")} width={1880} height={730} className="h-auto w-full" />
+          <p className="mt-3 text-sm leading-relaxed text-[var(--accent)] md:mt-6">{t("상상하던 장면, 클릭으로 시작해요.")}</p>
         </motion.div>
       </section>
     </main>

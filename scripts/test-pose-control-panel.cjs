@@ -8,7 +8,7 @@ const { launchOptions } = require("./browser-launch.cjs");
 async function main() {
   const browser = await chromium.launch(launchOptions());
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ locale: "ko-KR", viewport: { width: 1440, height: 900 } });
     // Visitors get the photo popup on entry; skip it for the panel checks.
     await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
     await page.goto(`${process.env.TEST_BASE_URL || "http://localhost:1059"}/workshop`, { waitUntil: "domcontentloaded" });

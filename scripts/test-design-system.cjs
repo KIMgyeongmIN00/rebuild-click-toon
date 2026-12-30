@@ -144,7 +144,7 @@ test("white text stays readable on the scrim over a white picture", () => {
 
 test("the example badge keeps its contrast on a white picture", () => {
   const feed = read("components/home/composition-feed.tsx");
-  const badge = feed.match(/bg-\[var\(--foreground\)\]\/(\d+) px-2 py-1 text-\[10px\] text-\[var\(--accent-fg\)\]">운영 예시/);
+  const badge = feed.match(/bg-\[var\(--foreground\)\]\/(\d+) px-2 py-1 text-\[10px\] text-\[var\(--accent-fg\)\]">\{t\("운영 예시"\)\}/);
   assert.ok(badge, "the badge uses the foreground token");
   const tokens = rootTokens(read("app/globals.css"));
   const surface = over(hexToRgb(tokens["--foreground"]), Number(badge[1]) / 100, [255, 255, 255]);

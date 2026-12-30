@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { CharacterMeta } from "@/types/character";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ export function CharacterFormFields({
   value: CharacterFormValue;
   onChange: (next: CharacterFormValue) => void;
 }) {
+  const t = useT();
   const [tagDraft, setTagDraft] = useState("");
 
   function set<K extends keyof CharacterFormValue>(
@@ -63,34 +65,34 @@ export function CharacterFormFields({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="space-y-1 md:col-span-2">
-        <Label>이름</Label>
+        <Label>{t("이름")}</Label>
         <Input
           value={value.name}
           onChange={(e) => set("name", e.target.value)}
-          placeholder="캐릭터 이름"
+          placeholder={t("캐릭터 이름")}
         />
       </div>
 
       <div className="space-y-1 md:col-span-2">
-        <Label>메인 컨셉</Label>
+        <Label>{t("메인 컨셉")}</Label>
         <Input
           value={value.meta.mainConcept ?? ""}
           onChange={(e) => setMeta("mainConcept", e.target.value)}
-          placeholder="예: 사이버펑크 전사, 학생, 마법사 등"
+          placeholder={t("예: 사이버펑크 전사, 학생, 마법사 등")}
         />
       </div>
 
       <div className="space-y-1 md:col-span-2">
-        <Label>의상</Label>
+        <Label>{t("의상")}</Label>
         <Input
           value={value.meta.outfit ?? ""}
           onChange={(e) => setMeta("outfit", e.target.value)}
-          placeholder="예: 교복, 갑옷, 후드티, 드레스 등"
+          placeholder={t("예: 교복, 갑옷, 후드티, 드레스 등")}
         />
       </div>
 
       <div className="space-y-1">
-        <Label>성별</Label>
+        <Label>{t("성별")}</Label>
         <select
           value={value.meta.gender ?? ""}
           onChange={(e) =>
@@ -98,17 +100,17 @@ export function CharacterFormFields({
           }
           className="flex h-9 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
         >
-          <option value="">선택 안 함</option>
+          <option value="">{t("선택 안 함")}</option>
           {GENDERS.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {t(g)}
             </option>
           ))}
         </select>
       </div>
 
       <div className="space-y-1">
-        <Label>비율 (n등신)</Label>
+        <Label>{t("비율 (n등신)")}</Label>
         <Input
           type="number"
           min={2}
@@ -125,7 +127,7 @@ export function CharacterFormFields({
       </div>
 
       <div className="space-y-1">
-        <Label>체형</Label>
+        <Label>{t("체형")}</Label>
         <select
           value={value.meta.proportions?.build ?? ""}
           onChange={(e) =>
@@ -136,7 +138,7 @@ export function CharacterFormFields({
           }
           className="flex h-9 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
         >
-          <option value="">선택 안 함</option>
+          <option value="">{t("선택 안 함")}</option>
           {BUILDS.map((b) => (
             <option key={b} value={b}>
               {b}
@@ -146,26 +148,26 @@ export function CharacterFormFields({
       </div>
 
       <div className="space-y-1">
-        <Label>체형 메모</Label>
+        <Label>{t("체형 메모")}</Label>
         <Input
           value={value.meta.proportions?.buildNotes ?? ""}
           onChange={(e) => setProportion("buildNotes", e.target.value)}
-          placeholder="자유롭게"
+          placeholder={t("자유롭게")}
         />
       </div>
 
       <div className="space-y-1 md:col-span-2">
-        <Label>스타일 노트</Label>
+        <Label>{t("스타일 노트")}</Label>
         <Textarea
           value={value.meta.styleNotes ?? ""}
           onChange={(e) => setMeta("styleNotes", e.target.value)}
           rows={3}
-          placeholder="아트 스타일, 색감, 분위기 등"
+          placeholder={t("아트 스타일, 색감, 분위기 등")}
         />
       </div>
 
       <div className="space-y-1 md:col-span-2">
-        <Label>태그</Label>
+        <Label>{t("태그")}</Label>
         <div className="flex gap-2">
           <Input
             value={tagDraft}
@@ -176,7 +178,7 @@ export function CharacterFormFields({
                 addTag();
               }
             }}
-            placeholder="엔터로 추가"
+            placeholder={t("엔터로 추가")}
           />
         </div>
         <div className="flex flex-wrap gap-1 pt-1">

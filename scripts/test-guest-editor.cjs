@@ -7,7 +7,7 @@ const { launchOptions } = require("./browser-launch.cjs");
 async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
   const browser = await chromium.launch(launchOptions());
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 900 } });
   // Visitors get the photo popup on their first entry; this test is about the scene, so mark it seen.
   await context.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   try {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { CURSOR_X, GROUND, hits, JUMP, MAX_SPEED, minGap, STAND_Y, START_SPEED, stepJump } from "./runner-physics";
 
@@ -39,6 +40,7 @@ const readBest = () => { try { return Number(window.localStorage.getItem(BEST_KE
 const writeBest = (value: number) => { try { window.localStorage.setItem(BEST_KEY, String(value)); } catch { /* best score lasts this visit */ } };
 
 export function ClickRunner() {
+  const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [score, setScore] = useState(0);
@@ -139,14 +141,14 @@ export function ClickRunner() {
   return (
     <div className="w-full select-none">
       <div className="mb-1 flex justify-between font-mono text-[10px] tabular-nums text-[var(--muted)]">
-        <span>최고 {String(best).padStart(5, "0")}</span>
+        <span>{t("최고 {0}", String(best).padStart(5, "0"))}</span>
         <span className="text-[var(--foreground)]">{String(score).padStart(5, "0")}</span>
       </div>
       <div className="relative overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-        <canvas ref={canvas} width={W} height={H} aria-label="기다리는 동안 하는 점프 게임. 스페이스나 클릭으로 점프" className="block h-auto w-full cursor-pointer touch-none [image-rendering:pixelated]" />
+        <canvas ref={canvas} width={W} height={H} aria-label={t("기다리는 동안 하는 점프 게임. 스페이스나 클릭으로 점프")} className="block h-auto w-full cursor-pointer touch-none [image-rendering:pixelated]" />
         {phase !== "play" && (
           <p className="pointer-events-none absolute inset-x-0 top-2 text-center text-[11px] font-medium text-[var(--accent)]">
-            {phase === "idle" ? "스페이스·클릭으로 점프해서 놀아 보세요" : `앗! ${score}점 · 다시 하려면 클릭`}
+            {phase === "idle" ? t("스페이스·클릭으로 점프해서 놀아 보세요") : t("앗! {0}점 · 다시 하려면 클릭", score)}
           </p>
         )}
       </div>

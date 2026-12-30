@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useRef } from "react";
 import { PoseState } from "@/types/pose";
 
@@ -15,6 +16,7 @@ export function LightPad2D({
   disabled?: boolean;
   disabledNote?: string;
 }) {
+  const t = useT();
   const padRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
@@ -42,15 +44,15 @@ export function LightPad2D({
       ].join(" ")}
     >
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">광원 (2D)</div>
+        <div className="text-sm font-medium">{t("광원 (2D)")}</div>
         <div className="text-[10px] text-[var(--muted)]">
-          캔버스 기준 위치
+          {t("캔버스 기준 위치")}
         </div>
       </div>
 
       {disabled && disabledNote && (
         <div className="rounded-md bg-[var(--surface-2)] px-2 py-2 text-[10px] text-[var(--muted)]">
-          {disabledNote}
+          {t(disabledNote)}
         </div>
       )}
 
@@ -102,7 +104,7 @@ export function LightPad2D({
 
       <div>
         <div className="mb-1 flex items-center justify-between text-xs">
-          <span className="text-[var(--muted)]">강도</span>
+          <span className="text-[var(--muted)]">{t("강도")}</span>
           <span className="tabular-nums">{light.intensity.toFixed(2)}</span>
         </div>
         <input
@@ -120,7 +122,7 @@ export function LightPad2D({
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-xs text-[var(--muted)]">색상</span>
+        <span className="text-xs text-[var(--muted)]">{t("색상")}</span>
         <input
           type="color"
           value={light.color}

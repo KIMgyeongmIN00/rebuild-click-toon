@@ -87,7 +87,7 @@
 | [unload-guard](../../../scripts/test-unload-guard.cjs) | 순수 계산, 소스 검사 | 요청 중 이탈 | 이벤트를 보내 경고 설정·해제 확인 | 3 |
 | [confirm-and-wait](../../../scripts/test-confirm-and-wait.cjs) | 모듈+대역 | 사진 전송 확인 | 질문 응답·연속 클릭·무응답 순서별 요청 횟수 비교 | 6 |
 
-### 작품, 공개와 이미지 (19개 파일)
+### 작품, 공개와 이미지 (20개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
@@ -117,6 +117,7 @@
 | [work-genre](../../../scripts/test-work-genre.cjs) | API+대역 | `generations.genre`, `generation_follows` | 공개할 때 장르 채우기·작가 선택, 따라 만들기 기록, 0034 적용 전 비교 | 4 |
 | [service-survey](../../../scripts/test-service-survey.cjs) | API+대역 | `service_surveys` | 비회원, 잘못된 값, 하루 한도, 0035 적용 전 비교 | 4 |
 | [drawing-styles](../../../scripts/test-drawing-styles.cjs) | API+대역 | `drawing_styles` | 잘못된 입력, 파일 되돌리기, 다른 탭의 변경, 0036 적용 전, 프롬프트와 이미지 순서, 공개 정보 | 8 |
+| [i18n](../../../scripts/test-i18n.cjs) | 단위 | `lib/i18n` | 언어 고르기, 문장 찾기, en·ja 누락과 자리표시, 토스트 | 5 |
 
 ### AI 분석, 검색과 품질 (30개 파일)
 
@@ -191,7 +192,7 @@
 | [sentry-reporting](../../../scripts/test-sentry-reporting.cjs) | 순수 계산 | 오류 보고 내용 | 허용 항목만 남는지, 걸러내기 실패 시 버리는지 비교 | 11 |
 | [sentry-worker](../../../scripts/test-sentry-worker.cjs) | 실제 SDK+메모리 전송 | 오류 보고 스위치 | 끔·켬별 전송 건수와 내용 비교 | 2 |
 
-### 브라우저 (19개 파일)
+### 브라우저 (20개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
@@ -209,6 +210,7 @@
 | [make-from-work-ui](../../../scripts/test-make-from-work-ui.cjs) | 브라우저, 만든 세션 | 바로 만들기 창과 생성 요청 | 캐릭터 바꾸기, 요청 1건의 설정·출처, 비회원·횟수 0·주소만으로 들어온 경우 | 1 |
 | [service-survey-ui](../../../scripts/test-service-survey-ui.cjs) | 브라우저, 만든 세션 | 만족도 조사 카드 | 낮은 점수 이유, 높은 점수 바로 저장, 닫기, 프로필 메뉴에서 열기 | 1 |
 | [drawing-styles-ui](../../../scripts/test-drawing-styles-ui.cjs) | 브라우저, 만든 세션 | 내 그림체 | 만들기·관리·지우기, 작업실과 캐릭터 만들기에서 고르기, 적용 전·비회원 안내 | 1 |
+| [language-ui](../../../scripts/test-language-ui.cjs) | 브라우저, 만든 세션 | 화면 언어 | 브라우저 언어로 첫 표시, 바꿔도 고른 값 유지, 계정 저장, 새로고침 뒤 유지, 남은 한국어 없음, 390px 폭. 내 작품·마이페이지는 만든 세션으로 열 수 없어 빠져 있다 | 1 |
 | [panel-width-ui](../../../scripts/test-panel-width-ui.cjs) | 브라우저 | 작업실 패널 너비 | 끌기·한계·키보드·두 번 누르기·새로고침 뒤 너비 비교 | 1 |
 | [pose-control-panel](../../../scripts/test-pose-control-panel.cjs) | 브라우저 | 작업실 패널 | 탭·자세 카드·조절·인원 한도 조작 | 1 |
 | [pose-ik-pins-ui](../../../scripts/test-pose-ik-pins-ui.cjs) | 브라우저 | 손발 고정 | 끌기·고정·되돌리기 뒤 자세 비교 | 1 |

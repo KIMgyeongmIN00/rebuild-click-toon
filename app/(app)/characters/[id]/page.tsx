@@ -1,9 +1,10 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateCharacters } from "@/lib/data/queries";
 import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
 import { Edit3, Trash2, Wand2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export default function CharacterDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = useT();
   const { id } = use(params);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -63,7 +65,7 @@ export default function CharacterDetailPage({
         body: JSON.stringify({ name: draft.name, meta: draft.meta }),
       });
       if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : r.status === 400 ? FRIENDLY.characterInput : FRIENDLY.characterSave);
-      toast.success("저장 완료");
+      toast.success(t("저장 완료"));
       invalidateCharacters(queryClient);
       setCharacter((c) =>
         c ? { ...c, name: draft.name, meta: draft.meta } : c,
@@ -81,9 +83,9 @@ export default function CharacterDetailPage({
     deleting.current = true;
     try {
       const ok = await confirm({
-        title: "캐릭터를 삭제할까요?",
-        description: "기존 생성 결과와 작업 이력은 그대로 남아요.",
-        confirmLabel: "삭제하기",
+        title: t("캐릭터를 삭제할까요?"),
+        description: t("기존 생성 결과와 작업 이력은 그대로 남아요."),
+        confirmLabel: t("삭제하기"),
         tone: "danger",
       });
       if (ok) await deleteCharacter();
@@ -96,7 +98,7 @@ export default function CharacterDetailPage({
     try {
       const r = await fetch(`/api/characters/${id}`, { method: "DELETE" });
       if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : FRIENDLY.characterDelete);
-      toast.success("삭제 완료");
+      toast.success(t("삭제 완료"));
       invalidateCharacters(queryClient);
       router.replace("/characters");
     } catch (e) {
@@ -107,7 +109,7 @@ export default function CharacterDetailPage({
   if (!character) {
     return (
       <main className="mx-auto w-full max-w-5xl px-6 py-8">
-        <div className="animate-pulse text-sm text-[var(--muted)]">불러오는 중…</div>
+        <div className="animate-pulse text-sm text-[var(--muted)]">{t("불러오는 중…")}</div>
       </main>
     );
   }
@@ -123,13 +125,13 @@ export default function CharacterDetailPage({
         </div>
         <div className="flex items-center gap-2">
           {!character.pending && <ButtonLink href={`/workshop?character=${character.id}`}>
-              <Wand2 /> 포즈 생성
+              <Wand2 /> {t("포즈 생성")}
             </ButtonLink>}
           <Button variant="outline" onClick={startEdit}>
-            <Edit3 /> 편집
+            <Edit3 /> {t("편집")}
           </Button>
           <Button variant="danger" onClick={remove}>
-            <Trash2 /> 삭제
+            <Trash2 /> {t("삭제")}
           </Button>
         </div>
       </div>
@@ -144,15 +146,15 @@ export default function CharacterDetailPage({
                 alt={character.name}
                 className="block max-h-[70vh] w-full object-contain"
               />
-            ) : <p className="bg-[var(--surface-2)] px-4 py-24 text-center text-sm text-[var(--muted)]">아직 그리는 중이에요. 잠시 후 새로고침해 주세요.</p>}
+            ) : <p className="bg-[var(--surface-2)] px-4 py-24 text-center text-sm text-[var(--muted)]">{t("아직 그리는 중이에요. 잠시 후 새로고침해 주세요.")}</p>}
           </div>
           {(character.side_url || character.back_url) && (
             <div className="grid grid-cols-2 gap-2">
-              {([["옆", character.side_url], ["뒤", character.back_url]] as const).map(([label, url]) => url && (
+              {([[t("옆"), character.side_url], [t("뒤"), character.back_url]] as const).map(([label, url]) => url && (
                 <figure key={label} className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`${character.name} ${label}모습`} className="aspect-[3/4] w-full object-contain" />
-                  <figcaption className="p-2 text-center text-[11px] text-[var(--muted)]">{label}</figcaption>
+                  <img src={url} alt={t("{0} {1}모습", character.name, t(label))} className="aspect-[3/4] w-full object-contain" />
+                  <figcaption className="p-2 text-center text-[11px] text-[var(--muted)]">{t(label)}</figcaption>
                 </figure>
               ))}
             </div>
@@ -161,31 +163,31 @@ export default function CharacterDetailPage({
         <div className="space-y-4">
           {!editing && (
             <dl className="grid grid-cols-2 gap-3 text-sm">
-              <Meta label="성별" value={character.meta.gender ?? "—"} />
+              <Meta label={t("성별")} value={character.meta.gender ?? "—"} />
               <Meta
-                label="비율"
+                label={t("비율")}
                 value={
                   character.meta.proportions?.heads
-                    ? `${character.meta.proportions.heads}등신`
+                    ? t("{0}등신", character.meta.proportions.heads)
                     : "—"
                 }
               />
               <Meta
-                label="체형"
+                label={t("체형")}
                 value={character.meta.proportions?.build ?? "—"}
               />
               <Meta
-                label="체형 메모"
+                label={t("체형 메모")}
                 value={character.meta.proportions?.buildNotes ?? "—"}
               />
               <Meta
                 className="col-span-2"
-                label="스타일 노트"
+                label={t("스타일 노트")}
                 value={character.meta.styleNotes ?? "—"}
               />
               <Meta
                 className="col-span-2"
-                label="태그"
+                label={t("태그")}
                 value={
                   (character.meta.tags ?? []).join(", ") || "—"
                 }
@@ -201,10 +203,10 @@ export default function CharacterDetailPage({
                   onClick={() => setEditing(false)}
                   disabled={saving}
                 >
-                  취소
+                  {t("취소")}
                 </Button>
                 <Button onClick={saveEdit} disabled={saving}>
-                  {saving ? "저장 중…" : "저장"}
+                  {saving ? t("저장 중…") : t("저장")}
                 </Button>
               </div>
             </div>
@@ -214,10 +216,10 @@ export default function CharacterDetailPage({
 
       <section className="mt-10">
         <h2 className="mb-3 text-sm font-semibold text-[var(--muted)]">
-          생성 갤러리
+          {t("생성 갤러리")}
         </h2>
         {generations.length === 0 ? (
-          <EmptyState>아직 생성한 이미지가 없어요.</EmptyState>
+          <EmptyState>{t("아직 생성한 이미지가 없어요.")}</EmptyState>
         ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {generations.map((g) => (
@@ -255,10 +257,11 @@ function Meta({
   value: string;
   className?: string;
 }) {
+  const t = useT();
   return (
     <div className={className}>
       <dt className="text-[10px] uppercase text-[var(--muted)]">
-        {label}
+        {t(label)}
       </dt>
       <dd className="text-sm">{value}</dd>
     </div>

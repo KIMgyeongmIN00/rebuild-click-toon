@@ -26,7 +26,7 @@ const WORKS = [work(1, "긴 지시", LONG), work(2, "또 긴 지시", `${LONG} B
 
 async function run(browser, viewport) {
   const mobile = viewport.width < 500;
-  const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+  const context = await browser.newContext({ locale: "ko-KR", viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   const page = await context.newPage();
   page.setDefaultTimeout(10000);

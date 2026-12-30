@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Download, Globe, ImageOff, Lock, PencilRuler, X } from "lucide-react";
@@ -31,15 +32,16 @@ const SECTION = "space-y-2 p-5 text-sm";
  * have one place to go.
  */
 function ResultVisibility({ item, saving, onChange, onGenre }: { item: GalleryItem; saving: boolean; onChange: (visibility: Visibility) => void; onGenre: (genre: GenreId) => void }) {
+  const t = useT();
   const current = item.visibility ?? "private";
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className={SECTION}>
       <div className="flex items-center justify-between gap-2">
         <h3 id={headingId} className="flex items-center gap-1 font-semibold">
-          {current === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} 공개 범위
+          {current === "private" ? <Lock size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />} {t("공개 범위")}
         </h3>
-        {current !== "private" && <Link href={`/feed/${item.id}`} className="shrink-0 text-xs text-[var(--accent)] hover:underline">공개 화면 보기 →</Link>}
+        {current !== "private" && <Link href={`/feed/${item.id}`} className="shrink-0 text-xs text-[var(--accent)] hover:underline">{t("공개 화면 보기 →")}</Link>}
       </div>
       <div role="radiogroup" aria-labelledby={headingId} className="grid grid-cols-3 gap-2">
         {VISIBILITIES.map((visibility) => {
@@ -48,19 +50,19 @@ function ResultVisibility({ item, saving, onChange, onGenre }: { item: GalleryIt
             <ChoiceButton look="cell" selected={checked} key={visibility} type="button" role="radio" aria-checked={checked} disabled={saving}
               onClick={() => onChange(visibility)}
               className="h-10">
-              {VISIBILITY_LABELS[visibility]}
+              {t(VISIBILITY_LABELS[visibility])}
             </ChoiceButton>
           );
         })}
       </div>
-      <p className="text-xs text-[var(--muted)]">{VISIBILITY_HINTS[current]}</p>
+      <p className="text-xs text-[var(--muted)]">{t(VISIBILITY_HINTS[current])}</p>
       {current !== "private" && item.genre !== undefined && (
         <div className="space-y-2 pt-2">
-          <p id={`${headingId}-genre`} className="text-xs font-semibold">장르{!item.genre && <span className="font-normal text-[var(--muted)]"> · 고르면 홈의 장르 목록에도 보여요</span>}</p>
+          <p id={`${headingId}-genre`} className="text-xs font-semibold">{t("장르")}{!item.genre && <span className="font-normal text-[var(--muted)]"> {t("· 고르면 홈의 장르 목록에도 보여요")}</span>}</p>
           <div role="radiogroup" aria-labelledby={`${headingId}-genre`} className="flex flex-wrap gap-2">
             {GENRE_IDS.map((id) => (
               <ChoiceButton look="chip" selected={item.genre === id} key={id} type="button" role="radio" aria-checked={item.genre === id} disabled={saving} onClick={() => onGenre(id)}
-                >{GENRE_LABELS[id]}</ChoiceButton>
+                >{t(GENRE_LABELS[id])}</ChoiceButton>
             ))}
           </div>
         </div>
@@ -71,6 +73,7 @@ function ResultVisibility({ item, saving, onChange, onGenre }: { item: GalleryIt
 
 /** The picture, contained in its stage at any aspect ratio. Mount with `key={item.id}`. */
 function ResultPicture({ item }: { item: GalleryItem }) {
+  const t = useT();
   const src = item.result_url ?? item.thumb_url;
   const [state, setState] = useState<"loading" | "loaded" | "failed">(src ? "loading" : "failed");
   return (
@@ -78,7 +81,7 @@ function ResultPicture({ item }: { item: GalleryItem }) {
       {state === "failed" ? (
         <p className="flex flex-col items-center gap-2 text-sm text-[var(--muted)]">
           <ImageOff size={24} aria-hidden="true" />
-          이미지를 불러오지 못했어요.
+          {t("이미지를 불러오지 못했어요.")}
         </p>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- signed storage URL of my own result
@@ -108,6 +111,7 @@ type Props = {
  * screens, one scrolling column on phones. Saving is done by the page; this only lays out.
  */
 export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySaving, onVisibility, onGenre, downloading, onDownload }: Props) {
+  const t = useT();
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogFocus(dialog, true);
@@ -128,7 +132,7 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
   const meta = [
     item.title ? item.character_name : null,
     `${providerLabel(item.provider)} (${item.model})`,
-    Number.isNaN(created.getTime()) ? null : created.toLocaleDateString("ko-KR"),
+    Number.isNaN(created.getTime()) ? null : created.toLocaleDateString(t.tag),
   ].filter(Boolean).join(" · ");
 
   return (
@@ -143,9 +147,9 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] py-3 ps-5 pe-3">
           <div className="min-w-0 space-y-1 pt-1">
             <h2 id={titleId} className="line-clamp-2 break-words text-lg font-semibold leading-snug tracking-tight">{item.title || item.character_name}</h2>
-            <p className="truncate text-xs text-[var(--muted)]">{meta}</p>
+            <p className="truncate text-xs text-[var(--muted)]">{t(meta)}</p>
           </div>
-          <Button type="button" variant="ghost" size="icon" aria-label="닫기" onClick={onClose} className="h-10 w-10 shrink-0 text-[var(--muted)] hover:text-[var(--foreground)]">
+          <Button type="button" variant="ghost" size="icon" aria-label={t("닫기")} onClick={onClose} className="h-10 w-10 shrink-0 text-[var(--muted)] hover:text-[var(--foreground)]">
             <X aria-hidden="true" />
           </Button>
         </header>
@@ -158,15 +162,15 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
               {/* Opens the workshop with this work's scene (QA-12); the stored work is only read. */}
               <Link href={`/workshop?resume=${item.id}`} className={cn(buttonVariants({ size: "lg" }), "w-full ps-3 pe-4")}>
                 <PencilRuler aria-hidden="true" />
-                작업실에서 이어하기
+                {t("작업실에서 이어하기")}
               </Link>
               <Button type="button" variant="secondary" size="lg" disabled={downloading} onClick={onDownload} className="w-full ps-3 pe-4">
                 <Download aria-hidden="true" />
-                {downloading ? "내려받는 중…" : "원본 내려받기"}
+                {downloading ? t("내려받는 중…") : t("원본 내려받기")}
               </Button>
               <div className="flex min-w-0 items-center justify-between gap-3 pt-1 text-xs">
-                <span className="min-w-0 truncate text-[var(--muted)]">캐릭터 <span className="text-[var(--foreground)]">{item.character_name}</span></span>
-                <Link href={`/characters/${item.character_id}`} className="shrink-0 text-[var(--accent)] hover:underline">캐릭터 보기 →</Link>
+                <span className="min-w-0 truncate text-[var(--muted)]">{t("캐릭터")} <span className="text-[var(--foreground)]">{item.character_name}</span></span>
+                <Link href={`/characters/${item.character_id}`} className="shrink-0 text-[var(--accent)] hover:underline">{t("캐릭터 보기 →")}</Link>
               </div>
             </div>
             {item.title !== undefined && (

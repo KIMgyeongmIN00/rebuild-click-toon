@@ -1,8 +1,9 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,7 @@ function saveJob(job: Job | null) {
 }
 
 export function ImportFunnel({ cost, onBack }: { cost: string; onBack: () => void }) {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [files, setFiles] = useState<Record<"front" | View, File | null>>({ front: null, side: null, back: null });
@@ -174,57 +176,57 @@ export function ImportFunnel({ cost, onBack }: { cost: string; onBack: () => voi
   function finish(id: string) {
     saveJob(null);
     invalidateCharacters(queryClient);
-    toast.success("캐릭터를 등록했어요");
+    toast.success(t("캐릭터를 등록했어요"));
     router.replace(`/characters/${id}`);
   }
 
   if (phase === "drawing") return (
     <div role="status" className="flex min-h-80 flex-col items-center justify-center gap-3 text-center text-sm text-[var(--muted)]">
       <RefreshCw size={24} aria-hidden="true" className="animate-spin" />
-      <p className="font-medium text-[var(--foreground)]">앞 그림을 보고 옆·뒤를 그리고 있어요</p>
-      <p className="break-keep">1~2분쯤 걸려요. 나갔다가 이 화면으로 다시 오면 이어서 확인할 수 있어요.</p>
+      <p className="font-medium text-[var(--foreground)]">{t("앞 그림을 보고 옆·뒤를 그리고 있어요")}</p>
+      <p className="break-keep">{t("1~2분쯤 걸려요. 나갔다가 이 화면으로 다시 오면 이어서 확인할 수 있어요.")}</p>
     </div>
   );
 
   const front = files.front ? fileUrl(files.front) : frontUrl;
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-xl font-semibold tracking-tight">{phase === "check" ? "옆·뒤 모습이 원하는 캐릭터가 맞나요?" : "캐릭터의 앞·옆·뒤 그림을 올려 주세요"}</h1>
-      <p className="mt-1 break-keep text-sm text-[var(--muted)]">{phase === "check" ? "앞 그림을 보고 만든 옆·뒤예요. 다르면 다시 만들거나 직접 올릴 수 있어요." : "등록해 두면 뒤돌아선 장면도 같은 머리와 옷으로 그려요. 앞 그림만 있으면 옆·뒤는 만들어 드려요."}</p>
+      <h1 className="text-xl font-semibold tracking-tight">{phase === "check" ? t("옆·뒤 모습이 원하는 캐릭터가 맞나요?") : t("캐릭터의 앞·옆·뒤 그림을 올려 주세요")}</h1>
+      <p className="mt-1 break-keep text-sm text-[var(--muted)]">{phase === "check" ? t("앞 그림을 보고 만든 옆·뒤예요. 다르면 다시 만들거나 직접 올릴 수 있어요.") : t("등록해 두면 뒤돌아선 장면도 같은 머리와 옷으로 그려요. 앞 그림만 있으면 옆·뒤는 만들어 드려요.")}</p>
       <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
         {(["front", "side", "back"] as const).map((key) => (
           <div key={key} className="min-w-0 space-y-2">
-            <p className="text-sm font-semibold">{LABELS[key]} <span className={key === "front" && phase === "form" ? "text-xs font-normal text-[var(--danger)]" : "text-xs font-normal text-[var(--muted)]"}>{phase === "form" ? key === "front" ? "필수" : "선택" : key !== "front" && drawn[key] ? "만든 그림" : "올린 그림"}</span></p>
-            {phase === "form" ? <ImageDrop label={LABELS[key]} value={files[key]} onChange={(file) => set(key, file)} /> : (
+            <p className="text-sm font-semibold">{t(LABELS[key])} <span className={key === "front" && phase === "form" ? "text-xs font-normal text-[var(--danger)]" : "text-xs font-normal text-[var(--muted)]"}>{phase === "form" ? key === "front" ? t("필수") : t("선택") : key !== "front" && drawn[key] ? t("만든 그림") : t("올린 그림")}</span></p>
+            {phase === "form" ? <ImageDrop label={t(LABELS[key])} value={files[key]} onChange={(file) => set(key, file)} /> : (
               <div className="relative aspect-[3/4] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
                 {(key === "front" ? front : files[key]) && (
                   // eslint-disable-next-line @next/next/no-img-element -- local or private picture
-                  <img src={key === "front" ? front! : fileUrl(files[key]!)} alt={`${LABELS[key]} 모습`} className="h-full w-full object-contain" />
+                  <img src={key === "front" ? front! : fileUrl(files[key]!)} alt={t("{0} 모습", t(LABELS[key]))} className="h-full w-full object-contain" />
                 )}
-                {busy === key && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[var(--surface)] text-xs text-[var(--muted)]">다시 그리는 중…</p>}
+                {busy === key && <p role="status" className="absolute inset-0 flex items-center justify-center bg-[var(--surface)] text-xs text-[var(--muted)]">{t("다시 그리는 중…")}</p>}
               </div>
             )}
             {phase === "check" && key !== "front" && (
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button type="button" size="lg" variant="outline" className="px-2 sm:flex-1" disabled={!!busy || retries < 1} aria-label={`${LABELS[key]} 다시 만들기`} onClick={() => void redraw(key)}>다시 만들기</Button>
+                <Button type="button" size="lg" variant="outline" className="px-2 sm:flex-1" disabled={!!busy || retries < 1} aria-label={t("{0} 다시 만들기", t(LABELS[key]))} onClick={() => void redraw(key)}>{t("다시 만들기")}</Button>
                 <label className={`flex h-10 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 text-sm font-medium focus-within:ring-2 focus-within:ring-[var(--accent)]/50 hover:bg-[var(--surface-2)] sm:flex-1 ${busy ? "pointer-events-none opacity-50" : ""}`}>
-                  <input type="file" className="sr-only" disabled={!!busy} accept={ALLOWED_MIME.join(",")} aria-label={`${LABELS[key]} 직접 올리기`} onChange={(event) => { const [file] = acceptedImages(event.target.files); if (file) set(key, file); event.target.value = ""; }} />직접 올리기
+                  <input type="file" className="sr-only" disabled={!!busy} accept={ALLOWED_MIME.join(",")} aria-label={t("{0} 직접 올리기", t(LABELS[key]))} onChange={(event) => { const [file] = acceptedImages(event.target.files); if (file) set(key, file); event.target.value = ""; }} />{t("직접 올리기")}
                 </label>
               </div>
             )}
           </div>
         ))}
       </div>
-      {phase === "check" ? <p className="mt-4 rounded-md bg-[var(--surface-2)] p-3 text-xs">{retries > 0 ? `다시 만들기는 ${retries}번 더 할 수 있어요. 횟수를 쓰지 않아요.` : "다시 만들기를 모두 썼어요. 마음에 들지 않으면 그림을 직접 올려 주세요."}</p> : (
-        <div className="mt-6 space-y-2"><Label htmlFor="import-name">이름</Label><Input id="import-name" value={name} maxLength={NAME_MAX} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="캐릭터 이름" className="h-10" />
+      {phase === "check" ? <p className="mt-4 rounded-md bg-[var(--surface-2)] p-3 text-xs">{retries > 0 ? t("다시 만들기는 {0}번 더 할 수 있어요. 횟수를 쓰지 않아요.", retries) : t("다시 만들기를 모두 썼어요. 마음에 들지 않으면 그림을 직접 올려 주세요.")}</p> : (
+        <div className="mt-6 space-y-2"><Label htmlFor="import-name">{t("이름")}</Label><Input id="import-name" value={name} maxLength={NAME_MAX} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder={t("캐릭터 이름")} className="h-10" />
           <HourlyUsage kind={complete ? "character" : "generation"} /></div>
       )}
-      <p role="alert" className="mt-3 text-sm text-[var(--danger)]">{error}</p>
+      <p role="alert" className="mt-3 text-sm text-[var(--danger)]">{t(error)}</p>
       <div className="mt-6 flex justify-between gap-3">
-        {phase === "form" ? <Button type="button" size="lg" variant="outline" disabled={!!busy} onClick={onBack}>이전</Button> : <span />}
+        {phase === "form" ? <Button type="button" size="lg" variant="outline" disabled={!!busy} onClick={onBack}>{t("이전")}</Button> : <span />}
         {phase === "form"
-          ? <Button type="button" size="lg" disabled={!!busy} onClick={() => void register()}>{busy ? "등록 중…" : complete ? "캐릭터 등록" : `옆·뒤 만들기 · ${cost}`}</Button>
-          : <Button type="button" size="lg" disabled={!!busy} onClick={() => void confirm()}>{busy === "save" ? "등록 중…" : "맞아요, 이대로 등록"}</Button>}
+          ? <Button type="button" size="lg" disabled={!!busy} onClick={() => void register()}>{busy ? t("등록 중…") : complete ? t("캐릭터 등록") : t("옆·뒤 만들기 · {0}", t(cost))}</Button>
+          : <Button type="button" size="lg" disabled={!!busy} onClick={() => void confirm()}>{busy === "save" ? t("등록 중…") : t("맞아요, 이대로 등록")}</Button>}
       </div>
     </div>
   );

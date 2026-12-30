@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import type { KeyboardEvent } from "react";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
 import type { UltimateEffector } from "@/lib/pose/ultimate-rig-ik";
@@ -56,6 +57,7 @@ function Taper({ from, to, start, end }: { from: Point; to: Point; start: number
 }
 
 function Dot({ id, at, r, selected, onSelect }: { id: UltimateJointId; at: Point; r: number; selected: boolean; onSelect: (id: UltimateJointId | null) => void }) {
+  const t = useT();
   const side = controlJoint(id)?.side ?? "c";
   const toggle = () => onSelect(selected ? null : id);
   const onKeyDown = (event: KeyboardEvent) => {
@@ -63,9 +65,9 @@ function Dot({ id, at, r, selected, onSelect }: { id: UltimateJointId; at: Point
     event.preventDefault();
     toggle();
   };
-  return <g role="button" tabIndex={0} aria-label={jointDisplayName(id)} aria-pressed={selected} onClick={toggle} onKeyDown={onKeyDown}
+  return <g role="button" tabIndex={0} aria-label={t(jointDisplayName(id))} aria-pressed={selected} onClick={toggle} onKeyDown={onKeyDown}
     className="group cursor-pointer outline-none" data-joint={id}>
-    <title>{jointDisplayName(id)}</title>
+    <title>{t(jointDisplayName(id))}</title>
     {/* Selected: accent fill with a soft halo; the halo also marks keyboard focus. */}
     <circle cx={at[0]} cy={at[1]} r={r + 4} fill="var(--accent)" className={selected ? "opacity-30" : "opacity-0 group-focus-visible:opacity-40"} />
     <circle cx={at[0]} cy={at[1]} r={selected ? r + 1 : r} fill={selected ? "var(--accent)" : SIDE_FILL[side]} stroke="var(--surface)" strokeWidth={1.5} />
@@ -82,16 +84,17 @@ const LOCKS: Record<UltimateEffector, Point> = { wrist_r: [34, 150], wrist_l: [1
  * Its own button so a press never selects the joint.
  */
 function PinLock({ effector, pinned, active, onToggle }: { effector: UltimateEffector; pinned: boolean; active: boolean; onToggle: (effector: UltimateEffector) => void }) {
+  const t = useT();
   const [x, y] = LOCKS[effector];
-  const label = `${LIMB_LABEL[effector]} ${pinned ? "고정 풀기" : "이 위치에 고정"}${active ? "" : " (손발 끌기를 켜야 작동)"}`;
+  const label = `${t(LIMB_LABEL[effector])} ${pinned ? t("고정 풀기") : t("이 위치에 고정")}${active ? "" : t(" (손발 끌기를 켜야 작동)")}`;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     onToggle(effector);
   };
-  return <g role="button" tabIndex={0} aria-label={label} aria-pressed={pinned} data-pin-lock={effector} onClick={() => onToggle(effector)} onKeyDown={onKeyDown}
+  return <g role="button" tabIndex={0} aria-label={t(label)} aria-pressed={pinned} data-pin-lock={effector} onClick={() => onToggle(effector)} onKeyDown={onKeyDown}
     className="group cursor-pointer outline-none" opacity={active ? 1 : 0.45}>
-    <title>{label}</title>
+    <title>{t(label)}</title>
     <circle cx={x} cy={y} r={11} fill="var(--accent)" className="opacity-0 group-hover:opacity-15 group-focus-visible:opacity-40" />
     <rect x={x - 5} y={y - 1.5} width={10} height={8} rx={1.5} fill={pinned ? "var(--foreground)" : "var(--surface)"} stroke="var(--foreground)" strokeWidth={1.4} />
     <path d={pinned ? `M${x - 3} ${y - 1.5}v-2.5a3 3 0 0 1 6 0v2.5` : `M${x - 3} ${y - 1.5}v-2.5a3 3 0 0 1 6 0`} fill="none" stroke="var(--foreground)" strokeWidth={1.4} strokeLinecap="round" />
@@ -108,12 +111,13 @@ function dotRadius(id: UltimateJointId) {
 }
 
 function HandMap({ side, selected, onSelect }: { side: "l" | "r"; selected: UltimateJointId | null; onSelect: (id: UltimateJointId | null) => void }) {
+  const t = useT();
   // The right hand sits on the screen's left, mirrored.
   const mx = (x: number) => (side === "r" ? 110 - x : x);
   const p = ([x, y]: readonly [number, number]): Point => [mx(x), y];
-  const name = side === "l" ? "왼손" : "오른손";
+  const name = side === "l" ? t("왼손") : t("오른손");
   return <figure className="m-0 space-y-1">
-    <svg viewBox="0 0 110 130" role="group" aria-label={`${name} 지도`} className="block h-auto w-full overflow-visible">
+    <svg viewBox="0 0 110 130" role="group" aria-label={t("{0} 지도", name)} className="block h-auto w-full overflow-visible">
       <rect x={Math.min(mx(30), mx(82))} y={62} width={52} height={50} rx={12} fill={SHAPE} />
       {DIGITS.map((digit) => <Taper key={digit.base} from={p(digit.line[0])} to={p(digit.line[1])} start={digit.width[0]} end={digit.width[1]} />)}
       {DIGITS.flatMap((digit) => digit.dots.map((dot, index) => {
@@ -140,11 +144,12 @@ export function BodyMap({ selected, onSelect, pinned, pinsActive, onTogglePin }:
   /** Without it, no locks are drawn. */
   onTogglePin?: (effector: UltimateEffector) => void;
 }) {
+  const t = useT();
   const at = (id: UltimateJointId) => BODY[id]!;
   return <div className="space-y-3">
     <div className="mx-auto grid w-full max-w-[340px] grid-cols-[1fr_1.9fr_1fr] items-center gap-1">
       <HandMap side="r" selected={selected} onSelect={onSelect} />
-      <svg viewBox="0 0 200 300" role="group" aria-label="몸 지도" className="block h-auto w-full overflow-visible">
+      <svg viewBox="0 0 200 300" role="group" aria-label={t("몸 지도")} className="block h-auto w-full overflow-visible">
         <g fill={SHAPE}>
           <circle cx={100} cy={26} r={19} />
           <rect x={83} y={56} width={34} height={92} rx={14} />
@@ -170,9 +175,9 @@ export function BodyMap({ selected, onSelect, pinned, pinsActive, onTogglePin }:
       </svg>
       <HandMap side="l" selected={selected} onSelect={onSelect} />
     </div>
-    <ul aria-label="점 색" className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
-      {([["오른쪽", "var(--joint-right)"], ["몸통", "var(--joint-center)"], ["왼쪽", "var(--joint-left)"], ["선택됨", "var(--accent)"]] as const).map(([label, color]) => (
-        <li key={label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block size-2 rounded-full" style={{ background: color }} />{label}</li>
+    <ul aria-label={t("점 색")} className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+      {([[t("오른쪽"), "var(--joint-right)"], [t("몸통"), "var(--joint-center)"], [t("왼쪽"), "var(--joint-left)"], [t("선택됨"), "var(--accent)"]] as const).map(([label, color]) => (
+        <li key={label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block size-2 rounded-full" style={{ background: color }} />{t(label)}</li>
       ))}
     </ul>
   </div>;

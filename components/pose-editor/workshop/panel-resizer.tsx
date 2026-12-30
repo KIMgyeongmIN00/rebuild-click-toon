@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useRef } from "react";
 import { PANEL_MAX, PANEL_MIN, PANEL_STEP, clampPanelWidth } from "@/lib/pose/panel-width";
 
@@ -9,6 +10,7 @@ const GAP = 16;
  * panel moves, over the canvas; the page gets the width once, on release, so the 3D view is laid out once.
  */
 export function PanelResizer({ width, onChange }: { width: number | null; onChange: (width: number | null) => void }) {
+  const t = useT();
   const handle = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; start: number; next: number } | null>(null);
   const holder = () => handle.current!.parentElement!;
@@ -30,12 +32,12 @@ export function PanelResizer({ width, onChange }: { width: number | null; onChan
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label="오른쪽 패널 너비"
+      aria-label={t("오른쪽 패널 너비")}
       aria-valuemin={PANEL_MIN}
       aria-valuemax={PANEL_MAX}
       aria-valuenow={width ?? undefined}
-      aria-valuetext={width ? `${width}픽셀` : "기본 너비"}
-      title="끌어서 너비 조절 · 두 번 누르면 기본 너비"
+      aria-valuetext={width ? t("{0}픽셀", width) : t("기본 너비")}
+      title={t("끌어서 너비 조절 · 두 번 누르면 기본 너비")}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);

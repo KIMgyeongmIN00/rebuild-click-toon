@@ -1,7 +1,8 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { GENRE_LABELS, type GenreId } from "@/lib/feed/genres";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { galleryQuery, invalidatePublicTitles, queryKeys, type GalleryItem, type GalleryPage } from "@/lib/data/queries";
@@ -21,6 +22,7 @@ const DOWNLOAD_ERRORS = {
 
 
 export default function GalleryPage() {
+  const t = useT();
   // Cached across visits; a finished generation refreshes it.
   const gallery = useInfiniteQuery(galleryQuery);
   const hydrated = useHydrated();
@@ -69,7 +71,7 @@ export default function GalleryPage() {
     if (!response?.ok) { toast.error(FRIENDLY.visibilityFailed); return; }
     patchItem(item.id, { visibility, ...(saved?.genre === undefined ? {} : { genre: saved.genre }) });
     void client.invalidateQueries({ queryKey: ["feed"] });
-    toast.success(genre ? `장르를 ${GENRE_LABELS[genre]}(으)로 바꿨어요.` : `${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
+    toast.success(genre ? t("장르를 {0}(으)로 바꿨어요.", t(GENRE_LABELS[genre])) : t("{0}(으)로 바꿨어요.", t(VISIBILITY_LABELS[visibility])));
   }
 
   // Same original and file name as the workshop's download (카일-1.png …); the server re-signs the owner's original.
@@ -92,11 +94,11 @@ export default function GalleryPage() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-semibold text-[var(--accent)]">MY COLLECTION</p>
-          <h1 className="text-3xl font-semibold tracking-tight">내 작품</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">내 계정에서 만든 이미지를 한곳에 모아보세요.</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{t("내 작품")}</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">{t("내 계정에서 만든 이미지를 한곳에 모아보세요.")}</p>
         </div>
         <ButtonLink size="lg" href="/workshop" className="ps-4 pe-5">
-          <Plus size={16} /> 새 장면 만들기
+          <Plus size={16} /> {t("새 장면 만들기")}
         </ButtonLink>
       </div>
 
@@ -112,11 +114,11 @@ export default function GalleryPage() {
       )}
 
       {items && items.length === 0 && (
-        <EmptyState icon={<Images />} title={loadError ? "작품을 확인할 수 없어요" : "아직 만들어진 작품이 없어요"}
+        <EmptyState icon={<Images />} title={loadError ? t("작품을 확인할 수 없어요") : t("아직 만들어진 작품이 없어요")}
           action={loadError === "로그인 후 내 작품을 확인할 수 있어요."
-            ? <ButtonLink href="/login">로그인하기</ButtonLink>
-            : <ButtonLink href="/workshop" variant="outline">포즈 작업실로 가기</ButtonLink>}>
-          {loadError ?? "첫 장면을 만들고 이곳에 차곡차곡 모아보세요."}
+            ? <ButtonLink href="/login">{t("로그인하기")}</ButtonLink>
+            : <ButtonLink href="/workshop" variant="outline">{t("포즈 작업실로 가기")}</ButtonLink>}>
+          {t(loadError) || t("첫 장면을 만들고 이곳에 차곡차곡 모아보세요.")}
         </EmptyState>
       )}
 
@@ -131,7 +133,7 @@ export default function GalleryPage() {
               >
                 <div className="relative aspect-square w-full bg-[var(--stage)]">
                   {(g.visibility ?? "private") !== "private" && (
-                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{VISIBILITY_LABELS[g.visibility!]}</span>
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-[var(--accent)] px-2 py-1 text-[10px] font-medium text-[var(--accent-fg)]"><Globe size={10} aria-hidden="true" />{t(VISIBILITY_LABELS[g.visibility!])}</span>
                   )}
                   <ResultThumb
                     id={g.id}
@@ -153,7 +155,7 @@ export default function GalleryPage() {
                   Stays clickable while disabled so the click cannot fall through to the card. */}
               <Button
                 type="button" variant="secondary" size="icon"
-                aria-label={`${g.character_name} 원본 내려받기`} title="원본 내려받기"
+                aria-label={t("{0} 원본 내려받기", g.character_name)} title={t("원본 내려받기")}
                 disabled={downloadingId === g.id}
                 onClick={(event) => { event.stopPropagation(); void downloadOriginal(g); }}
                 className="absolute right-2 top-2 h-10 w-10 rounded-md border border-[var(--border)] bg-[var(--surface)]/90 shadow-sm backdrop-blur-sm hover:bg-[var(--surface)] disabled:pointer-events-auto disabled:cursor-wait"
@@ -173,7 +175,7 @@ export default function GalleryPage() {
             disabled={isFetchingNextPage}
 
           >
-            {isFetchingNextPage ? "불러오는 중…" : "더 보기"}
+            {isFetchingNextPage ? t("불러오는 중…") : t("더 보기")}
           </Button>
         </div>
       )}

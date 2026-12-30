@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useMemo, useState, type ReactNode } from "react";
 import { Camera, Search, Star, User, X } from "lucide-react";
 import { ULTIMATE_PRESET_GROUPS, ULTIMATE_RIG_PRESETS, ultimatePoseForPreset } from "@/lib/pose/ultimate-rig-presets";
@@ -45,6 +46,7 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
   /** Shown instead of the grid for a legacy-model figure. */
   legacy?: ReactNode;
 }) {
+  const t = useT();
   const [query, setQuery] = useState(initialQuery);
   const [chip, setChip] = useState(ALL);
 
@@ -62,29 +64,29 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
     <div className="@container space-y-3">
       <label className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-within:border-[var(--accent)]">
         <Search size={15} className="text-[var(--muted)]" aria-hidden="true" />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="자세 검색 (예: 앉기, 펀치)" aria-label="자세 검색" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--muted)]" />
-        {query && <Button variant="ghost" size="iconSm" type="button" onClick={() => setQuery("")} aria-label="검색어 지우기" className="text-[var(--muted)]"><X size={14} /></Button>}
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("자세 검색 (예: 앉기, 펀치)")} aria-label={t("자세 검색")} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--muted)]" />
+        {query && <Button variant="ghost" size="iconSm" type="button" onClick={() => setQuery("")} aria-label={t("검색어 지우기")} className="text-[var(--muted)]"><X size={14} /></Button>}
       </label>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="자세 분류">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("자세 분류")}>
         {CHIPS.map((item) => (
           <ChoiceButton look="chip" selected={chip === item} key={item} type="button" role="tab" aria-selected={chip === item} onClick={() => setChip(item)}
             >
-            {item}
+            {t(item)}
           </ChoiceButton>
         ))}
       </div>
       {legacy && chip !== MINE && chip !== DUO ? legacy : (
         <>
-          {!canApplySingle && chip !== DUO && chip !== MINE && <p className="text-xs text-[var(--muted)]">자세를 적용할 인물을 선택해 주세요.</p>}
+          {!canApplySingle && chip !== DUO && chip !== MINE && <p className="text-xs text-[var(--muted)]">{t("자세를 적용할 인물을 선택해 주세요.")}</p>}
           {visible.length === 0 ? (
             <EmptyState className="p-4">
-              {chip === MINE && !needle ? "저장한 자세가 없어요. 아래의 자세 저장(Ctrl+S)으로 지금 장면을 저장해 보세요." : "찾는 자세가 없어요."}
+              {chip === MINE && !needle ? t("저장한 자세가 없어요. 아래의 자세 저장(Ctrl+S)으로 지금 장면을 저장해 보세요.") : t("찾는 자세가 없어요.")}
             </EmptyState>
           ) : (
             <ul className="grid grid-cols-3 gap-2 @md:grid-cols-4">
               {visible.map((card) => (
                 <li key={card.key} className="group relative">
-                  <Button variant="plain" type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}
+                  <Button variant="plain" type="button" onClick={card.apply} title={card.hint ? `${t(card.label)} · ${t(card.hint)}` : t(card.label)}
                     disabled={card.group !== DUO && card.group !== MINE && !canApplySingle}
                     className="flex w-full flex-col items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--foreground)] transition hover:z-10 hover:border-[var(--accent)] hover:shadow-md disabled:opacity-40">
                     <span className="relative flex aspect-square w-full items-center justify-center overflow-visible rounded-lg bg-[var(--surface-2)] text-[var(--foreground)]">
@@ -95,16 +97,16 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
                         ? <PoseSilhouette figures={card.figures} className="h-full w-full transition-transform duration-150 group-hover:scale-110" />
                         : card.hint === "카메라 각도" ? <Camera size={22} className="text-[var(--muted)]" aria-hidden="true" /> : <User size={22} className="text-[var(--muted)]" aria-hidden="true" />}
                     </span>
-                    <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className=" inline text-[var(--accent)]" aria-hidden="true" />}{card.label}</span>
+                    <span className="w-full truncate text-center text-[11px]">{card.group === MINE && <Star size={10} className=" inline text-[var(--accent)]" aria-hidden="true" />}{t(card.label)}</span>
                   </Button>
                   {card.remove && (
-                    <Button variant="float" size="iconSm" type="button" onClick={card.remove} aria-label={`${card.label} 삭제`} className="absolute right-1 top-1 hidden hover:text-[var(--danger)] group-hover:inline-flex group-focus-within:inline-flex"><X size={12} /></Button>
+                    <Button variant="float" size="iconSm" type="button" onClick={card.remove} aria-label={t("{0} 삭제", t(card.label))} className="absolute right-1 top-1 hidden hover:text-[var(--danger)] group-hover:inline-flex group-focus-within:inline-flex"><X size={12} /></Button>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-[10px] leading-relaxed text-[var(--muted)]">1인 자세는 선택한 인물에, 2인 자세는 앞의 두 인물에 적용돼요. 손 접촉과 소품은 직접 조정해 주세요.</p>
+          <p className="text-[10px] leading-relaxed text-[var(--muted)]">{t("1인 자세는 선택한 인물에, 2인 자세는 앞의 두 인물에 적용돼요. 손 접촉과 소품은 직접 조정해 주세요.")}</p>
         </>
       )}
     </div>

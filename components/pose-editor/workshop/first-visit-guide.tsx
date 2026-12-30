@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -24,6 +25,7 @@ const targetOf = (step: number) => {
  * remembered as seen once shown to the end or closed. `ready`: nothing else is asking for attention.
  */
 export function FirstVisitGuide({ ready }: { ready: boolean }) {
+  const t = useT();
   const [step, setStep] = useState<number | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
 
@@ -59,18 +61,18 @@ export function FirstVisitGuide({ ready }: { ready: boolean }) {
   if (!ready || step === null || step >= STEPS.length || !place) return null;
   const last = step === STEPS.length - 1;
   return (
-    <section aria-label="작업실 안내" role="status" data-first-visit-guide={step + 1}
+    <section aria-label={t("작업실 안내")} role="status" data-first-visit-guide={step + 1}
       className="fixed z-30 flex flex-col justify-between rounded-lg border border-[var(--accent)] bg-[var(--surface)] p-3 text-sm shadow-lg"
       style={{ left: place.left, top: place.top, width: WIDTH, height: HEIGHT }}>
       <div>
-        <p className="font-semibold">{STEPS[step].title}</p>
-        <p className="mt-1 text-xs text-[var(--muted)]">{STEPS[step].text}</p>
+        <p className="font-semibold">{t(STEPS[step].title)}</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">{t(STEPS[step].text)}</p>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs tabular-nums text-[var(--muted)]">{step + 1} / {STEPS.length}</span>
         <span className="flex gap-1">
-          {!last && <Button variant="ghost" type="button" onClick={finish} className="h-10 px-3 text-xs">그만 보기</Button>}
-          <Button variant="secondary" type="button" onClick={() => last ? finish() : setStep(step + 1)} className="h-10 px-4 text-xs">{last ? "알겠어요" : "다음"}</Button>
+          {!last && <Button variant="ghost" type="button" onClick={finish} className="h-10 px-3 text-xs">{t("그만 보기")}</Button>}
+          <Button variant="secondary" type="button" onClick={() => last ? finish() : setStep(step + 1)} className="h-10 px-4 text-xs">{last ? t("알겠어요") : t("다음")}</Button>
         </span>
       </div>
     </section>

@@ -23,4 +23,5 @@
 ## 규칙
 - 서버 데이터는 TanStack Query(`lib/data/queries.ts`). 잔액·플랜 표시는 편의일 뿐 최종 판단은 서버.
 - 에러 문구 `lib/ui/friendly-error.ts`, 다이얼로그 포커스 `lib/ui/use-dialog-focus.ts`.
-- 브라우저 `alert`/`confirm` 금지. 토스트는 sonner.
+- 브라우저 `alert`/`confirm` 금지. 토스트는 `@/lib/ui/toast`(sonner를 감싸 번역까지 한다).
+- 화면에 보이는 글자는 `const t = useT()`의 `t("한국어 문장")`으로 쓰고 en·ja 번역을 함께 넣는다 → [lib/i18n](../lib/i18n/AGENTS.md).

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import {
   Suspense,
   useCallback,
@@ -11,7 +12,7 @@ import {
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { nanoid } from "nanoid";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { ChevronLeft, ChevronRight, CreditCard, Camera, Save } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { GenerationDrawer } from "@/components/pose-editor/workshop/generation-drawer";
@@ -164,6 +165,7 @@ function sameEditorState(a: { pose: PoseState; pins: PinMap }, b: { pose: PoseSt
 }
 
 function PoseGenerator() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialCharId = searchParams.get("character");
@@ -201,8 +203,8 @@ function PoseGenerator() {
   const [limitJoints, setLimitJoints] = useState(true);
   const changeLimitJoints = useCallback((enabled: boolean) => {
     setLimitJoints(enabled);
-    if (!enabled) toast.info("관절 회전 제한을 껐어요", { description: "관절이 부자연스럽게 꺾일 수 있어요. 지금 자세는 그대로예요." });
-  }, []);
+    if (!enabled) toast.info(t("관절 회전 제한을 껐어요"), { description: t("관절이 부자연스럽게 꺾일 수 있어요. 지금 자세는 그대로예요.") });
+  }, [t]);
   // PC only: the panel folds into a 52px bar so the canvas gets the width. Not saved.
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [entryClear, setEntryClear] = useState(false);
@@ -295,8 +297,8 @@ function PoseGenerator() {
   useEffect(() => {
     setDemo(isDemoUi());
     const flag = searchParams.get("demo");
-    if (flag === "on") toast.success("시연 모드 ON — 이 브라우저만 무제한·지정 이미지");
-    else if (flag === "off") toast.info("시연 모드 OFF — 실제 파이프라인으로 복귀");
+    if (flag === "on") toast.success(t("시연 모드 ON — 이 브라우저만 무제한·지정 이미지"));
+    else if (flag === "off") toast.info(t("시연 모드 OFF — 실제 파이프라인으로 복귀"));
     if (flag) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -329,10 +331,10 @@ function PoseGenerator() {
     if (!snapshot) { toast.error(resumeErrorMessage(response?.status ?? 0, body?.code)); return; }
     const current = sceneRef.current;
     if (isSceneEdited(current.pose, current.extraPrompt) && !(await confirm({
-      title: "지금 장면을 이 작품의 장면으로 바꿀까요?",
-      description: "바꾼 뒤에도 실행 취소로 지금 자세를 되돌릴 수 있어요.",
-      confirmLabel: "장면 바꾸기",
-      cancelLabel: "지금 장면 유지",
+      title: t("지금 장면을 이 작품의 장면으로 바꿀까요?"),
+      description: t("바꾼 뒤에도 실행 취소로 지금 자세를 되돌릴 수 있어요."),
+      confirmLabel: t("장면 바꾸기"),
+      cancelLabel: t("지금 장면 유지"),
     }))) return;
     resumedRef.current = true;
     setPose((latest) => resumedPose(latest, snapshot));
@@ -344,7 +346,7 @@ function PoseGenerator() {
       toast.warning(FRIENDLY.deletedCharacter);
     } else {
       setTab("pose");
-      toast.success("작품의 장면을 불러왔어요.");
+      toast.success(t("작품의 장면을 불러왔어요."));
     }
   }
 
@@ -424,7 +426,7 @@ function PoseGenerator() {
         else if (fullSettings && item.extraPrompt) setExtraPrompt(item.extraPrompt);
         setTab("character");
         if (quick) setQuickMaking(true);
-        else toast.success(fullSettings ? "구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요." : "구도를 불러왔어요. 캐릭터를 골라 주세요.");
+        else toast.success(fullSettings ? t("구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요.") : t("구도를 불러왔어요. 캐릭터를 골라 주세요."));
         recordCompositionUse(`result:${fromId}`);
       }).catch(() => toast.error(FRIENDLY.sharedLoad));
     }
@@ -563,7 +565,7 @@ function PoseGenerator() {
       const name = figure.characterId ? characters?.find((character) => character.id === figure.characterId)?.name : null;
       return name ? [name] : [];
     }))];
-    const base = (names.join("_") || "클릭툰").replace(/[\\/:*?"<>|]+/g, "").slice(0, 40) || "클릭툰";
+    const base = (names.join("_") || t("클릭툰")).replace(/[\\/:*?"<>|]+/g, "").slice(0, 40) || t("클릭툰");
     const key = `clicktoon:download-count:${base}`;
     let next = 1;
     try { next = (Number(window.localStorage.getItem(key)) || 0) + 1; window.localStorage.setItem(key, String(next)); } catch { /* storage blocked: start from 1 */ }
@@ -793,11 +795,11 @@ function PoseGenerator() {
         };
       });
       if (needsPartner)
-        toast.info("상대역 피규어를 추가했어요", {
-          description: "장면 구성에서 캐릭터를 배정해주세요.",
+        toast.info(t("상대역 피규어를 추가했어요"), {
+          description: t("장면 구성에서 캐릭터를 배정해주세요."),
         });
     },
-    [pose.figures.length],
+    [pose.figures.length, t],
   );
 
   const applyUltimateDuoPreset = useCallback((id: string) => {
@@ -822,8 +824,8 @@ function PoseGenerator() {
       });
       return { ...current, figures: [apply(first, preset.left), apply(second, preset.right), ...rest] };
     });
-    if (needsPartner) toast.info("상대역 피규어를 추가했어요", { description: "장면 구성에서 캐릭터를 배정해주세요." });
-  }, [pose.figures, notePoseEdit]);
+    if (needsPartner) toast.info(t("상대역 피규어를 추가했어요"), { description: t("장면 구성에서 캐릭터를 배정해주세요.") });
+  }, [pose.figures, notePoseEdit, t]);
 
   const applySinglePreset = useCallback((next: UltimateRigPose, id: string) => {
     if (!selectedFigureId) return;
@@ -845,21 +847,21 @@ function PoseGenerator() {
   // 손·발 고정: the lock on the body map or the joint card's button. Pins act in IK only.
   const togglePin = useCallback((effector: UltimateEffector) => {
     if (!selectedFigureId) return;
-    if (!ikDragging) { toast.info("고정은 손발 끌기를 켜야 작동해요", { description: "캔버스 아래에서 켤 수 있어요." }); return; }
+    if (!ikDragging) { toast.info(t("고정은 손발 끌기를 켜야 작동해요"), { description: t("캔버스 아래에서 켤 수 있어요.") }); return; }
     const figurePins = pins[selectedFigureId] ?? {};
     const name = LIMB_LABEL[effector];
     if (figurePins[effector]) {
       const { [effector]: _released, ...rest } = figurePins;
       void _released;
       setPins((current) => ({ ...current, [selectedFigureId]: rest }));
-      toast.success(`${name} 고정을 풀었어요`);
+      toast.success(t("{0} 고정을 풀었어요", name));
       return;
     }
     const pin = overlayLink.capturePin(effector);
     if (!pin) return;
     setPins((current) => ({ ...current, [selectedFigureId]: { ...current[selectedFigureId], [effector]: pin } }));
-    toast.success(`${name}${hasFinalConsonant(name) ? "을" : "를"} 이 위치에 고정했어요`);
-  }, [selectedFigureId, ikDragging, pins, overlayLink]);
+    toast.success(t("{0}{1} 이 위치에 고정했어요", name, hasFinalConsonant(name) ? t("을") : t("를")));
+  }, [selectedFigureId, ikDragging, pins, overlayLink, t]);
   const changePins = useCallback((figureId: string, next: FigurePins) => setPins((current) => ({ ...current, [figureId]: next })), []);
 
   // Joint card, hand shapes and pose tools hand back a whole new pose for the selected figure.
@@ -872,11 +874,11 @@ function PoseGenerator() {
 
   const applyDuoCard = useCallback((id: string) => {
     if (pose.figures.slice(0, 2).some((figure) => !figure.ultimateRigPose)) {
-      toast.info("2인 자세는 새 모델 인물에만 적용할 수 있어요.");
+      toast.info(t("2인 자세는 새 모델 인물에만 적용할 수 있어요."));
       return;
     }
     applyUltimateDuoPreset(id);
-  }, [pose.figures, applyUltimateDuoPreset]);
+  }, [pose.figures, applyUltimateDuoPreset, t]);
 
   // ★내 자세: apply a saved entry by the scope it was saved with.
   const applySavedScene = useCallback((entry: SavedScene) => {
@@ -887,7 +889,7 @@ function PoseGenerator() {
     notePoseEdit();
     if (entry.scope === "figure") {
       const target = pose.figures.find((figure) => figure.id === selectedFigureId);
-      if (!target?.ultimateRigPose) { toast.info("자세를 적용할 새 모델 인물을 선택해 주세요."); return; }
+      if (!target?.ultimateRigPose) { toast.info(t("자세를 적용할 새 모델 인물을 선택해 주세요.")); return; }
       setPins((current) => withoutPins(current, [target.id]));
       updateFigure(target.id, (figure) => ({ ...figure, ultimateRigPose: structuredClone(entry.pose), position: [figure.position[0], entry.height, figure.position[2]] }));
       return;
@@ -899,7 +901,7 @@ function PoseGenerator() {
     // Scene saves made before QA-03 have no camera and keep the current view.
     const camera = savedSceneCamera(entry);
     if (camera) cameraQueue.restore(camera);
-  }, [cameraQueue, characters, notePoseEdit, pose.figures, selectedFigureId, updateFigure]);
+  }, [cameraQueue, characters, notePoseEdit, pose.figures, selectedFigureId, t, updateFigure]);
 
   // Applies a public saved pose opened from the home feed, once loaded (state declared above).
   useEffect(() => {
@@ -909,17 +911,17 @@ function PoseGenerator() {
   }, [linkedSaved, applySavedScene]);
 
   const closeSaveDialog = useCallback(() => setSaveDialog(null), []);
-  const nextSaveName = () => `내 자세 ${savedPoses.items.length + 1}`;
+  const nextSaveName = () => t("내 자세 {0}", savedPoses.items.length + 1);
   const captureThumb = useCallback(async () => thumbnailFromCapture(captureRef.current(pose.figures)?.dataUrl ?? ""), [pose.figures]);
 
   async function saveScene({ name, scope, tags, include, ...extras }: SaveSceneRequest): Promise<string | null> {
     let input: SavedSceneInput;
     if (scope === "camera") {
       const camera = cameraAccess.current?.read();
-      if (!camera) return "카메라 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.";
+      if (!camera) return t("카메라 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.");
       input = { name, tags, scope, camera };
     } else if (scope === "figure") {
-      if (!selectedFigure?.ultimateRigPose) return "저장할 새 모델 인물을 선택해 주세요.";
+      if (!selectedFigure?.ultimateRigPose) return t("저장할 새 모델 인물을 선택해 주세요.");
       input = { name, tags, scope, pose: selectedFigure.ultimateRigPose, height: selectedFigure.position[1] };
     } else {
       // The live view, so opening the scene shows the framing it was saved with.
@@ -934,8 +936,8 @@ function PoseGenerator() {
     if (failure) return failure;
     setSaveDialog(null);
     toast.success(extras.visibility && extras.visibility !== "private" && savedPoses.inAccount
-      ? "저장하고 홈 피드에 공개했어요. ★내 자세에서도 다시 불러올 수 있어요."
-      : "저장했어요. 자세 탭의 ★내 자세에서 다시 불러올 수 있어요.");
+      ? t("저장하고 홈 피드에 공개했어요. ★내 자세에서도 다시 불러올 수 있어요.")
+      : t("저장했어요. 자세 탭의 ★내 자세에서 다시 불러올 수 있어요."));
     return null;
   }
 
@@ -965,7 +967,7 @@ function PoseGenerator() {
         setCharacters((await queryClient.fetchQuery(charactersQuery)).filter((c) => !c.pending));
       }
       updateFigure(target, (figure) => ({ ...figure, characterId: created.id }));
-      toast.success(`${example.name}${hasFinalConsonant(example.name) ? "을" : "를"} 내 캐릭터에 추가하고 배정했어요.`);
+      toast.success(t("{0}{1} 내 캐릭터에 추가하고 배정했어요.", t(example.name), hasFinalConsonant(example.name) ? t("을") : t("를")));
     } catch (error) {
       toast.error(friendlyMessage(error, FRIENDLY.characterSave));
     } finally {
@@ -1000,8 +1002,8 @@ function PoseGenerator() {
     if (!selectedFigure || selectedFigure.ultimateRigPose) return;
     updateFigure(selectedFigure.id, (figure) => ({ ...figure, ultimateRigPose: createUltimateRigPose() }));
     setSelection({ figureId: selectedFigure.id, bone: null });
-    toast.info("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다.");
-  }, [selectedFigure, updateFigure]);
+    toast.info(t("새 모델로 전환했습니다. 기존 모델의 포즈 데이터는 보존됩니다."));
+  }, [selectedFigure, t, updateFigure]);
 
   const registerCapture = useCallback((fn: CaptureScene) => {
     captureRef.current = fn;
@@ -1019,7 +1021,7 @@ function PoseGenerator() {
 
   // Head badges: "피규어 1 · 카일" or "미배정".
   const figureLabels = useMemo(() => Object.fromEntries(pose.figures.map((figure, index) => [figure.id,
-    `피규어 ${index + 1} · ${figure.characterId ? (characterById.get(figure.characterId)?.name ?? "미배정") : "미배정"}`])), [pose.figures, characterById]);
+    t("피규어 {0} · {1}", index + 1, figure.characterId ? (characterById.get(figure.characterId)?.name ?? t("미배정")) : t("미배정"))])), [pose.figures, t, characterById]);
 
   // Capture raw canvas → apply lens distortion → final dataURL + 화면 배치.
   async function captureFinal(): Promise<CaptureResult> {
@@ -1054,15 +1056,15 @@ function PoseGenerator() {
   async function generate({ confirmed = false } = {}) {
     if (busy) return;
     if (authed === null) {
-      toast.info("로그인 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요.");
+      toast.info(t("로그인 상태를 확인하고 있어요. 잠시 후 다시 시도해 주세요."));
       return;
     }
     if (!authed) {
       // 로그인 이동 전 편집 중인 장면을 동기적으로 저장한다. 돌아오면 이어서 생성할지 묻는다.
       savePose(pose);
       savePendingGeneration({ provider: GENERATION_PROVIDER, extraPrompt, pose, source: sourceRef.current });
-      toast.info("AI 생성은 로그인 후 이용할 수 있어요", {
-        description: "로그인 후 이 브라우저에서 작업을 이어서 진행할 수 있어요.",
+      toast.info(t("AI 생성은 로그인 후 이용할 수 있어요"), {
+        description: t("로그인 후 이 브라우저에서 작업을 이어서 진행할 수 있어요."),
       });
       router.push("/login?next=/workshop");
       return;
@@ -1161,7 +1163,7 @@ function PoseGenerator() {
             description: FRIENDLY.quotaPose,
             duration: 10000,
             action: {
-              label: "요금제 보기",
+              label: t("요금제 보기"),
               onClick: () => router.push("/pricing"),
             },
           });
@@ -1298,27 +1300,27 @@ function PoseGenerator() {
       {!panelCollapsed && <PanelResizer width={panelWidth} onChange={changePanelWidth} />}
       <aside className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
         {panelCollapsed && <div className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
-          <Button variant="secondary" size="icon" ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
+          <Button variant="secondary" size="icon" ref={expandButton} type="button" aria-label={t("포즈 작업실 펼치기")} aria-expanded={false} title={t("포즈 작업실 펼치기")} onClick={() => togglePanel(false)}
             >
             <ChevronLeft size={18} aria-hidden="true" />
           </Button>
           <Button variant="plain" type="button" onClick={() => togglePanel(false)} tabIndex={-1} aria-hidden="true"
-            className="text-sm font-semibold tracking-tight text-[var(--muted)] [writing-mode:vertical-rl] hover:text-[var(--foreground)]">포즈 작업실</Button>
+            className="text-sm font-semibold tracking-tight text-[var(--muted)] [writing-mode:vertical-rl] hover:text-[var(--foreground)]">{t("포즈 작업실")}</Button>
         </div>}
         <div className={panelCollapsed ? "contents lg:hidden" : "contents"}>
         <div className="shrink-0 space-y-3 border-b border-[var(--border)] px-4 pb-3 pt-4">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg font-semibold tracking-tight">포즈 작업실</h1>
-            <Button variant="secondary" size="icon" ref={collapseButton} type="button" aria-label="포즈 작업실 접기" aria-expanded={true} title="접어서 화면 넓게 보기" onClick={() => togglePanel(true)}
+            <h1 className="text-lg font-semibold tracking-tight">{t("포즈 작업실")}</h1>
+            <Button variant="secondary" size="icon" ref={collapseButton} type="button" aria-label={t("포즈 작업실 접기")} aria-expanded={true} title={t("접어서 화면 넓게 보기")} onClick={() => togglePanel(true)}
               className="hidden lg:inline-flex">
               <ChevronRight size={18} aria-hidden="true" />
             </Button>
           </div>
-          <div role="tablist" aria-label="작업실 메뉴" className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
+          <div role="tablist" aria-label={t("작업실 메뉴")} className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
             {WORKSHOP_TABS.map(({ id, label }) => (
               <ChoiceButton look="tab" selected={tab === id} key={id} type="button" role="tab" id={`workshop-tab-${id}`} aria-selected={tab === id} aria-controls={`workshop-panel-${id}`} onClick={() => setTab(id)}
                 >
-                {label}
+                {t(label)}
               </ChoiceButton>
             ))}
           </div>
@@ -1331,7 +1333,7 @@ function PoseGenerator() {
           </section>
           <section role="tabpanel" id="workshop-panel-pose" aria-labelledby="workshop-tab-pose" hidden={tab !== "pose"}>
             <Button variant="secondary" type="button" className="mb-4 w-full" onClick={() => setSaveDialog("scene")}>
-              <Save /> 지금 자세 저장 <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-2 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
+              <Save /> {t("지금 자세 저장")} <kbd className="ml-1 rounded border border-[var(--border)] bg-[var(--background)] px-2 text-[10px] font-normal text-[var(--muted)]">Ctrl+S</kbd>
             </Button>
             <PoseTab
               canApplySingle={!!selectedFigure?.ultimateRigPose}
@@ -1346,7 +1348,7 @@ function PoseGenerator() {
                 {pose.figures.length >= 2 && !pose.figures.some((figure) => figure.ultimateRigPose) && <DuoPresetsPanel figureCount={pose.figures.length} onApply={applyDuoPreset} />}
               </div> : undefined}
             />
-            <Button variant="secondary" type="button" className="mt-4 w-full" onClick={downloadCapture}><Camera /> 캔버스 캡처</Button>
+            <Button variant="secondary" type="button" className="mt-4 w-full" onClick={downloadCapture}><Camera /> {t("캔버스 캡처")}</Button>
           </section>
           <section role="tabpanel" id="workshop-panel-adjust" aria-labelledby="workshop-tab-adjust" hidden={tab !== "adjust"}>
             <AdjustTab
@@ -1370,7 +1372,7 @@ function PoseGenerator() {
                 ikDragging,
                 onChange: changeSelectedRigPose,
                 clipboard: poseClipboard,
-                onCopy: (copied) => { setPoseClipboard(copied); toast.success("포즈를 복사했어요", { description: "다른 인물을 골라 붙여넣을 수 있어요." }); },
+                onCopy: (copied) => { setPoseClipboard(copied); toast.success(t("포즈를 복사했어요"), { description: t("다른 인물을 골라 붙여넣을 수 있어요.") }); },
                 gizmo,
                 link: overlayLink,
                 pins: selectedFigureId ? pins[selectedFigureId] : undefined,
@@ -1407,11 +1409,11 @@ function PoseGenerator() {
           usage={<>
             {authed && !demo && <HourlyUsage kind="generation" />}
             {(demo || authed === false || (!quotaUnlimited && quotaLeft !== null)) && (
-              <p>{demo ? "시연 모드 — 크레딧 차감 없음" : authed === false ? `가입하면 무료 ${policy.freeGenerations}회 · 쓴 만큼 ${policy.freeReturnHours}시간 뒤 다시 채워져요` : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 ${quota.free}회 남음 · 쓴 만큼 ${returnHours(quota)}시간 뒤 다시 채워져요` : `남은 생성 ${quotaLeft}회 · 1회 ${quota?.cost ?? 20}크레딧`}</p>
+              <p>{demo ? t("시연 모드 — 크레딧 차감 없음") : authed === false ? t("가입하면 무료 {0}회 · 쓴 만큼 {1}시간 뒤 다시 채워져요", policy.freeGenerations, policy.freeReturnHours) : quota && (quota.plan.kind === "free" || quota.paid === 0) ? t("무료 생성 {0}회 남음 · 쓴 만큼 {1}시간 뒤 다시 채워져요", quota.free, returnHours(quota)) : t("남은 생성 {0}회 · 1회 {1}크레딧", quotaLeft, quota?.cost ?? 20)}</p>
             )}
           </>}
           extra={authed && !demo && !quotaUnlimited && quotaLeft === 0 ? (
-            <ButtonLink href="/pricing" variant="secondary" className="w-full"><CreditCard /> 이용권 보기</ButtonLink>
+            <ButtonLink href="/pricing" variant="secondary" className="w-full"><CreditCard /> {t("이용권 보기")}</ButtonLink>
           ) : null}
           onGenerate={() => void generate()}
           onRetry={() => { track("generation_retry_requested", { kind: "pose" }); void generate(); }}
@@ -1421,28 +1423,28 @@ function PoseGenerator() {
       </div>
       {(requesting || requestFailure || (generation.active && !generation.active.hidden)) && (
         <BusyOverlay
-          title="이미지를 만들고 있어요"
-          detail={generation.phase === "processing" ? "AI가 그림을 그리고 있어요" : generating ? "순서를 기다리고 있어요" : "장면을 준비하고 있어요"}
-          expected="보통 1~2분"
+          title={t("이미지를 만들고 있어요")}
+          detail={generation.phase === "processing" ? t("AI가 그림을 그리고 있어요") : generating ? t("순서를 기다리고 있어요") : t("장면을 준비하고 있어요")}
+          expected={t("보통 1~2분")}
           finish={requesting ? null : requestFailure ? {
             tone: "failed",
-            title: "이미지를 만들지 못했어요",
+            title: t("이미지를 만들지 못했어요"),
             message: requestFailure,
-            action: <Button type="button" variant="secondary" onClick={() => setRequestFailure(null)}>확인</Button>,
+            action: <Button type="button" variant="secondary" onClick={() => setRequestFailure(null)}>{t("확인")}</Button>,
           } : generation.phase === "done" && generation.result ? {
             tone: "done",
-            title: "이미지가 완성됐어요!",
-            action: <Button type="button" onClick={() => { showResult(generation.result!); generation.dismiss(); }}>결과 보러 가기</Button>,
+            title: t("이미지가 완성됐어요!"),
+            action: <Button type="button" onClick={() => { showResult(generation.result!); generation.dismiss(); }}>{t("결과 보러 가기")}</Button>,
           } : generation.phase === "failed" ? {
             tone: "failed",
-            title: "이미지를 만들지 못했어요",
+            title: t("이미지를 만들지 못했어요"),
             message: generation.failure ?? undefined,
-            action: <Button type="button" variant="secondary" onClick={generation.dismiss}>확인</Button>,
+            action: <Button type="button" variant="secondary" onClick={generation.dismiss}>{t("확인")}</Button>,
           } : generation.stillRunning ? {
             tone: "done",
-            title: "아직 만들고 있어요",
-            message: "평소보다 오래 걸리고 있어요. 장면으로 돌아가 있어도 완성되면 알려 드릴게요.",
-            action: <Button type="button" variant="secondary" onClick={generation.hide}>장면으로 돌아가기</Button>,
+            title: t("아직 만들고 있어요"),
+            message: t("평소보다 오래 걸리고 있어요. 장면으로 돌아가 있어도 완성되면 알려 드릴게요."),
+            action: <Button type="button" variant="secondary" onClick={generation.hide}>{t("장면으로 돌아가기")}</Button>,
           } : null}
         />
       )}
@@ -1450,7 +1452,7 @@ function PoseGenerator() {
         inAccount={savedPoses.inAccount} collections={savedPoses.collections} results={myResults} captureThumb={captureThumb} onSave={saveScene} onClose={closeSaveDialog} />}
       <ResumeGenerationDialog
         open={resumeOffer}
-        usage={demo ? "시연 모드라 크레딧이 차감되지 않아요." : quotaUnlimited ? null : quota && (quota.plan.kind === "free" || quota.paid === 0) ? `무료 생성 1회가 쓰여요 · 지금 ${quota.free}회 남음` : quota ? `1회 ${quota.cost}크레딧이 쓰여요 · 남은 생성 ${quotaLeft}회` : "생성하면 이용 횟수 1회가 쓰여요."}
+        usage={demo ? t("시연 모드라 크레딧이 차감되지 않아요.") : quotaUnlimited ? null : quota && (quota.plan.kind === "free" || quota.paid === 0) ? t("무료 생성 1회가 쓰여요 · 지금 {0}회 남음", quota.free) : quota ? t("1회 {0}크레딧이 쓰여요 · 남은 생성 {1}회", quota.cost, quotaLeft) : t("생성하면 이용 횟수 1회가 쓰여요.")}
         onConfirm={() => { setResumeOffer(false); void generate({ confirmed: true }); }}
         onClose={() => setResumeOffer(false)}
       />

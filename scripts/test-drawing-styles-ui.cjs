@@ -71,7 +71,7 @@ async function run(browser, width, height) {
   assert.equal(await page.getByRole("radiogroup", { name: "그림체" }).locator('[aria-checked="true"]').count(), 1);
   await mine.scrollIntoViewIfNeeded();
   await shot("workshop");
-  await page.waitForTimeout(500);
+  await page.waitForFunction((styleId) => Object.entries(localStorage).some(([key, value]) => key.includes("pose") && value.includes(styleId)), id(1));
   assert.match(await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key]) => key.includes("pose")))), new RegExp(id(1)), "kept with the scene");
   await page.getByRole("radio", { name: /느와르/ }).click();
   await checked(await mine.elementHandle(), "false");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useState, type ReactNode } from "react";
 import { Camera, Frame, Lightbulb } from "lucide-react";
 import { FigureControls, type EditMode } from "@/components/pose-editor/figure-controls";
@@ -49,23 +50,24 @@ export function AdjustTab({
   pose, selectedFigure, figureLabels, onSelectFigure, onTransformFigure, onScaleChange, onHeightChange, onResetPlacement,
   editMode, onEditModeChange, onConvertFigure, onSceneChange, capture, mannequin, debug,
 }: Props) {
+  const t = useT();
   const [inner, setInner] = useState<InnerTab>("mannequin");
   const selectedFigureId = selectedFigure?.id ?? null;
   return <div className="space-y-4">
     {debug}
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="편집할 인물">
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("편집할 인물")}>
       {pose.figures.map((figure, index) => (
         <ChoiceButton look="chip" selected={figure.id === selectedFigureId} key={figure.id} type="button" role="radio" aria-checked={figure.id === selectedFigureId} onClick={() => onSelectFigure(figure.id)}
           >
-          {figureLabels[figure.id] ?? `피규어 ${index + 1}`}
+          {figureLabels[figure.id] ?? t("피규어 {0}", index + 1)}
         </ChoiceButton>
       ))}
     </div>
-    <div role="tablist" aria-label="세부조정 메뉴" className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
+    <div role="tablist" aria-label={t("세부조정 메뉴")} className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--surface-2)] p-1">
       {INNER_TABS.map(({ id, label }) => (
         <ChoiceButton look="tab" selected={inner === id} key={id} type="button" role="tab" id={`adjust-tab-${id}`} aria-selected={inner === id} aria-controls={`adjust-panel-${id}`} onClick={() => setInner(id)}
           >
-          {label}
+          {t(label)}
         </ChoiceButton>
       ))}
     </div>
@@ -73,13 +75,13 @@ export function AdjustTab({
       {selectedFigure?.ultimateRigPose
         ? <MannequinPanel pose={selectedFigure.ultimateRigPose} {...mannequin} />
         : <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-xs">
-          <p className="text-[var(--muted)]">이 인물은 이전 모델이라 바디맵과 관절 카드를 쓸 수 없어요. 새 모델로 바꾸면 쓸 수 있어요.</p>
-          {selectedFigure && <Button variant="secondary" size="sm" type="button"  onClick={onConvertFigure}>선택 인물을 새 모델로 전환</Button>}
+          <p className="text-[var(--muted)]">{t("이 인물은 이전 모델이라 바디맵과 관절 카드를 쓸 수 없어요. 새 모델로 바꾸면 쓸 수 있어요.")}</p>
+          {selectedFigure && <Button variant="secondary" size="sm" type="button"  onClick={onConvertFigure}>{t("선택 인물을 새 모델로 전환")}</Button>}
         </div>}
     </section>
     <section role="tabpanel" id="adjust-panel-camera" aria-labelledby="adjust-tab-camera" hidden={inner !== "camera"} className="space-y-5">
-      <section aria-label="인물 배치" className="space-y-3">
-        <h2 className="text-sm font-semibold">인물 배치</h2>
+      <section aria-label={t("인물 배치")} className="space-y-3">
+        <h2 className="text-sm font-semibold">{t("인물 배치")}</h2>
         {selectedFigure?.ultimateRigPose ? <UltimateFigureControls
           figure={selectedFigure}
           onTransform={(patch) => onTransformFigure(selectedFigure.id, patch)}
@@ -94,22 +96,22 @@ export function AdjustTab({
           onResetPlacement={onResetPlacement}
         />}
       </section>
-      <section aria-label="렌즈 왜곡" className="space-y-2">
-        <h2 className="flex items-center gap-1 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> 렌즈 왜곡</h2>
+      <section aria-label={t("렌즈 왜곡")} className="space-y-2">
+        <h2 className="flex items-center gap-1 text-sm font-semibold"><Camera size={15} aria-hidden="true" /> {t("렌즈 왜곡")}</h2>
         <DistortionPanel value={pose.distortion} onChange={(distortion) => onSceneChange({ distortion })} capture={capture} />
       </section>
-      <section aria-label="비율" className="space-y-2">
-        <h2 className="flex items-center gap-1 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> 비율</h2>
+      <section aria-label={t("비율")} className="space-y-2">
+        <h2 className="flex items-center gap-1 text-sm font-semibold"><Frame size={15} aria-hidden="true" /> {t("비율")}</h2>
         <CanvasSizeSelector value={pose.aspect} onChange={(aspect: CanvasAspect) => onSceneChange({ aspect })} />
       </section>
-      <section aria-label="조명" className="space-y-2">
-        <h2 className="flex items-center gap-1 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> 조명</h2>
+      <section aria-label={t("조명")} className="space-y-2">
+        <h2 className="flex items-center gap-1 text-sm font-semibold"><Lightbulb size={15} aria-hidden="true" /> {t("조명")}</h2>
         <LightPresets light={pose.light2d} disabled={pose.renderMode === "sketch"} onChange={(light2d) => onSceneChange({ light2d })} />
         <LightPad2D
           light={pose.light2d}
           onChange={(light2d) => onSceneChange({ light2d })}
           disabled={pose.renderMode === "sketch"}
-          disabledNote="선화에서는 조명이 결과물에 적용되지 않아요. 아래 그림 설정에서 흑백이나 컬러를 고르면 적용돼요."
+          disabledNote={t("선화에서는 조명이 결과물에 적용되지 않아요. 아래 그림 설정에서 흑백이나 컬러를 고르면 적용돼요.")}
         />
       </section>
     </section>

@@ -1,7 +1,9 @@
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { CharacterWithUrls } from "@/types/character";
 
 export function CharacterCard({ c }: { c: CharacterWithUrls }) {
+  const t = useT();
   const img = c.thumb_url ?? c.ref_url;
   return (
     <Link
@@ -16,7 +18,7 @@ export function CharacterCard({ c }: { c: CharacterWithUrls }) {
             alt={c.name}
             className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-[1.02]"
           />
-        ) : <p className="absolute inset-0 flex items-center justify-center text-xs text-[var(--muted)]">{c.pending ? "그리는 중이에요" : "그림을 불러오지 못했어요"}</p>}
+        ) : <p className="absolute inset-0 flex items-center justify-center text-xs text-[var(--muted)]">{c.pending ? t("그리는 중이에요") : t("그림을 불러오지 못했어요")}</p>}
       </div>
       <div className="space-y-1 p-3">
         <div className="truncate text-sm font-medium">{c.name}</div>

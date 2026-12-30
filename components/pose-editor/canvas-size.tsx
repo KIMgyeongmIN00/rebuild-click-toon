@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { CANVAS_SIZES, CanvasAspect } from "@/types/pose";
 import { ChoiceButton } from "@/components/ui/choice-button";
 
@@ -9,6 +10,7 @@ export function CanvasSizeSelector({
   value: CanvasAspect;
   onChange: (next: CanvasAspect) => void;
 }) {
+  const t = useT();
   const entries = Object.entries(CANVAS_SIZES) as [
     CanvasAspect,
     (typeof CANVAS_SIZES)[CanvasAspect],
@@ -17,7 +19,7 @@ export function CanvasSizeSelector({
   return (
     <div className="space-y-2">
       <div className="text-[10px] uppercase text-[var(--muted)]">
-        캔버스 크기 (출력 비율)
+        {t("캔버스 크기 (출력 비율)")}
       </div>
       <div className="grid grid-cols-5 gap-1">
         {entries.map(([aspect, dim]) => {
@@ -32,7 +34,7 @@ export function CanvasSizeSelector({
               type="button"
               aria-pressed={active}
               onClick={() => onChange(aspect)}
-              title={`${dim.label} · ${dim.w}×${dim.h}`}
+              title={`${t(dim.label)} · ${dim.w}×${dim.h}`}
               className="flex-col px-1"
             >
               <span className="flex h-7 w-7 items-center justify-center">

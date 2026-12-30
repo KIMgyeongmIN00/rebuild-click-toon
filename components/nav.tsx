@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { balanceLabel } from "@/lib/quota";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -24,6 +25,7 @@ const TABS = [
 
 
 export function Nav() {
+  const t = useT();
   const pathname = usePathname();
   // Shared cache: moving between pages no longer re-asks for the session and credits.
   const hydrated = useHydrated();
@@ -45,13 +47,13 @@ export function Nav() {
       <MobileNav tabs={tabs} />
       <Link
         href="/"
-        aria-label="클릭툰 홈"
+        aria-label={t("클릭툰 홈")}
         className="w-28 shrink-0 pt-2 mix-blend-multiply md:w-32"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- already cut to the size it is shown at (3x) */}
         <img src="/brand/clicktoon-logo-nav.webp" alt="" width={1880} height={730} className="block h-auto w-full" />
       </Link>
-      <nav aria-label="주 메뉴" className="hidden shrink-0 items-center gap-1 text-sm md:flex">
+      <nav aria-label={t("주 메뉴")} className="hidden shrink-0 items-center gap-1 text-sm md:flex">
         {tabs.map(({ href, label, hint, icon: Icon, active }) => (
           <Link
             key={href}
@@ -67,10 +69,10 @@ export function Nav() {
             ].join(" ")}
           >
             <Icon size={15} />
-            {label}
+            {t(label)}
             <span role="tooltip" id={`nav-hint-${href.slice(1) || "home"}`}
               className="pointer-events-none invisible absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded-md bg-[var(--foreground)] px-3 py-2 text-xs font-normal text-[var(--on-dark)] opacity-0 shadow-md transition-opacity pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
-              {hint}
+              {t(hint)}
             </span>
           </Link>
         ))}
@@ -78,27 +80,27 @@ export function Nav() {
       <div className="ml-auto flex min-w-0 items-center gap-2 overflow-x-auto">
         {demo && (
           <span
-            title="시연 모드 — 실제 AI 호출 없이 지정 이미지로 생성을 흉내냅니다"
+            title={t("시연 모드 — 실제 AI 호출 없이 지정 이미지로 생성을 흉내냅니다")}
             className="flex shrink-0 items-center gap-1 rounded-md border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-3 py-2 text-xs text-[var(--warning)]"
           >
             <Clapperboard size={14} />
-            <span className="whitespace-nowrap font-medium">시연 모드</span>
+            <span className="whitespace-nowrap font-medium">{t("시연 모드")}</span>
           </span>
         )}
         {authed && (quota || demo) && (
           <ButtonLink variant="outline" size="sm"
             href="/me?tab=credits"
-            title="그림 1장을 만들 때마다 1회를 써요"
+            title={t("그림 1장을 만들 때마다 1회를 써요")}
             className="shrink-0 gap-1 bg-[var(--surface)] font-normal max-[374px]:hidden"
           >
             <Gift size={14} className="text-[var(--accent)]" />
             <span className="whitespace-nowrap tabular-nums text-[var(--muted)]">
               {demo ? (
-                <b className="text-[var(--foreground)]">시연 모드 · 차감 없음</b>
+                <b className="text-[var(--foreground)]">{t("시연 모드 · 차감 없음")}</b>
               ) : quota?.unlimited ? (
-                <b className="text-[var(--foreground)]">{quota.plan.name} · 무제한</b>
+                <b className="text-[var(--foreground)]">{t("{0} · 무제한", t(quota.plan.name))}</b>
               ) : (
-                <b className="text-[var(--foreground)]">{balanceLabel(quota!)}</b>
+                <b className="text-[var(--foreground)]">{t(balanceLabel(quota!))}</b>
               )}
             </span>
           </ButtonLink>

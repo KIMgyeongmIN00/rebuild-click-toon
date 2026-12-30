@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
+import type { Translate } from "@/lib/i18n/translate";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import * as THREE from "three";
 import type { FigureTransformPatch, SceneFrame } from "@/components/pose-editor/scene";
@@ -131,7 +133,7 @@ type Props = {
   children: ReactNode;
 };
 
-const limbWord = (effector: UltimateEffector) => effector.startsWith("wrist") ? "팔" : "다리";
+const limbWord = (t: Translate, effector: UltimateEffector) => effector.startsWith("wrist") ? t("팔") : t("다리");
 const bone = (root: THREE.Object3D, id: UltimateJointId) => root.getObjectByName(ULTIMATE_JOINTS[id].node) ?? null;
 /** The figure's model and its grounding hook (set by `UltimateRigFigure` on its body group). */
 function bodyOf(root: THREE.Object3D): { model: THREE.Object3D; reground: () => void } | null {
@@ -157,6 +159,7 @@ function bodyOf(root: THREE.Object3D): { model: THREE.Object3D; reground: () => 
  * pin; a limb whose own joints changed (its card, rings, tools) moves its pin instead.
  */
 export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransformFigure, active, showPoints, showFingerPoints, canDrag, ik, limitJoints, moveMode, pins, onPinsChange, onReachMiss, onPointActive, link, children }: Props) {
+  const t = useT();
   const narrow = useNarrow();
   const ultimate = pose.figures.filter((figure) => figure.ultimateRigPose);
   // The selected figure; with nothing selected, the only new-rig figure (a 2-person scene waits for a pick).
@@ -280,8 +283,8 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       target.current = drag.missed && aim ? { end: aim.position.clone(), effector: drag.missed } : null;
     }
     body?.reground();
-    state.current.onReachMiss(drag.missed ? limbWord(drag.missed) : null);
-  }, []);
+    state.current.onReachMiss(drag.missed ? limbWord(t, drag.missed) : null);
+  }, [t]);
 
   /** Hands a finished drag to the page: the changed joints, the hips' placement, moved pins. One state update, one undo step. */
   const commit = useCallback((drag: Drag, root: THREE.Object3D, id: UltimateJointId) => {
@@ -565,7 +568,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       if (hovered.current) dotRefs.current.get(hovered.current)?.removeAttribute("data-hover");
       hovered.current = id;
       if (id) dotRefs.current.get(id)?.setAttribute("data-hover", "");
-      if (tip.current) tip.current.textContent = dot ? `${jointDisplayName(dot.id)} · ${dot.draggable ? `끌어서 ${dot.id === "root" ? "몸 전체 " : ""}옮기기 · 눌러서 선택` : "눌러서 선택"}` : "";
+      if (tip.current) tip.current.textContent = dot ? `${t(jointDisplayName(dot.id))} · ${dot.draggable ? t("끌어서 {0}옮기기 · 눌러서 선택", dot.id === "root" ? t("몸 전체 ") : "") : t("눌러서 선택")}` : "";
       placeTip(tip.current, id ? screen.current.get(id) : undefined);
       state.current.onPointActive(!!id || axis !== null);
     };
@@ -714,7 +717,7 @@ export function JointOverlay({ pose, selection, onSelect, onRotateBone, onTransf
       element.removeEventListener("click", onClick, true);
       element.removeEventListener("pointerleave", onLeave);
     };
-  }, [apply, commit, startDrag]);
+  }, [apply, commit, startDrag, t]);
 
   // Going inactive mid-gesture (result view, figure removed) ends the drag where it is and drops the hover hint.
   useEffect(() => {
@@ -774,10 +777,11 @@ function sceneShows(root: THREE.Object3D, joints: Partial<Record<UltimateJointId
 
 /** One W arrow (line, head, axis letter); the overlay writes its geometry every frame. */
 function AxisArrow({ axis, ref }: { axis: 0 | 1 | 2; ref: Ref<SVGGElement> }) {
+  const t = useT();
   return <g ref={ref} data-axis-arrow={AXIS_NAME[axis]} visibility="hidden" className="group/arrow" color={AXIS_COLOR[axis]}>
     <line stroke="currentColor" strokeLinecap="round" className="[stroke-width:3] group-data-[hover]/arrow:[stroke-width:5]" />
     <polygon fill="currentColor" stroke="white" strokeWidth={1} strokeLinejoin="round" />
-    <text fill="currentColor" fontSize={11} fontWeight={600} textAnchor="middle" stroke="white" strokeWidth={3} paintOrder="stroke">{AXIS_NAME[axis]}</text>
+    <text fill="currentColor" fontSize={11} fontWeight={600} textAnchor="middle" stroke="white" strokeWidth={3} paintOrder="stroke">{t(AXIS_NAME[axis])}</text>
   </g>;
 }
 

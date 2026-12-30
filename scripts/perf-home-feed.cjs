@@ -107,7 +107,7 @@ const readCards = () => [...document.querySelectorAll('#feed li')].filter((card)
 async function feedRun(browser, origin, preset, total, pictures) {
   const items = syntheticItems(total, pictures);
   const log = { api: [], otherApi: [], blocked: 0 };
-  const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: "ko-KR", ...PRESETS[preset], serviceWorkers: 'block' });
   await route(context, origin, items, log);
   const page = await context.newPage();
   await page.addInitScript(vitalsScript);
@@ -153,7 +153,7 @@ async function feedRun(browser, origin, preset, total, pictures) {
 async function freshnessRun(browser, origin, pictures) {
   const items = syntheticItems(24, pictures);
   const log = { api: [], otherApi: [], blocked: 0 };
-  const context = await browser.newContext({ ...PRESETS.desktop, serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: "ko-KR", ...PRESETS.desktop, serviceWorkers: 'block' });
   await route(context, origin, items, log);
   const page = await context.newPage();
   await page.clock.install();
@@ -186,7 +186,7 @@ const STORAGE_KEY = 'clicktoon:pose:ultimate:last:v2';
 const FIXTURE_ID = '11111111-2222-4333-8444-555555555555';
 
 async function workshopRun(browser, origin, preset, mode, original, network) {
-  const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block', acceptDownloads: true });
+  const context = await browser.newContext({ locale: "ko-KR", ...PRESETS[preset], serviceWorkers: 'block', acceptDownloads: true });
   await context.addInitScript(() => { localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   let scene = null;
   if (mode !== 'empty') {
@@ -319,7 +319,7 @@ async function main() {
     if (only.includes('feed')) for (const preset of Object.keys(PRESETS)) for (const total of [0, 24, 48, 60]) for (let run = 1; run <= runs; run++) save(`feed-${preset}-${total}-${run}`, await feedRun(browser, origin, preset, total, pictures));
     if (only.includes('freshness')) for (let run = 1; run <= runs; run++) save(`freshness-${run}`, await freshnessRun(browser, origin, pictures));
     if (only.includes('workshop')) {
-      const seed = await browser.newContext({ ...PRESETS.desktop });
+      const seed = await browser.newContext({ locale: "ko-KR", ...PRESETS.desktop });
       const page = await seed.newPage();
       await seed.route('**/*', (request) => new URL(request.request().url()).origin === origin ? request.continue() : request.abort());
       await page.goto(`${origin}/workshop`, { waitUntil: 'load', timeout: 60000 });

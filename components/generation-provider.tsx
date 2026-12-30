@@ -1,9 +1,10 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { invalidateAfterGeneration, queryKeys } from "@/lib/data/queries";
 import { FRIENDLY, FriendlyError, friendlyGenerationFailure, friendlyResponseError } from "@/lib/ui/friendly-error";
 
@@ -56,6 +57,7 @@ function writeStored(value: Tracked | null) {
 type Row = { generation?: { status?: string; error_message?: string | null }; result_url?: string; retryRootId?: unknown; retryRemaining?: unknown };
 
 export function GenerationProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const client = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -130,9 +132,9 @@ export function GenerationProvider({ children }: { children: ReactNode }) {
     if (watching) return;
     const open = () => { show(); router.push("/workshop"); };
     // Stays until acted on, so a finished image is not missed.
-    if (phase === "done") toast.success("이미지가 완성됐어요!", { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: "결과 보기", onClick: open } });
-    else toast.error(failure ?? FRIENDLY.busy, { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: "확인", onClick: dismiss } });
-  }, [active, phase, pathname, client, router, show, dismiss, failure]);
+    if (phase === "done") toast.success(t("이미지가 완성됐어요!"), { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: t("결과 보기"), onClick: open } });
+    else toast.error(failure ?? FRIENDLY.busy, { id: `generation-${active.id}`, duration: Infinity, closeButton: true, action: { label: t("확인"), onClick: dismiss } });
+  }, [active, phase, pathname, client, router, show, dismiss, failure, t]);
 
   const value = useMemo<GenerationState>(() => ({ active, phase, stillRunning, result, failure, start, hide, show, dismiss }),
     [active, phase, stillRunning, result, failure, start, hide, show, dismiss]);

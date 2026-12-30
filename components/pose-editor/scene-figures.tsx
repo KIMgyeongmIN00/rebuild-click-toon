@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { Plus, X } from "lucide-react";
 import { CharacterWithUrls } from "@/types/character";
 import { Figure, MAX_FIGURES } from "@/types/pose";
@@ -26,13 +27,14 @@ export function SceneFigures({
   onAddFigure: () => void;
   onRemoveFigure: (figureId: string) => void;
 }) {
+  const t = useT();
   const byId = new Map(characters.map((c) => [c.id, c]));
   const canAdd = figures.length < MAX_FIGURES;
   const canRemove = figures.length > 1;
 
   return (
     <div className="space-y-2">
-      <div className="text-[10px] uppercase text-[var(--muted)]">장면 구성 · {figures.length}/{MAX_FIGURES}</div>
+      <div className="text-[10px] uppercase text-[var(--muted)]">{t("장면 구성 · {0}/{1}", figures.length, MAX_FIGURES)}</div>
       <ul className="grid grid-cols-3 gap-2">
         {figures.map((figure, index) => {
           const character = figure.characterId ? byId.get(figure.characterId) : null;
@@ -48,11 +50,11 @@ export function SceneFigures({
                     ? <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-full w-full object-cover object-[50%_10%]" />
                     : <span className="text-xl font-semibold text-[var(--muted)]" aria-hidden="true">?</span>}
                 </span>
-                <span className="text-[10px] text-[var(--muted)]">피규어 {index + 1}</span>
-                <span className="w-full truncate text-xs font-medium">{character?.name ?? "미배정"}</span>
+                <span className="text-[10px] text-[var(--muted)]">{t("피규어 {0}", index + 1)}</span>
+                <span className="w-full truncate text-xs font-medium">{character?.name ?? t("미배정")}</span>
               </ChoiceButton>
               {canRemove && (
-                <Button variant="float" size="iconSm" type="button" onClick={() => onRemoveFigure(figure.id)} aria-label={`피규어 ${index + 1} 빼기`} title="장면에서 빼기"
+                <Button variant="float" size="iconSm" type="button" onClick={() => onRemoveFigure(figure.id)} aria-label={t("피규어 {0} 빼기", index + 1)} title={t("장면에서 빼기")}
                   className="absolute right-1 top-1 hover:text-[var(--danger)]">
                   <X size={12} />
                 </Button>
@@ -64,7 +66,7 @@ export function SceneFigures({
           <li>
             <Button variant="plain" type="button" onClick={onAddFigure}
               className="flex aspect-[1/1.32] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--border)] text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
-              <Plus size={18} aria-hidden="true" /> 인물 추가
+              <Plus size={18} aria-hidden="true" /> {t("인물 추가")}
             </Button>
           </li>
         )}

@@ -13,10 +13,11 @@ const quota = { plan: { id: "free", name: "무료", kind: "free", dailyFreeCredi
 
 /**
  * `api(path, request)` returns what route.fulfill takes, or null for a 401. `signedIn: false` opens it as a visitor.
+ * `locale` is the browser's language; the screens follow it until a language is chosen.
  */
-async function openPage(browser, { viewport, api, signedIn = true, init, initArg }) {
+async function openPage(browser, { viewport, api, signedIn = true, init, initArg, locale = "ko-KR" }) {
   const mobile = viewport.width < 500;
-  const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+  const context = await browser.newContext({ locale, viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
   const cookie = `sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0]}-auth-token=base64-${encode(session)}; path=/`;
   // Set in the page, so the server never sees (or clears) the made-up session.
   if (signedIn) await context.addInitScript((value) => { document.cookie = value; }, cookie);

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export function AccordionSection({
   forceOpen?: boolean;
   children: ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(defaultOpen);
   const isOpen = forceOpen || open;
   return (
@@ -31,7 +33,7 @@ export function AccordionSection({
       >
         <span className="shrink-0 text-[var(--accent)]">{icon}</span>
         <span className="text-sm font-medium text-[var(--foreground)]">
-          {title}
+          {t(title)}
         </span>
         {badge ? (
           <span className="max-w-[40%] truncate rounded bg-[var(--accent)]/15 px-2 py-1 text-[10px] text-[var(--accent)]">

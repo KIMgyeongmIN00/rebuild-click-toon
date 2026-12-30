@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import { DistortionType, PoseState } from "@/types/pose";
 import { DISTORTIONS, applyDistortion } from "@/lib/distortion";
@@ -16,6 +17,7 @@ export function DistortionPanel({
   // Raw (undistorted) canvas capture; used to build the live preview.
   capture: () => string;
 }) {
+  const t = useT();
   const [preview, setPreview] = useState<string | null>(null);
   const lastRaw = useRef<string>("");
   const busy = useRef(false);
@@ -62,8 +64,8 @@ export function DistortionPanel({
   return (
     <div className="space-y-3 py-2">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">카메라 왜곡</div>
-        <div className="text-[10px] text-[var(--muted)]">캡처 시 적용</div>
+        <div className="text-sm font-medium">{t("카메라 왜곡")}</div>
+        <div className="text-[10px] text-[var(--muted)]">{t("캡처 시 적용")}</div>
       </div>
 
       <div className="grid grid-cols-3 gap-1">
@@ -74,13 +76,13 @@ export function DistortionPanel({
               key={d.id}
               type="button"
               aria-pressed={active}
-              title={d.hint}
+              title={t(d.hint)}
               onClick={() =>
                 onChange({ ...value, type: d.id as DistortionType })
               }
 
             >
-              {d.label}
+              {t(d.label)}
             </ChoiceButton>
           );
         })}
@@ -89,7 +91,7 @@ export function DistortionPanel({
       {value.type !== "none" && (
         <div>
           <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="text-[var(--muted)]">강도</span>
+            <span className="text-[var(--muted)]">{t("강도")}</span>
             <span className="tabular-nums">
               {Math.round(value.strength * 100)}%
             </span>
@@ -114,19 +116,18 @@ export function DistortionPanel({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={preview}
-              alt="왜곡 미리보기"
+              alt={t("왜곡 미리보기")}
               className="block w-full"
             />
           ) : (
             <div className="flex h-24 items-center justify-center text-[10px] text-[var(--muted)]">
-              미리보기 생성 중…
+              {t("미리보기 생성 중…")}
             </div>
           )}
         </div>
       )}
       <p className="text-[10px] leading-relaxed text-[var(--muted)]">
-        선택한 왜곡은 그림 만들기·캔버스 캡처 결과물에 그대로 적용됩니다. 편집
-        화면(좌측)에는 적용되지 않아 조작이 편합니다.
+        {t("선택한 왜곡은 그림 만들기·캔버스 캡처 결과물에 그대로 적용됩니다. 편집 화면(좌측)에는 적용되지 않아 조작이 편합니다.")}
       </p>
     </div>
   );

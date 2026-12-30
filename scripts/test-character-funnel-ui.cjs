@@ -22,7 +22,7 @@ const quota = { plan: { id: "free", name: "무료", kind: "free", dailyFreeCredi
 
 async function open(browser, viewport, signedIn) {
   const mobile = viewport.width < 500;
-  const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+  const context = await browser.newContext({ locale: "ko-KR", viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
   // Set in the page, so the server never sees (or clears) the made-up session.
   if (signedIn) await context.addInitScript((value) => { document.cookie = value; }, cookie);
   await context.addInitScript(() => localStorage.setItem("clicktoon:cookie-consent", "denied"));

@@ -1,8 +1,10 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
+import type { Translate } from "@/lib/i18n/translate";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { RefreshCw } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,23 +51,25 @@ const SUMMARY: { label: string; keys: CreationKey[] }[] = [
   { label: "머리·얼굴", keys: ["hair", "hairColor", "face"] }, { label: "의상", keys: ["outfit"] }, { label: "소품", keys: ["props"] }, { label: "분위기", keys: ["mood"] },
 ];
 
-const pictures = (files: File[]) => files.length ? `이미지 ${files.length}장` : "";
+const pictures = (t: Translate, files: File[]) => files.length ? t("이미지 {0}장", files.length) : "";
 
 function Summary({ creation, images, styleName }: { creation: Creation; images: Images; styleName: string }) {
-  const rows = [...SUMMARY.map(({ label, keys }) => ({ label, text: keys.map((key) => { const text = valuesOf(creation, key).join(", "); return text && key === "height" ? `키 ${text}` : text; }).filter(Boolean).join(" · ") })), { label: "그림체", text: styleName || pictures(images.style) }, { label: "참고 이미지", text: pictures([...images.outfit, ...images.mood]) }];
+  const t = useT();
+  const rows = [...SUMMARY.map(({ label, keys }) => ({ label, text: keys.map((key) => { const text = valuesOf(creation, key).map((value) => t(value)).join(", "); return text && key === "height" ? t("키 {0}", text) : text; }).filter(Boolean).join(" · ") })), { label: t("그림체"), text: styleName || pictures(t, images.style) }, { label: t("참고 이미지"), text: pictures(t, [...images.outfit, ...images.mood]) }];
   return (
     <>
       <dl className="space-y-2 text-xs">
         {rows.map(({ label, text }) => (
-          <div key={label} className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-[var(--muted)]">{label}</dt><dd className={text ? "min-w-0 break-words font-medium" : "text-[var(--muted)]"}>{text || "아직 안 골랐어요"}</dd></div>
+          <div key={label} className="grid grid-cols-[5rem_1fr] gap-2"><dt className="text-[var(--muted)]">{t(label)}</dt><dd className={text ? "min-w-0 break-words font-medium" : "text-[var(--muted)]"}>{t(text) || t("아직 안 골랐어요")}</dd></div>
         ))}
       </dl>
-      <p className="mt-3 border-t border-[var(--border)] pt-3 text-[11px] text-[var(--muted)]">고른 내용은 단계를 눌러 언제든 바꿀 수 있어요.</p>
+      <p className="mt-3 border-t border-[var(--border)] pt-3 text-[11px] text-[var(--muted)]">{t("고른 내용은 단계를 눌러 언제든 바꿀 수 있어요.")}</p>
     </>
   );
 }
 
 export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; cost: string; onBack: () => void }) {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(readDraft);
@@ -135,21 +139,21 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
   if (made) return (
     <div className="flex flex-col items-center gap-4 py-6 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- private result */}
-      <img src={made.url} alt={`${name} 완성 그림`} className="max-h-[52dvh] max-w-full rounded-lg bg-[var(--surface-2)]" />
-      <div><h1 className="text-xl font-semibold tracking-tight">{name} 캐릭터가 준비됐어요</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{[...valuesOf(creation, "genre"), ...valuesOf(creation, "job")].join(" · ")}</p></div>
+      <img src={made.url} alt={t("{0} 완성 그림", name)} className="max-h-[52dvh] max-w-full rounded-lg bg-[var(--surface-2)]" />
+      <div><h1 className="text-xl font-semibold tracking-tight">{t("{0} 캐릭터가 준비됐어요", name)}</h1>
+        <p className="mt-1 text-sm text-[var(--muted)]">{[...valuesOf(creation, "genre"), ...valuesOf(creation, "job")].map((value) => t(value)).join(" · ")}</p></div>
       <div className="flex w-full flex-col justify-center gap-2 sm:w-auto sm:flex-row-reverse">
-        <ButtonLink size="lg" href={`/workshop?character=${made.id}`}>포즈 작업실에서 바로 쓰기</ButtonLink>
-        <ButtonLink size="lg" variant="outline" href="/characters">캐릭터 모음</ButtonLink>
-        <Button size="lg" variant="outline" type="button" onClick={() => { setMade(null); go(0); }}>고른 내용 바꿔서 다시 만들기</Button>
+        <ButtonLink size="lg" href={`/workshop?character=${made.id}`}>{t("포즈 작업실에서 바로 쓰기")}</ButtonLink>
+        <ButtonLink size="lg" variant="outline" href="/characters">{t("캐릭터 모음")}</ButtonLink>
+        <Button size="lg" variant="outline" type="button" onClick={() => { setMade(null); go(0); }}>{t("고른 내용 바꿔서 다시 만들기")}</Button>
       </div>
     </div>
   );
   if (phase === "drawing") return (
     <div role="status" className="flex min-h-80 flex-col items-center justify-center gap-3 text-center text-sm text-[var(--muted)]">
       <RefreshCw size={24} aria-hidden="true" className="animate-spin" />
-      <p className="font-medium text-[var(--foreground)]">{name} 캐릭터를 그리고 있어요</p>
-      <p className="break-keep">1~2분쯤 걸려요. 화면을 나가도 계속 그리고, 끝나면 캐릭터 모음에 담겨요.</p>
+      <p className="font-medium text-[var(--foreground)]">{t("{0} 캐릭터를 그리고 있어요", name)}</p>
+      <p className="break-keep">{t("1~2분쯤 걸려요. 화면을 나가도 계속 그리고, 끝나면 캐릭터 모음에 담겨요.")}</p>
     </div>
   );
 
@@ -158,21 +162,21 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div className="min-w-0">
         <StepDots labels={STEPS.map(({ label }) => label)} step={step} onStep={go} />
-        <h1 ref={heading} tabIndex={-1} className="mt-4 text-xl font-semibold tracking-tight focus-visible:outline-none">{current.title}</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">{current.hint}</p>
+        <h1 ref={heading} tabIndex={-1} className="mt-4 text-xl font-semibold tracking-tight focus-visible:outline-none">{t(current.title)}</h1>
+        <p className="mt-1 text-sm text-[var(--muted)]">{t(current.hint)}</p>
         <div className="mt-6 space-y-6">
           {current.groups.map((key) => <ChoiceGroup key={key} id={key} creation={creation} onChange={(value) => update({ creation: value })} />)}
           {last && (
             <>
-              <div className="space-y-2"><Label htmlFor="character-name">이름</Label><Input id="character-name" value={name} maxLength={NAME_MAX} onChange={(event) => update({ name: event.target.value })} placeholder="캐릭터 이름" className="h-10" /></div>
-              <div className="space-y-2"><Label htmlFor="character-note">추가 디테일 (선택)</Label><Textarea id="character-note" value={note} maxLength={NOTE_MAX} onChange={(event) => update({ note: event.target.value })} placeholder="고른 것 말고 더 넣고 싶은 내용이 있으면 적어 주세요. 예: 왼쪽 눈썹에 흉터, 낡은 붉은 목도리" /></div>
+              <div className="space-y-2"><Label htmlFor="character-name">{t("이름")}</Label><Input id="character-name" value={name} maxLength={NAME_MAX} onChange={(event) => update({ name: event.target.value })} placeholder={t("캐릭터 이름")} className="h-10" /></div>
+              <div className="space-y-2"><Label htmlFor="character-note">{t("추가 디테일 (선택)")}</Label><Textarea id="character-note" value={note} maxLength={NOTE_MAX} onChange={(event) => update({ note: event.target.value })} placeholder={t("고른 것 말고 더 넣고 싶은 내용이 있으면 적어 주세요. 예: 왼쪽 눈썹에 흉터, 낡은 붉은 목도리")} /></div>
             </>
           )}
           {(Object.keys(ROLES) as ReferenceRole[]).filter((role) => ROLES[role].step === step).map((role) => (
             <Fragment key={role}>
               {role === "style" && myStyles.length > 0 && (
                 <div className="space-y-2">
-                  <h3 id="my-style-heading" className="text-sm font-semibold">내 그림체 <span className="ml-1 text-xs font-normal text-[var(--muted)]">선택</span></h3>
+                  <h3 id="my-style-heading" className="text-sm font-semibold">{t("내 그림체")} <span className="ml-1 text-xs font-normal text-[var(--muted)]">{t("선택")}</span></h3>
                   <div role="group" aria-labelledby="my-style-heading" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {myStyles.map((item) => (
                       <ChoiceButton look="card" key={item.id} selected={ownStyle === item.id} aria-pressed={ownStyle === item.id} onClick={() => setOwnStyle(ownStyle === item.id ? null : item.id)} className="min-w-0 overflow-hidden text-left">
@@ -186,22 +190,22 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
                   </div>
                 </div>
               )}
-              {!(role === "style" && styleName) && <ImageRow label={ROLES[role].label} hint={ROLES[role].hint} max={REFERENCE_LIMITS[role]} files={images[role]} onChange={(files) => setImages({ ...images, [role]: files })} />}
+              {!(role === "style" && styleName) && <ImageRow label={t(ROLES[role].label)} hint={t(ROLES[role].hint)} max={REFERENCE_LIMITS[role]} files={images[role]} onChange={(files) => setImages({ ...images, [role]: files })} />}
             </Fragment>
           ))}
-          <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden"><summary className="cursor-pointer text-sm font-semibold">지금까지 고른 캐릭터</summary><div className="mt-3"><Summary creation={creation} images={images} styleName={styleName} /></div></details>
+          <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden"><summary className="cursor-pointer text-sm font-semibold">{t("지금까지 고른 캐릭터")}</summary><div className="mt-3"><Summary creation={creation} images={images} styleName={styleName} /></div></details>
         </div>
         <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-[var(--border)] bg-[var(--background)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:px-0">
-          <p role="alert" className="text-sm text-[var(--danger)] [&:not(:empty)]:mb-3">{error ? `${error} ${FRIENDLY.failedNotCharged}` : asked && missing ? missing : ""}</p>
-          {last && !signedIn && <p className="mb-3 break-keep text-xs text-[var(--muted)]">고른 내용은 로그인한 뒤에도 남아 있어요.{Object.values(images).flat().length > 0 && " 참고 이미지는 다시 넣어 주세요."}</p>}
+          <p role="alert" className="text-sm text-[var(--danger)] [&:not(:empty)]:mb-3">{error ? `${error} ${FRIENDLY.failedNotCharged}` : asked && missing ? t(missing) : ""}</p>
+          {last && !signedIn && <p className="mb-3 break-keep text-xs text-[var(--muted)]">{t("고른 내용은 로그인한 뒤에도 남아 있어요.{0}", Object.values(images).flat().length > 0 && t(" 참고 이미지는 다시 넣어 주세요."))}</p>}
           <div className="flex justify-between gap-3">
-            <Button type="button" size="lg" variant="outline" onClick={() => go(step - 1)}>이전</Button>
-            <Button type="button" size="lg" onClick={() => void next()}>{!last ? "다음" : !signedIn ? "로그인하고 만들기" : `캐릭터 만들기 · ${cost}`}</Button>
+            <Button type="button" size="lg" variant="outline" onClick={() => go(step - 1)}>{t("이전")}</Button>
+            <Button type="button" size="lg" onClick={() => void next()}>{!last ? t("다음") : !signedIn ? t("로그인하고 만들기") : t("캐릭터 만들기 · {0}", t(cost))}</Button>
           </div>
         </div>
       </div>
-      <aside aria-label="지금까지 고른 캐릭터" className="hidden self-start rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-20 lg:block">
-        <h2 className="mb-3 text-sm font-semibold">지금까지 고른 캐릭터</h2>
+      <aside aria-label={t("지금까지 고른 캐릭터")} className="hidden self-start rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-20 lg:block">
+        <h2 className="mb-3 text-sm font-semibold">{t("지금까지 고른 캐릭터")}</h2>
         <Summary creation={creation} images={images} styleName={styleName} />
       </aside>
     </div>

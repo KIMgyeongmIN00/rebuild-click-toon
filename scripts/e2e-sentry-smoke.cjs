@@ -81,7 +81,7 @@ async function failingRequests() {
 async function browserChecks(results) {
   const browser = await chromium.launch(launchOptions());
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ locale: "ko-KR" });
     const local = [`127.0.0.1:${APP_PORT}`, `127.0.0.1:${COLLECTOR_PORT}`];
     const blocked = [];
     await context.route("**/*", (route) => {

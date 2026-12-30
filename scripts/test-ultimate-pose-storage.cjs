@@ -7,14 +7,14 @@ async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
   const browser = await chromium.launch(launchOptions());
   try {
-    const initial = await browser.newPage();
+    const initial = await browser.newPage({ locale: "ko-KR" });
     await initial.goto(`${origin}/workshop`);
     await initial.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
     const defaultPose = await initial.evaluate(() => JSON.parse(localStorage.getItem("clicktoon:pose:ultimate:last:v2")));
     await initial.close();
 
     for (const mode of ["legacy", "mixed", "ultimate", "three"]) {
-      const page = await browser.newPage();
+      const page = await browser.newPage({ locale: "ko-KR" });
       const original = structuredClone(defaultPose);
       original.figures[0].position[0] = 0.37;
       if (mode === "legacy") delete original.figures[0].ultimateRigPose;

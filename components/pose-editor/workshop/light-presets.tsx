@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import type { PoseState } from "@/types/pose";
 import { ChoiceButton } from "@/components/ui/choice-button";
 
@@ -13,13 +14,14 @@ export const LIGHT_PRESETS: { id: string; label: string; light: Omit<Light, "col
 ];
 
 export function LightPresets({ light, onChange, disabled }: { light: Light; onChange: (next: Light) => void; disabled?: boolean }) {
+  const t = useT();
   return (
     <div className="grid grid-cols-4 gap-1">
       {LIGHT_PRESETS.map((preset) => {
         const active = preset.light.x === light.x && preset.light.y === light.y && preset.light.intensity === light.intensity;
         return (
           <ChoiceButton look="cell" selected={active} key={preset.id} type="button" disabled={disabled} aria-pressed={active} onClick={() => onChange({ ...light, ...preset.light })}
-            className="px-1">{preset.label}</ChoiceButton>
+            className="px-1">{t(preset.label)}</ChoiceButton>
         );
       })}
     </div>

@@ -18,7 +18,7 @@ const storageKey = 'clicktoon:pose:ultimate:last:v2';
 async function main() {
   const browser = await chromium.launch(launchOptions({ args: ['--enable-unsafe-swiftshader', '--proxy-server=http://127.0.0.1:9', '--disable-background-networking'] }));
   try {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const context = await browser.newContext({ locale: "ko-KR", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     await context.addInitScript(() => { localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
     await context.route('**/*', route => {
       const requestUrl = new URL(route.request().url());
@@ -43,7 +43,7 @@ async function main() {
       legacy.id = 'legacy-fixture';
       delete legacy.ultimateRigPose;
       scene.figures = mode === 'legacy' ? [legacy] : [legacy, { ...structuredClone(scene.figures[0]), id: 'ultimate-fixture' }];
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+      const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
       await ctx.addInitScript(() => { localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
       await ctx.route('**/*', route => {
         const requestUrl = new URL(route.request().url());
@@ -85,7 +85,7 @@ async function main() {
     // Reproduce a public legacy import after the default scene is already ready.
     // Hold the model response to check whether capture remains usable during suspension.
     if (process.env.PERF_EXPECT_OPTIMIZED !== '0') {
-    const slow = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const slow = await browser.newContext({ locale: "ko-KR", viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     await slow.addInitScript(() => { localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
     const legacy = structuredClone(original.figures[0]);
     legacy.id = 'legacy-fixture';

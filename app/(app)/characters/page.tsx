@@ -1,7 +1,8 @@
 "use client";
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
 import { useQuery } from "@tanstack/react-query";
 import { FRIENDLY, friendlyMessage } from "@/lib/ui/friendly-error";
 import { charactersQuery, sessionQuery } from "@/lib/data/queries";
@@ -18,6 +19,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 
 export default function CharactersPage() {
+  const t = useT();
   // Signed-in characters come from the shared cache (also used by the workroom).
   const session = useQuery(sessionQuery);
   const hydrated = useHydrated();
@@ -49,11 +51,11 @@ export default function CharactersPage() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-semibold text-[var(--accent)]">MY CHARACTERS</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">캐릭터 보관함</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">나만의 캐릭터를 모아두고 장면에 불러와 보세요.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("캐릭터 보관함")}</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">{t("나만의 캐릭터를 모아두고 장면에 불러와 보세요.")}</p>
         </div>
         <ButtonLink href="/characters/new">
-            <Plus />새 캐릭터
+            <Plus />{t("새 캐릭터")}
           </ButtonLink>
       </div>
 
@@ -69,8 +71,8 @@ export default function CharactersPage() {
       )}
 
       {isEmpty && (
-        <EmptyState icon={<UsersRound />} title="아직 캐릭터가 없어요" action={<ButtonLink href="/characters/new" variant="outline"><Plus />새 캐릭터</ButtonLink>}>
-          새 캐릭터를 추가하고 나만의 장면을 만들어 보세요.
+        <EmptyState icon={<UsersRound />} title={t("아직 캐릭터가 없어요")} action={<ButtonLink href="/characters/new" variant="outline"><Plus />{t("새 캐릭터")}</ButtonLink>}>
+          {t("새 캐릭터를 추가하고 나만의 장면을 만들어 보세요.")}
         </EmptyState>
       )}
 
@@ -108,7 +110,7 @@ export default function CharactersPage() {
                 </Link>
                 <Button variant="glass" size="icon"
                   type="button"
-                  title="삭제"
+                  title={t("삭제")}
                   onClick={() => removeLocal(c.id)}
                   className="absolute right-2 top-2 sm:hidden sm:group-hover:inline-flex sm:focus:inline-flex"
                 >

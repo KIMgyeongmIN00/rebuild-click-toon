@@ -69,7 +69,7 @@ async function closing(browser, viewport) {
   await second.page.locator("[data-rating-popup]").waitFor({ state: "detached" });
   assert.equal(await down.getAttribute("aria-pressed"), "true");
   await down.click();
-  assert.equal(await down.getAttribute("aria-pressed"), "false");
+  await second.page.locator('button[aria-label="아쉬워요"][aria-pressed="false"]').waitFor();
   assert.deepEqual(second.puts(), [{ rating: "bad", reason: null, surface: "toolbar" }, { rating: null, reason: null, surface: "toolbar" }]);
   assert.deepEqual([...first.errors, ...second.errors], []);
   await second.context.close();

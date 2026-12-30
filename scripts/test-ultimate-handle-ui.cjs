@@ -8,7 +8,7 @@ const { launchOptions } = require("./browser-launch.cjs");
 async function main() {
   const origin = process.env.TEST_BASE_URL || "http://localhost:1059";
   const browser = await chromium.launch(launchOptions({ timeout: 10000 }));
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const context = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(5000);

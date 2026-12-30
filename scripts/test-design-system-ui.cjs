@@ -16,7 +16,7 @@ const VIEWPORTS = [{ name: "pc-1280", width: 1280, height: 800 }, { name: "mobil
 
 async function open(browser, viewport, route) {
   const mobile = viewport.width < 500;
-  const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
+  const context = await browser.newContext({ locale: "ko-KR", viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: "reduce" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
