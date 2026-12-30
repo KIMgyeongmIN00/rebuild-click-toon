@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Generation drawer (분석 문서 6장 10단계): open, it covers the whole panel on wide screens; 04 추가
-// 프롬프트 stays above the button and steps aside while the list scrolls down. Never generates.
+// Generation drawer (분석 문서 6장 10단계): open, it covers the whole panel on wide screens; 04 더 원하는
+// 것 stays above the button and steps aside while the list scrolls down. Never generates.
 // Start the app first (npm run dev); optionally set TEST_BASE_URL, CHROME_PATH and SCREENSHOT_DIR.
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -16,7 +16,7 @@ async function open(browser, viewport) {
   page.on("pageerror", (error) => errors.push(error.message));
   // A generation request must never leave this test.
   await page.route("**/api/generate**", (route) => route.abort());
-  await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+  await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.getByText(/장면 구성 · \d\/\d/).waitFor({ timeout: 60000 });
   // Hydrated (the canvas's joint points are client-only).
@@ -41,7 +41,7 @@ async function desktop(browser) {
   const [panel, cover] = [await box(aside), await box(drawer)];
   assert.ok(Math.abs(panel.y - cover.y) <= 2 && Math.abs(panel.height - cover.height) <= 3, `the open drawer covers the panel (${JSON.stringify(panel)} vs ${JSON.stringify(cover)})`);
   const prompt = page.locator("[data-drawer-prompt]");
-  const button = page.getByRole("button", { name: "이미지 생성", exact: true });
+  const button = page.getByRole("button", { name: "이 자세로 그림 만들기", exact: true });
   const [promptBox, buttonBox] = [await box(prompt), await box(button)];
   assert.ok(promptBox.y + promptBox.height <= buttonBox.y + 1, "04 sits right above the button");
   assert.ok(buttonBox.y + buttonBox.height <= panel.y + panel.height, "the button stays inside the panel");
@@ -60,7 +60,7 @@ async function desktop(browser) {
   await page.waitForTimeout(400);
   assert.equal(await prompt.getAttribute("data-hidden"), null, "scrolling up brings 04 back");
   // Typing keeps it in view.
-  await page.getByLabel(/04\. 추가 프롬프트/).fill("웃는 얼굴");
+  await page.getByLabel(/04\. 더 원하는 것/).fill("웃는 얼굴");
   assert.equal(await prompt.getAttribute("data-hidden"), null);
 
   // Closing gives the panel back.
@@ -78,7 +78,7 @@ async function mobile(browser) {
   await drawer.waitFor();
   const prompt = page.locator("[data-drawer-prompt]");
   await prompt.scrollIntoViewIfNeeded();
-  const [promptBox, buttonBox] = [await box(prompt), await box(page.getByRole("button", { name: "이미지 생성", exact: true }))];
+  const [promptBox, buttonBox] = [await box(prompt), await box(page.getByRole("button", { name: "이 자세로 그림 만들기", exact: true }))];
   assert.ok(promptBox.y + promptBox.height <= buttonBox.y + 1, "04 above the button on a phone");
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(width <= 390, `no sideways scroll (${width})`);

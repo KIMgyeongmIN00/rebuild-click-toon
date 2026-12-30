@@ -125,7 +125,7 @@ export function DistortionPanel({
         </div>
       )}
       <p className="text-[10px] leading-relaxed text-[var(--muted)]">
-        선택한 왜곡은 이미지 생성·캔버스 캡처 결과물에 그대로 적용됩니다. 편집
+        선택한 왜곡은 그림 만들기·캔버스 캡처 결과물에 그대로 적용됩니다. 편집
         화면(좌측)에는 적용되지 않아 조작이 편합니다.
       </p>
     </div>

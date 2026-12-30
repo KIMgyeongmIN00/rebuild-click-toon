@@ -6,15 +6,16 @@
 | --- | --- |
 | `workshop-canvas.tsx` | 가운데 캔버스: 3D 장면, 관절 점, 출력 프레임, 결과 겹쳐 보기·비교, 툴바, 하단 가운데 고정 기즈모 바와 그 위 즉각 피드백 한 줄(도달 실패 > 장면 안내) |
 | `workshop-loading.tsx` | 로딩 안내: 서버 HTML의 작업실 윤곽(`WorkshopFallback`)과 마네킹이 올 때까지의 문구(`PoseScene onReady`). 윤곽은 `page.tsx`·`workshop-canvas.tsx`와 상자 크기가 같아야 밀리지 않는다 |
-| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 IK/FK 칩, 버튼별 호버 툴팁(`modeTip`·`ikTip`, W 노트 포함), 단축키 |
+| `gizmo-bar.tsx` | Q/W/E 조작 모드(아래 "조작 모드"): 기즈모 바와 "손발 끌기" 칩(IK/FK), 버튼별 호버 툴팁(`modeTip`·`ikTip`, W 노트 포함), 단축키 |
 | `joint-overlay.tsx` | 3D 마네킹 위 관절 점(뼈 선 없음), 손·발·엉덩이 끌기(IK), W 축 화살표, 도달 실패 점선, 손·발 고정 유지(DOM SVG, 선택 인물만, 아래 "관절 점"·"끌기·고정") |
 | `canvas-toolbar.tsx`, `bone-broken-icon.tsx` | 캔버스 툴바: 되돌리기·다시·사진 · 보기 ▾(관절 점 상시 표시, 손가락 점) · 관절 회전 제한(켜짐 lucide `Bone`, 꺼짐 부러진 뼈) / 결과 보기 · `?` 안내(모드 설명 포함). `?` 키로 안내, Esc로 메뉴 닫기. 보기 메뉴·안내는 `data-own-keys`라 안에서 Q/W/E가 모드를 바꾸지 않는다 |
 | `adjust-tab.tsx` | 세부조정 탭: 편집할 인물 → 안쪽 탭 마네킹 / 카메라(인물 배치·렌즈 왜곡·비율·조명). 이전 모델 인물은 마네킹 탭에 "새 모델로 전환"만 |
 | `mannequin-panel.tsx`, `body-map.tsx`, `joint-card.tsx`, `pose-tool-cards.tsx` | 마네킹 탭: 바디맵(몸 24점 + 손 지도 15점×2 = 리그 54관절 전부, 캔버스와 같은 `selection.bone`, 손목·발목 옆 자물쇠 4개 = 고정), 선택 관절 카드(축 슬라이더, 굽힘 슬라이더는 좌우 모두 왼쪽 끝 = 편 상태 0°, 저장 부호는 그대로, 관절·부위 초기화, W에서 움직이는 관절은 슬라이더 대신 위치(cm) 입력, 손·발은 "이 위치에 고정"), 손 모양, 포즈 도구. 관절 목록·이름은 `lib/pose/ultimate-rig-controls-map.ts`, 계산은 `lib/pose/ultimate-rig-tools.ts` |
 | `pose-tab.tsx`, `pose-silhouette.tsx` | 포즈 탭: 프리셋·저장 자세, 막대 인형 아이콘 |
 | `character-tab.tsx` | 피규어 슬롯과 캐릭터 배정(최대 2체) |
-| `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음). 열면 `lg`에서 패널 전체를 덮고(패널 `aside`가 `relative`), 04는 목록 아래·버튼 위에 고정, 목록을 내려 스크롤하면 숨고 올리거나 끝에 닿거나 입력 중이면 보인다. `lg` 아래는 제자리에서 열린다 |
+| `generation-drawer.tsx` | 그림 설정: 01 색칠 방식 · 02 그림체 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 더 원하는 것, 초기화, 생성 버튼(접힌 상태 요약 없음). 열면 `lg`에서 패널 전체를 덮고(패널 `aside`가 `relative`), 04는 목록 아래·버튼 위에 고정, 목록을 내려 스크롤하면 숨고 올리거나 끝에 닿거나 입력 중이면 보인다. `lg` 아래는 제자리에서 열린다 |
 | `panel-resizer.tsx` | PC에서 캔버스와 패널 사이 경계. 끄는 동안 패널만 캔버스 위로 움직이고 놓을 때 한 번 너비를 정한다(3D를 프레임마다 다시 배치하지 않는다). 한계·저장은 `lib/pose/panel-width.ts`. 카드 목록은 `@container`라 패널이 넓으면 4칸 |
+| `first-visit-guide.tsx` | 첫 방문 안내 말풍선 3개(인형 → 캐릭터 → 만들기 버튼). 화면을 막지 않고 한 번만 보인다(`clicktoon:workshop-guide-seen`). 사진 안내 창이 닫힌 뒤에 시작한다 |
 | `style-picker.tsx` | 01·02 그림 카드, `styleSample()`(옛 스타일 예시 포함) |
 | `light-presets.tsx` | 조명 프리셋 |
 | `result-toolbar.tsx` | 결과 다운로드·공개·재시도, 결과 평가(`components/result-feedback.tsx`, 내 작품과 같은 값) |
@@ -49,9 +50,9 @@
 ## 조작 모드 (`gizmo-bar.tsx`)
 - 모드·IK/FK는 편집기 상태(페이지), 저장하지 않는다. 새로고침하면 기본(E, IK)으로 돌아간다.
 - Q 선택: 점은 고르기만, 링 없음, 끌기 없음(점에서 시작한 끌기는 시점 회전). W 이동: 끌 수 있는 점 끌기, 축 화살표, 링 없음, 끌 수 있는 점 강조. 이동이 안 되는 관절에서는 회전으로 대신하되(링 표시) **W 버튼은 눌린 채** 두고, W 툴팁의 노트(`data-note`)로 알린다(토스트 금지: 바에서 멀리 뜬다). E 회전: 링 + 점 끌기.
-- 바 오른쪽 IK/FK 칩(`data-ik-chip`)이 보기 메뉴의 "손·발 점 드래그"를 대체했다(같은 상태, 기획·프로토타입이 바에 둔다). FK: 손목·발목도 링으로만 돌리고 고정이 쉰다, 엉덩이는 여전히 끈다.
+- 바 오른쪽 "손발 끌기" 칩(`data-ik-chip`, 켜짐 = IK, 꺼짐 = FK. 화면 글자에는 IK·FK를 쓰지 않는다)이 보기 메뉴의 "손·발 점 드래그"를 대체했다(같은 상태, 기획·프로토타입이 바에 둔다). FK: 손목·발목도 링으로만 돌리고 고정이 쉰다, 엉덩이는 여전히 끈다.
 - 바는 새 리그 인물이 화면에 있으면 관절 선택과 무관하게 항상 캔버스 하단 가운데에 고정, 결과 보기 중엔 숨김. DOM이라 캡처에 없다. 버튼 `aria-pressed`는 고른 모드, 모바일·터치 44px.
-- 모드 설명은 캔버스에 계속 띄우지 않고 **버튼 호버 툴팁**(`data-bar-tip`, 2026-12-09 사용자 결정)에만 둔다. Q/W/E는 모드 설명 + 단축키 + 선택 상태 한 줄(W: 이동 안 되는 관절의 노트, E: 손가락, 2인 장면 인물 선택 전 안내), IK/FK 칩은 라벨 그대로 두고 지금 상태에서 끌기가 하는 일(`ikTip`, joint-overlay의 `canMove`·핀·엉덩이와 맞춘다). 툴팁은 바 위 가운데(`max-w min(22rem, 100cqw-1.5rem)`, 390에서도 캔버스 안), `pointer-events-none`, 마우스 hover(`pointer-fine`)·키보드 포커스(`:focus-visible`)에만 보이고 `aria-describedby`로 연결한다. 바 버튼에 `title`을 두지 않는다(이중 툴팁). 터치 화면은 hover가 없어 툴팁이 뜨지 않는다(탭 뒤 붙어 남는 것 방지) — 같은 설명은 `?` 안내에 있다.
+- 모드 설명은 캔버스에 계속 띄우지 않고 **버튼 호버 툴팁**(`data-bar-tip`, 2026-12-09 사용자 결정)에만 둔다. Q/W/E는 모드 설명 + 단축키 + 선택 상태 한 줄(W: 이동 안 되는 관절의 노트, E: 손가락, 2인 장면 인물 선택 전 안내), 손발 끌기 칩은 라벨 그대로 두고 지금 상태에서 끌기가 하는 일(`ikTip`, joint-overlay의 `canMove`·핀·엉덩이와 맞춘다). 툴팁은 바 위 가운데(`max-w min(22rem, 100cqw-1.5rem)`, 390에서도 캔버스 안), `pointer-events-none`, 마우스 hover(`pointer-fine`)·키보드 포커스(`:focus-visible`)에만 보이고 `aria-describedby`로 연결한다. 바 버튼에 `title`을 두지 않는다(이중 툴팁). 터치 화면은 hover가 없어 툴팁이 뜨지 않는다(탭 뒤 붙어 남는 것 방지) — 같은 설명은 `?` 안내에 있다.
 - 바 위 한 줄(`data-canvas-hint`)은 즉각 피드백만: 도달 실패(빨강, 폰 포함)와 장면 안내(발밑 링·링 hover, PC만). 바의 흐름 밖(`absolute bottom-full`)이라 바를 움직이지 않는다. 한 줄 말줄임, `pointer-events-none`(아래 점·휠·핀치 통과).
 - 단축키는 `event.code`(KeyQ/W/E, 한글 입력기의 ㅂ·ㅈ·ㄷ 포함. 페이지의 Ctrl+Z/Y/S도 `event.code`). Ctrl·Meta·Alt 조합, 입력란·contenteditable, `[role=dialog]`·`[role=menu]`·`[data-own-keys]` 안, 열린 모달·메뉴가 있으면 무시. 새 리그 인물이 없거나 결과 보기 중이면 듣지 않는다.
 - 캔버스 툴바 버튼(36px)은 터치 화면에서 보이지 않는 테두리로 44px까지 눌린다(`pointer-fine:after:hidden`).

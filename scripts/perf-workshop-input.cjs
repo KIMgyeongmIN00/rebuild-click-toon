@@ -29,7 +29,7 @@ const summary = (values) => {
 async function run(browser, preset, slow) {
   const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block' });
   await context.addInitScript(() => {
-    localStorage.setItem('clicktoon:photo-intro-seen:guest', '1');
+    localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1");
     window.__events = [];
     new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (entry.interactionId) window.__events.push(entry.duration); }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
   });

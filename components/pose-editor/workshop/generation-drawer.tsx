@@ -24,7 +24,7 @@ type GenerationDrawerProps = {
   /** 배경: auto draws a fitting scene, white a plain #FFFFFF one, transparent a PNG with alpha. */
   background: Background;
   onBackgroundChange: (background: Background) => void;
-  /** 초기화: 컬러 > 기본, 자동 배경, 추가 프롬프트 공란. */
+  /** 초기화: 컬러 > 기본, 자동 배경, 더 원하는 것 공란. */
   onReset: () => void;
   extraPrompt: string;
   onExtraPromptChange: (prompt: string) => void;
@@ -42,12 +42,12 @@ type GenerationDrawerProps = {
 /**
  * The fixed bottom of the workshop panel (11-26 plan B): a divider with a
  * half-circle tab that opens the generation settings drawer (drawing style and
- * extra instruction), then the "이미지 생성" button, which starts right away.
+ * extra instruction), then the "이 자세로 그림 만들기" button, which starts right away.
  * The drawer's open state is remembered in this browser.
  *
  * Open, the drawer covers the whole panel on wide screens (the panel needs
  * `relative`; below `lg` the panel has no fixed height, so it opens in place).
- * 01~03 scroll; 04 추가 프롬프트 stays at the bottom above the button and steps
+ * 01~03 scroll; 04 더 원하는 것 stays at the bottom above the button and steps
  * aside while the list scrolls down, back on scrolling up, at the end, or while
  * it is being typed in (분석 문서 6장 10단계).
  */
@@ -92,7 +92,7 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
       {open && (
         <div id={drawerId} onScroll={onListScroll} data-drawer-list="" className="max-h-[min(48dvh,26rem)] min-h-0 space-y-3 overflow-y-auto px-4 pb-1 pt-3 lg:max-h-none lg:flex-1 lg:pt-6">
           <div className="flex items-center justify-between border-b border-[var(--foreground)]/15 pb-2">
-            <span className="text-sm font-semibold">이미지 생성 설정</span>
+            <span className="text-sm font-semibold">그림 설정</span>
             <Button variant="link" size="text" type="button" disabled={busy} onClick={onReset}>초기화</Button>
           </div>
           <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
@@ -124,12 +124,12 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
           className={`grid shrink-0 border-t border-[var(--foreground)]/15 px-4 transition-[grid-template-rows,padding] duration-200 ${promptHidden ? "grid-rows-[0fr] pt-0" : "grid-rows-[1fr] pt-3"}`}>
           <div className="min-h-0 overflow-hidden">
             <label htmlFor={promptId} className="mb-1 block text-xs font-semibold">
-              04. 추가 프롬프트 <span className="font-normal text-[var(--muted)]">(선택)</span>
+              04. 더 원하는 것 <span className="font-normal text-[var(--muted)]">(선택)</span>
             </label>
             <Textarea id={promptId} className="border-0 bg-[var(--background)] shadow-none" rows={3} value={extraPrompt} tabIndex={promptHidden ? -1 : undefined}
               onFocus={() => { promptFocused.current = true; setPromptHidden(false); }} onBlur={() => { promptFocused.current = false; }}
-              onChange={(event) => onExtraPromptChange(event.target.value)} placeholder="추가로 반영하고 싶은 표정, 분위기, 소품 등을 자유롭게 입력해 주세요." />
-            <p className="mt-1 text-[10px] text-[var(--muted)]">입력하지 않아도 이미지 생성이 가능해요.</p>
+              onChange={(event) => onExtraPromptChange(event.target.value)} placeholder="예: 웃는 얼굴, 비 오는 밤, 우산을 든 손" />
+            <p className="mt-1 text-[11px] text-[var(--muted)]">글로 적으면 그림에 반영해요. 안 적어도 돼요</p>
           </div>
         </div>
       )}
@@ -142,9 +142,9 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
         )}
         {usage && <div className="text-center text-[10px] text-[var(--muted)]">{usage}</div>}
         {extra}
-        <Button type="button" onClick={onGenerate} disabled={busy} className="w-full">
+        <Button type="button" data-generate-button="" onClick={onGenerate} disabled={busy} className="w-full">
           {busy ? <RefreshCw className="animate-spin" /> : <Wand2 />}
-          {busy ? status : "이미지 생성"}
+          {busy ? status : "이 자세로 그림 만들기"}
         </Button>
         <span className="sr-only" role="status">{busy ? status : ""}</span>
       </div>

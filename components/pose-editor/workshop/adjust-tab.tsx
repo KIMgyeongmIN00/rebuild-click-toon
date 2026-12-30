@@ -109,7 +109,7 @@ export function AdjustTab({
           light={pose.light2d}
           onChange={(light2d) => onSceneChange({ light2d })}
           disabled={pose.renderMode === "sketch"}
-          disabledNote="선화에서는 조명이 결과물에 적용되지 않아요. 아래 이미지 생성 설정에서 흑백이나 컬러를 고르면 적용돼요."
+          disabledNote="선화에서는 조명이 결과물에 적용되지 않아요. 아래 그림 설정에서 흑백이나 컬러를 고르면 적용돼요."
         />
       </section>
     </section>

@@ -10,7 +10,7 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     // Visitors get the photo popup on entry; skip it for the panel checks.
-    await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+    await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
     await page.goto(`${process.env.TEST_BASE_URL || "http://localhost:1059"}/workshop`, { waitUntil: "domcontentloaded" });
     await page.getByText("장면 구성 · 1/2").waitFor();
     await page.waitForFunction(() => localStorage.getItem("clicktoon:pose:ultimate:last:v2"));
@@ -60,7 +60,7 @@ async function main() {
     await card.getByRole("button", { name: "관절 초기화" }).click();
     assert.deepEqual(await joint("elbow_l"), [0, -10, 0]);
     // The joint limit toggle on the toolbar shows every axis when off.
-    const limit = page.getByRole("button", { name: "관절 회전 제한" });
+    const limit = page.getByRole("button", { name: "자연스러운 범위" });
     assert.equal(await limit.getAttribute("aria-pressed"), "true");
     await limit.click();
     assert.equal(await limit.getAttribute("aria-pressed"), "false");

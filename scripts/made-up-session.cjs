@@ -22,6 +22,7 @@ async function openPage(browser, { viewport, api, signedIn = true, init, initArg
   if (signedIn) await context.addInitScript((value) => { document.cookie = value; }, cookie);
   await context.addInitScript(() => {
     localStorage.setItem("clicktoon:cookie-consent", "denied");
+    localStorage.setItem("clicktoon:workshop-guide-seen", "1");
     for (const id of ["guest", "00000000-0000-4000-8000-00000000000a"]) localStorage.setItem(`clicktoon:photo-intro-seen:${id}`, "1");
   });
   if (init) await context.addInitScript(init, initArg);

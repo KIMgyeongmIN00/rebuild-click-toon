@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { MousePointer2, Move, RotateCw } from "lucide-react";
 import { controlJoint } from "@/lib/pose/ultimate-rig-controls-map";
 import type { UltimateJointId } from "@/lib/pose/ultimate-rig";
-import { Button } from "@/components/ui/button";
 import { ChoiceButton } from "@/components/ui/choice-button";
 
 /**
@@ -55,8 +54,8 @@ export function modeTip(mode: GizmoMode, joint: UltimateJointId | null, ik: bool
   if (mode === "move") {
     const lines = ik
       ? ["점 끌기: 손목·발목은 팔·다리 전체가 따라오고, 엉덩이는 몸 전체가 움직여요", "화살표: 한 축으로만 옮겨요"]
-      : ["FK라 엉덩이 점만 끌어 옮겨요(몸 전체)", "화살표: 한 축으로만 옮겨요"];
-    if (joint && !canMove(joint, ik)) return tip(lines, ik ? "고른 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요" : "FK라 고른 관절은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요", true);
+      : ["손발 끌기가 꺼져 있어 엉덩이 점만 끌어 옮겨요(몸 전체)", "화살표: 한 축으로만 옮겨요"];
+    if (joint && !canMove(joint, ik)) return tip(lines, ik ? "고른 관절은 회전만 돼요 · 손목·발목·엉덩이 점은 끌어서 옮겨요" : "손발 끌기가 꺼져 있어 고른 관절은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요", true);
     return tip(lines);
   }
   return tip(["링을 돌려 방향을 바꿔요", ik ? "손목·발목·엉덩이 점은 끌어서 옮겨요" : "엉덩이 점은 끌어서 옮겨요"],
@@ -66,8 +65,8 @@ export function modeTip(mode: GizmoMode, joint: UltimateJointId | null, ik: bool
 /** The IK / FK chip's tooltip: what dragging does right now (joint-overlay: `canMove`, pins, hips). */
 export function ikTip(ik: boolean): string[] {
   return ik
-    ? ["W·E에서 손목·발목 점을 끌면 팔·다리 전체가 따라와요", "고정한 손·발은 그 자리에 남아요 · 엉덩이 점을 끌면 몸 전체가 움직여요", "누르면 FK로 바꿔요"]
-    : ["손·발 끌기 없이 관절을 하나씩 링으로 돌려 자세를 잡아요", "엉덩이 점은 끌어서 옮겨요 · 손·발 고정은 쉬어요", "누르면 IK로 바꿔요"];
+    ? ["손이나 발을 끌면 팔다리가 따라와요", "고정한 손·발은 그 자리에 남아요 · 엉덩이 점을 끌면 몸 전체가 움직여요", "누르면 꺼져요"]
+    : ["손·발 끌기 없이 관절을 하나씩 링으로 돌려 자세를 잡아요", "엉덩이 점은 끌어서 옮겨요 · 손·발 고정은 쉬어요", "누르면 켜져요"];
 }
 
 /**
@@ -95,8 +94,7 @@ const MODES: { mode: GizmoMode; label: string; key: string; Icon: typeof Move }[
 
 /**
  * Q/W/E buttons at the canvas's bottom center, shown whenever a new-rig figure is on screen, then
- * a divider and the IK / FK chip (its text is the current one; it replaced the "손·발 점 드래그"
- * view option, the same state). `active` is the chosen mode: W stays pressed on a joint that only rotates.
+ * a divider and the 손발 끌기 toggle (IK while on, FK while off). `active` is the chosen mode: W stays pressed on a joint that only rotates.
  * Each button explains itself in a tooltip (`modeTip`, `ikTip`); `joint` and `hasPoints` feed its context line.
  */
 export function GizmoBar({ active, onChange, ik, onIkChange, joint, hasPoints }: { active: GizmoMode; onChange: (mode: GizmoMode) => void; ik: boolean; onIkChange: (ik: boolean) => void; joint: UltimateJointId | null; hasPoints: boolean }) {
@@ -109,7 +107,7 @@ export function GizmoBar({ active, onChange, ik, onIkChange, joint, hasPoints }:
         return (
           <span key={mode} className="group/tip contents">
             <ChoiceButton look="cell" selected={pressed} type="button" aria-label={`${label} (${key})`} aria-describedby={`${id}-${mode}`} aria-pressed={pressed} onClick={() => onChange(mode)}
-              className={`h-11 min-w-11 gap-2 px-3 font-medium sm:h-9 sm:pointer-coarse:h-11 ${pressed ? "font-semibold" : "border-transparent"}`}>
+              className={`h-11 min-w-11 gap-1 px-2 font-medium sm:h-9 sm:gap-2 sm:px-3 sm:pointer-coarse:h-11 ${pressed ? "font-semibold" : "border-transparent"}`}>
               <Icon size={16} aria-hidden="true" />
               <span aria-hidden="true">{label}</span>
               <kbd aria-hidden="true" className="hidden rounded border border-[var(--border)] bg-[var(--background)] px-1 font-mono text-[10px] text-[var(--muted)] sm:inline">{key}</kbd>
@@ -121,11 +119,11 @@ export function GizmoBar({ active, onChange, ik, onIkChange, joint, hasPoints }:
       })}
       <span aria-hidden="true" className="mx-1 h-6 w-px bg-[var(--border)]" />
       <span className="group/tip contents">
-        <Button variant="outline" type="button" data-ik-chip="" aria-label={`IK·FK 전환, 지금 ${ik ? "IK" : "FK"}`} aria-describedby={`${id}-ik`} onClick={() => onIkChange(!ik)}
-          className="h-11 min-w-11 border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3 font-mono text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/15 sm:h-9 sm:pointer-coarse:h-11">
-          {ik ? "IK" : "FK"}
-        </Button>
-        <BarTip id={`${id}-ik`} name="ik" title={ik ? "지금 IK" : "지금 FK"} lines={ikTip(ik)} context={null} note={false} />
+        <ChoiceButton look="cell" selected={ik} type="button" data-ik-chip="" aria-pressed={ik} aria-describedby={`${id}-ik`} onClick={() => onIkChange(!ik)}
+          className={`h-11 min-w-11 whitespace-nowrap px-2 sm:h-9 sm:px-3 sm:pointer-coarse:h-11 ${ik ? "font-semibold" : ""}`}>
+          손발 끌기
+        </ChoiceButton>
+        <BarTip id={`${id}-ik`} name="ik" title={ik ? "손발 끌기 켜짐" : "손발 끌기 꺼짐"} lines={ikTip(ik)} context={null} note={false} />
       </span>
     </div>
   );

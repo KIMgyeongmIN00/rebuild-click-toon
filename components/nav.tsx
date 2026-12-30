@@ -15,10 +15,10 @@ import { ButtonLink } from "@/components/ui/button";
 
 // 요금제 · 마이페이지는 오른쪽 위 프로필 메뉴로 옮겼다 (11-26 plan C).
 const TABS = [
-  { href: "/", label: "홈", icon: Home, exact: true },
-  { href: "/workshop", label: "포즈 작업실", icon: Wand2, exact: false },
-  { href: "/characters", label: "캐릭터 모음", icon: Sparkles, exact: false },
-  { href: "/gallery", label: "내 작품", icon: Images, exact: false },
+  { href: "/", label: "홈", hint: "다른 사람 작품을 구경하고 그대로 따라 만들어요", icon: Home, exact: true },
+  { href: "/workshop", label: "포즈 작업실", hint: "인형을 움직여 자세를 잡으면 그 자세대로 그려요", icon: Wand2, exact: false },
+  { href: "/characters", label: "캐릭터 모음", hint: "내 캐릭터를 만들어 두고 다시 불러 써요", icon: Sparkles, exact: false },
+  { href: "/gallery", label: "내 작품", hint: "지금까지 만든 그림을 다시 보고 내려받아요", icon: Images, exact: false },
 ];
 
 
@@ -51,13 +51,14 @@ export function Nav() {
         <img src="/brand/clicktoon-logo-nav.webp" alt="" width={1880} height={730} className="block h-auto w-full" />
       </Link>
       <nav aria-label="주 메뉴" className="hidden shrink-0 items-center gap-1 text-sm md:flex">
-        {tabs.map(({ href, label, icon: Icon, active }) => (
+        {tabs.map(({ href, label, hint, icon: Icon, active }) => (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
+            aria-describedby={`nav-hint-${href.slice(1) || "home"}`}
             className={[
-              "relative flex h-16 shrink-0 items-center gap-2 whitespace-nowrap px-2 transition lg:px-3",
+              "group relative flex h-16 shrink-0 items-center gap-2 whitespace-nowrap px-2 transition lg:px-3",
               "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:transition lg:after:inset-x-3",
               active
                 ? "font-semibold text-[var(--accent)] after:bg-[var(--accent)]"
@@ -66,6 +67,10 @@ export function Nav() {
           >
             <Icon size={15} />
             {label}
+            <span role="tooltip" id={`nav-hint-${href.slice(1) || "home"}`}
+              className="pointer-events-none invisible absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded-md bg-[var(--foreground)] px-3 py-2 text-xs font-normal text-[var(--on-dark)] opacity-0 shadow-md transition-opacity pointer-fine:group-hover:visible pointer-fine:group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100">
+              {hint}
+            </span>
           </Link>
         ))}
       </nav>
@@ -82,7 +87,7 @@ export function Nav() {
         {authed && (quota || demo) && (
           <ButtonLink variant="outline" size="sm"
             href="/me?tab=credits"
-            title="이용 현황 열기"
+            title="그림 1장을 만들 때마다 1회를 써요"
             className="shrink-0 gap-1 bg-[var(--surface)] font-normal max-[374px]:hidden"
           >
             <Gift size={14} className="text-[var(--accent)]" />

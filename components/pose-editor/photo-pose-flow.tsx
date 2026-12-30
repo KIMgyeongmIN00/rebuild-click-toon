@@ -100,6 +100,8 @@ type PhotoPoseFlowProps = {
   /** Arrived with a composition (e.g. the home feed's "이 구도로 만들기"): do not open on entry. */
   suppressIntro?: boolean;
   onApply: (result: PhotoPoseApply) => boolean;
+  /** The entry popup is not up (never opened, or closed). */
+  onEntryClear?: (clear: boolean) => void;
 };
 
 /** `feedbackId`: the server's record of this analysis for 마음에 들어요/아쉬워요, when it kept one. */
@@ -113,7 +115,7 @@ type Review = { analysis: PhotoAnalysis; photoUrl: string; imageAspect: number; 
  * person keeps the user on the upload popup. No image bytes are persisted: the
  * review's photo is a local object URL revoked when it closes.
  */
-export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, suppressIntro = false, onApply }: PhotoPoseFlowProps) {
+export function PhotoPoseFlow({ authenticated, userId, characters, currentCharacterIds, request, suppressIntro = false, onApply, onEntryClear }: PhotoPoseFlowProps) {
   const [open, setOpen] = useState(false);
   const [staged, setStaged] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +149,7 @@ export function PhotoPoseFlow({ authenticated, userId, characters, currentCharac
     autoOpened.current = true;
     if (!suppressIntro && !introSeen(owner)) setOpen(true);
   }, [owner, suppressIntro]);
+  useEffect(() => { onEntryClear?.(!!owner && (suppressIntro || introSeen(owner)) && !open); }, [owner, suppressIntro, open, onEntryClear]);
 
   useEffect(() => {
     if (!open || !authenticated || photoConsent !== null) return;

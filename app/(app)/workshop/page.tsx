@@ -57,6 +57,7 @@ import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import type { EditMode } from "@/components/pose-editor/figure-controls";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
 import { ResultRatingPopup } from "@/components/result-feedback";
+import { FirstVisitGuide } from "@/components/pose-editor/workshop/first-visit-guide";
 import { PanelResizer } from "@/components/pose-editor/workshop/panel-resizer";
 import { readPanelWidth, savePanelWidth } from "@/lib/pose/panel-width";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
@@ -201,6 +202,7 @@ function PoseGenerator() {
   }, []);
   // PC only: the panel folds into a 52px bar so the canvas gets the width. Not saved.
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+  const [entryClear, setEntryClear] = useState(false);
   // Read after hydration: the server does not know it. Null keeps the layout's own width.
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
   useEffect(() => { setPanelWidth(readPanelWidth()); }, []);
@@ -244,7 +246,7 @@ function PoseGenerator() {
   const [retryRemaining, setRetryRemaining] = useState<number | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
-  // After logging in with a scene saved from a visitor's "이미지 생성": ask before generating.
+  // After logging in with a scene saved from a visitor's "이 자세로 그림 만들기": ask before generating.
   const [resumeOffer, setResumeOffer] = useState(false);
   // A public saved pose opened from the home feed, applied once loaded (effect below).
   const [linkedSaved, setLinkedSaved] = useState<SavedScene | null>(null);
@@ -813,7 +815,7 @@ function PoseGenerator() {
   // 손·발 고정: the lock on the body map or the joint card's button. Pins act in IK only.
   const togglePin = useCallback((effector: UltimateEffector) => {
     if (!selectedFigureId) return;
-    if (!ikDragging) { toast.info("고정은 IK에서 작동해요", { description: "캔버스 아래 칩을 눌러 IK로 바꿔요." }); return; }
+    if (!ikDragging) { toast.info("고정은 손발 끌기를 켜야 작동해요", { description: "캔버스 아래에서 켤 수 있어요." }); return; }
     const figurePins = pins[selectedFigureId] ?? {};
     const name = LIMB_LABEL[effector];
     if (figurePins[effector]) {
@@ -1332,7 +1334,7 @@ function PoseGenerator() {
           </section>
         </div>
 
-        {/* Fixed bottom: generation settings drawer + "이미지 생성" (11-26 plan B). */}
+        {/* Fixed bottom: generation settings drawer + "이 자세로 그림 만들기" (11-26 plan B). */}
         <GenerationDrawer
           style={currentStyle}
           onStyleChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))}
@@ -1395,7 +1397,8 @@ function PoseGenerator() {
         onClose={() => setResumeOffer(false)}
       />
       {confirmDialog}
-      <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} suppressIntro={arrivedWithComposition} onApply={applyPhotoPose} />
+      <PhotoPoseFlow authenticated={authed} userId={userId} characters={characters ?? []} currentCharacterIds={pose.figures.map((figure) => figure.characterId)} request={photoRequest} suppressIntro={arrivedWithComposition} onApply={applyPhotoPose} onEntryClear={setEntryClear} />
+      <FirstVisitGuide ready={entryClear && !busy && !resultVisible && !saveDialog && !resumeOffer} />
     </main>
   );
 }

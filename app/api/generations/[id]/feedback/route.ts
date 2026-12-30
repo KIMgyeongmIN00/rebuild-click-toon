@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { hasRequiredAgreements } from "@/lib/legal/agreements";
 import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { UUID } from "@/lib/server/feed";
@@ -60,6 +61,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    if (!hasRequiredAgreements(user.user_metadata)) return NextResponse.json({ error: FRIENDLY.agreementsRequired, code: "AGREEMENTS_REQUIRED" }, { status: 403 });
     const { id } = await params;
     if (!UUID.test(id)) return NextResponse.json({ error: "not found" }, { status: 404 });
     const { data, error } = await serverSupabase().rpc("offer_generation_feedback", { p_owner: user.id, p_generation: id, p_every: FEEDBACK_PROMPT_EVERY });

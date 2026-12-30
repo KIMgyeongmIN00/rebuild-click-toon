@@ -15,7 +15,7 @@ async function open(browser, viewport) {
   const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+  await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.getByText(/장면 구성 · \d\/\d/).waitFor({ timeout: 60000 });
   await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 60000 });
@@ -90,7 +90,7 @@ async function desktop(browser) {
   const bar = page.locator("[data-gizmo-bar]");
   const chip = page.locator("[data-ik-chip]");
   await bar.waitFor();
-  assert.equal(await chip.textContent(), "IK", "IK by default");
+  assert.equal(await chip.getAttribute("aria-pressed"), "true", "IK by default");
   assert.equal(await page.getByLabel("손·발 점 드래그").count(), 0, "the view option gave way to the chip");
   await page.getByRole("tab", { name: "세부조정" }).click();
 
@@ -196,7 +196,7 @@ async function desktop(browser) {
 
   // FK: hands no longer drag (W turns them), the hips still move; the pin rests.
   await chip.click();
-  assert.equal(await chip.textContent(), "FK");
+  assert.equal(await chip.getAttribute("aria-pressed"), "false");
   await key("KeyW", "w");
   const fkBefore = await scene();
   await drag(await dot("wrist_r"), -60, 60);
@@ -211,7 +211,7 @@ async function desktop(browser) {
   await page.waitForTimeout(300);
   assert.deepEqual((await scene()).position, fkBefore.position, "Ctrl+ㅋ undoes the hips drag");
   await chip.click();
-  assert.equal(await chip.textContent(), "IK");
+  assert.equal(await chip.getAttribute("aria-pressed"), "true");
   assert.deepEqual(errors, [], "no page errors");
   await page.close();
 }
@@ -224,7 +224,7 @@ async function mobile(browser) {
   const chip = await page.locator("[data-ik-chip]").boundingBox();
   assert.ok(chip.height >= 44 && chip.width >= 44, `IK chip is a 44px touch target (${chip.width}x${chip.height})`);
   // The canvas toolbar's 36px buttons answer touches across 44px (an invisible ring on touch screens).
-  const wide = await page.$$eval('button[aria-label="되돌리기 (Ctrl+Z)"], button[aria-label="보기 옵션"], button[aria-label="관절 회전 제한"], button[aria-label="조작 안내 (?)"]', (buttons) => buttons.map((button) => {
+  const wide = await page.$$eval('button[aria-label="되돌리기 (Ctrl+Z)"], button[aria-label="보기 옵션"], button[aria-label="자연스러운 범위"], button[aria-label="조작 안내 (?)"]', (buttons) => buttons.map((button) => {
     const r = button.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2 + 20);
     return { label: button.getAttribute("aria-label") ?? button.textContent, size: Math.round(r.height), reaches: !!hit && (hit === button || button.contains(hit)) };

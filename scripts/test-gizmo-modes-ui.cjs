@@ -15,7 +15,7 @@ async function open(browser, viewport) {
   const page = await browser.newPage({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
   // A returning visitor: the photo intro was seen and the cookie notice, which overlaps the toolbar, answered.
   await page.addInitScript(() => {
-    localStorage.setItem("clicktoon:photo-intro-seen:guest", "1");
+    localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1");
     localStorage.setItem("clicktoon:cookie-consent", "denied");
   });
   await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -101,7 +101,7 @@ async function desktop(browser) {
     "선택 (Q)": ["gizmo-select", /^선택 Q.*점을 눌러 관절을 골라요 · 빈 곳을 끌면 시점이 돌아가요.*고르기만 해요$/],
     "이동 (W)": ["gizmo-move", /^이동 W.*점 끌기: 손목·발목은 팔·다리 전체가 따라오고, 엉덩이는 몸 전체가 움직여요.*화살표: 한 축/],
     "회전 (E)": ["gizmo-rotate", /^회전 E.*링을 돌려 방향을 바꿔요.*손목·발목·엉덩이 점은 끌어서 옮겨요$/],
-    ik: ["ik", /^지금 IK.*W·E에서 손목·발목 점을 끌면 팔·다리 전체가 따라와요.*고정한 손·발은 그 자리에 남아요.*엉덩이 점을 끌면 몸 전체가 움직여요.*누르면 FK로 바꿔요$/],
+    ik: ["ik", /^손발 끌기 켜짐.*손이나 발을 끌면 팔다리가 따라와요.*고정한 손·발은 그 자리에 남아요.*엉덩이 점을 끌면 몸 전체가 움직여요.*누르면 꺼져요$/],
   };
   for (const [name, [tipName, text]] of Object.entries(expected)) {
     await hover(name);
@@ -254,12 +254,12 @@ async function desktop(browser) {
   // tooltip tells what FK does now; the wrist rotates in W (still pressed, the note in W's tooltip) and no longer drags.
   assert.equal(await page.getByLabel("손·발 점 드래그").count(), 0, "the view option gave way to the chip");
   await button("ik").click();
-  assert.equal(await button("ik").textContent(), "FK");
+  assert.equal(await button("ik").getAttribute("aria-pressed"), "false");
   assert.deepEqual(await shownTips(), ["ik"]);
-  assert.match(await tip("ik"), /^지금 FK.*손·발 끌기 없이 관절을 하나씩 링으로 돌려 자세를 잡아요.*엉덩이 점은 끌어서 옮겨요 · 손·발 고정은 쉬어요.*누르면 IK로 바꿔요$/);
+  assert.match(await tip("ik"), /^손발 끌기 꺼짐.*손·발 끌기 없이 관절을 하나씩 링으로 돌려 자세를 잡아요.*엉덩이 점은 끌어서 옮겨요 · 손·발 고정은 쉬어요.*누르면 켜져요$/);
   await key("KeyW", "w");
   assert.equal(await pressed(), "move");
-  assert.match(await tip("gizmo-move"), /FK라 엉덩이 점만 끌어 옮겨요.*FK라 고른 관절은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요$/);
+  assert.match(await tip("gizmo-move"), /손발 끌기가 꺼져 있어 엉덩이 점만 끌어 옮겨요.*손발 끌기가 꺼져 있어 고른 관절은 회전만 돼요 · 엉덩이 점은 끌어서 옮겨요$/);
   assert.match(await tip("gizmo-rotate"), /링을 돌려 방향을 바꿔요엉덩이 점은 끌어서 옮겨요$/);
   const frozen = await joints();
   await drag(await dot("wrist_l"), -60, 60);

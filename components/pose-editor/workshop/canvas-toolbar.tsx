@@ -60,7 +60,7 @@ export function CanvasToolbar({
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("pointerdown", onPointerDown, true); };
   }, [controlsVisible]);
 
-  const limitLabel = limitJoints ? "관절 회전 제한 켜짐 · 누르면 꺼져요" : "관절 회전 제한 꺼짐 · 누르면 켜져요";
+  const limitLabel = limitJoints ? "사람이 꺾을 수 있는 만큼만 움직여요 · 누르면 꺼져요" : "관절이 어디까지나 꺾여요 · 누르면 켜져요";
 
   return (
     <div ref={root} className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2 text-[var(--foreground)] sm:inset-x-4 sm:top-4">
@@ -78,10 +78,10 @@ export function CanvasToolbar({
             </div>}
           </span>
           <span className="group relative inline-flex">
-            <Button variant="float" type="button" aria-label="관절 회전 제한" aria-pressed={limitJoints} onClick={() => onLimitJointsChange(!limitJoints)}
+            <Button variant="float" type="button" aria-label="자연스러운 범위" aria-pressed={limitJoints} onClick={() => onLimitJointsChange(!limitJoints)}
               className={`gap-1 ps-2 pe-2 sm:pe-3 ${limitJoints ? "" : "border-[var(--danger)]/50 text-[var(--danger)]"}`}>
               {limitJoints ? <Bone size={16} aria-hidden="true" /> : <BoneBroken size={16} aria-hidden="true" />}
-              <span aria-hidden="true" className="hidden text-xs font-semibold sm:inline">{limitJoints ? "제한 켜짐" : "제한 꺼짐"}</span>
+              <span aria-hidden="true" className="hidden text-xs font-semibold sm:inline">{limitJoints ? "자연스러운 범위" : "범위 제한 없음"}</span>
             </Button>
             <Tip label={limitLabel} />
           </span>
@@ -102,11 +102,11 @@ export function CanvasToolbar({
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
               <dt className="font-semibold">점</dt>
-              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목·엉덩이 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. FK라 손목·발목은 링으로 돌리고, 엉덩이 점은 끌어서 옮겨요."}</dd>
+              <dd className="text-[var(--muted)]">{ikDragging ? "누르면 선택돼요. 손목·발목·엉덩이 점은 끌면 화면 방향으로 옮겨져요(선택 모드 제외)." : "누르면 선택돼요. 손발 끌기가 꺼져 있어 손목·발목은 링으로 돌리고, 엉덩이 점은 끌어서 옮겨요."}</dd>
               <dt className="font-semibold">모드</dt>
               <dd className="text-[var(--muted)]">캔버스 아래 버튼으로 바꿔요. <Kbd>Q</Kbd> 선택: 고르기만 · <Kbd>W</Kbd> 이동: 점 끌기, 화살표로 한 축만(다른 관절은 회전만) · <Kbd>E</Kbd> 회전: 링과 끌기</dd>
-              <dt className="font-semibold">IK · FK</dt>
-              <dd className="text-[var(--muted)]">버튼 줄 오른쪽 칩. IK: 손·발을 끌면 팔·다리가 따라오고 고정이 작동해요. FK: 관절마다 회전만(엉덩이는 이동)</dd>
+              <dt className="font-semibold">손발 끌기</dt>
+              <dd className="text-[var(--muted)]">켜면 손이나 발을 끌 때 팔다리가 따라오고 고정이 작동해요. 끄면 관절마다 회전만 해요(엉덩이는 이동)</dd>
               <dt className="font-semibold">고정</dt>
               <dd className="text-[var(--muted)]">바디맵 자물쇠나 선택 관절 카드로 손·발을 그 자리에 고정해요. 엉덩이를 끌어 내리면 고정한 발로 앉아요</dd>
               <dt className="font-semibold">회전</dt>
@@ -120,7 +120,7 @@ export function CanvasToolbar({
               <dt className="font-semibold">되돌리기</dt>
               <dd className="text-[var(--muted)]"><Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd> · 다시 <Kbd>Ctrl</Kbd>+<Kbd>Y</Kbd></dd>
             </dl>
-            <p className="mt-3 text-[var(--muted)]">{limitJoints ? "관절이 자연스러운 범위에서 움직여요." : "관절 회전 제한이 꺼져 있어 관절이 부자연스럽게 꺾일 수 있어요."}</p>
+            <p className="mt-3 text-[var(--muted)]">{limitJoints ? "관절이 자연스러운 범위에서 움직여요." : "자연스러운 범위가 꺼져 있어 관절이 부자연스럽게 꺾일 수 있어요."}</p>
           </section>}
         </span>}
       </div>

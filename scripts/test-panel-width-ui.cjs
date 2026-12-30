@@ -14,7 +14,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:cookie-consent", "denied"); });
+    await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); localStorage.setItem("clicktoon:cookie-consent", "denied"); });
     // Hydrated: the joint points are client-only, and the server's outline has gone.
     const ready = async () => {
       await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 60000 });

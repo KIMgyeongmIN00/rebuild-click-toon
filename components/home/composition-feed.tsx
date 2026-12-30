@@ -398,7 +398,7 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
         </Button>
         <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-[var(--on-dark)] peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
         </>}
-        <ButtonLink size="sm" href={card.href} aria-label={`${card.title} 구도로 만들기`}
+        <ButtonLink size="sm" href={card.href} title="같은 자세로 내 그림 만들기" aria-label={`${card.title} 구도로 만들기`}
           className="absolute right-2 top-2 h-7 gap-1 px-2 shadow transition focus-visible:opacity-100 sm:h-8 sm:px-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
           <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
         </ButtonLink>

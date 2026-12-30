@@ -161,7 +161,7 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
       </div>}
       <div className="flex flex-wrap gap-2">
         {effector && <Button variant="secondary" size="sm" type="button" className="pointer-coarse:h-11" aria-pressed={pinned.has(effector)} disabled={!ikDragging}
-          title={ikDragging ? undefined : "고정은 IK에서 작동해요"} onClick={() => onTogglePin(effector)}>
+          title={ikDragging ? undefined : "고정은 손발 끌기를 켜야 작동해요"} onClick={() => onTogglePin(effector)}>
           {pinned.has(effector) ? <LockOpen size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}
           {pinned.has(effector) ? "고정 풀기" : "이 위치에 고정"}
         </Button>}
@@ -170,7 +170,7 @@ export function JointCard({ pose, joint, limitJoints, ikDragging, onChange, gizm
         <Button variant="secondary" size="sm" type="button" className="pointer-coarse:h-11"
           onClick={() => onChange(resetJoints(pose, groupJoints(info.group)), `${withObjectParticle(info.group)} 기본 서기로 되돌렸어요`)}>{info.group} 초기화</Button>
       </div>
-      {effector && !ikDragging && <p className="text-[11px] text-[var(--muted)]">고정은 IK에서 작동해요. 기즈모 바의 칩을 눌러 IK로 바꿔요.</p>}
+      {effector && !ikDragging && <p className="text-[11px] text-[var(--muted)]">고정은 손발 끌기를 켜야 작동해요. 캔버스 아래에서 켤 수 있어요.</p>}
     </>}
   </section>;
 }

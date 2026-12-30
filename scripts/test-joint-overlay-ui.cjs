@@ -12,7 +12,7 @@ async function main() {
   const browser = await chromium.launch(launchOptions({ timeout: 10000 }));
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+    await page.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.getByText(/장면 구성 · \d\/\d/).waitFor({ timeout: 30000 });
     await page.waitForSelector("[data-joint-dot]", { state: "attached", timeout: 30000 });

@@ -13,6 +13,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 
 const OWNER = "5b0f7a52-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
 const OTHER = "6c1f8b63-2d3e-4f40-9bac-1d2e3f4a5b6c";
+const AGREED = { agreements: { age14: true, terms: true, privacy: true } };
 const WORK = "11111111-1111-4111-8111-111111111111";
 const CONCEPT = "22222222-2222-4222-8222-222222222222";
 const PHOTO = "33333333-3333-4333-8333-333333333333";
@@ -80,7 +81,7 @@ const { nextRating, feedbackBodySchema } = require("../lib/ui/result-feedback.ts
 const { FRIENDLY } = require("../lib/ui/friendly-error.ts");
 
 function reset() {
-  user = { id: OWNER };
+  user = { id: OWNER, user_metadata: AGREED };
   migrated = true;
   detailed = true;
   offered = true;
@@ -136,11 +137,11 @@ test("popup offer: the database decides; nothing is asked before 0033 or when it
   assert.deepEqual((await offer(WORK)).body, { ask: false });
   offered = true;
   assert.deepEqual((await offer(CONCEPT)).body, { ask: false });
-  user = { id: OTHER };
+  user = { id: OTHER, user_metadata: AGREED };
   assert.equal((await offer(WORK)).status, 404);
   user = null;
   assert.equal((await offer(WORK)).status, 401);
-  user = { id: OWNER };
+  user = { id: OWNER, user_metadata: AGREED };
   detailed = false;
   assert.deepEqual(await offer(WORK), { status: 200, body: { ask: false } });
   failure = { code: "08006", message: "connection lost" };
@@ -161,11 +162,11 @@ test("generation: signed out is 401; someone else's or an unknown id is 404 and 
   user = null;
   assert.equal((await read(WORK)).status, 401);
   assert.equal((await rate(WORK, { rating: "good" })).status, 401);
-  user = { id: OTHER };
+  user = { id: OTHER, user_metadata: AGREED };
   assert.equal((await read(WORK)).status, 404);
   assert.equal((await rate(WORK, { rating: "bad" })).status, 404);
   assert.equal(db.generations[WORK].rating, undefined);
-  user = { id: OWNER };
+  user = { id: OWNER, user_metadata: AGREED };
   assert.equal((await read("not-an-id")).status, 404);
   assert.equal((await rate("not-an-id", { rating: "good" })).status, 404);
   assert.equal((await read("99999999-9999-4999-8999-999999999999")).status, 404);
@@ -201,12 +202,12 @@ test("photo analysis: the owner rates, changes and cancels; someone else's id is
   assert.deepEqual((await ratePhoto(PHOTO, { rating: "good" })).body, { rating: "good" });
   assert.deepEqual((await ratePhoto(PHOTO, { rating: null })).body, { rating: null });
   assert.deepEqual(calls.at(-1), ["set_photo_pose_feedback", { p_owner: OWNER, p_id: PHOTO, p_rating: null }]);
-  user = { id: OTHER };
+  user = { id: OTHER, user_metadata: AGREED };
   assert.equal((await ratePhoto(PHOTO, { rating: "good" })).status, 404);
   assert.equal(db.photos[PHOTO].rating, null);
   user = null;
   assert.equal((await ratePhoto(PHOTO, { rating: "good" })).status, 401);
-  user = { id: OWNER };
+  user = { id: OWNER, user_metadata: AGREED };
   assert.equal((await ratePhoto(PHOTO, { rating: "good", poseExamples: 3 })).status, 400);
   assert.equal(feedbackBodySchema.safeParse({ rating: "good", feedbackId: PHOTO }).success, false);
 });

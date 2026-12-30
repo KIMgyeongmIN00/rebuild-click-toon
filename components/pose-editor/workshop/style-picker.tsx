@@ -23,7 +23,7 @@ function Thumb({ src, className }: { src: string | null; className: string }) {
 }
 
 /**
- * 이미지 생성 설정 01 · 02 (image-style-request): pick the coloring type, then one
+ * 그림 설정 01 · 02 (image-style-request): pick the coloring type, then one
  * expression within it. Choosing a type selects its first expression.
  */
 export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle; onChange: (style: CurrentStyle) => void; disabled?: boolean }) {
@@ -31,8 +31,9 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
   return (
     <div className="divide-y divide-[var(--foreground)]/15">
       <div className="space-y-1 pb-3">
-        <p className="text-xs font-semibold">01. 채색 유형</p>
-        <div role="radiogroup" aria-label="채색 유형" className="grid grid-cols-3 gap-1">
+        <p className="text-xs font-semibold">01. 색칠 방식</p>
+        <p className="text-[11px] text-[var(--muted)]">선만 그릴지, 흑백인지, 색까지 칠할지 골라요</p>
+        <div role="radiogroup" aria-label="색칠 방식" className="grid grid-cols-3 gap-1">
           {TONE_IDS.map((id) => (
             <ChoiceButton look="card" selected={tone === id} key={id} type="button" role="radio" aria-checked={tone === id} disabled={disabled}
               onClick={() => { if (tone !== id) onChange(TONES[id].defaultStyle); }}
@@ -44,8 +45,9 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
         </div>
       </div>
       <div className="@container space-y-1 pt-3">
-        <p className="text-xs font-semibold">02. 표현 방식</p>
-        <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2 @md:grid-cols-4">
+        <p className="text-xs font-semibold">02. 그림체</p>
+        <p className="text-[11px] text-[var(--muted)]">선 굵기와 칠하는 느낌이 달라져요</p>
+        <div role="radiogroup" aria-label="그림체" className="grid grid-cols-3 gap-2 @md:grid-cols-4">
           {stylesOfTone(tone).map((id) => (
             <ChoiceButton look="card" selected={value === id} key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
               className="flex flex-col overflow-hidden text-left">

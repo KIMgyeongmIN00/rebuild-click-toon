@@ -83,7 +83,7 @@ const LOCKS: Record<UltimateEffector, Point> = { wrist_r: [34, 150], wrist_l: [1
  */
 function PinLock({ effector, pinned, active, onToggle }: { effector: UltimateEffector; pinned: boolean; active: boolean; onToggle: (effector: UltimateEffector) => void }) {
   const [x, y] = LOCKS[effector];
-  const label = `${LIMB_LABEL[effector]} ${pinned ? "고정 풀기" : "이 위치에 고정"}${active ? "" : " (IK에서 작동)"}`;
+  const label = `${LIMB_LABEL[effector]} ${pinned ? "고정 풀기" : "이 위치에 고정"}${active ? "" : " (손발 끌기를 켜야 작동)"}`;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();

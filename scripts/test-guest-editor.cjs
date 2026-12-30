@@ -9,7 +9,7 @@ async function main() {
   const browser = await chromium.launch(launchOptions());
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   // Visitors get the photo popup on their first entry; this test is about the scene, so mark it seen.
-  await context.addInitScript(() => localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"));
+  await context.addInitScript(() => { localStorage.setItem("clicktoon:photo-intro-seen:guest", "1"); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   try {
     const page = await context.newPage();
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
@@ -26,8 +26,8 @@ async function main() {
     }));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
-    // "이미지 생성" starts right away; the settings live in the drawer above it.
-    await page.getByRole("button", { name: "이미지 생성", exact: true }).click();
+    // "이 자세로 그림 만들기" starts right away; the settings live in the drawer above it.
+    await page.getByRole("button", { name: "이 자세로 그림 만들기", exact: true }).click();
     // Guests go to login with a way back to the workroom.
     await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("next") === "/workshop");
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });

@@ -187,7 +187,7 @@ const FIXTURE_ID = '11111111-2222-4333-8444-555555555555';
 
 async function workshopRun(browser, origin, preset, mode, original, network) {
   const context = await browser.newContext({ ...PRESETS[preset], serviceWorkers: 'block', acceptDownloads: true });
-  await context.addInitScript(() => localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'));
+  await context.addInitScript(() => { localStorage.setItem('clicktoon:photo-intro-seen:guest', '1'); localStorage.setItem("clicktoon:workshop-guide-seen", "1"); });
   let scene = null;
   if (mode !== 'empty') {
     scene = structuredClone(original);

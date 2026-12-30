@@ -7,7 +7,7 @@ import { Menu, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { row } from "@/lib/ui/selected";
 
-export type NavTab = { href: string; label: string; icon: LucideIcon; active: boolean };
+export type NavTab = { href: string; label: string; /** One line on what the page is for. */ hint: string; icon: LucideIcon; active: boolean };
 
 /**
  * The main menu below `md`: a hamburger button and a list that opens under the header.
@@ -52,11 +52,14 @@ export function MobileNav({ tabs }: { tabs: NavTab[] }) {
           <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-x-0 bottom-0 top-14 bg-[var(--stage)]/30" />
           <nav id={menuId} aria-label="주 메뉴"
             className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-[var(--border)] bg-[var(--background)] p-2 shadow-lg">
-            {tabs.map(({ href, label, icon: Icon, active }) => (
+            {tabs.map(({ href, label, hint, icon: Icon, active }) => (
               <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-                className={`flex h-12 items-center gap-3 rounded-md px-3 text-sm transition ${row(active)}`}>
+                className={`flex min-h-14 items-center gap-3 rounded-md px-3 py-2 text-sm transition ${row(active)}`}>
                 <Icon size={18} aria-hidden="true" />
-                {label}
+                <span className="min-w-0">
+                  <span className="block">{label}</span>
+                  <span className="block text-xs font-normal text-[var(--muted)]">{hint}</span>
+                </span>
               </Link>
             ))}
           </nav>

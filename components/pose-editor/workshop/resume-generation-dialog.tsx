@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * Asked once after logging in when the visitor had pressed "이미지 생성" before:
+ * Asked once after logging in when the visitor had pressed "이 자세로 그림 만들기" before:
  * the scene is already restored, and generating spends a credit, so it never
  * starts by itself.
  */
@@ -36,7 +36,7 @@ export function ResumeGenerationDialog({ open, usage, onConfirm, onClose }: Prop
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="resume-generation-title" aria-describedby="resume-generation-desc" className="w-full max-w-md rounded-t-xl bg-[var(--background)] p-6 shadow-xl sm:rounded-xl">
         <h2 id="resume-generation-title" className="text-center text-lg font-semibold">로그인 전에 만든 장면을 이어서 생성할까요?</h2>
-        <p id="resume-generation-desc" className="mt-2 text-center text-sm leading-relaxed text-[var(--muted)]">로그인 전에 이미지 생성을 눌렀던 장면을 그대로 불러왔어요.</p>
+        <p id="resume-generation-desc" className="mt-2 text-center text-sm leading-relaxed text-[var(--muted)]">로그인 전에 그림 만들기를 눌렀던 장면을 그대로 불러왔어요.</p>
 
         {usage && <p className="mt-3 text-center text-xs text-[var(--muted)]">{usage}</p>}
 
@@ -44,7 +44,7 @@ export function ResumeGenerationDialog({ open, usage, onConfirm, onClose }: Prop
           <Button variant="secondary" className="sm:flex-1" onClick={onClose}>나중에 할게요</Button>
           <Button ref={confirm} className="sm:flex-1" onClick={onConfirm}><Sparkles aria-hidden="true" /> 이어서 생성</Button>
         </div>
-        <p className="mt-3 text-center text-[11px] text-[var(--muted)]">나중에 하면 장면은 그대로 두고, &lsquo;이미지 생성&rsquo; 버튼으로 언제든 생성할 수 있어요.</p>
+        <p className="mt-3 text-center text-[11px] text-[var(--muted)]">나중에 하면 장면은 그대로 두고, &lsquo;이 자세로 그림 만들기&rsquo; 버튼으로 언제든 생성할 수 있어요.</p>
       </div>
     </div>
   );
