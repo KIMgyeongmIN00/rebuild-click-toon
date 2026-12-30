@@ -3,7 +3,9 @@ import {
   REF_BUCKET,
   serverSupabase,
 } from "@/lib/supabase/server";
-import { imageUrl } from "@/lib/storage/images";
+import { imageUrl, imageUrls } from "@/lib/storage/images";
+import { settleDrafts } from "@/lib/server/character-drafts";
+import { isPendingRef } from "@/lib/characters/concept-job";
 import { resultImages } from "@/lib/server/result-images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
@@ -34,12 +36,25 @@ export async function GET(
     if (!charRes.data)
       return NextResponse.json({ error: "not found" }, { status: 404 });
 
+    const [row] = await settleDrafts(sb, user.id, [charRes.data]);
+    if (!row) return NextResponse.json({ error: "not found" }, { status: 404 });
+    const pending = isPendingRef(row.ref_path);
+
+    // The newest side and back pictures, when the character has them.
+    const assets = await sb.from("character_assets").select("kind,path").eq("character_id", id).eq("owner", user.id)
+      .in("kind", ["side", "back"]).order("created_at", { ascending: false });
+    if (assets.error) throw assets.error;
+    const viewPath = (kind: string) => assets.data?.find((asset) => asset.kind === kind)?.path as string | undefined;
+    const viewUrls = await imageUrls(REF_BUCKET, [viewPath("side"), viewPath("back")]);
     const character = {
-      ...charRes.data,
-      ref_url: await imageUrl(REF_BUCKET, charRes.data.ref_path),
-      thumb_url: charRes.data.thumb_path
-        ? await imageUrl(REF_BUCKET, charRes.data.thumb_path)
+      ...row,
+      pending,
+      ref_url: pending ? null : await imageUrl(REF_BUCKET, row.ref_path),
+      thumb_url: row.thumb_path
+        ? await imageUrl(REF_BUCKET, row.thumb_path)
         : null,
+      side_url: viewUrls.get(viewPath("side") ?? "") ?? null,
+      back_url: viewUrls.get(viewPath("back") ?? "") ?? null,
     };
 
     // 이 캐릭터가 "등장한" 모든 생성물. generations.character_id는 대표 캐릭터일

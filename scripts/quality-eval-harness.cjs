@@ -225,6 +225,7 @@ async function createRunner(t, modules) {
         render_path: "renders/input.png", pose: active.scene.poseBody, figure_layout: active.scene.layout, extra_prompt: active.scene.extraPrompt,
       }, init);
     }
+    if (url.pathname === "/rest/v1/character_assets") return Response.json([]);
     if (url.pathname === "/rest/v1/characters") {
       return Response.json(active.scene.characterIds.map((id) => {
         const { name, ...meta } = active.scene.characters[id];

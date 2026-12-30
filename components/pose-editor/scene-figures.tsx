@@ -45,7 +45,7 @@ export function SceneFigures({
                 <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--surface-2)]" style={color ? { boxShadow: `inset 0 -3px 0 ${color}` } : undefined}>
                   {character
                     // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
-                    ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-full w-full object-cover object-[50%_10%]" />
+                    ? <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-full w-full object-cover object-[50%_10%]" />
                     : <span className="text-xl font-semibold text-[var(--muted)]" aria-hidden="true">?</span>}
                 </span>
                 <span className="text-[10px] text-[var(--muted)]">피규어 {index + 1}</span>

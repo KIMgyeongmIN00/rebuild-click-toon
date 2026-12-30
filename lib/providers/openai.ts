@@ -5,7 +5,7 @@ import {
   GenerateResult,
   ConceptInput,
 } from "./types";
-import { buildPrompt, buildConceptPrompt } from "./prompt";
+import { buildPrompt, buildConceptPrompt, buildCreatePrompt, buildViewsPrompt } from "./prompt";
 import { withRetry } from "./retry";
 import { IMAGE_MODEL_DEFAULT } from "./models";
 import { openAIUsage } from "@/lib/generation/usage";
@@ -35,6 +35,7 @@ export const openaiAdapter: GenerateAdapter = {
       input.sceneAnalysis,
       input.sceneFacing,
       Boolean(input.compositionImage),
+      input.viewImages,
     );
     const tracked = Boolean(input.generationId || input.writeEvent);
     const openai = getClient(input.apiKey, tracked);
@@ -65,13 +66,17 @@ export const openaiAdapter: GenerateAdapter = {
       ));
     }
 
+    for (const [i, { view, image }] of (input.viewImages ?? []).entries()) {
+      images.push(await toFile(image.buffer, `${view}${i + 1}.${guessExt(image.mime)}`, { type: image.mime }));
+    }
+
     const size = pickPoseOpenAISize(input.size);
     const [width, height] = size.split("x").map(Number);
     const background = backgroundParams(input.pose.background);
     const request = () => openai.images.edit({
       model: MODEL,
       // 배열 순서가 프롬프트의 [IMAGE n] 번호다. 캐릭터들이 먼저(1..N),
-      // 합성 포즈 렌더(N+1), 선택적 스타일, 선택적 구도 참고 순서다.
+      // 합성 포즈 렌더(N+1), 선택적 스타일, 선택적 구도 참고, 선택적 옆·뒤 순서다.
       image: images,
       prompt,
       size,
@@ -92,6 +97,7 @@ export const openaiAdapter: GenerateAdapter = {
             { role: "pose_render", bytes: input.poseRenderImage.buffer.length },
             ...(input.styleImage ? [{ role: "style_reference", bytes: input.styleImage.buffer.length }] : []),
             ...(input.compositionImage ? [{ role: "rag_reference", bytes: input.compositionImage.buffer.length }] : []),
+            ...(input.viewImages ?? []).map(({ view, image }) => ({ role: `character_${view}`, bytes: image.buffer.length })),
           ],
           width, height, quality: "high", background: background.background,
         },
@@ -110,29 +116,29 @@ export const openaiAdapter: GenerateAdapter = {
     };
   },
 
-  // 경로 B — 단일 이미지 → 정제된 캐릭터 컨셉아트.
+  // 캐릭터 그림: 사진 한 장 다듬기(옛 작업), 선택으로 새로 만들기, 앞 그림으로 옆·뒤 만들기.
   async generateConcept(input: ConceptInput): Promise<GenerateResult> {
-    const prompt = buildConceptPrompt(
-      input.characterName,
-      input.characterMeta,
-      input.extraPrompt,
-    );
+    const references = input.mode === "create"
+      ? (input.images ?? []).map(({ role, image }) => ({ role: `${role}_reference`, image }))
+      : input.referenceImage ? [{ role: "character_reference", image: input.referenceImage }] : [];
+    if (input.mode !== "create" && !references.length) throw new Error("concept reference image missing");
+    const prompt = input.mode === "create"
+      ? buildCreatePrompt(input.characterName, input.characterMeta, (input.images ?? []).map(({ role }) => role))
+      : input.mode === "views" ? buildViewsPrompt(input.characterName, input.characterMeta)
+        : buildConceptPrompt(input.characterName, input.characterMeta, input.extraPrompt);
     const tracked = Boolean(input.generationId || input.writeEvent);
     const openai = getClient(input.apiKey, tracked);
-    const refFile = await toFile(
-      input.referenceImage.buffer,
-      `ref.${guessExt(input.referenceImage.mime)}`,
-      { type: input.referenceImage.mime },
-    );
-    const size = pickOpenAISize(input.size);
+    const files = await Promise.all(references.map(({ image }, i) =>
+      toFile(image.buffer, `ref${references.length > 1 ? i + 1 : ""}.${guessExt(image.mime)}`, { type: image.mime })));
+    // Side and back share one landscape sheet, whatever frame the job names.
+    const size = input.mode === "views" ? "1536x1024" : pickOpenAISize(input.size);
     const [width, height] = size.split("x").map(Number);
-    const request = () => openai.images.edit({
-      model: MODEL,
-      image: [refFile],
-      prompt,
-      size,
-      quality: "high",
-    });
+    // Opaque: a transparent sheet would show the page behind the character. The older job keeps its call.
+    const background = input.mode ? backgroundParams("auto") : {};
+    // Choices alone have no picture to edit.
+    const request = () => files.length
+      ? openai.images.edit({ model: MODEL, image: files, prompt, size, quality: "high", ...background })
+      : openai.images.generate({ model: MODEL, prompt, size, quality: "high", ...background });
     const result = await withRetry("OpenAI gpt-image-2", () => tracked
       ? trackOpenAICall({
         operation: "concept_generation",
@@ -142,8 +148,8 @@ export const openaiAdapter: GenerateAdapter = {
         writeEvent: input.writeEvent,
         input: {
           texts: [prompt],
-          images: [{ role: "character_reference", bytes: input.referenceImage.buffer.length }],
-          width, height, quality: "high",
+          images: references.map(({ role, image }) => ({ role, bytes: image.buffer.length })),
+          width, height, quality: "high", ...("background" in background ? { background: background.background } : {}),
         },
       }, request)
       : request());

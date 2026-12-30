@@ -33,7 +33,8 @@ async function main() {
     await page.goto(`${origin}/workshop`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.body.innerText.includes("장면 구성 · 2/"));
     await page.goto(`${origin}/characters/new`, { waitUntil: "domcontentloaded" });
-    await page.getByText("레퍼런스 추가와 AI 생성은 로그인 후 이용할 수 있어요").waitFor();
+    await page.getByRole("button", { name: "그림 올리기", exact: true }).click();
+    await page.getByText("그림을 올리려면 로그인해 주세요").waitFor();
     assert.equal(await page.locator('input[type="file"]').count(), 0);
     const response = await page.request.post(`${origin}/api/characters`, { multipart: {} });
     assert.equal(response.status(), 401);

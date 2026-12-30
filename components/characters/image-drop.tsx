@@ -1,71 +1,85 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { fileUrl } from "@/lib/image/file-url";
+import { ALLOWED_MIME, MAX_BYTES } from "@/lib/storage/character-upload";
+import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { cn } from "@/lib/utils";
 
-export function ImageDrop({
-  value,
-  onChange,
-  className,
-}: {
+/** Keeps the files the server would accept; the first refusal is told once. */
+export function acceptedImages(files: FileList | null): File[] {
+  const all = Array.from(files ?? []);
+  const wrong = all.find((file) => !ALLOWED_MIME.includes(file.type));
+  if (wrong) toast.error(FRIENDLY.imageType);
+  else if (all.some((file) => file.size > MAX_BYTES)) toast.error(FRIENDLY.imageTooLarge);
+  return all.filter((file) => ALLOWED_MIME.includes(file.type) && file.size <= MAX_BYTES);
+}
+
+/** One picture: click or drop to choose, click again to replace. */
+export function ImageDrop({ label, value, onChange, className }: {
+  label: string;
   value: File | null;
   onChange: (file: File | null) => void;
   className?: string;
 }) {
-  const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-
-  const handleFiles = useCallback(
-    (files: FileList | null) => {
-      if (!files || files.length === 0) return;
-      const file = files[0];
-      if (!file.type.startsWith("image/")) return;
-      onChange(file);
-      const reader = new FileReader();
-      reader.onload = () => setPreview(String(reader.result));
-      reader.readAsDataURL(file);
-    },
-    [onChange],
-  );
-
+  const pick = (files: FileList | null) => { const [file] = acceptedImages(files); if (file) onChange(file); };
   return (
-    <label
-      onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        handleFiles(e.dataTransfer.files);
-      }}
-      className={cn(
-        "relative flex aspect-square w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border-2 border-dashed transition",
-        dragging
-          ? "border-[var(--accent)] bg-[var(--accent)]/5"
-          : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--accent)]/60",
-        className,
-      )}
-    >
-      <input
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
-      />
-      {preview || value ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={preview ?? ""}
-          alt="preview"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      ) : (
-        <div className="text-center text-sm text-[var(--muted)]">
-          <div>이미지를 드래그하거나 클릭해서 업로드</div>
-          <div className="mt-1 text-xs">PNG / JPG / WEBP</div>
-        </div>
-      )}
-    </label>
+    <div className={cn("relative aspect-[3/4] w-full", className)}>
+      <label
+        onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => { event.preventDefault(); setDragging(false); pick(event.dataTransfer.files); }}
+        className={cn("flex h-full w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border transition focus-within:ring-2 focus-within:ring-[var(--accent)]/50",
+          value ? "border-[var(--accent)] bg-[var(--surface)]" : "border-dashed bg-[var(--surface)] hover:border-[var(--accent)]/50",
+          !value && (dragging ? "border-[var(--accent)] bg-[var(--accent)]/10" : "border-[var(--border)]"))}
+      >
+        <input type="file" accept={ALLOWED_MIME.join(",")} aria-label={`${label} 그림 올리기`} className="sr-only"
+          onChange={(event) => { pick(event.target.files); event.target.value = ""; }} />
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element -- local preview
+          <img src={fileUrl(value)} alt={`${label} 그림`} className="h-full w-full object-contain" />
+        ) : (
+          <span className="flex flex-col items-center gap-2 p-2 text-center text-xs text-[var(--muted)]">
+            <Plus size={16} aria-hidden="true" /><span className="break-keep">눌러서 올리거나 끌어다 놓기</span>
+          </span>
+        )}
+      </label>
+      {value && <Button variant="glass" size="iconSm" type="button" aria-label={`${label} 그림 빼기`} onClick={() => onChange(null)} className="absolute right-2 top-2"><X /></Button>}
+    </div>
+  );
+}
+
+/** Up to `max` small reference pictures in a row. */
+export function ImageRow({ label, hint, max, files, onChange }: {
+  label: string;
+  hint: string;
+  max: number;
+  files: File[];
+  onChange: (files: File[]) => void;
+}) {
+  return (
+    <section aria-label={label} className="space-y-2">
+      <h3 className="text-sm font-semibold">{label} <span className="ml-1 text-xs font-normal text-[var(--muted)]">선택 · {max}장까지</span></h3>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+        {files.map((file, i) => (
+          <div key={fileUrl(file)} className="relative h-16 w-16 overflow-hidden rounded-md bg-[var(--surface-2)]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+            <img src={fileUrl(file)} alt={`${label} ${i + 1}`} className="h-full w-full object-cover" />
+            <Button variant="glass" size="iconSm" type="button" aria-label={`${label} ${i + 1} 빼기`} onClick={() => onChange(files.filter((item) => item !== file))} className="absolute right-0 top-0"><X /></Button>
+          </div>
+        ))}
+        {files.length < max && (
+          <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-md border border-dashed border-[var(--border)] text-[var(--muted)] transition focus-within:ring-2 focus-within:ring-[var(--accent)]/50 hover:border-[var(--accent)]">
+            <input type="file" multiple accept={ALLOWED_MIME.join(",")} aria-label={`${label} 넣기`} className="sr-only"
+              onChange={(event) => { onChange([...files, ...acceptedImages(event.target.files)].slice(0, max)); event.target.value = ""; }} />
+            <Plus size={16} aria-hidden="true" />
+          </label>
+        )}
+        <p className="min-w-40 flex-1 break-keep text-xs text-[var(--muted)]">{hint}</p>
+      </div>
+    </section>
   );
 }

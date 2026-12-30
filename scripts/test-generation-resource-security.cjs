@@ -14,7 +14,7 @@ const db = {
     const filters = [];
     let deleting = false;
     const execute = () => {
-      if (table === "characters") return { data: [{ id: "character", owner: "owner" }] };
+      if (table === "characters") return { data: [{ id: "character", owner: "owner", ref_path: "refs/front.png" }] };
       if (lookupError && !deleting) return { error: lookupError };
       if (deleting && beforeDelete) { beforeDelete(); beforeDelete = null; }
       const match = [...rows.values()].find((row) => filters.every((filter) => filter(row)));
@@ -92,6 +92,7 @@ function handler(file) {
     require: (name) => name in mocks ? mocks[name]
       : name === "@/lib/legal/agreements" ? load("lib/legal/agreements.ts")
       : name === "@/lib/ui/friendly-error" ? load("lib/ui/friendly-error.ts")
+      : name === "@/lib/characters/concept-job" ? { isPendingRef: (ref) => ref.endsWith("/pending") }
       : name === "@/lib/server/log" ? { logFailure: (scope, error) => logs.push([`[${scope}]`, error]) }
       : require(name) };
   const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");

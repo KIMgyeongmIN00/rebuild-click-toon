@@ -131,7 +131,8 @@ test.beforeEach(() => {
 async function call(spec, params, body) {
   const [method, route] = spec.split(" ");
   const req = new Request("https://fixture.invalid/", {
-    method, headers: { origin: "https://fixture.invalid", "content-type": "application/json" }, body: body && JSON.stringify(body),
+    method, ...(body instanceof FormData ? { headers: { origin: "https://fixture.invalid" }, body }
+      : { headers: { origin: "https://fixture.invalid", "content-type": "application/json" }, body: body && JSON.stringify(body) }),
   });
   req.nextUrl = new URL(req.url);
   const res = await require("../app/api/" + route + "/route.ts")[method](req, { params: Promise.resolve(params) });
@@ -139,12 +140,15 @@ async function call(spec, params, body) {
 }
 const thumb = () => { const bytes = Buffer.alloc(64); bytes.write("RIFF0000WEBP"); return "data:image/webp;base64," + bytes.toString("base64"); };
 
+const sides = () => { const form = new FormData(); for (const kind of ["side", "back"]) form.set(kind, new File(["x"], kind + ".png", { type: "image/png" })); return form; };
+
 // One item of A's: the owner succeeds, another member gets 404 and nothing changes.
 const ITEMS = [
   ["GET characters/[id]", { id: HERO }],
   ["PATCH characters/[id]", { id: HERO }, { name: "changed" }],
   ["DELETE characters/[id]", { id: HERO }],
   ["POST characters/[id]/adopt-concept", { id: HERO }, { generationId: WORK }],
+  ["POST characters/[id]/views", { id: HERO }, sides()],
   ["GET generations/[id]", { id: WORK }],
   ["DELETE generations/[id]", { id: WORK }],
   ["GET generations/[id]/feedback", { id: WORK }],

@@ -73,7 +73,7 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
                     className="group relative flex w-full flex-col items-center gap-1 p-2">
                     <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
                       {/* eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL */}
-                      {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url} alt="" className="h-full w-full object-cover" />}
+                      {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-full w-full object-cover" />}
                     </span>
                     <span className="w-full truncate text-center text-[11px]">{character.name}</span>
                     {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">피규어 {assignedTo + 1}</span>}

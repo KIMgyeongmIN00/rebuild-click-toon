@@ -147,7 +147,7 @@ export function PhotoPoseReview({ analysis, feedbackId, photoUrl, imageAspect, c
                           className="pl-1">
                           {(character.thumb_url || character.ref_url)
                             // eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL
-                            ? <img src={character.thumb_url ?? character.ref_url} alt="" className="h-7 w-7 rounded-full bg-[var(--surface)] object-cover object-[50%_8%]" />
+                            ? <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-7 w-7 rounded-full bg-[var(--surface)] object-cover object-[50%_8%]" />
                             : <span aria-hidden="true" className="h-7 w-7 rounded-full bg-[var(--surface-2)]" />}
                           {character.name}
                         </ChoiceButton>

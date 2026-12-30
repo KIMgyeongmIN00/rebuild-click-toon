@@ -11,6 +11,7 @@
 | `usage.ts`, `estimated-cost.ts`, `provider-audit.ts` | 모델이 보고한 토큰, 추정 원가, 감사 기록(검증된 메타만) |
 | `pre-analysis.ts` | QA-02 생성 전 분석. `PRE_ANALYSIS_MODE` = `off`(기본, 블록 없음) · `facing`(리그로 계산한 몸·머리 방향과 카메라 각도 블록만, 호출 없음) · `full`(분석 호출, 실패하면 facing 블록으로 대체). 옛 `PRE_ANALYSIS_ENABLED=true`는 full이다. 분석 호출(모델 `OPENAI_ANALYSIS_MODEL` → `OPENAI_POSE_MODEL` → 기본값), 20초 제한. 서버 검증(`validateSceneAnalysis`)이 피규어 번호·수, 리그 방향, 카메라 각도, 캡처 잘림을 스냅샷으로 고정한다. 절대 throw하지 않고 실패 사유를 `PreAnalysisRecord`로 남긴다 |
 | `scene-facing.ts` | 리그 관절·회전·캡처 카메라로 몸(가슴)·머리 방향과 카메라 높이 각도를 결정적으로 계산 |
+| `character-views.ts` | 장면에서 몸이 뒤를 보이면 그 캐릭터의 뒤 그림을 한 장 더 참고로 고른다. 옆 그림은 보내지 않는다(그림이 보는 쪽으로 방향이 뒤집혔다, 2026-12-30 실제 생성 비교). 없거나 읽지 못하면 앞 그림만으로 생성한다 |
 | `image-format.ts` | 확장자는 응답 MIME으로 결정 |
 | `title.ts` | 내 작품 제목 규칙(앞뒤 공백 제거, 한 줄, 40자, 빈 값은 null)과 0018 미적용 DB 판별. 클라이언트·서버 공용. 규칙을 바꾸면 `generations_title_check`도 새 마이그레이션으로. 공개 결과(비공개 아님)의 제목은 피드·상세·인기 차트·프로필 카드에 `제목 ?? 자동 이름`으로 보인다(`lib/server/feed.ts` `publicTitles`가 공개 결과만 배치 조회, 비공개 결과의 제목은 어떤 공개 응답에도 넣지 않는다) |
 

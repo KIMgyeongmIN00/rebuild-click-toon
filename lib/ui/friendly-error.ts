@@ -67,6 +67,8 @@ export const FRIENDLY = {
   conceptNotReady: "아직 완성되지 않은 그림이에요. 완성된 뒤에 골라 주세요.",
   deleteInProgress: "만들고 있는 작업은 지울 수 없어요. 끝난 뒤에 다시 시도해 주세요.",
   characterImageRequired: "캐릭터 이미지를 한 장 이상 올려 주세요.",
+  characterFrontRequired: "앞 그림을 올려 주세요.",
+  failedNotCharged: "실패한 생성은 횟수를 쓰지 않아요.",
   characterNameRequired: "캐릭터 이름을 입력해 주세요.",
   characterRequired: "이름과 메인 컨셉을 입력해 주세요.",
   conceptRequired: "이름과 컨셉 설명을 입력해 주세요.",

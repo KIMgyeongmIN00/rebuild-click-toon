@@ -467,7 +467,8 @@ function PoseGenerator() {
       try {
         // Shared with the characters page; a migration above changed the list.
         if (mapping.size) invalidateCharacters(queryClient);
-        const items: CharacterWithUrls[] = await queryClient.fetchQuery(charactersQuery);
+        // A character still being drawn has no picture to generate from.
+        const items: CharacterWithUrls[] = (await queryClient.fetchQuery(charactersQuery)).filter((c) => !c.pending);
         setCharacters(items);
 
         // pending 생성 재개: 가입 전 만든 장면/옵션 복원 → 자동 생성.
@@ -921,7 +922,7 @@ function PoseGenerator() {
       if ("images" in created) setCharacters((current) => [...(current ?? []), localToCharacter(created)]);
       else {
         invalidateCharacters(queryClient);
-        setCharacters(await queryClient.fetchQuery(charactersQuery));
+        setCharacters((await queryClient.fetchQuery(charactersQuery)).filter((c) => !c.pending));
       }
       updateFigure(target, (figure) => ({ ...figure, characterId: created.id }));
       toast.success(`${example.name}${hasFinalConsonant(example.name) ? "을" : "를"} 내 캐릭터에 추가하고 배정했어요.`);

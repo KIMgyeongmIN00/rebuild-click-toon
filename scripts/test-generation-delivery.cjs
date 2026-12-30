@@ -90,7 +90,7 @@ async function fakeRunGeneration(id, hooks = {}) {
 }
 
 const REAL = new Set(["@/lib/jobs/qstash", "@/lib/jobs/execution", "@/lib/jobs/leased-run", "@/lib/jobs/publish", "@/lib/jobs/dispatch",
-  "@/lib/server/log", "@/lib/ui/friendly-error", "@/lib/legal/agreements"]);
+  "@/lib/server/log", "@/lib/ui/friendly-error", "@/lib/legal/agreements", "@/lib/characters/concept-job"]);
 const zod = require("zod");
 const mocks = {
     "@upstash/qstash": {

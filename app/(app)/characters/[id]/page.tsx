@@ -24,7 +24,7 @@ export default function CharacterDetailPage({
   const { id } = use(params);
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [character, setCharacter] = useState<CharacterWithUrls | null>(null);
+  const [character, setCharacter] = useState<(CharacterWithUrls & { side_url?: string | null; back_url?: string | null }) | null>(null);
   const [generations, setGenerations] = useState<GenerationWithUrl[]>([]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CharacterFormValue | null>(null);
@@ -122,9 +122,9 @@ export default function CharacterDetailPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <ButtonLink href={`/workshop?character=${character.id}`}>
+          {!character.pending && <ButtonLink href={`/workshop?character=${character.id}`}>
               <Wand2 /> 포즈 생성
-            </ButtonLink>
+            </ButtonLink>}
           <Button variant="outline" onClick={startEdit}>
             <Edit3 /> 편집
           </Button>
@@ -135,13 +135,28 @@ export default function CharacterDetailPage({
       </div>
 
       <div className="grid gap-6 md:grid-cols-[320px_1fr]">
-        <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--stage)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={character.ref_url}
-            alt={character.name}
-            className="block max-h-[70vh] w-full object-contain"
-          />
+        <div className="space-y-2 self-start">
+          <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--stage)]">
+            {character.ref_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={character.ref_url}
+                alt={character.name}
+                className="block max-h-[70vh] w-full object-contain"
+              />
+            ) : <p className="bg-[var(--surface-2)] px-4 py-24 text-center text-sm text-[var(--muted)]">아직 그리는 중이에요. 잠시 후 새로고침해 주세요.</p>}
+          </div>
+          {(character.side_url || character.back_url) && (
+            <div className="grid grid-cols-2 gap-2">
+              {([["옆", character.side_url], ["뒤", character.back_url]] as const).map(([label, url]) => url && (
+                <figure key={label} className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`${character.name} ${label}모습`} className="aspect-[3/4] w-full object-contain" />
+                  <figcaption className="p-2 text-center text-[11px] text-[var(--muted)]">{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
         </div>
         <div className="space-y-4">
           {!editing && (

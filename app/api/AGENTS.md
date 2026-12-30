@@ -14,7 +14,7 @@
 ## 이 문서가 직접 담당하는 라우트
 | 라우트 | 하는 일 |
 | --- | --- |
-| `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept` | 캐릭터 CRUD(`soft_delete_character`), 컨셉아트 채택·생성(생성 규칙은 `generate/AGENTS.md`) |
+| `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept`, `characters/[id]/views` | 캐릭터 CRUD(`soft_delete_character`), 캐릭터 그림 채택·생성(`mode`: create·views, 생성 규칙은 `generate/AGENTS.md`), 확인한 옆·뒤 그림 붙이기 |
 | `generations/` (`[id]`, `retry`, `visibility`, `title`, `like`, `thumb`, `scene`, `feedback`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 내 작품 제목(`PATCH [id]/title`, 본인·완료 기록만, 빈 값은 삭제. `title`은 본인 응답과, 공개 결과에 한해 피드·상세·인기 응답의 `title`로 나간다. 비공개 결과의 제목은 공개 응답에 넣지 않는다), 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP), 결과 평가(`GET`/`PUT [id]/feedback`, 본인의 완료된 포즈 결과만, 컨셉·시연은 `available: false`, 남의 기록은 404. 바디는 `rating`만 받고 검색 사용 여부는 서버 기록 — `lib/server/result-feedback.ts`, 0021) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `policy/` | 비회원 화면의 무료 생성 횟수·회복 시간(`public_service_policy`, 0031). 표시용이다 |

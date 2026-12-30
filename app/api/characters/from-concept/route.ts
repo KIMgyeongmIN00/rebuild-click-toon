@@ -15,6 +15,8 @@ import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { pendingRef, type ConceptJob } from "@/lib/characters/concept-job";
+import { REFERENCE_LIMITS, type ReferenceRole } from "@/lib/characters/creation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,8 +25,11 @@ export const maxDuration = 30; // 시연 모드 after() 백그라운드 작업(�
 // Outbox publishing (0023): on only with GENERATION_EXECUTION_LEASE and GENERATION_OUTBOX_PUBLISH.
 const outboxPublish = () => process.env.GENERATION_EXECUTION_LEASE === "true" && process.env.GENERATION_OUTBOX_PUBLISH === "true";
 
-// 경로 B — 단일 러프 이미지로 캐릭터 생성 + AI 컨셉아트 job enqueue.
-// FormData: file(File), thumb?(File), name, meta(JSON), provider?
+// 캐릭터를 만들고 그림 생성 job을 넣는다(컨셉아트 1회 차감).
+// FormData: name, meta(JSON), provider?, mode?
+//   mode 없음 — file(File), thumb?: 사진 한 장을 다듬는다. 배포 전에 열어 둔 화면이 쓴다.
+//   mode=views — file(앞 그림), thumb?: 옆·뒤를 한 장에 그린다. 캐릭터의 그림은 앞 그림 그대로다.
+//   mode=create — style·outfit·mood(File, 각 3장까지): 고른 내용(meta.creation)으로 새로 그린다. 끝날 때까지 캐릭터는 pending이다.
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -39,7 +44,17 @@ export async function POST(req: NextRequest) {
     const metaRaw = String(form.get("meta") ?? "{}");
     const provider = String(form.get("provider") ?? GENERATION_PROVIDER) as Provider;
 
-    if (!(file instanceof File) || file.size === 0)
+    const modeRaw = form.get("mode");
+    if (modeRaw !== null && modeRaw !== "create" && modeRaw !== "views")
+      return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
+    const mode = modeRaw as ConceptJob["mode"] | null;
+    const references = mode !== "create" ? [] : (Object.keys(REFERENCE_LIMITS) as ReferenceRole[]).flatMap((role) =>
+      form.getAll(role).filter((f): f is File => f instanceof File && f.size > 0).map((file) => ({ role, file })));
+    if (references.some(({ role }) => references.filter((item) => item.role === role).length > REFERENCE_LIMITS[role]))
+      return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
+
+    const source = mode !== "create" && file instanceof File && file.size > 0 ? file : null;
+    if (mode !== "create" && !source)
       return NextResponse.json(
         { error: FRIENDLY.characterImageRequired },
         { status: 400 },
@@ -51,7 +66,7 @@ export async function POST(req: NextRequest) {
         { error: FRIENDLY.unsupportedModel },
         { status: 400 },
       );
-    for (const f of [file, ...(thumb instanceof File ? [thumb] : [])]) {
+    for (const f of [...(source ? [source] : []), ...(source && thumb instanceof File ? [thumb] : []), ...references.map(({ file }) => file)]) {
       if (!ALLOWED_MIME.includes(f.type))
         return NextResponse.json(
           { error: FRIENDLY.imageType },
@@ -76,29 +91,22 @@ export async function POST(req: NextRequest) {
     if (!demo && !qstashConfigured())
       return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
-    // 러프 이미지 업로드 → 초기 ref
     const prefix = nanoid(12);
-    const ext = file.type.includes("png")
-      ? "png"
-      : file.type.includes("webp")
-        ? "webp"
-        : "jpg";
-    const refPath = `${prefix}/rough.${ext}`;
-    const up = await uploadImage(REF_BUCKET, refPath, Buffer.from(await file.arrayBuffer()), {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (up.error) throw up.error;
+    const uploaded: string[] = [];
+    const upload = async (f: File, label: string) => {
+      const ext = f.type.includes("png") ? "png" : f.type.includes("webp") ? "webp" : "jpg";
+      const path = `${prefix}/${label}.${ext}`;
+      const up = await uploadImage(REF_BUCKET, path, Buffer.from(await f.arrayBuffer()), { contentType: f.type, upsert: false });
+      if (up.error) throw up.error;
+      uploaded.push(path);
+      return path;
+    };
+    const refPath = source ? await upload(source, mode === "views" ? "front" : "rough") : pendingRef(prefix);
+    const images: ConceptJob["images"] = [];
+    for (const [i, { role, file: f }] of references.entries()) images.push({ role, path: await upload(f, `${role}-${i}`) });
 
     let thumbPath: string | null = null;
-    if (thumb instanceof File && thumb.size > 0) {
-      thumbPath = `${prefix}/thumb.png`;
-      const t = await uploadImage(REF_BUCKET, thumbPath, Buffer.from(await thumb.arrayBuffer()), {
-        contentType: thumb.type,
-        upsert: false,
-      });
-      if (t.error) throw t.error;
-    }
+    if (source && thumb instanceof File && thumb.size > 0) thumbPath = await upload(thumb, "thumb");
 
     const insert = await sb
       .from("characters")
@@ -114,21 +122,19 @@ export async function POST(req: NextRequest) {
     if (insert.error) throw insert.error;
     const characterId = insert.data.id as string;
 
-    const aRes = await sb.from("character_assets").insert({
-      character_id: characterId,
-      owner: user.id,
-      kind: "front",
-      path: refPath,
-      sort: 0,
-    });
-    if (aRes.error) throw aRes.error;
+    // Listed as assets so that deleting the account removes the files too.
+    const assets = [...(source ? [{ kind: "front", path: refPath }] : []), ...images.map(({ path }) => ({ kind: "extra", path }))];
+    if (assets.length) {
+      const aRes = await sb.from("character_assets").insert(assets.map((asset, sort) => ({ character_id: characterId, owner: user.id, ...asset, sort })));
+      if (aRes.error) throw aRes.error;
+    }
 
     // 컨셉 생성 job enqueue (예약 차감 포함)
     const outbox = outboxPublish();
     const enqueueArgs = {
       p_character_id: characterId,
       p_provider: provider,
-      p_pose: {},
+      p_pose: mode ? { concept: { mode, images } } : {},
       p_render_path: null,
       p_extra_prompt: null,
       p_idempotency_key: nanoid(16),
@@ -147,7 +153,7 @@ export async function POST(req: NextRequest) {
       const cleanup = await sb.from("characters").delete().eq("id", characterId).eq("owner", user.id).select("id");
       if (cleanup.error) logFailure("concept cleanup", cleanup.error);
       else if (cleanup.data?.length) {
-        const removed = await removeImages(REF_BUCKET, [refPath, ...(thumbPath ? [thumbPath] : [])]);
+        const removed = await removeImages(REF_BUCKET, uploaded);
         if (removed.error) logFailure("concept file cleanup", removed.error);
       }
     }

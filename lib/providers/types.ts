@@ -35,6 +35,8 @@ export type GenerateInput = ModelCallContext & {
   styleImage?: ReferenceImage;
   /** Optional shared image for composition only, sent after the pose and any style reference. */
   compositionImage?: ReferenceImage;
+  /** Back pictures of characters the scene shows from behind, sent last. */
+  viewImages?: { characterIndex: number; view: "back"; image: ReferenceImage }[];
   pose: PoseState;
   extraPrompt?: string;
   /** Checked pre-generation analysis (QA-02). Absent: flag off or analysis failed. */
@@ -74,11 +76,17 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
   openai: "OpenAI",
 };
 
-/** 경로 B — 단일 이미지 → 컨셉아트 생성 입력. (등장인물 1명 고정) */
+/**
+ * 캐릭터 그림 한 장의 입력. mode가 없으면 사진 한 장을 다듬는 옛 작업이다.
+ * create: 고른 내용으로 새로 그린다(referenceImage 없음, images는 선택). views: 앞 그림으로 옆·뒤를 한 장에 그린다.
+ */
 export type ConceptInput = ModelCallContext & {
   characterMeta: CharacterMeta;
   characterName: string;
-  referenceImage: ReferenceImage;
+  referenceImage?: ReferenceImage;
+  mode?: "create" | "views";
+  /** create only, in prompt order. */
+  images?: { role: "style" | "outfit" | "mood"; image: ReferenceImage }[];
   extraPrompt?: string;
   apiKey?: string;
   size: { w: number; h: number; aspect: string };

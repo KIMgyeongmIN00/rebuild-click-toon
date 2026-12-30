@@ -18,6 +18,7 @@ import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
+import { isPendingRef } from "@/lib/characters/concept-job";
 import { FRIENDLY, figureLimitMessage } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
 
@@ -92,13 +93,13 @@ export async function POST(req: NextRequest) {
     // 등장인물 전원이 본인 캐릭터인지 확인 — 한 명이라도 아니면 거절.
     const charRes = await sb
       .from("characters")
-      .select("id,owner")
+      .select("id,owner,ref_path")
       .is("deleted_at", null)
       .in("id", characterIds);
     if (charRes.error) throw charRes.error;
     const owned = new Set(
       (charRes.data ?? [])
-        .filter((c) => c.owner === user.id)
+        .filter((c) => c.owner === user.id && !isPendingRef(c.ref_path))
         .map((c) => c.id as string),
     );
     if (characterIds.some((id) => !owned.has(id)))

@@ -9,6 +9,8 @@ import { CANVAS_SIZES, figureLayoutSchema, parsePoseState } from "@/types/pose";
 import { characterIdsFromPose, buildPromptFigures } from "@/lib/generation/figures";
 import { characterMetaSchema } from "@/types/character";
 import { loadGenerationCharactersOrdered } from "@/lib/generation/characters";
+import { conceptJobOf } from "@/lib/characters/concept-job";
+import { characterViews } from "@/lib/generation/character-views";
 import { z } from "zod";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import { preAnalysisMode, runPreAnalysis, type PreAnalysisRecord } from "@/lib/generation/pre-analysis";
@@ -101,11 +103,15 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
   // Measures only the provider call, not storage downloads, as the worker does.
   let providerStartedAt = 0;
   if (gen.kind === "concept") {
-    // 경로 B — 대표 캐릭터 1명의 레퍼런스 → 컨셉아트 (포즈 렌더 불필요)
+    // 캐릭터 그림: 포즈 렌더 없이 캐릭터 1명만 그린다. 무엇을 그릴지는 conceptJobOf(없으면 사진 다듬기).
+    const job = conceptJobOf(gen.pose);
     const [character] = await loadGenerationCharactersOrdered(sb, gen, [gen.character_id]);
     const meta = characterMetaSchema.parse(character.meta);
     const dims = CANVAS_SIZES["3:4"];
-    const referenceImage = await downloadRef(character.ref_path);
+    const [referenceImage, images] = await Promise.all([
+      job?.mode === "create" ? undefined : downloadRef(character.ref_path),
+      Promise.all((job?.images ?? []).map(async ({ role, path }) => ({ role, image: await downloadRef(path) }))),
+    ]);
     ragSummary = inactiveVisualRag({ generationId, traceId }, ragEnabled);
     await hooks.beforeSubmit?.();
     providerStartedAt = Date.now();
@@ -115,6 +121,7 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
       characterName: character.name,
       characterMeta: meta,
       referenceImage,
+      ...(job ? { mode: job.mode, images } : {}),
       extraPrompt: gen.extra_prompt ?? undefined,
       apiKey: undefined, // 서버 키(env)
       size: { w: dims.w, h: dims.h, aspect: "3:4" },
@@ -132,9 +139,20 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
       .array(figureLayoutSchema)
       .safeParse(gen.figure_layout);
 
-    const [refs, styleImage] = await Promise.all([
+    // A missing side or back picture never stops the generation; the front one is enough.
+    const loadViews = async () => {
+      try {
+        const views = provider === "openai" ? await characterViews(sb, gen.owner, pose, ids) : [];
+        return await Promise.all(views.map(async ({ path, ...view }) => ({ ...view, image: await downloadRef(path) })));
+      } catch (error) {
+        logFailure("generation character view not loaded", error, { generationId });
+        return [];
+      }
+    };
+    const [refs, styleImage, viewImages] = await Promise.all([
       Promise.all(characters.map((c) => downloadRef(c.ref_path))),
       loadStyleImage(pose.style),
+      loadViews(),
     ]);
 
     // 입력 포즈 렌더
@@ -198,6 +216,7 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
       poseRenderImage,
       styleImage,
       compositionImage: rag.compositionImage,
+      ...(viewImages.length ? { viewImages } : {}),
       pose,
       sceneAnalysis: analysed.analysis,
       sceneFacing: analysed.facing,

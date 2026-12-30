@@ -489,6 +489,7 @@ const ROUTES = {
   "admin/payments/[orderId]/refund": ["admin", "POST"],
   "admin/policy": ["admin", "POST"],
   "characters/[id]/adopt-concept": ["session", "POST"],
+  "characters/[id]/views": ["session", "POST"],
   "characters/[id]": ["session", "GET,PATCH,DELETE"],
   "characters/from-concept": ["session", "POST"],
   "characters": ["session", "GET,POST"],

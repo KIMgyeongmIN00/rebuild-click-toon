@@ -1,3 +1,4 @@
+import { creationLines } from "@/lib/characters/creation";
 import { CharacterMeta } from "@/types/character";
 import { FigureLayout, PoseState } from "@/types/pose";
 import { PAINT_STYLES, type PaintStyle, type Tone } from "@/lib/pose/paint-styles";
@@ -173,6 +174,8 @@ export function buildPrompt(
   /** Facing-only block (PRE_ANALYSIS_MODE=facing, or full when the analysis failed); unused when sceneAnalysis is set. */
   sceneFacing?: SceneFacing | null,
   compositionImage = false,
+  /** Pictures sent after every other image, in this order. */
+  viewImages: { characterIndex: number; view: "back" }[] = [],
 ): string {
   const style = pose.style ? PAINT_STYLES[pose.style] : null;
   const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
@@ -250,6 +253,12 @@ export function buildPrompt(
       `[IMAGE ${styleNo + Number(styleImage)}] is a COMPOSITION REFERENCE. Use its framing, figure placement and pose only to clarify details consistent with [IMAGE ${poseNo}] and the current scene. Follow the pose render and current scene whenever they differ. Preserve the assigned character identities, chosen style and chosen background. Ignore the example's subject appearance, outfit, colors, style and background.`,
     );
   }
+
+  // ── 뒷모습 참고 (맨 뒤 이미지) ──
+  viewImages.forEach(({ characterIndex, view }, i) => {
+    const imageNo = styleNo + Number(styleImage) + Number(compositionImage) + i;
+    lines.push(`[IMAGE ${imageNo}] shows the SAME character as [IMAGE ${characterIndex + 1}] ("${characters[characterIndex].name}") from the ${view}. This scene shows the character from that direction: take the back of the hair and the back of the outfit from it. It is not another person. Ignore its pose, framing, background and which way it faces.`);
+  });
 
   // ── 구도 (캡처의 잘림 · 화면 위치) — landmarks가 없는 옛 요청은 생략 ──
   lines.push(...framingLines(figures, characters, multi, poseNo));
@@ -352,4 +361,34 @@ export function buildConceptPrompt(
   );
   if (extra) lines.push(`Additional direction: ${extra}`);
   return lines.join("\n");
+}
+
+const REFERENCE_ROLES = {
+  style: "a DRAWING STYLE reference: follow only its line quality and coloring. Do not copy its person, clothes, pose or background",
+  outfit: "a CLOTHING AND PROP reference: draw these clothes and props on the character. Where it differs from the written outfit, follow the image. Do not copy the person wearing them",
+  mood: "a MOOD reference: follow only its overall atmosphere and color palette. Do not copy its person, pose or background",
+} as const;
+
+// 선택만으로 새 캐릭터를 그린다. 이미지는 roles 순서대로 [IMAGE 1..N]이고, 없으면 글만 보낸다.
+export function buildCreatePrompt(characterName: string, meta: CharacterMeta, roles: (keyof typeof REFERENCE_ROLES)[]): string {
+  return [
+    `Design one original webtoon character named "${characterName}" and draw CHARACTER CONCEPT ART of them: front-facing, full body from head to toe, standing naturally with the arms relaxed.`,
+    ...creationLines(meta),
+    ...roles.map((role, i) => `[IMAGE ${i + 1}] is ${REFERENCE_ROLES[role]}.`),
+    ...(roles.includes("style") ? [] : ["Art style: clean modern Korean webtoon — crisp line art, soft cel shading, natural colors."]),
+    "Every written choice above must be visible. Keep the clothing appropriate for the character's age.",
+    "OUTPUT: exactly one character on a plain neutral background. No text, no watermark, no extra views, no panels.",
+  ].join("\n");
+}
+
+// 앞 그림 한 장으로 옆·뒤를 한 장에 나란히 그린다. 화면이 정확히 반으로 나눠 쓴다(lib/image/split-views.ts).
+export function buildViewsPrompt(characterName: string, meta: CharacterMeta): string {
+  return [
+    `[IMAGE 1] shows the character "${characterName}" from the front.`,
+    "Draw the SAME character twice on one landscape sheet, as a model turnaround: in the left half a full side view (exact profile, facing the left edge), in the right half a full back view (facing away, face not visible).",
+    "Keep the identity exactly: hairstyle and hair color, body proportions, every piece of clothing, colors, accessories, and the drawing style of [IMAGE 1]. Continue details the front does not show in the most natural way; do not add new ones.",
+    "Both figures stand upright with relaxed arms, full body from head to toe, at the same scale. Center each one in its own half, with clear empty space at the middle of the sheet: nothing may cross the center line.",
+    ...(meta.outfit ? [`Outfit: ${meta.outfit}.`] : []),
+    "OUTPUT: only these two views on one plain neutral background. No front view, no text, no labels, no divider line, no watermark.",
+  ].join("\n");
 }

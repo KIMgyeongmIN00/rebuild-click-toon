@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+/** The items of 캐릭터 만들기 (lib/characters/creation.ts). Stored: add keys, never rename them. */
+export const CREATION_KEYS = ["gender", "age", "build", "height", "genre", "job", "hair", "hairColor", "face", "outfit", "props", "mood"] as const;
+export type CreationKey = (typeof CREATION_KEYS)[number];
+const creationChoiceSchema = z.object({
+  /** Names picked from the lists. */
+  picks: z.array(z.string().min(1).max(30)).max(20),
+  /** Values typed under 기타, kept apart so frequent ones can join the lists. */
+  custom: z.array(z.string().min(1).max(30)).max(10),
+  detail: z.string().max(100).optional(),
+});
+const creationSchema = z.partialRecord(z.enum(CREATION_KEYS), creationChoiceSchema);
+export type CreationChoice = z.infer<typeof creationChoiceSchema>;
+export type Creation = z.infer<typeof creationSchema>;
+
 export const characterMetaSchema = z.object({
   gender: z.enum(["male", "female", "nonbinary", "other"]).optional(),
   proportions: z
@@ -15,6 +29,9 @@ export const characterMetaSchema = z.object({
   outfit: z.string().max(500).optional(),
   styleNotes: z.string().max(1000).optional(),
   tags: z.array(z.string().min(1).max(40)).max(20).default([]),
+  /** Present on characters made from choices. */
+  creation: creationSchema.optional(),
+  creationNote: z.string().max(300).optional(),
 });
 
 export type CharacterMeta = z.infer<typeof characterMetaSchema>;
@@ -31,8 +48,10 @@ export type Character = {
 };
 
 export type CharacterWithUrls = Character & {
-  ref_url: string;
+  /** Null while the picture is still being drawn (`pending`). */
+  ref_url: string | null;
   thumb_url: string | null;
+  pending?: boolean;
 };
 
 export type Generation = {

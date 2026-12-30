@@ -97,6 +97,7 @@
 | [feed-card-box](../../../scripts/test-feed-card-box.cjs) | 모듈+대역 | 공개 응답 | 비율별 카드 크기, 열 수별 CSS 위치, 공개 응답 항목 비교 | 5 |
 | [feed-count-keys](../../../scripts/test-feed-count-keys.cjs) | 모듈+대역, 소스 검사 | 사용 횟수 조회 | 피드 길이별 요청 키 개수 비교 | 7 |
 | [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지 | 정렬별 다음 페이지 값과 중복 제거 비교 | 9 |
+| [character-creation](../../../scripts/test-character-creation.cjs) | API+대역 | `characters.meta`·`ref_path`, `generations.pose`, `character_assets.kind` | 고르기 규칙, 프롬프트와 이미지 순서, 생성 요청, 그림을 기다리는 캐릭터 정리, 옆·뒤 저장 비교 | 14 |
 | [character-limit](../../../scripts/test-character-limit.cjs) | API+대역 | `service_policy.character_daily_limit`, `app_metadata.role` | 등록 전 횟수 사용, 초과 시 저장 0건, 실패 시 반환, 예시 파일만 제외, 관리자만 정책 변경 | 5 |
 | [service-policy](../../../scripts/test-service-policy.cjs) | 모듈+대역, 소스 검사 | `service_policy`, `plans.daily_free_credits` | 1분 보관, 실패·잘못된 값이면 마지막 값, 화면 코드에 정책 숫자 0건 | 3 |
 | [home-feed-ssr](../../../scripts/test-home-feed-ssr.cjs) | 모듈+대역, 소스 검사 | 홈 첫 피드 | 비회원·회원별 첫 HTML 항목, DB 오류·지연, 캐시하지 않음, 순서 유지 확인 | 6 |
@@ -187,10 +188,11 @@
 | [sentry-reporting](../../../scripts/test-sentry-reporting.cjs) | 순수 계산 | 오류 보고 내용 | 허용 항목만 남는지, 걸러내기 실패 시 버리는지 비교 | 11 |
 | [sentry-worker](../../../scripts/test-sentry-worker.cjs) | 실제 SDK+메모리 전송 | 오류 보고 스위치 | 끔·켬별 전송 건수와 내용 비교 | 2 |
 
-### 브라우저 (11개 파일)
+### 브라우저 (12개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
+| [character-funnel-ui](../../../scripts/test-character-funnel-ui.cjs) | 브라우저 | 캐릭터 만들기 입력, `retryRemaining` | 세션과 API 응답을 가짜로 두고 새로 만들기 5단계, 가져오기, 비로그인을 세 화면 폭에서 끝까지 조작 | 1 |
 | [design-system-ui](../../../scripts/test-design-system-ui.cjs) | 브라우저 | 디자인 규칙 | 로그인·홈·작업실에서 실제 적용된 모양 비교 | 1 |
 | [extra-prompt-ui](../../../scripts/test-extra-prompt-ui.cjs) | 브라우저 | 추가 지시 길이·공개 여부 | 홈 상세에서 접기·펼치기·복사와 버튼 위치 비교 | 1 |
 | [generation-drawer-ui](../../../scripts/test-generation-drawer-ui.cjs) | 브라우저 | 생성 패널 | 열기·스크롤 때 버튼과 입력 칸 위치 비교. 생성은 누르지 않음 | 1 |

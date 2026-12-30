@@ -11,6 +11,8 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { settleDrafts } from "@/lib/server/character-drafts";
+import { isPendingRef } from "@/lib/characters/concept-job";
 import { isExampleImage } from "@/lib/characters/example-files";
 
 export const runtime = "nodejs";
@@ -37,12 +39,14 @@ export async function GET() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false });
     if (error) throw error;
+    const rows = await settleDrafts(sb, user.id, data ?? []);
     const urls = await imageUrls(
       REF_BUCKET,
-      (data ?? []).flatMap((row) => [row.ref_path, row.thumb_path]),
+      rows.flatMap((row) => [row.ref_path, row.thumb_path]),
     );
-    const items = (data ?? []).map((row) => ({
+    const items = rows.map((row) => ({
       ...row,
+      pending: isPendingRef(row.ref_path),
       ref_url: urls.get(row.ref_path) ?? null,
       thumb_url: row.thumb_path ? urls.get(row.thumb_path) ?? null : null,
     }));
