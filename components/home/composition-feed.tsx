@@ -275,20 +275,21 @@ export function CompositionFeed({ first, query = "" }: {
   );
 }
 
+/** Chips stay on one line and slide sideways when they do not fit. The 4px inset keeps rings and focus outlines from being cut. */
+const CHIP_ROW = "flex gap-2 overflow-x-auto overscroll-x-contain py-1 -my-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap";
+
 function FeedHeader({ sort, filter, onSort, onFilter }: { sort: Sort; filter: Filter; onSort: (sort: Sort) => void; onFilter: (filter: Filter) => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        {/* The page's only top heading since the hero went away. */}
-        <h1 id="feed-title" className="text-lg font-semibold">다른 사람들의 결과물</h1>
-        <div role="tablist" aria-label="피드 정렬" className="flex gap-2">
-          {SORTS.map((item) => (
-            <ChoiceButton look="chip" selected={sort === item.id} key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
-              >{item.label}</ChoiceButton>
-          ))}
-        </div>
+    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* The page's only top heading: read aloud and indexed, not shown. */}
+      <h1 id="feed-title" className="sr-only">다른 사람들의 결과물</h1>
+      <div role="tablist" aria-label="피드 정렬" className={`${CHIP_ROW} -mx-1 px-1 md:shrink-0`}>
+        {SORTS.map((item) => (
+          <ChoiceButton look="chip" selected={sort === item.id} key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
+            >{item.label}</ChoiceButton>
+        ))}
       </div>
-      <div role="group" aria-label="상황" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="상황" className={`${CHIP_ROW} -mx-4 min-w-0 px-4 sm:-mx-6 sm:px-6 md:-mr-1 md:ml-0 md:px-1`}>
         {FILTERS.map((item) => (
           <ChoiceButton look="chip" selected={filter === item} key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
             >{item}</ChoiceButton>
