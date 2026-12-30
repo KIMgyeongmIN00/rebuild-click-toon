@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChoiceGroup, StepDots } from "@/components/characters/choice-group";
 import { ImageRow } from "@/components/characters/image-drop";
 import { startConcept, waitForConcept } from "@/components/characters/concept-job";
-import { invalidateCharacters } from "@/lib/data/queries";
+import { ChoiceButton } from "@/components/ui/choice-button";
+import { drawingStylesQuery, invalidateCharacters } from "@/lib/data/queries";
 import { track } from "@/lib/analytics/browser";
 import { NAME_MAX, NOTE_MAX, REFERENCE_LIMITS, STEPS, creationMeta, missingOn, valuesOf, type ReferenceRole } from "@/lib/characters/creation";
 import { characterMetaSchema, type Creation, type CreationKey } from "@/types/character";
@@ -50,8 +51,8 @@ const SUMMARY: { label: string; keys: CreationKey[] }[] = [
 
 const pictures = (files: File[]) => files.length ? `이미지 ${files.length}장` : "";
 
-function Summary({ creation, images }: { creation: Creation; images: Images }) {
-  const rows = [...SUMMARY.map(({ label, keys }) => ({ label, text: keys.map((key) => { const text = valuesOf(creation, key).join(", "); return text && key === "height" ? `키 ${text}` : text; }).filter(Boolean).join(" · ") })), { label: "그림체", text: pictures(images.style) }, { label: "참고 이미지", text: pictures([...images.outfit, ...images.mood]) }];
+function Summary({ creation, images, styleName }: { creation: Creation; images: Images; styleName: string }) {
+  const rows = [...SUMMARY.map(({ label, keys }) => ({ label, text: keys.map((key) => { const text = valuesOf(creation, key).join(", "); return text && key === "height" ? `키 ${text}` : text; }).filter(Boolean).join(" · ") })), { label: "그림체", text: styleName || pictures(images.style) }, { label: "참고 이미지", text: pictures([...images.outfit, ...images.mood]) }];
   return (
     <>
       <dl className="space-y-2 text-xs">
@@ -69,6 +70,9 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(readDraft);
   const [images, setImages] = useState<Images>({ style: [], outfit: [], mood: [] });
+  const [ownStyle, setOwnStyle] = useState<string | null>(null);
+  const myStyles = useQuery({ ...drawingStylesQuery, enabled: signedIn }).data?.items ?? [];
+  const styleName = myStyles.find((item) => item.id === ownStyle)?.name ?? "";
   const [asked, setAsked] = useState(false);
   const [phase, setPhase] = useState<"form" | "drawing">("form");
   const [error, setError] = useState("");
@@ -107,6 +111,7 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
       form.set("name", name.trim());
       form.set("meta", JSON.stringify(creationMeta(creation, note)));
       for (const role of Object.keys(ROLES) as ReferenceRole[]) for (const file of images[role]) form.append(role, file);
+      if (styleName) { form.delete("style"); form.set("drawingStyleId", ownStyle!); }
       const job = await startConcept(form);
       invalidateCharacters(queryClient);
       const result = await waitForConcept(job.generationId, abort.signal);
@@ -164,9 +169,27 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
             </>
           )}
           {(Object.keys(ROLES) as ReferenceRole[]).filter((role) => ROLES[role].step === step).map((role) => (
-            <ImageRow key={role} label={ROLES[role].label} hint={ROLES[role].hint} max={REFERENCE_LIMITS[role]} files={images[role]} onChange={(files) => setImages({ ...images, [role]: files })} />
+            <Fragment key={role}>
+              {role === "style" && myStyles.length > 0 && (
+                <div className="space-y-2">
+                  <h3 id="my-style-heading" className="text-sm font-semibold">내 그림체 <span className="ml-1 text-xs font-normal text-[var(--muted)]">선택</span></h3>
+                  <div role="group" aria-labelledby="my-style-heading" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                    {myStyles.map((item) => (
+                      <ChoiceButton look="card" key={item.id} selected={ownStyle === item.id} aria-pressed={ownStyle === item.id} onClick={() => setOwnStyle(ownStyle === item.id ? null : item.id)} className="min-w-0 overflow-hidden text-left">
+                        {item.images[0]?.url
+                          // eslint-disable-next-line @next/next/no-img-element -- private picture
+                          ? <img src={item.images[0].url} alt="" loading="lazy" className="aspect-square w-full object-cover object-top" />
+                          : <span aria-hidden="true" className="block aspect-square w-full bg-[var(--surface-2)]" />}
+                        <span className="block truncate px-2 py-2 text-xs">{item.name}</span>
+                      </ChoiceButton>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {!(role === "style" && styleName) && <ImageRow label={ROLES[role].label} hint={ROLES[role].hint} max={REFERENCE_LIMITS[role]} files={images[role]} onChange={(files) => setImages({ ...images, [role]: files })} />}
+            </Fragment>
           ))}
-          <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden"><summary className="cursor-pointer text-sm font-semibold">지금까지 고른 캐릭터</summary><div className="mt-3"><Summary creation={creation} images={images} /></div></details>
+          <details className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden"><summary className="cursor-pointer text-sm font-semibold">지금까지 고른 캐릭터</summary><div className="mt-3"><Summary creation={creation} images={images} styleName={styleName} /></div></details>
         </div>
         <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-[var(--border)] bg-[var(--background)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:px-0">
           <p role="alert" className="text-sm text-[var(--danger)] [&:not(:empty)]:mb-3">{error ? `${error} ${FRIENDLY.failedNotCharged}` : asked && missing ? missing : ""}</p>
@@ -179,7 +202,7 @@ export function CreateFunnel({ signedIn, cost, onBack }: { signedIn: boolean; co
       </div>
       <aside aria-label="지금까지 고른 캐릭터" className="hidden self-start rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-20 lg:block">
         <h2 className="mb-3 text-sm font-semibold">지금까지 고른 캐릭터</h2>
-        <Summary creation={creation} images={images} />
+        <Summary creation={creation} images={images} styleName={styleName} />
       </aside>
     </div>
   );

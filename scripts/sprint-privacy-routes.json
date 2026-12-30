@@ -16,7 +16,7 @@
   "memberOwn": [
     "POST account/delete", "GET characters", "POST characters", "DELETE characters/[id]", "GET characters/[id]",
     "PATCH characters/[id]", "POST characters/[id]/adopt-concept", "POST characters/[id]/views", "POST characters/from-concept",
-    "GET collections", "POST collections", "POST generate", "GET generations", "DELETE generations/[id]",
+    "GET collections", "POST collections", "GET drawing-styles", "POST drawing-styles", "DELETE drawing-styles/[id]", "PATCH drawing-styles/[id]", "POST generate", "GET generations", "DELETE generations/[id]",
     "GET generations/[id]", "GET generations/[id]/feedback", "PUT generations/[id]/feedback", "POST generations/[id]/feedback", "POST generations/[id]/retry",
     "GET generations/[id]/scene", "PUT generations/[id]/thumb", "PATCH generations/[id]/title", "PATCH generations/[id]/visibility",
     "GET hourly-usage", "GET payments/history", "POST payments/payapp/orders", "GET payments/payapp/orders/[orderId]",

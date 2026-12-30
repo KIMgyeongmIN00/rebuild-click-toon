@@ -18,6 +18,7 @@
 | `generations/` (`[id]`, `retry`, `visibility`, `title`, `like`, `thumb`, `scene`, `feedback`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 내 작품 제목(`PATCH [id]/title`, 본인·완료 기록만, 빈 값은 삭제. `title`은 본인 응답과, 공개 결과에 한해 피드·상세·인기 응답의 `title`로 나간다. 비공개 결과의 제목은 공개 응답에 넣지 않는다), 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP), 결과 평가(`GET`/`PUT [id]/feedback`, 본인의 완료된 포즈 결과만, 컨셉·시연은 `available: false`, 남의 기록은 404. 바디는 `rating`만 받고 검색 사용 여부는 서버 기록 — `lib/server/result-feedback.ts`, 0021) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `survey/` | 서비스 만족도 조사(0035). `POST` 지금 물어볼지(판단은 DB), `PUT` 응답 저장, `DELETE` 나중에. 만든 그림 수와 가입 일수는 DB가 센다 |
+| `drawing-styles/` | 내 그림체(0036). `GET` 목록(적용 전 `available: false`), `POST` 만들기. `[id]` `PATCH` 이름·그림 변경, `DELETE`. 그림 파일 정리는 DB 트리거가 기존 파일 정리 대기열에 넣는다 |
 | `policy/` | 비회원 화면의 무료 생성 횟수·회복 시간(`public_service_policy`, 0031). 표시용이다 |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items_v2`, `?sort=latest\|popular&period=week\|month\|all&genre=`, 한 페이지 20개: 최신은 `before` 시간 커서, 인기는 `offset`, 최대 200개 — `lib/feed/pagination.ts`. 0034 전에는 `feed_items`로 답하고 `filters: false`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011. 2026-12-26부터 부르는 화면이 없고 추후 사용을 위해 유지), 모음 |

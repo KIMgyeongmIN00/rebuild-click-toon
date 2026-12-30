@@ -19,7 +19,7 @@ import { ResultToolbar, downloadAsPng } from "@/components/pose-editor/workshop/
 import { BusyOverlay } from "@/components/pose-editor/busy-overlay";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGeneration, type GenerationResult } from "@/components/generation-provider";
-import { charactersQuery, galleryQuery, invalidateCharacters, policyQuery, quotaQuery } from "@/lib/data/queries";
+import { charactersQuery, drawingStylesQuery, galleryQuery, invalidateCharacters, policyQuery, queryKeys, quotaQuery } from "@/lib/data/queries";
 import { generationsLeft, returnHours } from "@/lib/quota";
 import { DEFAULT_POLICY } from "@/lib/service-policy";
 import { useHydrated } from "@/lib/ui/use-hydrated";
@@ -305,6 +305,10 @@ function PoseGenerator() {
   const hydrated = useHydrated();
   const policy = useQuery({ ...policyQuery, enabled: authed === false }).data ?? DEFAULT_POLICY;
   const cachedQuota = useQuery({ ...quotaQuery, enabled: authed === true }).data ?? null;
+  // 내 그림체: one that is no longer in the list (deleted, or another account's) counts as not chosen.
+  const drawingStyles = useQuery({ ...drawingStylesQuery, enabled: authed === true }).data;
+  const ownStyleId = !drawingStyles || drawingStyles.items.some((item) => item.id === pose.drawingStyleId) ? pose.drawingStyleId : undefined;
+  const ownStyles = drawingStyles?.available ? { items: drawingStyles.items, selected: ownStyleId ?? null } : undefined;
   const savedPoses = useSavedPoses(authed);
   // My finished pictures, only while the save window may show them.
   const myResults = useInfiniteQuery({ ...galleryQuery, enabled: authed === true && saveDialog !== null }).data?.pages[0]?.items ?? [];
@@ -406,7 +410,7 @@ function PoseGenerator() {
           if (!fullSettings) return next;
           const style = item.settings.style ? currentStyleOf(item.settings.style, item.settings.renderMode ?? undefined) : next.style;
           return {
-            ...next, style, renderMode: style ? renderModeForStyle(style) : (item.settings.renderMode ?? next.renderMode),
+            ...next, style, drawingStyleId: undefined, renderMode: style ? renderModeForStyle(style) : (item.settings.renderMode ?? next.renderMode),
             background: item.settings.background ?? next.background,
             light2d: item.settings.light ?? next.light2d, distortion: item.settings.distortion ?? next.distortion,
           };
@@ -428,8 +432,11 @@ function PoseGenerator() {
     const linkedStyle = searchParams.get("style");
     if (linkedStyle && (PAINT_STYLE_IDS as readonly string[]).includes(linkedStyle)) {
       const style = currentStyleOf(linkedStyle as PaintStyle);
-      setPose((current) => ({ ...current, style, renderMode: renderModeForStyle(style) }));
+      setPose((current) => ({ ...current, style, drawingStyleId: undefined, renderMode: renderModeForStyle(style) }));
     }
+    // 내 그림체 → "포즈 작업실에서 쓰기": the scene stays, only the style changes.
+    const linkedOwnStyle = searchParams.get("drawingStyle");
+    if (linkedOwnStyle && /^[0-9a-f-]{36}$/i.test(linkedOwnStyle)) setPose((current) => ({ ...current, drawingStyleId: linkedOwnStyle }));
     if (searchParams.get("photo") === "1") setPhotoRequest({ id: crypto.randomUUID() });
     // Home's "이 장면 만들기": the description becomes the extra instruction.
     const described = searchParams.get("prompt")?.trim().slice(0, 500);
@@ -441,7 +448,7 @@ function PoseGenerator() {
       sourceRef.current = null;
       void openResume(resumeId);
     }
-    if (resumeId || composed || savedId || fromId || linkedStyle || searchParams.has("photo") || described) router.replace("/workshop");
+    if (resumeId || composed || savedId || fromId || linkedStyle || linkedOwnStyle || searchParams.has("photo") || described) router.replace("/workshop");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -887,7 +894,7 @@ function PoseGenerator() {
     }
     const known = new Set((characters ?? []).map((character) => character.id));
     const figures = entry.figures.map((figure) => ({ ...structuredClone(figure), id: nanoid(8), characterId: figure.characterId && known.has(figure.characterId) ? figure.characterId : null }));
-    setPose((current) => ({ ...current, ...(entry.settings ?? {}), figures }));
+    setPose((current) => ({ ...current, ...(entry.settings ? { ...entry.settings, drawingStyleId: undefined } : {}), figures }));
     setSelection({ figureId: figures[0].id, bone: null });
     // Scene saves made before QA-03 have no camera and keep the current view.
     const camera = savedSceneCamera(entry);
@@ -1136,7 +1143,7 @@ function PoseGenerator() {
             provider: GENERATION_PROVIDER,
             poseRenderDataUrl: dataUrl,
             // The camera the PNG was rendered from, not the stale pose.camera.
-            pose: generationPose(pose, camera),
+            pose: { ...generationPose(pose, camera), drawingStyleId: ownStyleId },
             // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
             layout,
             extraPrompt,
@@ -1158,6 +1165,10 @@ function PoseGenerator() {
               onClick: () => router.push("/pricing"),
             },
           });
+        } else if (json.code === "DRAWING_STYLE_NOT_FOUND") {
+          setPose((current) => ({ ...current, drawingStyleId: undefined }));
+          void queryClient.invalidateQueries({ queryKey: queryKeys.drawingStyles });
+          toast.error(FRIENDLY.drawingStyleNotFound, { duration: 8000 });
         } else {
           toast.error(friendlyResponseError("generation", r.status, json.code), { duration: 8000 });
         }
@@ -1383,10 +1394,11 @@ function PoseGenerator() {
         {/* Fixed bottom: generation settings drawer + "이 자세로 그림 만들기" (11-26 plan B). */}
         <GenerationDrawer
           style={currentStyle}
-          onStyleChange={(style) => setPose((p) => ({ ...p, style, renderMode: renderModeForStyle(style) }))}
+          ownStyles={ownStyles}
+          onStyleChange={(style, own) => setPose((p) => ({ ...p, style, drawingStyleId: own ?? undefined, renderMode: renderModeForStyle(style) }))}
           background={pose.background ?? "auto"}
           onBackgroundChange={(background) => setPose((p) => ({ ...p, background }))}
-          onReset={() => { setPose((p) => ({ ...p, style: DEFAULT_STYLE, renderMode: "color", background: "auto" })); setExtraPrompt(""); }}
+          onReset={() => { setPose((p) => ({ ...p, style: DEFAULT_STYLE, drawingStyleId: undefined, renderMode: "color", background: "auto" })); setExtraPrompt(""); }}
           extraPrompt={extraPrompt}
           onExtraPromptChange={setExtraPrompt}
           busy={busy}

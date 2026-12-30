@@ -94,6 +94,7 @@ function handler(file) {
       : name === "@/lib/ui/friendly-error" ? load("lib/ui/friendly-error.ts")
       : name === "@/lib/characters/concept-job" ? { isPendingRef: (ref) => ref.endsWith("/pending") }
       : name === "@/lib/server/work-genre" ? { followSourceSchema: { safeParse: () => ({ success: false }) }, recordFollow: async () => {} }
+      : name === "@/lib/generation/drawing-style" ? { drawingStylePaths: async () => null }
       : name === "@/lib/server/log" ? { logFailure: (scope, error) => logs.push([`[${scope}]`, error]) }
       : require(name) };
   const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");

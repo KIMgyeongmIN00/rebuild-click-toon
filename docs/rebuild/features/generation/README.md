@@ -28,6 +28,7 @@
 - [생성 빈도와 품질 재시도](generation-limits.md)
 - [상세 작업 기록](todo-details.md)
 - [컨셉 어댑터 결과와 당시 검증 범위](verification/2026-11-10/report.md)
+- 내 그림체: 장면의 `drawingStyleId`가 가리키는 본인 그림을 STYLE REFERENCE로 보낸다. 작업 실행 전에 지웠으면 같은 장면의 기본 그림체로 그린다. 화면 규칙은 [components/my-styles](../../../../components/my-styles/AGENTS.md).
 - [스타일별 생성물·프롬프트·토큰 비교](verification/2026-11-28-styles/README.md)
 - [반복 평가할 사례 목록](../../ai-test-results/quality-matrix.json)
 - [검증 설계와 과거 운영 체크리스트](verification/README.md)

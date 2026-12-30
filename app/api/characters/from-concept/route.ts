@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { ALLOWED_MIME, MAX_BYTES } from "@/lib/storage/character-upload";
 import { after, NextRequest, NextResponse } from "next/server";
 import { trackServer } from "@/lib/analytics/server";
@@ -13,6 +14,7 @@ import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
+import { drawingStylePaths } from "@/lib/generation/drawing-style";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
 import { pendingRef, type ConceptJob } from "@/lib/characters/concept-job";
@@ -29,7 +31,7 @@ const outboxPublish = () => process.env.GENERATION_EXECUTION_LEASE === "true" &&
 // FormData: name, meta(JSON), provider?, mode?
 //   mode 없음 — file(File), thumb?: 사진 한 장을 다듬는다. 배포 전에 열어 둔 화면이 쓴다.
 //   mode=views — file(앞 그림), thumb?: 옆·뒤를 한 장에 그린다. 캐릭터의 그림은 앞 그림 그대로다.
-//   mode=create — style·outfit·mood(File, 각 3장까지): 고른 내용(meta.creation)으로 새로 그린다. 끝날 때까지 캐릭터는 pending이다.
+//   mode=create — style·outfit·mood(File, 각 3장까지) 또는 style 대신 drawingStyleId(내 그림체): 고른 내용(meta.creation)으로 새로 그린다. 끝날 때까지 캐릭터는 pending이다.
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -91,6 +93,13 @@ export async function POST(req: NextRequest) {
     if (!demo && !qstashConfigured())
       return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
+    // mode=create: my own style's pictures take the place of uploaded style pictures.
+    const styleId = mode === "create" ? form.get("drawingStyleId") : null;
+    const ownStyle = styleId === null ? [] : z.string().uuid().safeParse(styleId).success ? await drawingStylePaths(sb, user.id, String(styleId)) : null;
+    if (!ownStyle) return NextResponse.json({ error: FRIENDLY.drawingStyleNotFound, code: "DRAWING_STYLE_NOT_FOUND" }, { status: 404 });
+    if (ownStyle.length && references.some(({ role }) => role === "style"))
+      return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
+
     const prefix = nanoid(12);
     const uploaded: string[] = [];
     const upload = async (f: File, label: string) => {
@@ -134,7 +143,7 @@ export async function POST(req: NextRequest) {
     const enqueueArgs = {
       p_character_id: characterId,
       p_provider: provider,
-      p_pose: mode ? { concept: { mode, images } } : {},
+      p_pose: mode ? { concept: { mode, images: [...ownStyle.map((path) => ({ role: "style", path })), ...images] } } : {},
       p_render_path: null,
       p_extra_prompt: null,
       p_idempotency_key: nanoid(16),

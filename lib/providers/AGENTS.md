@@ -13,12 +13,12 @@
 | `types.ts`, `index.ts` | 어댑터 계약(선택적 `styleImage`, `compositionImage` 포함), 어댑터 목록(openai만. `Provider`의 "google"은 옛 기록을 읽기 위해 남김) |
 
 ## 이미지 순서 = 프롬프트 번호
-**캐릭터들(1..N) → 포즈 렌더(N+1) → 선택적 스타일 예시 → 선택적 RAG 구도 참고 → 선택적 뒤 그림.** N은 고유 캐릭터 수다. 한 캐릭터가 피규어 여러 체를 맡아도 레퍼런스는 한 장이고, 장면·매핑·OUTPUT 지시는 피규어 수로 쓴다. 구도 참고는 N+2(스타일 생략) 또는 N+3(스타일 포함)이다. 바꾸면 `prompt.ts`, 어댑터, `types.ts`, 테스트를 같이 바꾼다.
+**캐릭터들(1..N) → 포즈 렌더(N+1) → 선택적 스타일 예시(내 그림체면 1~3장) → 선택적 RAG 구도 참고 → 선택적 뒤 그림.** N은 고유 캐릭터 수다. 한 캐릭터가 피규어 여러 체를 맡아도 레퍼런스는 한 장이고, 장면·매핑·OUTPUT 지시는 피규어 수로 쓴다. 구도 참고는 N+2(스타일 생략) 또는 N+3(스타일 포함)이다. 바꾸면 `prompt.ts`, 어댑터, `types.ts`, 테스트를 같이 바꾼다.
 
 캐릭터 그림(`generateConcept`)은 `mode`로 나뉜다. `create`는 고른 내용으로 그리며 이미지가 없으면 `images.generate`, 있으면 그림체 → 옷 → 분위기 순서로 `images.edit`를 쓴다. `views`는 앞 그림으로 옆(왼쪽)·뒤(오른쪽)를 1536x1024 한 장에 그리고 화면이 반으로 나눈다. 없으면 사진 다듬기(옛 작업).
 
 ## 규칙
-- 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 스타일을 추가하면 `prompt.ts`의 `STYLE_SHADING`에도 명암 정도(full·minimal·none·own)를 정한다 — 공통 문장(조명·OUTPUT)이 스타일과 부딪히지 않게 하는 표다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
+- 스타일 지시는 `lib/pose/paint-styles.ts`의 `direction`에서만 온다. 스타일을 추가하면 `prompt.ts`의 `STYLE_SHADING`에도 명암 정도(full·minimal·none·own)를 정한다. `sample`은 내 그림체 전용이다 — 공통 문장(조명·OUTPUT)이 스타일과 부딪히지 않게 하는 표다. 예시 그림 속 인물을 따라 그리지 않게 하는 문구를 유지한다.
 - 모델·품질 옵션을 바꾸면 추정 원가(`lib/generation/estimated-cost.ts`)와 크레딧 가격 마진을 다시 계산해 사용자에게 보고.
 - 프롬프트 변경은 품질에 직접 영향 — 샘플 생성으로 확인(유료, 사용자 확인).
 - 테스트: `scripts/test-workshop-tabs.cjs`, `test-prompt-directives.cjs`, `test-provider-audit.cjs`, `test-pre-analysis.cjs`.

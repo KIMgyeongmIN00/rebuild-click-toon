@@ -84,6 +84,9 @@ const sceneFields = {
   // Drawing style. Absent on scenes saved before styles existed, which keep
   // their original prompt.
   style: z.enum(PAINT_STYLE_IDS).optional(),
+  // 내 그림체 (bootstrap/0036): draw like this style's pictures, within the coloring type of `style`.
+  // Only its owner may use it; it never appears in public answers.
+  drawingStyleId: z.string().uuid().optional(),
   // 자동 배경 (image-style-request 03): "auto" draws a background that suits the
   // composition, "white" a plain #FFFFFF one, "transparent" a PNG with an alpha
   // background. Absent on older scenes = auto. Values are only ever added.

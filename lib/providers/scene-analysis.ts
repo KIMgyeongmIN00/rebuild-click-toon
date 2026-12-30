@@ -177,7 +177,7 @@ export type SceneAnalysisContext = {
   labels: string[];
   poseNo: number;
   tone: "line" | "mono" | "color";
-  shading: "full" | "minimal" | "none" | "own";
+  shading: "full" | "minimal" | "none" | "own" | "sample";
   /** False when the user chose a plain white background: the analysis may not add scenery. */
   autoBackground: boolean;
   /** The chosen style's ART STYLE text; when it already sets the line weight the analysis does not. */

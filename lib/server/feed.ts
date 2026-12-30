@@ -6,6 +6,7 @@ import { aspectToRatio } from "@/lib/feed/card-box";
 import { authorsFor } from "@/lib/server/creators";
 import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
+import { PAINT_STYLES, TONES } from "@/lib/pose/paint-styles";
 import { logFailure } from "@/lib/server/log";
 import { isMissingTitleColumn } from "@/lib/generation/title";
 
@@ -60,7 +61,10 @@ export function resultScene(pose: unknown): Pick<ResultFeedItem, "figures" | "ca
     distortion: pick("distortion") as ResultSettings["distortion"],
     renderMode: pick("renderMode") as ResultSettings["renderMode"],
     background: pick("background") as ResultSettings["background"],
+    ...(pick("drawingStyleId") ? { ownStyle: true as const } : {}),
   };
+  // The author's own style cannot be used by anyone else: the plain style of the same coloring type stands in.
+  if (settings.ownStyle && settings.style) settings.style = TONES[PAINT_STYLES[settings.style].tone].defaultStyle;
   return { figures, camera: pick("camera") as ResultFeedItem["camera"], settings };
 }
 

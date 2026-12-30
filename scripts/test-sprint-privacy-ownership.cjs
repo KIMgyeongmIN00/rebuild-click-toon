@@ -17,6 +17,7 @@ const POSE = "aaaaaaaa-0000-4000-8000-000000000003";
 const FOLDER = "aaaaaaaa-0000-4000-8000-000000000004";
 const PHOTO = "aaaaaaaa-0000-4000-8000-000000000005";
 const IMAGE = "aaaaaaaa-0000-4000-8000-000000000006";
+const STYLE = "aaaaaaaa-0000-4000-8000-000000000008";
 const ORDER = "pa_" + "a".repeat(32);
 const NEW_WORK = "aaaaaaaa-0000-4000-8000-000000000007";
 const MARK = "OWNER-ONLY";
@@ -52,7 +53,7 @@ function from(table) {
   const settle = one => { const rows = run(); return { data: one ? rows[0] ?? null : rows, error: null, count: count ? rows.length : null }; };
   const q = {
     select(_columns, options) { count = !!options?.count; return q; },
-    eq(k, v) { filters.push(r => r[k] === v); return q; },
+    eq(k, v) { filters.push(r => (Array.isArray(r[k]) ? `{${r[k].map(x => `"${x}"`).join(",")}}` : r[k]) === v); return q; },
     neq(k, v) { filters.push(r => r[k] !== v); return q; },
     is(k, v) { filters.push(r => (r[k] ?? null) === v); return q; },
     in(k, v) { filters.push(r => v.includes(r[k])); return q; },
@@ -119,6 +120,7 @@ test.beforeEach(() => {
     generation_likes: [{ generation_id: WORK, user_id: A }],
     characters: [{ id: HERO, owner: A, name: MARK, ref_path: "hero/" + MARK, thumb_path: null, deleted_at: null, created_at: at }],
     character_assets: [],
+    drawing_styles: [{ id: STYLE, owner: A, name: MARK, paths: ["style/" + MARK + ".png"], created_at: at }],
     pose_collections: [{ id: FOLDER, owner: A, name: MARK, created_at: at }],
     saved_poses: [{ id: POSE, owner: A, name: MARK, scope: "camera", data: {}, tags: [], collection_id: FOLDER, thumb_path: null,
       visibility: "private", result_generation_id: null, created_at: at, deleted_at: null }],
@@ -143,6 +145,8 @@ const thumb = () => { const bytes = Buffer.alloc(64); bytes.write("RIFF0000WEBP"
 
 const sides = () => { const form = new FormData(); for (const kind of ["side", "back"]) form.set(kind, new File(["x"], kind + ".png", { type: "image/png" })); return form; };
 
+const style = () => { const form = new FormData(); form.set("name", "changed"); form.set("keep", MARK); return form; };
+
 // One item of A's: the owner succeeds, another member gets 404 and nothing changes.
 const ITEMS = [
   ["GET characters/[id]", { id: HERO }],
@@ -150,6 +154,8 @@ const ITEMS = [
   ["DELETE characters/[id]", { id: HERO }],
   ["POST characters/[id]/adopt-concept", { id: HERO }, { generationId: WORK }],
   ["POST characters/[id]/views", { id: HERO }, sides()],
+  ["PATCH drawing-styles/[id]", { id: STYLE }, style()],
+  ["DELETE drawing-styles/[id]", { id: STYLE }],
   ["GET generations/[id]", { id: WORK }],
   ["DELETE generations/[id]", { id: WORK }],
   ["GET generations/[id]/feedback", { id: WORK }],
@@ -168,11 +174,11 @@ const ITEMS = [
 // Liking is open to other members, but not for a private work.
 const LIKES = [["generations", WORK, "generation_likes"], ["saved-poses", POSE, "composition_likes"]];
 // A's lists: another member's answer holds nothing of A's.
-const LISTS = ["GET characters", "GET collections", "GET generations", "GET payments/history", "GET saved-poses",
+const LISTS = ["GET characters", "GET collections", "GET drawing-styles", "GET generations", "GET payments/history", "GET saved-poses",
   "GET usage/history", "GET wallet", "GET wallet/ledger"];
 // Only the session decides whose data these touch: they take no item id.
 const SESSION_ONLY = ["POST account/delete", "GET hourly-usage", "GET quota", "GET profile", "PATCH profile", "PUT profile/avatar",
-  "DELETE profile/avatar", "POST characters", "POST characters/from-concept", "POST collections", "POST payments/payapp/orders",
+  "DELETE profile/avatar", "POST characters", "POST characters/from-concept", "POST collections", "POST drawing-styles", "POST payments/payapp/orders",
   "POST reference-pose", "POST saved-poses/import", "POST survey", "PUT survey", "DELETE survey"];
 // Bodies that name another row: the collection is checked below, the characters of a generation in test-beta-quota.cjs.
 const BODY = ["POST saved-poses", "POST generate"];

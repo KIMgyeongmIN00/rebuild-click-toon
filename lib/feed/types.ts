@@ -11,6 +11,8 @@ export type ResultSettings = {
   distortion: PoseState["distortion"] | null;
   renderMode: PoseState["renderMode"] | null;
   background?: PoseState["background"] | null;
+  /** Drawn in the author's own style (내 그림체). Only the fact is public, never which style or its pictures. */
+  ownStyle?: true;
 };
 
 type Counts = {

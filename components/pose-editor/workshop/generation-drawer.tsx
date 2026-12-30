@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type UIEvent } from
 import { ChevronDown, ChevronUp, RefreshCw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { StylePicker } from "@/components/pose-editor/workshop/style-picker";
+import { StylePicker, type OwnStyles } from "@/components/pose-editor/workshop/style-picker";
 import type { CurrentStyle } from "@/lib/pose/paint-styles";
 import { ChoiceButton } from "@/components/ui/choice-button";
 
@@ -20,7 +20,8 @@ const OPEN_KEY = "clicktoon:generation-drawer-open";
 
 type GenerationDrawerProps = {
   style: CurrentStyle;
-  onStyleChange: (style: CurrentStyle) => void;
+  onStyleChange: (style: CurrentStyle, drawingStyleId: string | null) => void;
+  ownStyles?: OwnStyles;
   /** 배경: auto draws a fitting scene, white a plain #FFFFFF one, transparent a PNG with alpha. */
   background: Background;
   onBackgroundChange: (background: Background) => void;
@@ -51,7 +52,7 @@ type GenerationDrawerProps = {
  * aside while the list scrolls down, back on scrolling up, at the end, or while
  * it is being typed in (분석 문서 6장 10단계).
  */
-export function GenerationDrawer({ style, onStyleChange, background, onBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
+export function GenerationDrawer({ style, onStyleChange, ownStyles, background, onBackgroundChange, onReset, extraPrompt, onExtraPromptChange, busy, genStatus, genError, usage, extra, onGenerate, onRetry }: GenerationDrawerProps) {
   const [open, setOpen] = useState(false);
   // 04 steps aside while the settings list scrolls down.
   const [promptHidden, setPromptHidden] = useState(false);
@@ -95,7 +96,7 @@ export function GenerationDrawer({ style, onStyleChange, background, onBackgroun
             <span className="text-sm font-semibold">그림 설정</span>
             <Button variant="link" size="text" type="button" disabled={busy} onClick={onReset}>초기화</Button>
           </div>
-          <StylePicker value={style} disabled={busy} onChange={onStyleChange} />
+          <StylePicker value={style} own={ownStyles} disabled={busy} onChange={onStyleChange} />
           <div className="space-y-1 border-t border-[var(--foreground)]/15 pt-3">
             <span id={`${drawerId}-bg`} className="block text-xs font-semibold">03. 배경</span>
             <p className="text-[10px] text-[var(--muted)]">투명을 고르면 배경이 비어 있는 PNG로 저장돼요.</p>

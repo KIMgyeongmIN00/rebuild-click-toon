@@ -11,6 +11,7 @@
 - [account/AGENTS.md](./account/AGENTS.md) — 마이페이지 패널
 - [home/AGENTS.md](./home/AGENTS.md) — 홈·피드
 - [characters/AGENTS.md](./characters/AGENTS.md) — 캐릭터
+- [my-styles/AGENTS.md](./my-styles/AGENTS.md) — 내 그림체 만들기·관리
 - [legal/AGENTS.md](./legal/AGENTS.md) — 약관 렌더러·동의
 - [profile/AGENTS.md](./profile/AGENTS.md) — 작가 공개 프로필·아바타·프로필 설정
 

@@ -150,6 +150,7 @@ export function MakeFromWork({ work, missing, onClose }: { work: SourceWork | nu
                   <Setting label="배경">{BACKGROUNDS[work.settings?.background ?? "auto"]}</Setting>
                   {work.promptHidden && <Setting label="추가 지시">작가가 공개하지 않았어요</Setting>}
                 </dl>
+                {work.settings?.ownStyle && <p className="pb-2 text-xs text-[var(--muted)]">작가가 올린 그림체로 그린 작품이에요. 그 그림체는 작가만 쓸 수 있어서 기본 그림체로 그려요.</p>}
                 {work.prompt && (
                   <div className="space-y-2 border-t border-[var(--border)] pt-2">
                     <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-sm">

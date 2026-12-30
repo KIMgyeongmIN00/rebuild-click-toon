@@ -118,7 +118,7 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
     <section aria-labelledby="detail-settings" className="space-y-1">
       <h3 id="detail-settings" className="text-xs font-semibold text-[var(--muted)]">생성 설정</h3>
       <dl className="divide-y divide-[var(--border)]">
-        <Row label="그림 스타일">{settings?.style ? (
+        <Row label="그림 스타일">{settings?.ownStyle && settings.style ? `${TONES[PAINT_STYLES[settings.style].tone].label} · 내 그림체` : settings?.style ? (
           <span className="inline-flex items-center gap-2">
             {styleSample(settings.style) && <>
               {/* eslint-disable-next-line @next/next/no-img-element -- static style sample */}

@@ -4,7 +4,7 @@ import { balanceLabel } from "@/lib/quota";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Sparkles, Images, Wand2, Gift, Clapperboard } from "lucide-react";
+import { Brush, Home, Sparkles, Images, Wand2, Gift, Clapperboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { quotaQuery, sessionQuery, type Quota } from "@/lib/data/queries";
 import { isDemoUi } from "@/lib/demo-client";
@@ -18,6 +18,7 @@ const TABS = [
   { href: "/", label: "홈", hint: "다른 사람 작품을 구경하고 그대로 따라 만들어요", icon: Home, exact: true },
   { href: "/workshop", label: "포즈 작업실", hint: "인형을 움직여 자세를 잡으면 그 자세대로 그려요", icon: Wand2, exact: false },
   { href: "/characters", label: "캐릭터 모음", hint: "내 캐릭터를 만들어 두고 다시 불러 써요", icon: Sparkles, exact: false },
+  { href: "/my-styles", label: "내 그림체", hint: "내 그림을 올리면 내 그림체로 그려 줘요", icon: Brush, exact: false },
   { href: "/gallery", label: "내 작품", hint: "지금까지 만든 그림을 다시 보고 내려받아요", icon: Images, exact: false },
 ];
 

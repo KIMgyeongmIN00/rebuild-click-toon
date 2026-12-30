@@ -8,6 +8,7 @@ import type { GenreId } from "@/lib/feed/genres";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
+import type { DrawingStyles } from "@/lib/drawing-styles";
 import type { CreditStatus } from "@/lib/quota";
 import { DEFAULT_POLICY, type ServicePolicy } from "@/lib/service-policy";
 import { feedPageQuery, feedViewPath, type FeedView } from "@/lib/feed/pagination";
@@ -20,6 +21,7 @@ import { feedPageQuery, feedViewPath, type FeedView } from "@/lib/feed/paginatio
 export const queryKeys = {
   session: ["session"] as const,
   characters: ["characters"] as const,
+  drawingStyles: ["drawing-styles"] as const,
   quota: ["quota"] as const,
   gallery: ["generations", "list"] as const,
   hourlyUsage: ["hourly-usage"] as const,
@@ -61,6 +63,12 @@ export const charactersQuery = queryOptions({
   queryKey: queryKeys.characters,
   queryFn: async () => (await json<{ items: CharacterWithUrls[] }>("/api/characters", (status) =>
     new FriendlyError(status === 401 ? FRIENDLY.login : FRIENDLY.charactersLoad))).items,
+});
+
+/** 내 그림체. `available` is false until bootstrap/0036 is applied. */
+export const drawingStylesQuery = queryOptions({
+  queryKey: queryKeys.drawingStyles,
+  queryFn: () => json<DrawingStyles>("/api/drawing-styles", (status) => new FriendlyError(status === 401 ? FRIENDLY.login : FRIENDLY.drawingStylesLoad)),
 });
 
 export type PaymentStatus = { signedIn: boolean; enabled: boolean; active: { name: string; until: string } | null };

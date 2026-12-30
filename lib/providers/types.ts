@@ -33,6 +33,8 @@ export type GenerateInput = ModelCallContext & {
   poseRenderImage: ReferenceImage;
   /** The chosen style's sample picture, sent as [IMAGE N+2]; absent for the character's own style. */
   styleImage?: ReferenceImage;
+  /** 내 그림체: the member's own pictures, sent in the place of `styleImage`. */
+  styleImages?: ReferenceImage[];
   /** Optional shared image for composition only, sent after the pose and any style reference. */
   compositionImage?: ReferenceImage;
   /** Back pictures of characters the scene shows from behind, sent last. */

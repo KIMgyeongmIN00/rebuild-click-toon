@@ -24,9 +24,9 @@ export type PromptFigure = {
  * 여기서 한 번 정하고 두 곳이 같이 따른다. Record라서 스타일을 추가하면 컴파일러가
  * 이 표도 채우라고 알려 준다.
  *  - full: 빛과 그림자를 칠한다 · minimal: 아주 적게 · none: 칠하지 않는다
- *  - own: 캐릭터 레퍼런스의 원래 채색을 따른다
+ *  - own: 캐릭터 레퍼런스의 원래 채색을 따른다 · sample: 내 그림체의 그림을 따른다
  */
-export type Shading = "full" | "minimal" | "none" | "own";
+export type Shading = "full" | "minimal" | "none" | "own" | "sample";
 const STYLE_SHADING: Record<PaintStyle, Shading> = {
   line_basic: "none", line_rough: "none", line_bold: "none", line_sketch: "none",
   mono_screentone: "full", mono_grayscale: "full", mono_noir: "full", mono_hatching: "full", mono_tone: "full",
@@ -43,6 +43,7 @@ const LIGHT_SHADOWS: Record<Shading, string> = {
   minimal: "Keep shadows minimal and sparse, as the art style asks.",
   none: "Show it only through the overall color mood: no shading, no cast shadows, no gradients.",
   own: "Shade for this light the same way the character reference is shaded.",
+  sample: "Shade for this light the same way the style reference is shaded.",
 };
 
 const OUTPUT_COLORING: Record<Shading, string> = {
@@ -50,10 +51,25 @@ const OUTPUT_COLORING: Record<Shading, string> = {
   minimal: "with clean interior coloring and only minimal, sparse shading",
   none: "with flat, uniform interior colors — no shading, no gradients, no cast shadows",
   own: "with interior coloring and shading done the way the character reference is drawn",
+  sample: "with interior coloring and shading done the way the style reference is drawn",
 };
+
+const toneOf = (pose: PoseState): Tone => pose.style ? PAINT_STYLES[pose.style].tone : pose.renderMode === "sketch" ? "line" : "color";
+
+/** 내 그림체 replaces the built-in style's direction; the coloring type stays the chosen one. */
+const DRAWING_STYLE_DIRECTION: Record<Tone, string> = {
+  line: "the hand of the artist who drew the style reference: the same line weight, stroke character and way of simplifying faces and hands, as line art only",
+  mono: "the hand of the artist who drew the style reference: the same line weight, stroke character, way of simplifying faces and hands, and texture, in black and white",
+  color: "the hand of the artist who drew the style reference: the same line weight, stroke character, way of simplifying faces and hands, coloring, shading and texture",
+};
+
+/** The ART STYLE text of a scene; null keeps the character's own rendering. */
+export const styleDirectionOf = (pose: PoseState): string | null =>
+  pose.drawingStyleId ? DRAWING_STYLE_DIRECTION[toneOf(pose)] : pose.style ? PAINT_STYLES[pose.style].direction : null;
 
 /** The shading level the prompt asks for; the pre-generation analysis follows the same value. */
 export function shadingFor(pose: PoseState): Shading {
+  if (pose.drawingStyleId) return toneOf(pose) === "line" ? "none" : "sample";
   if (pose.style) return STYLE_SHADING[pose.style];
   return pose.renderMode === "sketch" ? "none" : "full";
 }
@@ -167,8 +183,8 @@ export function buildPrompt(
   figures: PromptFigure[],
   pose: PoseState,
   extra?: string,
-  /** True when the adapter sends the style's sample picture as [IMAGE N+2]. */
-  styleImage = false,
+  /** How many style pictures the adapter sends from [IMAGE N+2] on (true: one). */
+  styleImage: boolean | number = false,
   /** Checked pre-generation analysis (QA-02); absent when the flag is off or the analysis failed. */
   sceneAnalysis?: SceneAnalysis | null,
   /** Facing-only block (PRE_ANALYSIS_MODE=facing, or full when the analysis failed); unused when sceneAnalysis is set. */
@@ -177,12 +193,12 @@ export function buildPrompt(
   /** Pictures sent after every other image, in this order. */
   viewImages: { characterIndex: number; view: "back" }[] = [],
 ): string {
-  const style = pose.style ? PAINT_STYLES[pose.style] : null;
-  const tone: Tone = style?.tone ?? (pose.renderMode === "sketch" ? "line" : "color");
+  const direction = styleDirectionOf(pose);
+  const tone = toneOf(pose);
   const sketch = tone === "line";
   const mono = tone === "mono";
   // Every style except the character's own one restyles the drawing.
-  const restyled = Boolean(style?.direction && pose.style !== "color_basic" && pose.style !== "reference");
+  const restyled = Boolean(pose.drawingStyleId || (direction && pose.style !== "color_basic" && pose.style !== "reference"));
   const shading = shadingFor(pose);
   // 레퍼런스 번호는 고유 캐릭터 수, 장면·출력 지시는 피규어 수를 쓴다. 한 캐릭터가
   // 두 체를 맡으면 레퍼런스는 한 장이지만 그려야 할 인물은 둘이다.
@@ -242,7 +258,13 @@ export function buildPrompt(
   }
 
   // ── 스타일 참고 ([IMAGE N+2]) ──
-  if (styleImage) {
+  const styleCount = Number(styleImage);
+  if (styleCount > 1) {
+    const names = Array.from({ length: styleCount }, (_, i) => `[IMAGE ${styleNo + i}]`).join(", ");
+    lines.push(
+      `${names} together are the STYLE REFERENCE: ${styleCount} drawings by one artist. Draw the final image in exactly the rendering style they share: their line weight and line quality, ${sketch ? "their line-only treatment" : mono ? "their tone treatment, in black and white" : "their coloring and shading method"}, their textures and finish. They show unrelated example people: do NOT copy those people's faces, hair, eyes, clothes, accessories, colors, poses, framing or backgrounds, nor any text in them. Every character's appearance${sketch || mono ? "" : " and colors"} come only from their own character reference.`,
+    );
+  } else if (styleCount) {
     lines.push(
       `[IMAGE ${styleNo}] is a STYLE REFERENCE. Draw the final image in exactly this rendering style: its line weight and line quality, ${sketch ? "its line-only treatment" : mono ? "its black-and-white tone treatment" : "its coloring and shading method"}, its textures and finish. It shows an unrelated example person: do NOT copy that person's face, hair, eyes, clothes, accessories, colors, pose, framing or background. Every character's appearance${sketch || mono ? "" : " and colors"} come only from their own character reference.`,
     );
@@ -250,13 +272,13 @@ export function buildPrompt(
 
   if (compositionImage) {
     lines.push(
-      `[IMAGE ${styleNo + Number(styleImage)}] is a COMPOSITION REFERENCE. Use its framing, figure placement and pose only to clarify details consistent with [IMAGE ${poseNo}] and the current scene. Follow the pose render and current scene whenever they differ. Preserve the assigned character identities, chosen style and chosen background. Ignore the example's subject appearance, outfit, colors, style and background.`,
+      `[IMAGE ${styleNo + styleCount}] is a COMPOSITION REFERENCE. Use its framing, figure placement and pose only to clarify details consistent with [IMAGE ${poseNo}] and the current scene. Follow the pose render and current scene whenever they differ. Preserve the assigned character identities, chosen style and chosen background. Ignore the example's subject appearance, outfit, colors, style and background.`,
     );
   }
 
   // ── 뒷모습 참고 (맨 뒤 이미지) ──
   viewImages.forEach(({ characterIndex, view }, i) => {
-    const imageNo = styleNo + Number(styleImage) + Number(compositionImage) + i;
+    const imageNo = styleNo + styleCount + Number(compositionImage) + i;
     lines.push(`[IMAGE ${imageNo}] shows the SAME character as [IMAGE ${characterIndex + 1}] ("${characters[characterIndex].name}") from the ${view}. This scene shows the character from that direction: take the back of the hair and the back of the outfit from it. It is not another person. Ignore its pose, framing, background and which way it faces.`);
   });
 
@@ -265,7 +287,7 @@ export function buildPrompt(
 
   // 선화가 아닐 때만 광원 지시. 그림자 요구는 스타일의 명암 정도를 따른다.
   if (!sketch) lines.push(describeLight(pose, shading, mono));
-  if (style?.direction) lines.push(`ART STYLE: ${style.direction}.`);
+  if (direction) lines.push(`ART STYLE: ${direction}.`);
 
   // 자동 배경 (absent on older scenes: keep their original behavior).
   if (pose.background === "white") {
@@ -317,7 +339,7 @@ export function buildPrompt(
       tone,
       shading,
       autoBackground: !noScene,
-      styleDirection: style?.direction ?? undefined,
+      styleDirection: direction ?? undefined,
     }));
   } else if (sceneFacing) {
     lines.push(...sceneFacingLines(sceneFacing, { labels, poseNo }));

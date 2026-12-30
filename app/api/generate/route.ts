@@ -20,6 +20,7 @@ import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
 import { isDemoMode } from "@/lib/demo";
 import { isPendingRef } from "@/lib/characters/concept-job";
+import { drawingStylePaths } from "@/lib/generation/drawing-style";
 import { FRIENDLY, figureLimitMessage } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
 
@@ -111,6 +112,10 @@ export async function POST(req: NextRequest) {
         { error: FRIENDLY.characterNotFound },
         { status: 404 },
       );
+
+    // 내 그림체는 본인 것만 쓴다.
+    if (pose.drawingStyleId && !await drawingStylePaths(sb, user.id, pose.drawingStyleId))
+      return NextResponse.json({ error: FRIENDLY.drawingStyleNotFound, code: "DRAWING_STYLE_NOT_FOUND" }, { status: 404 });
 
     // 대표 캐릭터 — 스토리지 경로 prefix와 갤러리 대표 이름에 쓰인다.
     const primaryId = characterIds[0];

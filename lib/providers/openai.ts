@@ -26,12 +26,13 @@ function getClient(apiKeyOverride: string | undefined, tracked: boolean): OpenAI
 export const openaiAdapter: GenerateAdapter = {
   id: "openai",
   async generate(input: GenerateInput): Promise<GenerateResult> {
+    const styles = input.styleImages?.length ? input.styleImages : input.styleImage ? [input.styleImage] : [];
     const prompt = buildPrompt(
       input.characters.map((c) => ({ name: c.name, meta: c.meta })),
       input.figures,
       input.pose,
       input.extraPrompt,
-      Boolean(input.styleImage),
+      styles.length,
       input.sceneAnalysis,
       input.sceneFacing,
       Boolean(input.compositionImage),
@@ -39,9 +40,8 @@ export const openaiAdapter: GenerateAdapter = {
     );
     const tracked = Boolean(input.generationId || input.writeEvent);
     const openai = getClient(input.apiKey, tracked);
-    const styleFile = input.styleImage
-      ? await toFile(input.styleImage.buffer, `style.${guessExt(input.styleImage.mime)}`, { type: input.styleImage.mime })
-      : null;
+    const styleFiles = await Promise.all(styles.map((image, i) =>
+      toFile(image.buffer, `style${styles.length > 1 ? i + 1 : ""}.${guessExt(image.mime)}`, { type: image.mime })));
 
     const refFiles = await Promise.all(
       input.characters.map((c, i) =>
@@ -56,8 +56,7 @@ export const openaiAdapter: GenerateAdapter = {
       { type: input.poseRenderImage.mime },
     );
 
-    const images = [...refFiles, poseFile];
-    if (styleFile) images.push(styleFile);
+    const images = [...refFiles, poseFile, ...styleFiles];
     if (input.compositionImage) {
       images.push(await toFile(
         input.compositionImage.buffer,
@@ -95,7 +94,7 @@ export const openaiAdapter: GenerateAdapter = {
           images: [
             ...input.characters.map(({ image }) => ({ role: "character_reference", bytes: image.buffer.length })),
             { role: "pose_render", bytes: input.poseRenderImage.buffer.length },
-            ...(input.styleImage ? [{ role: "style_reference", bytes: input.styleImage.buffer.length }] : []),
+            ...styles.map((image) => ({ role: "style_reference", bytes: image.buffer.length })),
             ...(input.compositionImage ? [{ role: "rag_reference", bytes: input.compositionImage.buffer.length }] : []),
             ...(input.viewImages ?? []).map(({ view, image }) => ({ role: `character_${view}`, bytes: image.buffer.length })),
           ],

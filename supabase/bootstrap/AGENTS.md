@@ -55,3 +55,5 @@
 0034 [작품 장르와 따라 만들기](0034_work_genre_and_follows.sql)는 0016 다음이면 된다. `generations.genre`, 남의 공개 작품으로 만든 그림의 기록 `generation_follows`, 기록 함수 `record_generation_follow`, 정렬·기간·장르를 받는 `feed_items_v2`를 더한다. 인기는 완성된 그림만, 한 작품에 한 사람 한 번으로 센다. 앱은 0034가 없어도 동작한다(예전 순위, 장르·기간 칩 없음). 로컬에서만 검증했다. **운영 미적용.**
 
 0035 [서비스 만족도 조사](0035_service_survey.sql)는 순서 제약이 없다. 응답 `service_surveys`, 띄운 기록 `service_survey_prompts`, 함수 `offer_service_survey`(완성 5장부터, 7일 뒤 다시, 두 번 닫으면 그만, 응답 뒤 90일 쉼)·`close_service_survey`·`submit_service_survey`(하루 5번)·`service_survey_summary`(관리자)를 더한다. 앱은 0035가 없어도 동작한다(묻지 않고, 의견 보내기는 잠시 후 안내). 로컬에서만 검증했다. **운영 미적용.**
+
+0036 [내 그림체](0036_drawing_styles.sql)는 0015와 0016 다음이다. `drawing_styles`(계정당 5개, 그림 1~3장), 함수 `create_drawing_style`, 뺀 그림·지운 그림체·탈퇴 계정의 그림을 `account_object_cleanup`에 넣는 트리거를 더하고, `image_owner_can_read`에 본인 그림체 그림을 더해 다시 만든다(이후 이 함수를 바꿀 때는 0036을 기준으로). 앱은 0036이 없어도 동작한다(메뉴는 준비 중 안내, 작업실 카드 없음). 로컬에서만 검증했다. **운영 미적용.**

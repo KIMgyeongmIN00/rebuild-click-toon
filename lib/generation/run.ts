@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { drawingStylePaths } from "@/lib/generation/drawing-style";
 import { nanoid } from "nanoid";
 import { REF_BUCKET, RESULT_BUCKET, serverSupabase } from "@/lib/supabase/server";
 import { adapters } from "@/lib/providers";
@@ -128,7 +129,10 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
     });
   } else {
     if (!gen.render_path) throw new Error("render_path missing");
-    const pose = parsePoseState(gen.pose);
+    const scene = parsePoseState(gen.pose);
+    // 내 그림체 may have been deleted after the request: the built-in style of the same scene is used then.
+    const ownStyle = scene.drawingStyleId ? await drawingStylePaths(sb, gen.owner, scene.drawingStyleId) : null;
+    const pose = ownStyle ? scene : { ...scene, drawingStyleId: undefined };
 
     // 등장인물은 장면에서 뽑는다. character_id는 대표 1명일 뿐.
     // 구 행(캐릭터 배정 정보가 pose에 없음)은 대표 캐릭터 1명으로 떨어진다.
@@ -149,9 +153,10 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
         return [];
       }
     };
-    const [refs, styleImage, viewImages] = await Promise.all([
+    const [refs, styleImage, styleImages, viewImages] = await Promise.all([
       Promise.all(characters.map((c) => downloadRef(c.ref_path))),
-      loadStyleImage(pose.style),
+      ownStyle ? undefined : loadStyleImage(pose.style),
+      ownStyle ? Promise.all(ownStyle.map(downloadRef)) : undefined,
       loadViews(),
     ]);
 
@@ -215,6 +220,7 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
       figures,
       poseRenderImage,
       styleImage,
+      ...(styleImages ? { styleImages } : {}),
       compositionImage: rag.compositionImage,
       ...(viewImages.length ? { viewImages } : {}),
       pose,

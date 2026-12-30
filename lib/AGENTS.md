@@ -32,6 +32,7 @@ React에 묶이지 않은 코드. 서버 전용 파일은 맨 위 주석에 `Ser
 | 파일 | 하는 일 |
 | --- | --- |
 | `quota.ts` | 표시용 계산: `CreditStatus`, `generationsLeft`, `balanceLabel`, `priceNote`. 규칙은 `payments/AGENTS.md` |
+| `drawing-styles.ts` | 내 그림체의 한도와 화면·서버가 같이 쓰는 형태. 서버 읽기는 `server/drawing-styles.ts` |
 | `service-policy.ts` | 비회원에게 보이는 정책의 형태와 기본값. 서버 읽기는 `server/service-policy.ts` |
 | `demo.ts`, `demo-shared.ts`, `demo-client.ts` | 시연 모드: 서명 httpOnly 쿠키로 서버가 판정, 클라이언트 값은 배지 표시용 |
 | `distortion.ts` | 캡처 이미지 렌즈 왜곡 |

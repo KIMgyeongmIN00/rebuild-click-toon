@@ -8,7 +8,7 @@ import type { PoseState } from "@/types/pose";
 import { PAINT_STYLES } from "@/lib/pose/paint-styles";
 import { describeUltimatePose } from "@/lib/pose/ultimate-rig-semantic-pose";
 import { ANALYSIS_MODEL_DEFAULT } from "@/lib/providers/models";
-import { shadingFor, type PromptFigure } from "@/lib/providers/prompt";
+import { shadingFor, type PromptFigure, styleDirectionOf } from "@/lib/providers/prompt";
 import type { VisualAnalysisExample } from "@/lib/rag/scene";
 import { describeFigureFraming } from "@/lib/providers/figure-layout";
 import { trackOpenAICall } from "@/lib/server/ai-call-tracking";
@@ -183,7 +183,7 @@ export function analysisPromptText(input: PreAnalysisInput): string {
     aspect: pose.aspect,
     camera: { ...pose.camera, angle: cam.angle, pitchDegrees: cam.pitchDegrees },
     lensDistortion: pose.distortion.type === "none" ? null : pose.distortion,
-    style: style ? { id: pose.style, tone: style.tone, direction: style.direction, shading } : { id: null, tone: pose.renderMode === "sketch" ? "line" : "color", shading },
+    style: style ? { id: pose.style, tone: style.tone, direction: styleDirectionOf(pose), shading } : { id: null, tone: pose.renderMode === "sketch" ? "line" : "color", shading },
     background: pose.background ?? "auto",
     light: pose.light2d,
     figureCount: figures.length,

@@ -499,6 +499,8 @@ const ROUTES = {
   "compositions/use": ["optional", "POST"],
   "creators/[id]": ["public", "GET"],
   "dev/ultimate-rig": ["dev", "GET"],
+  "drawing-styles/[id]": ["session", "PATCH,DELETE"],
+  "drawing-styles": ["session", "GET,POST"],
   "feed/[id]": ["optional", "GET"],
   "feed": ["optional", "GET"],
   "generate": ["session", "POST"],
