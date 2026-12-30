@@ -502,7 +502,7 @@ const ROUTES = {
   "feed/[id]": ["optional", "GET"],
   "feed": ["optional", "GET"],
   "generate": ["session", "POST"],
-  "generations/[id]/feedback": ["session", "GET,PUT"],
+  "generations/[id]/feedback": ["session", "GET,PUT,POST"],
   "generations/[id]/like": ["session", "POST,DELETE"],
   "generations/[id]/retry": ["session", "POST"],
   "generations/[id]": ["session", "GET,DELETE"],

@@ -49,3 +49,5 @@
 0031 [정책 값 표](0031_service_policy.sql)는 단가·회복 시간·시간당 횟수·다시 만들기 횟수를 `service_policy` 한 행으로 옮기고, 캐릭터 등록 하루 제한과 관리자 변경 함수(이력 포함)를 더한다. 0025와 **0029 다음, 앱보다 먼저** 적용한다(0029가 없으면 멈춘다). 적용만으로 바뀌는 규칙은 없다. 뒤에 `enqueue_metered_generation`·`enqueue_quality_retry`를 다시 만들 때는 숫자 대신 `current_service_policy()`를 쓴다. 로컬에서만 검증했다. [바꾸는 법](../../docs/rebuild/common/2026-12-27-service-policy.md)
 
 0032 [무료 생성 3회](0032_free_generations_3.sql)는 0031 다음이며 바뀐 약관이 든 앱 배포와 함께 적용한다. 무료 10회를 전제로 한 이전 검증 SQL은 적용한 뒤에는 실패할 수 있다. 로컬에서만 검증했다.
+
+0033 [평가 이유와 평가 창](0033_result_feedback_reasons.sql)은 0021 다음이면 된다. `result_feedback`에 이유·평가한 곳·창을 띄운 시각을 더하고, 창을 띄울지(완성 3장마다 한 번, 작품마다 한 번)를 `offer_generation_feedback`이 정한다. 앱은 0033이 없어도 동작한다(평가만 저장, 창 없음). 로컬에서만 검증했다. **운영 미적용.**

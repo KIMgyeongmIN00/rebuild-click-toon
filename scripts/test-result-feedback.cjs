@@ -19,6 +19,9 @@ const PHOTO = "33333333-3333-4333-8333-333333333333";
 
 let user;
 let migrated;
+/** bootstrap/0033 applied: reasons and the popup offer. */
+let detailed;
+let offered;
 let failure;
 let db;
 let calls;
@@ -30,6 +33,15 @@ function rpc(name, args) {
   const answer = () => {
     if (!migrated) return { data: null, error: missing };
     if (failure) return { data: null, error: failure };
+    if (name.endsWith("_detail") || name === "offer_generation_feedback") {
+      if (!detailed) return { data: null, error: missing };
+      const work = db.generations[args.p_generation];
+      const state = !work || work.owner !== args.p_owner ? "not_found" : !work.eligible ? "not_eligible" : null;
+      if (name === "offer_generation_feedback") return { data: state === "not_found" ? null : !state && offered, error: null };
+      if (state) return { data: { state, reason: null }, error: null };
+      if (name.startsWith("set_")) Object.assign(work, { rating: args.p_rating, reason: args.p_reason });
+      return { data: { state: work.rating ?? "none", reason: work.reason ?? null }, error: null };
+    }
     if (name === "get_generation_feedback" || name === "set_generation_feedback") {
       const work = db.generations[args.p_generation];
       if (!work || work.owner !== args.p_owner) return { data: "not_found", error: null };
@@ -70,6 +82,8 @@ const { FRIENDLY } = require("../lib/ui/friendly-error.ts");
 function reset() {
   user = { id: OWNER };
   migrated = true;
+  detailed = true;
+  offered = true;
   failure = null;
   calls = [];
   logs.length = 0;
@@ -90,25 +104,56 @@ test("pressing the chosen rating again cancels it; the other one switches", () =
   assert.equal(nextRating("bad", "bad"), null);
 });
 
-test("generation: the owner rates, changes and cancels; reading returns the same value", async () => {
+test("generation: the owner rates, gives a reason, changes and cancels; reading returns the same value", async () => {
   reset();
-  assert.deepEqual(await read(WORK), { status: 200, body: { available: true, rating: null } });
-  assert.deepEqual(await rate(WORK, { rating: "good" }), { status: 200, body: { rating: "good" } });
-  assert.deepEqual((await read(WORK)).body, { available: true, rating: "good" });
-  assert.deepEqual((await rate(WORK, { rating: "bad" })).body, { rating: "bad" });
-  assert.deepEqual((await rate(WORK, { rating: null })).body, { rating: null });
-  assert.deepEqual((await read(WORK)).body, { available: true, rating: null });
+  assert.deepEqual(await read(WORK), { status: 200, body: { available: true, rating: null, reason: null } });
+  assert.deepEqual(await rate(WORK, { rating: "good", surface: "popup" }), { status: 200, body: { rating: "good", reason: null } });
+  assert.deepEqual((await read(WORK)).body, { available: true, rating: "good", reason: null });
+  assert.deepEqual((await rate(WORK, { rating: "bad", reason: null, surface: "toolbar" })).body, { rating: "bad", reason: null });
+  assert.deepEqual((await rate(WORK, { rating: "bad", reason: "pose", surface: "popup" })).body, { rating: "bad", reason: "pose" });
+  assert.deepEqual((await read(WORK)).body, { available: true, rating: "bad", reason: "pose" });
+  assert.deepEqual((await rate(WORK, { rating: null })).body, { rating: null, reason: null });
 });
 
-test("generation: only the rating is sent; owner and retrieval use come from the server", async () => {
+test("generation: only the rating, reason and place are sent; owner and retrieval use come from the server", async () => {
   reset();
-  await rate(WORK, { rating: "good" });
-  assert.deepEqual(calls.at(-1), ["set_generation_feedback", { p_owner: OWNER, p_generation: WORK, p_rating: "good" }]);
-  for (const body of [null, {}, { rating: "great" }, { rating: 1 }, { rating: "good", ragUsed: true }, { rating: "good", owner: OTHER }, { rating: "good", examples: 2 }]) {
+  await rate(WORK, { rating: "bad", reason: "style", surface: "works" });
+  assert.deepEqual(calls.at(-1), ["set_generation_feedback_detail", { p_owner: OWNER, p_generation: WORK, p_rating: "bad", p_reason: "style", p_surface: "works" }]);
+  for (const body of [null, {}, { rating: "great" }, { rating: 1 }, { rating: "good", ragUsed: true }, { rating: "good", owner: OTHER }, { rating: "good", examples: 2 },
+    { rating: "good", reason: "pose" }, { rating: null, reason: "pose" }, { rating: "bad", reason: "ugly" }, { rating: "bad", surface: "home" }]) {
     calls = [];
     assert.deepEqual(await rate(WORK, body), { status: 400, body: { error: FRIENDLY.badRequest } }, JSON.stringify(body));
     assert.deepEqual(calls, []);
   }
+});
+
+test("popup offer: the database decides; nothing is asked before 0033 or when it fails", async () => {
+  reset();
+  const offer = (id) => generationRoute.POST({}, ctx(id));
+  assert.deepEqual(await offer(WORK), { status: 200, body: { ask: true } });
+  assert.deepEqual(calls.at(-1), ["offer_generation_feedback", { p_owner: OWNER, p_generation: WORK, p_every: 3 }]);
+  offered = false;
+  assert.deepEqual((await offer(WORK)).body, { ask: false });
+  offered = true;
+  assert.deepEqual((await offer(CONCEPT)).body, { ask: false });
+  user = { id: OTHER };
+  assert.equal((await offer(WORK)).status, 404);
+  user = null;
+  assert.equal((await offer(WORK)).status, 401);
+  user = { id: OWNER };
+  detailed = false;
+  assert.deepEqual(await offer(WORK), { status: 200, body: { ask: false } });
+  failure = { code: "08006", message: "connection lost" };
+  assert.deepEqual(await offer(WORK), { status: 200, body: { ask: false } });
+});
+
+test("before 0033: ratings still save through the 0021 functions, without a reason", async () => {
+  reset();
+  detailed = false;
+  assert.deepEqual(await rate(WORK, { rating: "bad", reason: "pose", surface: "popup" }), { status: 200, body: { rating: "bad", reason: null } });
+  assert.deepEqual(calls.at(-1), ["set_generation_feedback", { p_owner: OWNER, p_generation: WORK, p_rating: "bad" }]);
+  assert.deepEqual((await read(WORK)).body, { available: true, rating: "bad", reason: null });
+  assert.deepEqual(logs, []);
 });
 
 test("generation: signed out is 401; someone else's or an unknown id is 404 and changes nothing", async () => {
@@ -128,14 +173,14 @@ test("generation: signed out is 401; someone else's or an unknown id is 404 and 
 
 test("generation: concept art, demo and unfinished results offer no feedback", async () => {
   reset();
-  assert.deepEqual(await read(CONCEPT), { status: 200, body: { available: false, rating: null } });
+  assert.deepEqual(await read(CONCEPT), { status: 200, body: { available: false, rating: null, reason: null } });
   assert.equal((await rate(CONCEPT, { rating: "good" })).status, 404);
 });
 
 test("before 0021: reading says unavailable, rating answers 503, nothing is logged", async () => {
   reset();
   migrated = false;
-  assert.deepEqual(await read(WORK), { status: 200, body: { available: false, rating: null } });
+  assert.deepEqual(await read(WORK), { status: 200, body: { available: false, rating: null, reason: null } });
   assert.deepEqual(await rate(WORK, { rating: "good" }), { status: 503, body: { error: FRIENDLY.feedbackSave } });
   assert.deepEqual(await ratePhoto(PHOTO, { rating: "good" }), { status: 503, body: { error: FRIENDLY.feedbackSave } });
   assert.deepEqual(logs, []);
@@ -218,12 +263,13 @@ test("photo record: the adopted count from the server's retrieval, null on failu
   assert.equal(await feedback.createPhotoPoseFeedback(OWNER, true, summary, { sb: odd }), null);
 });
 
-test("screens send the rating only, and the admin summary is admin-only and reads no member data", () => {
+test("screens send the rating, reason and place only, and the admin summary is admin-only and reads no member data", () => {
   const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
   const screen = read("components/result-feedback.tsx");
-  assert.deepEqual(screen.match(/JSON\.stringify\([^)]*\)/g), ["JSON.stringify({ rating: next })"]);
+  assert.deepEqual(screen.match(/JSON\.stringify\([^)]*\)/g), ["JSON.stringify({ rating: next })", "JSON.stringify({ rating, reason, surface: from })"]);
   const admin = read("app/(app)/admin/feedback/page.tsx");
   assert.match(admin, /if \(!isAdmin\(await getSessionUser\(\)\)\) notFound\(\);/);
   assert.match(admin, /rpc\("result_feedback_summary"/);
+  assert.match(admin, /rpc\("result_feedback_reason_summary"/);
   assert.doesNotMatch(admin, /\.from\(|owner|email/);
 });

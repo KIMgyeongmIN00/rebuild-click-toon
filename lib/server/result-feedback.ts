@@ -7,7 +7,7 @@ import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 import { logFailure } from "@/lib/server/log";
 import type { PoseRagSummary } from "@/lib/rag/pose-example-search";
-import type { ResultRating } from "@/lib/ui/result-feedback";
+import { BAD_REASONS, type BadReason, type FeedbackSurface, type ResultRating } from "@/lib/ui/result-feedback";
 
 /** The photo route waits at most this long for its feedback row. */
 export const PHOTO_FEEDBACK_BUDGET_MS = 1_500;
@@ -84,6 +84,34 @@ export async function createPhotoPoseFeedback(
   } finally {
     clearTimeout(timer);
   }
+}
+
+const detailSchema = z.object({ state: z.string(), reason: z.enum(BAD_REASONS).nullable() });
+export type GenerationFeedbackDetail = { state: FeedbackState; reason: BadReason | null };
+
+/** One pose result's rating and reason. Before 0033 the rating alone, through the 0021 function. Throws the database's error. */
+export async function readGenerationFeedback(owner: string, id: string): Promise<GenerationFeedbackDetail> {
+  const sb = serverSupabase(), target = { p_owner: owner, p_generation: id };
+  return detail(await sb.rpc("get_generation_feedback_detail", target), () => sb.rpc("get_generation_feedback", target));
+}
+
+export async function writeGenerationFeedback(owner: string, id: string, rating: ResultRating | null, reason: BadReason | null, surface: FeedbackSurface): Promise<GenerationFeedbackDetail> {
+  const sb = serverSupabase(), target = { p_owner: owner, p_generation: id, p_rating: rating };
+  return detail(await sb.rpc("set_generation_feedback_detail", { ...target, p_reason: reason, p_surface: surface }), () => sb.rpc("set_generation_feedback", target));
+}
+
+type Answer = { data: unknown; error: { code?: string } | null };
+async function detail(answer: Answer, before0033: () => PromiseLike<Answer>): Promise<GenerationFeedbackDetail> {
+  if (isMissingFeedbackSchema(answer.error)) {
+    const older = await before0033();
+    if (older.error) throw older.error;
+    answer = { data: { state: older.data, reason: null }, error: null };
+  }
+  if (answer.error) throw answer.error;
+  const parsed = detailSchema.safeParse(answer.data);
+  const state = parsed.success ? feedbackState(parsed.data.state) : null;
+  if (!parsed.success || !state) throw new Error("unexpected feedback state");
+  return { state, reason: parsed.data.reason };
 }
 
 /** What the feedback functions answer. */

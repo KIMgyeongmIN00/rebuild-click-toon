@@ -56,6 +56,7 @@ import type { FeedDetail } from "@/lib/feed/types";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import type { EditMode } from "@/components/pose-editor/figure-controls";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
+import { ResultRatingPopup } from "@/components/result-feedback";
 import { PanelResizer } from "@/components/pose-editor/workshop/panel-resizer";
 import { readPanelWidth, savePanelWidth } from "@/lib/pose/panel-width";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
@@ -1229,6 +1230,7 @@ function PoseGenerator() {
               generationId={resultGenerationId}
             />
           ),
+          rating: resultGenerationId && !demo ? <ResultRatingPopup key={resultGenerationId} id={resultGenerationId} /> : null,
         }}
       />
 

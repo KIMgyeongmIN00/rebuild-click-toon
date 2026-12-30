@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { isAdmin } from "@/lib/auth/admin";
 import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { isMissingFeedbackSchema } from "@/lib/server/result-feedback";
+import { BAD_REASONS, FEEDBACK_SURFACES, REASON_LABELS } from "@/lib/ui/result-feedback";
 import { ButtonLink } from "@/components/ui/button";
 import { choice } from "@/lib/ui/selected";
 
@@ -26,6 +28,16 @@ const GROUPS = [
   { id: "unknown", name: "알 수 없음", hint: "기록 이전의 결과" },
 ] as const;
 
+const SURFACE_NAMES = { popup: "평가 창", toolbar: "작업실 버튼", works: "내 작품" };
+const counts = z.record(z.string(), z.number());
+const reasonsSchema = z.object({ reasons: counts, surfaces: counts, prompted: z.number(), answered: z.number() });
+/** Most frequent first; "이유 없음" is a rating left without a reason. */
+function reasonRows(reasons: Record<string, number>): [string, number, number][] {
+  const total = Object.values(reasons).reduce((sum, n) => sum + n, 0);
+  const rows = [...BAD_REASONS.map((id): [string, number, number] => [REASON_LABELS[id], reasons[id] ?? 0, total])].sort((a, b) => b[1] - a[1]);
+  return [...rows, ["이유 없음", reasons.none ?? 0, total]];
+}
+
 type Row = { target: string; rag_group: string; results: number | string; rated: number | string; good: number | string; bad: number | string };
 
 const percent = (part: number, whole: number) => whole ? `${Math.round((part / whole) * 100)}%` : "—";
@@ -37,7 +49,11 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
   const days = periods.find((period) => String(period) === params.days) ?? 30;
   const now = new Date();
   const from = new Date(now.getTime() - days * 86_400_000).toISOString();
-  const { data, error } = await serverSupabase().rpc("result_feedback_summary", { p_from: from, p_to: now.toISOString() });
+  const period = { p_from: from, p_to: now.toISOString() };
+  const [{ data, error }, reasonAnswer] = await Promise.all([
+    serverSupabase().rpc("result_feedback_summary", period), serverSupabase().rpc("result_feedback_reason_summary", period),
+  ]);
+  const details = reasonsSchema.safeParse(reasonAnswer.data);
   const rows = Array.isArray(data) ? data as Row[] : [];
   const find = (target: string, group: string) => rows.find((row) => row.target === target && row.rag_group === group);
 
@@ -101,6 +117,34 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
           </div>
         </section>
       ))}
+
+      <section className="space-y-3" aria-labelledby="feedback-reasons">
+        <h2 id="feedback-reasons" className="text-lg font-semibold">아쉬운 이유</h2>
+        {!details.success ? (
+          <p className="text-sm text-[var(--muted)]">
+            {isMissingFeedbackSchema(reasonAnswer.error) ? "평가 이유 마이그레이션(0033)이 아직 적용되지 않았습니다." : "이유 집계를 불러오지 못했습니다."}
+          </p>
+        ) : <>
+          <p className="text-sm text-[var(--muted)]">
+            평가 창을 띄운 그림 {count.format(details.data.prompted)}장 중 {count.format(details.data.answered)}장이 평가를 받았습니다 ({percent(details.data.answered, details.data.prompted)}).
+            {" "}평가한 곳: {FEEDBACK_SURFACES.map((id) => `${SURFACE_NAMES[id]} ${count.format(details.data.surfaces[id] ?? 0)}건`).join(" · ")}
+          </p>
+          <div className={`overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)] ${focus}`} role="region" aria-label="아쉬운 이유 표" tabIndex={0}>
+            <table className="w-full min-w-max text-left text-sm tabular-nums">
+              <thead className="bg-[var(--surface-2)]"><tr>{["이유", "건수", "비율"].map((label) => <th key={label} scope="col" className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead>
+              <tbody>
+                {reasonRows(details.data.reasons).map(([label, n, total]) => (
+                  <tr key={label} className="border-t border-[var(--border)]">
+                    <th scope="row" className="px-4 py-3 font-medium">{label}</th>
+                    <td className="px-4 py-3">{count.format(n)}</td>
+                    <td className="px-4 py-3">{percent(n, total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>}
+      </section>
     </main>
   );
 }

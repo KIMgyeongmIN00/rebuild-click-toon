@@ -26,8 +26,9 @@ let user, tables, rpcs, effects;
 // The rows each function owns. SQL ownership itself is checked by sprint-privacy-db.cjs (OWN-01).
 const RPC = {
   soft_delete_character: ({ p_owner, p_character_id }) => ({ data: p_owner === A && p_character_id === HERO }),
-  get_generation_feedback: ({ p_owner }) => ({ data: p_owner === A ? "good" : "not_found" }),
-  set_generation_feedback: ({ p_owner }) => ({ data: p_owner === A ? "good" : "not_found" }),
+  get_generation_feedback_detail: ({ p_owner }) => ({ data: { state: p_owner === A ? "good" : "not_found", reason: null } }),
+  set_generation_feedback_detail: ({ p_owner }) => ({ data: { state: p_owner === A ? "good" : "not_found", reason: null } }),
+  offer_generation_feedback: ({ p_owner }) => ({ data: p_owner === A ? true : null }),
   set_photo_pose_feedback: ({ p_owner }) => ({ data: p_owner === A ? "good" : "not_found" }),
   enqueue_quality_retry: ({ p_owner }) => p_owner === A ? { data: NEW_WORK } : { error: { message: "RETRY_NOT_FOUND" } },
   credit_status: () => ({ data: {} }),
@@ -153,6 +154,7 @@ const ITEMS = [
   ["DELETE generations/[id]", { id: WORK }],
   ["GET generations/[id]/feedback", { id: WORK }],
   ["PUT generations/[id]/feedback", { id: WORK }, { rating: "good" }],
+  ["POST generations/[id]/feedback", { id: WORK }],
   ["POST generations/[id]/retry", { id: WORK }, { idempotencyKey: "unit" }],
   ["GET generations/[id]/scene", { id: WORK }, undefined, 409], // the fixture has no scene to resume; 409 is for the owner only
   ["PUT generations/[id]/thumb", { id: WORK }, { thumb: thumb() }],

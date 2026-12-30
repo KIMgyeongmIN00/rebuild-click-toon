@@ -17,7 +17,7 @@
     "POST account/delete", "GET characters", "POST characters", "DELETE characters/[id]", "GET characters/[id]",
     "PATCH characters/[id]", "POST characters/[id]/adopt-concept", "POST characters/[id]/views", "POST characters/from-concept",
     "GET collections", "POST collections", "POST generate", "GET generations", "DELETE generations/[id]",
-    "GET generations/[id]", "GET generations/[id]/feedback", "PUT generations/[id]/feedback", "POST generations/[id]/retry",
+    "GET generations/[id]", "GET generations/[id]/feedback", "PUT generations/[id]/feedback", "POST generations/[id]/feedback", "POST generations/[id]/retry",
     "GET generations/[id]/scene", "PUT generations/[id]/thumb", "PATCH generations/[id]/title", "PATCH generations/[id]/visibility",
     "GET hourly-usage", "GET payments/history", "POST payments/payapp/orders", "GET payments/payapp/orders/[orderId]",
     "GET private-images/[id]", "GET profile", "PATCH profile", "DELETE profile/avatar", "PUT profile/avatar", "GET quota",

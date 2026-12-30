@@ -29,6 +29,8 @@ export type WorkshopResultView = {
   onHide: () => void;
   /** Result actions (retry, download, rate), shown while the result is visible. */
   toolbar: ReactNode;
+  /** The rating question beside the result, or null. */
+  rating: ReactNode;
 };
 
 type Props = {
@@ -193,6 +195,7 @@ export function WorkshopCanvas({
             </div>
           </div>}
           {resultVisible && result.url && result.toolbar}
+          {resultVisible && result.url && result.rating}
         </div>
       </div>
     </div>
