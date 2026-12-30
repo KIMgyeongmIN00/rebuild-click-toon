@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Repeat2, Wand2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +17,7 @@ import type { Figure } from "@/types/pose";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import { workTitle, type PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
+import { MakeFromWork } from "./make-from-work";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ExtraPrompt } from "@/components/extra-prompt";
 
@@ -171,6 +172,18 @@ function AuthorPanel({ author }: { author: NonNullable<View["author"]> }) {
   );
 }
 
+/** The "이 구도로 만들기" window for a result or an example, opened from a card or from the detail window. */
+export function MakeWindow({ target, onClose }: { target: DetailTarget; onClose: () => void }) {
+  const picture = target.kind === "example" ? EXAMPLE_PICTURES.find((item) => item.id === target.pictureId) ?? null : null;
+  const detail = useQuery({ ...feedDetailQuery(target.kind === "item" ? target.id : ""), enabled: target.kind === "item" });
+  const view: View | null = picture ? exampleView(picture) : detail.data ? itemView(detail.data) : null;
+  const work = view?.fullHref ? {
+    title: view.title, image: view.image, figureCount: view.figures.length, workshopHref: view.fullHref, returnPath: `${detailPath(target)}?make=1`,
+    settings: view.directing?.settings ?? null, prompt: view.directing?.prompt ?? null, promptHidden: view.directing?.promptHidden ?? false,
+  } : null;
+  return <MakeFromWork work={work} missing={!work && (target.kind === "example" || detail.isError || detail.isSuccess)} onClose={onClose} />;
+}
+
 type FeedDetailViewProps = {
   target: DetailTarget;
   /** "modal" sits over the feed; "page" is /feed/{id} opened directly. */
@@ -193,7 +206,11 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
   const unavailable = target.kind === "item" ? detail.isSuccess && !detail.data : !view;
   const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useDialogFocus(root, variant === "modal");
+  const [making, setMaking] = useState(false);
+  const closeMaking = useCallback(() => setMaking(false), [setMaking]);
+  // Back from logging in: the window opens again.
+  useEffect(() => { if (variant === "page" && new URLSearchParams(window.location.search).get("make") === "1") setMaking(true); }, [variant]);
+  useDialogFocus(root, variant === "modal" && !making);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -258,22 +275,23 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
         <div className="shrink-0 space-y-2 border-t border-[var(--border)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:col-start-2 md:pb-5 md:pt-4">
           <div className="flex gap-2 md:flex-col">
             {view.fullHref && (
-              <ButtonLink size="lg" href={view.fullHref} className="flex-1 px-2 md:flex-none">
-                <Wand2 size={15} aria-hidden="true" /> 이 설정 그대로 만들기
-              </ButtonLink>
+              <Button size="lg" type="button" onClick={() => setMaking(true)} className="flex-1 px-2 md:flex-none">
+                <Wand2 size={15} aria-hidden="true" /> 이 구도로 만들기
+              </Button>
             )}
             <ButtonLink variant={view.fullHref ? "outline" : "default"} size="lg" href={view.compositionHref} className="flex-1 px-2 md:flex-none">
               <Repeat2 size={15} aria-hidden="true" /> {view.fullHref ? "구도만 가져오기" : "이 구도로 만들기"}
             </ButtonLink>
           </div>
           <div className="flex items-center justify-between gap-3 md:flex-col md:gap-2">
-            {view.fullHref && <p className="min-w-0 text-[11px] text-[var(--muted)]">캐릭터는 비워 두고 열어요. 내 캐릭터로 바꿔 쓰세요.</p>}
+            {view.fullHref && <p className="min-w-0 text-[11px] text-[var(--muted)]">내 캐릭터로 바꿔서 그려요.</p>}
             <Button variant="link" size="text" type="button" onClick={() => {
               void navigator.clipboard.writeText(`${window.location.origin}${detailPath(target)}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
             }} className="ms-auto min-h-10 shrink-0 md:ms-0 md:min-h-0 md:w-full">{copied ? "링크를 복사했어요" : "공유 링크 복사"}</Button>
           </div>
         </div>
       )}
+      {making && <MakeWindow target={target} onClose={closeMaking} />}
     </div>
   );
 }

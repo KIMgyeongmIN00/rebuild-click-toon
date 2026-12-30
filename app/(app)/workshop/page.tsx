@@ -81,6 +81,7 @@ import {
   takePendingGeneration,
   type SceneSource,
 } from "@/lib/local/pending";
+import { takeQuickMake, type QuickMake } from "@/lib/local/quick-make";
 import { syncLocalCharactersToServer } from "@/lib/local/sync";
 import { isDemoUi } from "@/lib/demo-client";
 import {
@@ -235,6 +236,8 @@ function PoseGenerator() {
   const [requestFailure, setRequestFailure] = useState<string | null>(null);
   const generating = generation.phase === "queued" || generation.phase === "processing";
   const busy = requesting || generating;
+  const busyRef = useRef(busy);
+  useEffect(() => { busyRef.current = busy; }, [busy]);
   const currentStyle = currentStyleOf(pose.style, pose.renderMode);
   const genStatus: "queued" | "processing" | null = requesting ? "queued" : generating ? (generation.phase as "queued" | "processing") : null;
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -265,6 +268,9 @@ function PoseGenerator() {
   // 작업실에서 이어하기(?resume=): the latest scene and instruction, read when the work arrives.
   const sceneRef = useRef({ pose, extraPrompt });
   useEffect(() => { sceneRef.current = { pose, extraPrompt }; }, [pose, extraPrompt]);
+  // "이대로 만들기": the choice left by the window (undefined: not looked yet), and whether its scene waits to be drawn.
+  const quickRef = useRef<QuickMake | null | undefined>(undefined);
+  const [quickMaking, setQuickMaking] = useState(false);
   const resumeStartedRef = useRef<string | null>(null);
   // Set once a work's scene is applied: its unassigned figures (deleted characters) stay empty.
   const resumedRef = useRef(false);
@@ -356,12 +362,17 @@ function PoseGenerator() {
     // Restoring the saved scene is the starting point, not an undo step.
     history.rebase({ pose: next, pins: NO_PINS });
     setSelection({ figureId: next.figures[0].id, bone: null });
+    // "이대로 만들기" on a public work: its scene on the default settings, my characters, then generate.
+    if (quickRef.current === undefined) quickRef.current = searchParams.get("make") === "1" ? takeQuickMake() : null;
+    const quick = quickRef.current;
+    const cast = (scene: PoseState): PoseState => quick ? { ...scene, figures: scene.figures.map((figure, index) => ({ ...figure, characterId: quick.characterIds[index] ?? quick.characterIds[0] })) } : scene;
     // Links from the home page: a composition becomes an undoable change on
     // top of the restored scene; ?photo=1 opens the photo popup.
     const link = { preset: searchParams.get("preset"), duo: searchParams.get("duo") };
-    const composed = sceneWithComposition(next, link, () => nanoid(8));
+    const composed = sceneWithComposition(quick ? DEFAULT_POSE : next, link, () => nanoid(8));
     if (composed) {
-      setPose(composed);
+      setPose(cast(composed));
+      if (quick) { setExtraPrompt(""); setQuickMaking(true); }
       setSelection({ figureId: composed.figures[0].id, bone: null });
       setTab("pose");
       recordCompositionUse(link.preset ? `preset:${link.preset}` : `duo:${link.duo}`);
@@ -385,12 +396,13 @@ function PoseGenerator() {
       void fetch(`/api/feed/${fromId}`).then((response) => response.ok ? response.json() : null).then((body: { item?: FeedDetail } | null) => {
         const item = body?.item;
         if (!item || item.kind !== "result" || !item.figures.length) { toast.error(FRIENDLY.sharedMissing); return; }
-        setPose((current) => {
-          const next: PoseState = {
+        setPose((latest) => {
+          const current = quick ? DEFAULT_POSE : latest;
+          const next: PoseState = cast({
             ...current,
             figures: item.figures.slice(0, 2).map((figure) => ({ ...figure, characterId: null })),
             aspect: item.settings.aspect ?? current.aspect,
-          };
+          });
           if (!fullSettings) return next;
           const style = item.settings.style ? currentStyleOf(item.settings.style, item.settings.renderMode ?? undefined) : next.style;
           return {
@@ -404,13 +416,15 @@ function PoseGenerator() {
         // applies only at mount); results without one open with the default.
         cameraQueue.restore(feedResultCamera(item.camera));
         setSelection({ figureId: item.figures[0].id, bone: null });
-        if (fullSettings && item.extraPrompt) setExtraPrompt(item.extraPrompt);
+        if (quick) setExtraPrompt(quick.instruction ? item.extraPrompt ?? "" : "");
+        else if (fullSettings && item.extraPrompt) setExtraPrompt(item.extraPrompt);
         setTab("character");
-        toast.success(fullSettings ? "구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요." : "구도를 불러왔어요. 캐릭터를 골라 주세요.");
+        if (quick) setQuickMaking(true);
+        else toast.success(fullSettings ? "구도와 생성 설정을 불러왔어요. 캐릭터를 골라 주세요." : "구도를 불러왔어요. 캐릭터를 골라 주세요.");
         recordCompositionUse(`result:${fromId}`);
       }).catch(() => toast.error(FRIENDLY.sharedLoad));
     }
-    // An operator example's "이 설정 그대로 만들기": the composition link plus its drawing style.
+    // An operator example's full link: the composition plus its drawing style.
     const linkedStyle = searchParams.get("style");
     if (linkedStyle && (PAINT_STYLE_IDS as readonly string[]).includes(linkedStyle)) {
       const style = currentStyleOf(linkedStyle as PaintStyle);
@@ -1062,6 +1076,27 @@ function PoseGenerator() {
       startingRef.current = false;
     }
   }
+
+  // The member already agreed to spend one in the window. The mannequins must be on screen first: the
+  // request carries a picture of them.
+  const generateRef = useRef(generate);
+  useEffect(() => { generateRef.current = generate; });
+  useEffect(() => {
+    if (!quickMaking || authed === null || !characters || !quickRef.current) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const ready = !!cameraAccess.current && !!captureRef.current(pose.figures)?.dataUrl;
+      if (!ready && ++tries < 100) return;
+      clearInterval(timer);
+      setQuickMaking(false);
+      if (!quickRef.current) return;
+      quickRef.current = null;
+      if (!ready) { toast.error(FRIENDLY.quickNotReady); return; }
+      if (busyRef.current) { toast.info(FRIENDLY.quickBusy); return; }
+      void generateRef.current({ confirmed: true });
+    }, 200);
+    return () => clearInterval(timer);
+  }, [quickMaking, authed, characters, pose.figures]);
 
   async function requestGeneration(confirmed: boolean) {
     let capture: CaptureResult;

@@ -189,7 +189,7 @@
 | [sentry-reporting](../../../scripts/test-sentry-reporting.cjs) | 순수 계산 | 오류 보고 내용 | 허용 항목만 남는지, 걸러내기 실패 시 버리는지 비교 | 11 |
 | [sentry-worker](../../../scripts/test-sentry-worker.cjs) | 실제 SDK+메모리 전송 | 오류 보고 스위치 | 끔·켬별 전송 건수와 내용 비교 | 2 |
 
-### 브라우저 (16개 파일)
+### 브라우저 (17개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
@@ -204,6 +204,7 @@
 | [rating-popup-ui](../../../scripts/test-rating-popup-ui.cjs) | 브라우저, 만든 세션 | 작업실 평가 창 | 묻기·이유·닫기·툴바에서 누르기, 저장 요청 비교 | 1 |
 | [plain-names-ui](../../../scripts/test-plain-names-ui.cjs) | 브라우저 | 메뉴 설명과 작업실 첫 방문 안내 | PC 툴팁, 휴대폰 메뉴 글, 안내 3단계와 한 번만 보이기 비교 | 1 |
 | [home-sort-ui](../../../scripts/test-home-sort-ui.cjs) | 브라우저, 만든 세션 | 홈 정렬·기간·장르 | 주소와 요청 비교, 새로고침 뒤 유지, 빈 장르, 390px 가로 넘침 | 1 |
+| [make-from-work-ui](../../../scripts/test-make-from-work-ui.cjs) | 브라우저, 만든 세션 | 바로 만들기 창과 생성 요청 | 캐릭터 바꾸기, 요청 1건의 설정·출처, 비회원·횟수 0·주소만으로 들어온 경우 | 1 |
 | [panel-width-ui](../../../scripts/test-panel-width-ui.cjs) | 브라우저 | 작업실 패널 너비 | 끌기·한계·키보드·두 번 누르기·새로고침 뒤 너비 비교 | 1 |
 | [pose-control-panel](../../../scripts/test-pose-control-panel.cjs) | 브라우저 | 작업실 패널 | 탭·자세 카드·조절·인원 한도 조작 | 1 |
 | [pose-ik-pins-ui](../../../scripts/test-pose-ik-pins-ui.cjs) | 브라우저 | 손발 고정 | 끌기·고정·되돌리기 뒤 자세 비교 | 1 |

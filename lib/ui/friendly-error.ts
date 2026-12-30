@@ -100,6 +100,8 @@ export const FRIENDLY = {
   thumbSave: "미리보기 그림을 저장하지 못했어요.",
   imageHidden: "지금은 볼 수 없는 그림이에요.",
   sharedMissing: "공개된 그림을 찾지 못했어요.",
+  quickNotReady: "장면을 준비하지 못했어요. 아래 버튼을 눌러 다시 만들어 주세요.",
+  quickBusy: "만들고 있는 그림이 있어요. 끝난 뒤 아래 버튼을 눌러 주세요.",
   sharedLoad: "공개된 그림을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
   creatorNotFound: "찾을 수 없는 작가예요.",
   creatorWorks: "작품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",

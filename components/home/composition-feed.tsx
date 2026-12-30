@@ -25,7 +25,7 @@ import { AuthorLink } from "@/components/profile/creator-avatar";
 import type { PublicAuthor } from "@/lib/feed/creator";
 import type { HomeFeed } from "@/lib/server/home-feed";
 import { compositionInfo } from "./composition-info";
-import { FeedDetailView, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
+import { FeedDetailView, MakeWindow, detailPath, resultTitle, silhouetteOf, targetFromSlug, type DetailTarget } from "./feed-detail";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ChoiceButton } from "@/components/ui/choice-button";
@@ -231,6 +231,8 @@ export function CompositionFeed({ first, view: initialView, query = "" }: {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
   }, [open]);
+  const [making, setMaking] = useState<DetailTarget | null>(null);
+  const closeMaking = useCallback(() => setMaking(null), []);
   const openIndex = open ? browsable.findIndex((target) => detailPath(target) === detailPath(open)) : -1;
 
   async function toggleLike(item: FeedItem) {
@@ -262,14 +264,14 @@ export function CompositionFeed({ first, view: initialView, query = "" }: {
             <div className="space-y-3">
               <h2 className="text-base font-semibold">이런 포즈는 어때요?</h2>
               <FeedColumns sentinel={null} skeletons={0}
-                cards={suggestions.map(({ card, uses: used }) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={used} eager={false} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))} />
+                cards={suggestions.map(({ card, uses: used }) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={used} eager={false} onOpen={() => card.target && show(card.target)} onMake={() => setMaking(card.target)} onLike={toggleLike} /> }))} />
             </div>
           )}
         </div>
       ) : (
         <div aria-busy={firstLoading || feed.isFetchingNextPage}>
           <FeedColumns sentinel={morePages ? sentinel : null}
-            cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onLike={toggleLike} /> }))}
+            cards={visible.map((card, index) => ({ key: card.key, ratio: card.ratio, node: <FeedCard card={card} uses={uses(card)} eager={index < EAGER_CARDS} onOpen={() => card.target && show(card.target)} onMake={() => setMaking(card.target)} onLike={toggleLike} /> }))}
             skeletons={firstLoading || (morePages && !feed.isFetchNextPageError) ? FEED_PAGE_SIZE : 0} />
         </div>
       )}
@@ -280,6 +282,7 @@ export function CompositionFeed({ first, view: initialView, query = "" }: {
             >다시 불러오기</Button>
         </div>
       )}
+      {making && <MakeWindow target={making} onClose={closeMaking} />}
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={close}>
           <FeedDetailView target={open} variant="modal" onClose={close}
@@ -394,12 +397,15 @@ function PictureAction({ card, onOpen, children }: { card: Card; onOpen: () => v
     : <Link href={card.href} aria-label={`${card.title} 작업실에서 열기`} className="block h-full w-full">{children}</Link>;
 }
 
+const MAKE_BUTTON = "absolute right-2 top-2 h-7 gap-1 px-2 shadow transition focus-visible:opacity-100 sm:h-8 sm:px-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100";
+const MakeLabel = () => <><Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span></>;
+
 /** How often others made their own picture from this one. */
 function Followers({ count }: { count: number }) {
   return <span title="이 구도로 만든 횟수" aria-label={`이 구도로 만든 횟수 ${count}`} className="ml-auto flex shrink-0 items-center gap-1 tabular-nums"><Repeat2 size={12} aria-hidden="true" />{count}</span>;
 }
 
-function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onLike: (item: FeedItem) => void }) {
+function FeedCard({ card, uses, eager, onOpen, onMake, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onMake: () => void; onLike: (item: FeedItem) => void }) {
   const pose = card.kind === "pose";
   const item = card.shared;
   const [loaded, setLoaded] = useState(false);
@@ -434,10 +440,10 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
         </Button>
         <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-[var(--on-dark)] peer-hover:block">{pose ? "원작자 정보 보기" : "디렉팅 보기"}</span>
         </>}
-        <ButtonLink size="sm" href={card.href} title="같은 자세로 내 그림 만들기" aria-label={`${card.title} 구도로 만들기`}
-          className="absolute right-2 top-2 h-7 gap-1 px-2 shadow transition focus-visible:opacity-100 sm:h-8 sm:px-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
-          <Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">이 구도로 만들기</span><span className="[@media(hover:hover)]:hidden">이 구도로</span>
-        </ButtonLink>
+        {/* A work with drawing settings opens the window; a pose alone opens the workshop. */}
+        {card.kind === "result" || card.kind === "example"
+          ? <Button size="sm" type="button" onClick={onMake} title="같은 자세로 내 그림 만들기" aria-label={`${card.title} 구도로 만들기`} className={MAKE_BUTTON}><MakeLabel /></Button>
+          : <ButtonLink size="sm" href={card.href} title="같은 자세로 내 그림 만들기" aria-label={`${card.title} 구도로 만들기`} className={MAKE_BUTTON}><MakeLabel /></ButtonLink>}
         <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-[var(--on-dark)] opacity-0 transition group-hover:opacity-100">
           {item && (
             <Button variant="plain" type="button" onClick={() => onLike(item)} disabled={item.mine} aria-pressed={item.liked} aria-label={`좋아요 ${item.likes}개`}

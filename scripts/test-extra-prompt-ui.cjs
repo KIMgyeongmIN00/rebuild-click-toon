@@ -42,8 +42,8 @@ async function run(browser, viewport) {
     return request.fulfill({ status: 401, json: {} });
   });
   await page.goto(`${origin}/`, { waitUntil: "networkidle", timeout: 90000 });
-  // The first page of 인기 comes with the server's HTML, so take a sort the browser asks for.
-  await page.getByText("최신", { exact: true }).first().click();
+  // The first page of 최신 comes with the server's HTML, so take a sort the browser asks for.
+  await page.getByRole("tab", { name: "인기" }).click();
   await page.getByText("긴 지시", { exact: true }).first().waitFor({ timeout: 30000 });
   // Off centre: hovering puts an eye button in the middle of the card.
   await page.getByRole("button", { name: /^긴 지시/ }).first().click({ position: { x: 24, y: 70 } });
@@ -69,9 +69,10 @@ async function run(browser, viewport) {
   assert.equal(await lines(), 4, "folded to four lines");
   assert.equal(await unfold.getAttribute("aria-expanded"), "false");
   assert.equal(await text.evaluate((node) => node.getBoundingClientRect().top - node.parentElement.getBoundingClientRect().top), 12, "the text keeps its distance from the box");
-  const actions = [dialog.getByRole("link", { name: "이 설정 그대로 만들기" }), dialog.getByRole("link", { name: "구도만 가져오기" }), dialog.getByRole("button", { name: "공유 링크 복사" })];
+  const actions = [dialog.getByRole("button", { name: "이 구도로 만들기" }), dialog.getByRole("link", { name: "구도만 가져오기" }), dialog.getByRole("button", { name: "공유 링크 복사" })];
   // The cookie notice covers the bottom on a first visit.
-  await page.getByRole("button", { name: "필수만" }).click();
+  // By key: the development badge can lie over the button on a phone.
+  await page.getByRole("button", { name: "필수만" }).press("Enter");
   for (const part of actions) assert.ok(await inView(part), "actions are in view as soon as the window opens");
   if (!mobile) for (const part of [dialog.getByText("그림 스타일"), dialog.getByText("렌즈 왜곡")]) assert.ok(await inView(part), "settings need no scrolling");
 

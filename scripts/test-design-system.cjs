@@ -209,6 +209,7 @@ test("cards stop at 8px and only dialogs reach 12px", () => {
     "components/characters/choice-group.tsx",
     "components/cookie-consent.tsx",
     "components/home/feed-detail.tsx",
+    "components/home/make-from-work.tsx",
     "components/payments/payapp-button.tsx",
     "components/pose-editor/busy-overlay.tsx",
     "components/pose-editor/photo-pose-flow.tsx",
