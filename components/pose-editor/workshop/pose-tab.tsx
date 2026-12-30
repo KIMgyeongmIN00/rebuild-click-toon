@@ -59,7 +59,7 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
     && (!needle || [card.label, card.group, card.hint ?? "", ...card.tags].some((text) => text.toLowerCase().includes(needle))));
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <label className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm focus-within:border-[var(--accent)]">
         <Search size={15} className="text-[var(--muted)]" aria-hidden="true" />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="자세 검색 (예: 앉기, 펀치)" aria-label="자세 검색" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--muted)]" />
@@ -81,7 +81,7 @@ export function PoseTab({ canApplySingle, initialQuery = "", onApplySingle, onAp
               {chip === MINE && !needle ? "저장한 자세가 없어요. 아래의 자세 저장(Ctrl+S)으로 지금 장면을 저장해 보세요." : "찾는 자세가 없어요."}
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-3 gap-2">
+            <ul className="grid grid-cols-3 gap-2 @md:grid-cols-4">
               {visible.map((card) => (
                 <li key={card.key} className="group relative">
                   <Button variant="plain" type="button" onClick={card.apply} title={card.hint ? `${card.label} · ${card.hint}` : card.label}

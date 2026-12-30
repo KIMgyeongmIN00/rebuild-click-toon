@@ -43,9 +43,9 @@ export function StylePicker({ value, onChange, disabled }: { value: CurrentStyle
           ))}
         </div>
       </div>
-      <div className="space-y-1 pt-3">
+      <div className="@container space-y-1 pt-3">
         <p className="text-xs font-semibold">02. 표현 방식</p>
-        <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2">
+        <div role="radiogroup" aria-label="표현 방식" className="grid grid-cols-3 gap-2 @md:grid-cols-4">
           {stylesOfTone(tone).map((id) => (
             <ChoiceButton look="card" selected={value === id} key={id} type="button" role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
               className="flex flex-col overflow-hidden text-left">

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -55,6 +56,8 @@ import type { FeedDetail } from "@/lib/feed/types";
 import type { UltimateRigPose } from "@/lib/pose/ultimate-rig";
 import type { EditMode } from "@/components/pose-editor/figure-controls";
 import { PosePresets } from "@/components/pose-editor/pose-presets";
+import { PanelResizer } from "@/components/pose-editor/workshop/panel-resizer";
+import { readPanelWidth, savePanelWidth } from "@/lib/pose/panel-width";
 import { DuoPresetsPanel } from "@/components/pose-editor/duo-presets-panel";
 import { ULTIMATE_DUO_PRESETS } from "@/components/pose-editor/ultimate-duo-presets";
 import { PRESETS, applyPreset } from "@/components/pose-editor/presets";
@@ -197,6 +200,10 @@ function PoseGenerator() {
   }, []);
   // PC only: the panel folds into a 52px bar so the canvas gets the width. Not saved.
   const [panelCollapsed, setPanelCollapsed] = useState(false);
+  // Read after hydration: the server does not know it. Null keeps the layout's own width.
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
+  useEffect(() => { setPanelWidth(readPanelWidth()); }, []);
+  const changePanelWidth = (width: number | null) => { setPanelWidth(width); savePanelWidth(width); };
   const collapseButton = useRef<HTMLButtonElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const togglePanel = (collapsed: boolean) => {
@@ -1172,7 +1179,8 @@ function PoseGenerator() {
 
   return (
     <main
-      className={`grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-rows-[minmax(0,1fr)] ${panelCollapsed ? "lg:grid-cols-[minmax(0,1fr)_52px]" : "lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"}`}
+      className={`grid grid-cols-1 gap-4 p-4 lg:h-[calc(100dvh-4rem)] lg:grid-rows-[minmax(0,1fr)] ${panelCollapsed ? "lg:grid-cols-[minmax(0,1fr)_52px]" : panelWidth ? "lg:grid-cols-[minmax(0,1fr)_min(var(--panel-width),calc(100%-31rem))]" : "lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"}`}
+      style={panelWidth ? { "--panel-width": `${panelWidth}px` } as CSSProperties : undefined}
     >
       {/* Center — 포즈 에디터. 결과는 출력 영역 위에 겹쳐 보이고 눈 아이콘으로 켜고 끈다. */}
       <WorkshopCanvas
@@ -1225,6 +1233,8 @@ function PoseGenerator() {
       />
 
       {/* Sidebar */}
+      <div className="relative h-full min-h-0 min-w-0">
+      {!panelCollapsed && <PanelResizer width={panelWidth} onChange={changePanelWidth} />}
       <aside className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[var(--accent)] [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-offset-2 [&_select:focus-visible]:outline-[var(--accent)]">
         {panelCollapsed && <div className="hidden h-full flex-col items-center gap-3 py-3 lg:flex">
           <Button variant="secondary" size="icon" ref={expandButton} type="button" aria-label="포즈 작업실 펼치기" aria-expanded={false} title="포즈 작업실 펼치기" onClick={() => togglePanel(false)}
@@ -1346,6 +1356,7 @@ function PoseGenerator() {
         />
         </div>
       </aside>
+      </div>
       {(requesting || requestFailure || (generation.active && !generation.active.hidden)) && (
         <BusyOverlay
           title="이미지를 만들고 있어요"

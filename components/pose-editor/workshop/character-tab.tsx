@@ -33,7 +33,7 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
         <SceneFigures figures={figures} characters={characters} selectedFigureId={selectedFigureId}
           onSelectFigure={onSelectFigure} onAddFigure={onAddFigure} onRemoveFigure={onRemoveFigure} />
       </section>
-      <section aria-label="내 캐릭터" className="space-y-2">
+      <section aria-label="내 캐릭터" className="@container space-y-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold">내 캐릭터</h2>
           {target && <span className="text-[10px] text-[var(--muted)]">누르면 피규어 {targetIndex + 1}에 배정</span>}
@@ -63,7 +63,7 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
             </ul>
           </div>
         ) : (
-          <ul className="grid grid-cols-3 gap-2">
+          <ul className="grid grid-cols-3 gap-2 @md:grid-cols-4">
             {characters.map((character) => {
               const assignedTo = figures.findIndex((figure) => figure.characterId === character.id);
               return (

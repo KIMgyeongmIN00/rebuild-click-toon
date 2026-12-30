@@ -188,8 +188,8 @@ test("screens take every color from a token", () => {
 test("every token a screen names exists", () => {
   const tokens = rootTokens(read("app/globals.css"));
   const named = matches(screens, /var\(--[a-z][\w-]*\)/g).map((hit) => hit.match(/--[\w-]+/)[0]);
-  // Card slots set by the feed itself: --w2, --t3 and so on.
-  assert.deepEqual([...new Set(named)].filter((name) => !tokens[name] && !/^--[wtlh][2-4]$/.test(name)), []);
+  // Set by the screens themselves: the feed's card slots (--w2, --t3 …) and the workshop's panel width.
+  assert.deepEqual([...new Set(named)].filter((name) => !tokens[name] && name !== "--panel-width" && !/^--[wtlh][2-4]$/.test(name)), []);
 });
 
 test("WebGL colors match their tokens", () => {

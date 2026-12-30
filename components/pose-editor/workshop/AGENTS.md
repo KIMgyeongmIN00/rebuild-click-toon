@@ -14,6 +14,7 @@
 | `pose-tab.tsx`, `pose-silhouette.tsx` | 포즈 탭: 프리셋·저장 자세, 막대 인형 아이콘 |
 | `character-tab.tsx` | 피규어 슬롯과 캐릭터 배정(최대 2체) |
 | `generation-drawer.tsx` | 이미지 생성 설정: 01 채색 유형 · 02 표현 방식 · 03 배경(자동·흰색·투명 3택, 라디오 카드) · 04 추가 프롬프트, 초기화, 생성 버튼(접힌 상태 요약 없음). 열면 `lg`에서 패널 전체를 덮고(패널 `aside`가 `relative`), 04는 목록 아래·버튼 위에 고정, 목록을 내려 스크롤하면 숨고 올리거나 끝에 닿거나 입력 중이면 보인다. `lg` 아래는 제자리에서 열린다 |
+| `panel-resizer.tsx` | PC에서 캔버스와 패널 사이 경계. 끄는 동안 패널만 캔버스 위로 움직이고 놓을 때 한 번 너비를 정한다(3D를 프레임마다 다시 배치하지 않는다). 한계·저장은 `lib/pose/panel-width.ts`. 카드 목록은 `@container`라 패널이 넓으면 4칸 |
 | `style-picker.tsx` | 01·02 그림 카드, `styleSample()`(옛 스타일 예시 포함) |
 | `light-presets.tsx` | 조명 프리셋 |
 | `result-toolbar.tsx` | 결과 다운로드·공개·재시도, 결과 평가(`components/result-feedback.tsx`, 내 작품과 같은 값) |
