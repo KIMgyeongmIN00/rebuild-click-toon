@@ -77,7 +77,9 @@ import {
 import {
   remapFigureCharacters,
   savePendingGeneration,
+  posesOf,
   takePendingGeneration,
+  type SceneSource,
 } from "@/lib/local/pending";
 import { syncLocalCharactersToServer } from "@/lib/local/sync";
 import { isDemoUi } from "@/lib/demo-client";
@@ -250,6 +252,9 @@ function PoseGenerator() {
   const [resumeOffer, setResumeOffer] = useState(false);
   // A public saved pose opened from the home feed, applied once loaded (effect below).
   const [linkedSaved, setLinkedSaved] = useState<SavedScene | null>(null);
+  // The public work this scene came from, sent with a generation so its author gets the count.
+  const sourceRef = useRef<SceneSource | null>(null);
+  useEffect(() => { if (sourceRef.current && sourceRef.current.scene === null && !linkedSaved) sourceRef.current.scene = posesOf(pose); }, [pose, linkedSaved]);
   const [demo, setDemo] = useState(false);
   const captureRef = useRef<CaptureScene>(() => null);
   const retryRequestKeyRef = useRef<string | null>(null);
@@ -366,6 +371,7 @@ function PoseGenerator() {
     if (savedId && /^[0-9a-f-]{36}$/i.test(savedId)) {
       void fetch(`/api/saved-poses/${savedId}/public`).then((response) => response.ok ? response.json() : null).then((body) => {
         if (!body?.item) { toast.error(FRIENDLY.sharedMissing); return; }
+        sourceRef.current = { kind: "pose", id: savedId, mode: "composition", scene: null };
         setLinkedSaved(body.item);
         setTab("pose");
         recordCompositionUse(`saved:${savedId}`);
@@ -393,6 +399,7 @@ function PoseGenerator() {
             light2d: item.settings.light ?? next.light2d, distortion: item.settings.distortion ?? next.distortion,
           };
         });
+        sourceRef.current = { kind: "result", id: fromId, mode: fullSettings ? "full" : "composition", scene: null };
         // The shared framing goes to the live camera (the canvas camera prop
         // applies only at mount); results without one open with the default.
         cameraQueue.restore(feedResultCamera(item.camera));
@@ -417,6 +424,7 @@ function PoseGenerator() {
     const resumeId = searchParams.get("resume");
     if (resumeId && /^[0-9a-f-]{36}$/i.test(resumeId) && resumeStartedRef.current !== resumeId) {
       resumeStartedRef.current = resumeId;
+      sourceRef.current = null;
       void openResume(resumeId);
     }
     if (resumeId || composed || savedId || fromId || linkedStyle || searchParams.has("photo") || described) router.replace("/workshop");
@@ -500,6 +508,7 @@ function PoseGenerator() {
           history.rebase({ pose: restored, pins: NO_PINS });
           setSelection({ figureId: restored.figures[0].id, bone: null });
           setExtraPrompt(pending.extraPrompt);
+          sourceRef.current = pending.source ?? null;
           // Never spend a generation on the member's behalf: ask first.
           setResumeOffer(true);
         } else {
@@ -1030,7 +1039,7 @@ function PoseGenerator() {
     if (!authed) {
       // 로그인 이동 전 편집 중인 장면을 동기적으로 저장한다. 돌아오면 이어서 생성할지 묻는다.
       savePose(pose);
-      savePendingGeneration({ provider: GENERATION_PROVIDER, extraPrompt, pose });
+      savePendingGeneration({ provider: GENERATION_PROVIDER, extraPrompt, pose, source: sourceRef.current });
       toast.info("AI 생성은 로그인 후 이용할 수 있어요", {
         description: "로그인 후 이 브라우저에서 작업을 이어서 진행할 수 있어요.",
       });
@@ -1082,6 +1091,7 @@ function PoseGenerator() {
     setRetryRemaining(null);
     holdRetryKey(null);
     setGenError(null);
+    const source = sourceRef.current;
     try {
       const { r, json } = await withTimeout(REQUEST_TIMEOUT_MS, FRIENDLY.requestTimedOut, async (signal) => {
         const r = await fetch("/api/generate", {
@@ -1095,6 +1105,7 @@ function PoseGenerator() {
             // 마네킹↔캐릭터를 잇는 근거. 서버가 이걸로 프롬프트의 위치 서술을 만든다.
             layout,
             extraPrompt,
+            ...(source ? { source: { kind: source.kind, id: source.id, mode: source.mode, characterChanged: true, edited: source.scene !== null && source.scene !== posesOf(pose) } } : {}),
           }),
           signal,
         });

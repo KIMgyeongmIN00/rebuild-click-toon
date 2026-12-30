@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { resultImages } from "@/lib/server/result-images";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { isMissingGenreColumn } from "@/lib/server/work-genre";
 import { isMissingTitleColumn } from "@/lib/generation/title";
 
 export const runtime = "nodejs";
@@ -15,13 +16,13 @@ const COLUMNS = "id,owner,character_id,provider,model,created_at,result_path,vis
 
 type GenerationRow = {
   id: string; owner: string; character_id: string; provider: string; model: string; created_at: string;
-  result_path: string | null; visibility: string; extra_prompt: string | null; title?: string | null;
+  result_path: string | null; visibility: string; extra_prompt: string | null; title?: string | null; genre?: string | null;
 };
 
 /**
  * 본인의 완료된 생성물, 최신순 한 페이지. `?before=<created_at>`로 다음 페이지.
  * 목록은 `thumb_url`(없으면 null — 브라우저가 만들어 올린다), 크게 보기는 `result_url`.
- * `title`은 본인에게만. 0018 적용 전 DB에서는 응답에서 빠지고, 화면은 제목 입력을 숨긴다.
+ * `title`은 본인에게만. 0018 적용 전 DB에서는 응답에서 빠지고, 화면은 제목 입력을 숨긴다. `genre`(0034)도 같다.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -46,7 +47,8 @@ export async function GET(req: NextRequest) {
       if (before) query = query.lt("created_at", before);
       return query as unknown as PromiseLike<{ data: GenerationRow[] | null; error: { code?: string; message: string } | null }>;
     };
-    let gens = await page(`${COLUMNS},title`);
+    let gens = await page(`${COLUMNS},title,genre`);
+    if (isMissingGenreColumn(gens.error)) gens = await page(`${COLUMNS},title`);
     if (isMissingTitleColumn(gens.error)) gens = await page(COLUMNS);
     if (gens.error) throw gens.error;
     const rows = (gens.data ?? []).slice(0, limit);
@@ -71,6 +73,7 @@ export async function GET(req: NextRequest) {
       visibility: g.visibility,
       extra_prompt: g.extra_prompt,
       title: g.title,
+      genre: g.genre,
       result_url: images.get(g.id)?.url ?? null,
       thumb_url: images.get(g.id)?.thumb ?? null,
       character_name: names.get(g.character_id) ?? "(삭제됨)",

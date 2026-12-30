@@ -236,7 +236,7 @@ test("GET /api/creators/{id}: unknown, malformed or user-id lookups are 404", as
 test("the feed adds the public author and keeps owner ids on the server", async () => {
   reset();
   user = null;
-  rpcs.feed_items = () => ({ data: [
+  rpcs.feed_items_v2 = () => ({ data: [
     { kind: "result", id: "11111111-1111-4111-8111-111111111111", owner: OWNER, name: null, scope: "scene", data: { figures: [figure] }, tags: [], description: null,
       thumb_path: null, visibility: "composition", result_generation_id: null, result_path: "c/r.png", created_at: "2026-12-05T01:00:00+00:00", uses_7d: 0, likes: 0 },
   ], error: null });

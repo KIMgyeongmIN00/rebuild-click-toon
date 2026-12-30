@@ -12,7 +12,8 @@ import { EXAMPLE_PICTURES, exampleCardImage, exampleMarkImage, picturesFor, SITU
 import { compositionCountsQuery, feedQuery, queryKeys, sessionQuery, type FeedItem, type FeedPage } from "@/lib/data/queries";
 import { useHydrated } from "@/lib/ui/use-hydrated";
 import { useNearEnd } from "@/lib/ui/use-near-end";
-import { FEED_PAGE_SIZE, mergePages } from "@/lib/feed/pagination";
+import { FEED_PAGE_SIZE, feedViewPath, mergePages, type FeedPeriod, type FeedSort, type FeedView } from "@/lib/feed/pagination";
+import { GENRE_IDS, GENRE_LABELS } from "@/lib/feed/genres";
 import { cardImageUrl } from "@/lib/feed/public-images";
 import { countKeys, sharedUseKey } from "@/lib/feed/count-keys";
 import { pickSuggestions, searchWords, shouldSuggest } from "@/lib/feed/suggestions";
@@ -30,8 +31,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { ChoiceButton } from "@/components/ui/choice-button";
 import { EmptyState } from "@/components/ui/empty-state";
 
-const SORTS = [{ id: "popular", label: "인기" }, { id: "rising", label: "급상승" }, { id: "latest", label: "최신" }] as const;
-type Sort = (typeof SORTS)[number]["id"];
+const SORTS = [{ id: "latest", label: "최신" }, { id: "popular", label: "인기" }] as const satisfies { id: FeedSort; label: string }[];
+const PERIODS = [{ id: "week", label: "이번 주" }, { id: "month", label: "이번 달" }, { id: "all", label: "전체 기간" }] as const satisfies { id: FeedPeriod; label: string }[];
+/** Before bootstrap/0034 there are no genres: the examples' situations filter the list instead. */
 const FILTERS = ["전체", ...SITUATIONS, "2인"] as const;
 type Filter = (typeof FILTERS)[number];
 
@@ -121,20 +123,28 @@ const matches = (words: string[], texts: string[]) => !words.length || words.som
 const takenAt = new WeakMap<QueryClient, number>();
 
 /**
- * 다른 사람들의 결과물 (H5, 11-26 plan A): public results and public saved
- * poses in one ranking (인기 = 7-day uses x 3 + likes, 급상승 = 24-hour uses,
- * 최신), then operator examples. Poses are smaller and quieter than results.
+ * 다른 사람들의 결과물 (H5): public results and public saved poses, newest first (최신) or by how many
+ * people made their own picture from it in a period (인기), in one genre or all. The view is kept in the
+ * address. Operator examples have no genre and close the list only under 전체. Poses are smaller and quieter than results.
  * Hovering a card shows "이 구도로 만들기", likes and uses; the picture opens
  * the detail window at /feed/{id}. A search that finds nothing offers other
  * compositions under "이런 포즈는 어때요?" (lib/feed/suggestions.ts).
  */
-export function CompositionFeed({ first, query = "" }: {
-  /** The first 인기 page, read by the server for this visit with my likes. null: the browser loads it. */
+export function CompositionFeed({ first, view: initialView, query = "" }: {
+  /** The view in the address of this visit. */
+  view: FeedView;
+  /** Its first page, read by the server for this visit with my likes. null: the browser loads it. */
   first: HomeFeed | null;
   /** [현재 미사용 · 추후 사용] scene-search.tsx의 검색어. 2026-12-26부터 넘기는 화면이 없다. */
   query?: string;
 }) {
-  const [sort, setSort] = useState<Sort>("popular");
+  const [view, setView] = useState(initialView);
+  const { sort, genre } = view;
+  const changeView = (next: Partial<FeedView>) => {
+    const changed = { ...view, ...next };
+    setView(changed);
+    window.history.replaceState(null, "", feedViewPath(changed));
+  };
   const [filter, setFilter] = useState<Filter>("전체");
   const [open, setOpen] = useState<DetailTarget | null>(null);
   const hydrated = useHydrated();
@@ -145,14 +155,18 @@ export function CompositionFeed({ first, query = "" }: {
   const [seeded] = useState(() => {
     if (first && first.at > (takenAt.get(client) ?? 0)) {
       takenAt.set(client, first.at);
-      client.setQueryData<InfiniteData<FeedPage, string | null>>(queryKeys.feed("popular"), { pages: [{ items: first.items, next: first.next }], pageParams: [null] });
+      client.setQueryData<InfiniteData<FeedPage, string | null>>(queryKeys.feed(first.view), { pages: [{ items: first.items, next: first.next, filters: first.filters }], pageParams: [null] });
       client.setQueryData(compositionCountsQuery(countKeys(EXAMPLE_USE_KEYS, first.items)).queryKey, first.counts);
     }
     return !!first;
   });
-  // 인기 is read once per visit: no refresh on focus or after 30 seconds, so cards never change places while
+  // The opening view is read once per visit: no refresh on focus or after 30 seconds, so cards never change places while
   // someone looks at them. The next visit brings the new ranking.
-  const feed = useInfiniteQuery({ ...feedQuery(sort), ...(seeded && sort === "popular" ? { staleTime: Infinity } : {}) });
+  const feed = useInfiniteQuery({ ...feedQuery(view), ...(seeded && view === initialView ? { staleTime: Infinity } : {}) });
+  // Known from any page; the next view's first page is still on its way when the chips are drawn.
+  const [knownFilters, setKnownFilters] = useState(first?.filters ?? true);
+  const filters = feed.data?.pages[0]?.filters ?? knownFilters;
+  if (filters !== knownFilters) setKnownFilters(filters);
   const ready = hydrated || seeded;
   const sharedItems = ready && feed.data ? mergePages(feed.data.pages) : [];
   const sharedCards = sharedItems.map(sharedCard);
@@ -168,12 +182,12 @@ export function CompositionFeed({ first, query = "" }: {
   // Operator examples close the list: they would jump around if shown while pages still arrive.
   // Their order stays as the page opened; the numbers on the cards follow the minute-by-minute counts.
   const exampleCounts = first?.counts ?? counts;
-  const examples = firstLoading || morePages || feed.isFetchingNextPage ? []
+  const examples = firstLoading || morePages || feed.isFetchingNextPage || genre ? []
     : sort === "latest" ? EXAMPLE_CARDS
     : [...EXAMPLE_CARDS].sort((a, b) => (exampleCounts[b.useKey] ?? 0) - (exampleCounts[a.useKey] ?? 0));
   const words = searchWords(query);
   const visible = [...sharedCards, ...examples].filter((card) =>
-    (filter === "전체" || (filter === "2인" ? card.figures.length >= 2 : card.tags.includes(filter)))
+    (filters || filter === "전체" || (filter === "2인" ? card.figures.length >= 2 : card.tags.includes(filter)))
     && matches(words, card.search));
   const noResults = visible.length === 0 && !firstLoading && !feed.isFetchingNextPage && !morePages;
   const suggesting = shouldSuggest({ query, results: visible.length, loading: !noResults, error: feed.isError });
@@ -203,9 +217,9 @@ export function CompositionFeed({ first, query = "" }: {
     setOpen(null);
     if (window.location.pathname.startsWith("/feed/")) {
       if (window.history.state?.feedDetail) window.history.back();
-      else window.history.replaceState(null, "", "/");
+      else window.history.replaceState(null, "", feedViewPath(view));
     }
-  }, []);
+  }, [view]);
   useEffect(() => {
     const onPop = () => setOpen(window.location.pathname.startsWith("/feed/") ? targetFromSlug(window.location.pathname.slice("/feed/".length)) : null);
     window.addEventListener("popstate", onPop);
@@ -221,7 +235,7 @@ export function CompositionFeed({ first, query = "" }: {
 
   async function toggleLike(item: FeedItem) {
     if (!signedIn) { toast.info("로그인하면 좋아요를 남길 수 있어요."); return; }
-    const key = queryKeys.feed(sort);
+    const key = queryKeys.feed(view);
     const flip = (liked: boolean) => client.setQueryData<InfiniteData<FeedPage, string | null>>(key, (data) => data && {
       ...data,
       pages: data.pages.map((page) => ({ ...page, items: page.items.map((entry) => entry.id === item.id ? { ...entry, liked, likes: entry.likes + (liked ? 1 : -1) } : entry) })),
@@ -234,13 +248,15 @@ export function CompositionFeed({ first, query = "" }: {
 
   return (
     <section id="feed" aria-labelledby="feed-title" className="scroll-mt-20 space-y-4">
-      <FeedHeader sort={sort} filter={filter} onSort={setSort} onFilter={setFilter} />
+      <FeedHeader view={view} filters={filters} filter={filter} onView={changeView} onFilter={setFilter} />
       {noResults ? (
         <div className="space-y-6">
-          <EmptyState action={<ButtonLink href="/workshop">
+          <EmptyState action={genre
+            ? <Button variant="outline" type="button" onClick={() => changeView({ genre: null })}>전체 작품 보기</Button>
+            : <ButtonLink href="/workshop">
               <Wand2 size={15} aria-hidden="true" /> 이 장면을 직접 만들어 보세요 → 포즈 작업실
             </ButtonLink>}>
-            {query ? `"${query}"에 맞는 결과물이 없어요.` : "찾는 결과물이 없어요."}
+            {query ? `"${query}"에 맞는 결과물이 없어요.` : genre ? "아직 작품이 없어요." : "찾는 결과물이 없어요."}
           </EmptyState>
           {suggestions.length > 0 && (
             <div className="space-y-3">
@@ -278,19 +294,34 @@ export function CompositionFeed({ first, query = "" }: {
 /** Chips stay on one line and slide sideways when they do not fit. The 4px inset keeps rings and focus outlines from being cut. */
 const CHIP_ROW = "flex gap-2 overflow-x-auto overscroll-x-contain py-1 -my-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap";
 
-function FeedHeader({ sort, filter, onSort, onFilter }: { sort: Sort; filter: Filter; onSort: (sort: Sort) => void; onFilter: (filter: Filter) => void }) {
+type FeedHeaderProps = { view: FeedView; filters: boolean; filter: Filter; onView: (next: Partial<FeedView>) => void; onFilter: (filter: Filter) => void };
+
+function FeedHeader({ view, filters, filter, onView, onFilter }: FeedHeaderProps) {
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="space-y-3">
       {/* The page's only top heading: read aloud and indexed, not shown. */}
       <h1 id="feed-title" className="sr-only">다른 사람들의 결과물</h1>
-      <div role="tablist" aria-label="피드 정렬" className={`${CHIP_ROW} -mx-1 px-1 md:shrink-0`}>
-        {SORTS.map((item) => (
-          <ChoiceButton look="chip" selected={sort === item.id} key={item.id} type="button" role="tab" aria-selected={sort === item.id} onClick={() => onSort(item.id)}
-            >{item.label}</ChoiceButton>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="tablist" aria-label="피드 정렬" className="flex gap-2">
+          {SORTS.map((item) => (
+            <ChoiceButton look="chip" selected={view.sort === item.id} key={item.id} type="button" role="tab" aria-selected={view.sort === item.id} onClick={() => onView({ sort: item.id })}
+              >{item.label}</ChoiceButton>
+          ))}
+        </div>
+        {filters && view.sort === "popular" && (
+          <div role="radiogroup" aria-label="인기 기간" className="flex gap-2">
+            {PERIODS.map((item) => (
+              <ChoiceButton look="chip" selected={view.period === item.id} key={item.id} type="button" role="radio" aria-checked={view.period === item.id} onClick={() => onView({ period: item.id })}
+                >{item.label}</ChoiceButton>
+            ))}
+          </div>
+        )}
       </div>
-      <div role="group" aria-label="상황" className={`${CHIP_ROW} -mx-4 min-w-0 px-4 sm:-mx-6 sm:px-6 md:-mr-1 md:ml-0 md:px-1`}>
-        {FILTERS.map((item) => (
+      <div role={filters ? "radiogroup" : "group"} aria-label={filters ? "장르" : "상황"} className={`${CHIP_ROW} -mx-4 px-4 sm:-mx-6 sm:px-6`}>
+        {filters ? [null, ...GENRE_IDS].map((id) => (
+          <ChoiceButton look="chip" selected={view.genre === id} key={id ?? "all"} type="button" role="radio" aria-checked={view.genre === id} onClick={() => onView({ genre: id })}
+            >{id ? GENRE_LABELS[id] : "전체"}</ChoiceButton>
+        )) : FILTERS.map((item) => (
           <ChoiceButton look="chip" selected={filter === item} key={item} type="button" aria-pressed={filter === item} onClick={() => onFilter(item)}
             >{item}</ChoiceButton>
         ))}
@@ -302,10 +333,10 @@ function FeedHeader({ sort, filter, onSort, onFilter }: { sort: Sort; filter: Fi
 const ignore = () => {};
 
 /** The feed's shape while the server reads it: same header, a page of skeletons. It asks for nothing. */
-export function FeedPlaceholder() {
+export function FeedPlaceholder({ view }: { view: FeedView }) {
   return (
     <section aria-labelledby="feed-title" aria-busy="true" className="space-y-4">
-      <FeedHeader sort="popular" filter="전체" onSort={ignore} onFilter={ignore} />
+      <FeedHeader view={view} filters filter="전체" onView={ignore} onFilter={ignore} />
       <FeedColumns cards={[]} skeletons={FEED_PAGE_SIZE} sentinel={null} />
     </section>
   );
@@ -363,6 +394,11 @@ function PictureAction({ card, onOpen, children }: { card: Card; onOpen: () => v
     : <Link href={card.href} aria-label={`${card.title} 작업실에서 열기`} className="block h-full w-full">{children}</Link>;
 }
 
+/** How often others made their own picture from this one. */
+function Followers({ count }: { count: number }) {
+  return <span title="이 구도로 만든 횟수" aria-label={`이 구도로 만든 횟수 ${count}`} className="ml-auto flex shrink-0 items-center gap-1 tabular-nums"><Repeat2 size={12} aria-hidden="true" />{count}</span>;
+}
+
 function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onLike: (item: FeedItem) => void }) {
   const pose = card.kind === "pose";
   const item = card.shared;
@@ -409,7 +445,6 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
               <Heart size={13} fill={item.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.likes}
             </Button>
           )}
-          <span className="flex items-center gap-1"><Repeat2 size={13} aria-hidden="true" /> 이 구도로 {uses}</span>
         </div>
       </div>
       <div className="space-y-1 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
@@ -418,10 +453,12 @@ function FeedCard({ card, uses, eager, onOpen, onLike }: { card: Card; uses: num
           <p className="flex h-4 min-w-0 items-center gap-1 text-[11px] leading-4 text-[var(--muted)]">
             <AuthorLink author={card.author.value} fallback={card.author.fallback} className="max-w-[60%] shrink-0" />
             <span aria-hidden="true">·</span><span className="truncate">{card.byline}</span>
+            <Followers count={uses} />
           </p>
         ) : (
-          <p className="flex h-4 items-center gap-1 truncate text-[11px] leading-4 text-[var(--muted)]">
-            <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" />{card.byline}
+          <p className="flex h-4 min-w-0 items-center gap-1 text-[11px] leading-4 text-[var(--muted)]">
+            <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" /><span className="truncate">{card.byline}</span>
+            <Followers count={uses} />
           </p>
         )}
         {(card.variants.length > 0 || card.tags.length > 0) && (

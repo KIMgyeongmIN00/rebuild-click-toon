@@ -19,7 +19,7 @@
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `policy/` | 비회원 화면의 무료 생성 횟수·회복 시간(`public_service_policy`, 0031). 표시용이다 |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
-| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items`, 한 페이지 24개: 최신은 `before` 시간 커서, 인기·급상승은 `offset`, 최대 60개 — `lib/feed/pagination.ts`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011. 2026-12-26부터 부르는 화면이 없고 추후 사용을 위해 유지), 모음 |
+| `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items_v2`, `?sort=latest\|popular&period=week\|month\|all&genre=`, 한 페이지 20개: 최신은 `before` 시간 커서, 인기는 `offset`, 최대 200개 — `lib/feed/pagination.ts`. 0034 전에는 `feed_items`로 답하고 `filters: false`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011. 2026-12-26부터 부르는 화면이 없고 추후 사용을 위해 유지), 모음 |
 | `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`, `avatar/<공개 id>-<사진 버전>`). 매 요청마다 현재 공개 여부를 먼저 확인한다. 다른 작품을 연결한 자세는 작품 소유자도 일치해야 한다. Worker 내부에 R2 200 사본만 3,600초 보관한다. 브라우저 200·304는 `private, max-age=300, must-revalidate`, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
 | `private-images/[id]` | 인증된 본인만 매핑 UUID로 캐릭터 참조·저장 자세 썸네일·생성 결과를 조회. 0016 `private_image_source`에서 현재 소유권과 파일 연결을 검증한 뒤 스트리밍(`private, no-store`) |
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |

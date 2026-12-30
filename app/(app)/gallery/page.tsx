@@ -1,4 +1,5 @@
 "use client";
+import { GENRE_LABELS, type GenreId } from "@/lib/feed/genres";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -57,17 +58,18 @@ export default function GalleryPage() {
     });
   }
 
-  async function changeVisibility(item: GalleryItem, visibility: Visibility) {
-    if (saving || (item.visibility ?? "private") === visibility) return;
+  async function changeVisibility(item: GalleryItem, visibility: Visibility, genre?: GenreId) {
+    if (saving || (genre === undefined ? (item.visibility ?? "private") === visibility : item.genre === genre)) return;
     setSaving(true);
     const response = await fetch(`/api/generations/${item.id}/visibility`, {
-      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ visibility }),
+      method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ visibility, genre }),
     }).catch(() => null);
+    const saved = await response?.json().catch(() => null);
     setSaving(false);
     if (!response?.ok) { toast.error(FRIENDLY.visibilityFailed); return; }
-    patchItem(item.id, { visibility });
+    patchItem(item.id, { visibility, ...(saved?.genre === undefined ? {} : { genre: saved.genre }) });
     void client.invalidateQueries({ queryKey: ["feed"] });
-    toast.success(`${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
+    toast.success(genre ? `장르를 ${GENRE_LABELS[genre]}(으)로 바꿨어요.` : `${VISIBILITY_LABELS[visibility]}(으)로 바꿨어요.`);
   }
 
   // Same original and file name as the workshop's download (카일-1.png …); the server re-signs the owner's original.
@@ -184,6 +186,7 @@ export default function GalleryPage() {
           onTitleSaved={(title) => { patchItem(zoom.id, { title }); invalidatePublicTitles(client); }}
           visibilitySaving={saving}
           onVisibility={(visibility) => void changeVisibility(zoom, visibility)}
+          onGenre={(genre) => void changeVisibility(zoom, zoom.visibility ?? "private", genre)}
           downloading={downloadingId === zoom.id}
           onDownload={() => void downloadOriginal(zoom)}
         />

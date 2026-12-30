@@ -96,7 +96,7 @@
 | [feed-camera-restore](../../../scripts/test-feed-camera-restore.cjs) | 순수 계산 | 공개 구도 | 카메라가 있거나 없거나 잘못된 작품을 여는 결과 비교 | 5 |
 | [feed-card-box](../../../scripts/test-feed-card-box.cjs) | 모듈+대역 | 공개 응답 | 비율별 카드 크기, 열 수별 CSS 위치, 공개 응답 항목 비교 | 5 |
 | [feed-count-keys](../../../scripts/test-feed-count-keys.cjs) | 모듈+대역, 소스 검사 | 사용 횟수 조회 | 피드 길이별 요청 키 개수 비교 | 7 |
-| [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지 | 정렬별 다음 페이지 값과 중복 제거 비교 | 9 |
+| [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지, 정렬·기간·장르 | 주소 읽기, 다음 페이지 값, 중복 제거, 0034 적용 전 비교 | 11 |
 | [character-creation](../../../scripts/test-character-creation.cjs) | API+대역 | `characters.meta`·`ref_path`, `generations.pose`, `character_assets.kind` | 고르기 규칙, 프롬프트와 이미지 순서, 생성 요청, 그림을 기다리는 캐릭터 정리, 옆·뒤 저장 비교 | 14 |
 | [character-limit](../../../scripts/test-character-limit.cjs) | API+대역 | `service_policy.character_daily_limit`, `app_metadata.role` | 등록 전 횟수 사용, 초과 시 저장 0건, 실패 시 반환, 예시 파일만 제외, 관리자만 정책 변경 | 5 |
 | [service-policy](../../../scripts/test-service-policy.cjs) | 모듈+대역, 소스 검사 | `service_policy`, `plans.daily_free_credits` | 1분 보관, 실패·잘못된 값이면 마지막 값, 화면 코드에 정책 숫자 0건 | 3 |
@@ -114,6 +114,7 @@
 | [saved-poses-api](../../../scripts/test-saved-poses-api.cjs) | 모듈+대역 | `saved_poses.visibility`, 업로드 크기 | 저장 형식 검사와 브라우저 자세 이동 결과 비교 | 4 |
 | [seo-sitemap-feed](../../../scripts/test-seo-sitemap-feed.cjs) | 모듈+대역 | `generations.visibility`, `saved_poses.visibility` | 사이트맵 날짜와 공개 주소 존재 여부 비교 | 4 |
 | [usage-history-api](../../../scripts/test-usage-history-api.cjs) | API+대역 | `user.id`, `(reason, ref)` | 생성과 사진 분석을 섞은 시간순 목록 비교 | 3 |
+| [work-genre](../../../scripts/test-work-genre.cjs) | API+대역 | `generations.genre`, `generation_follows` | 공개할 때 장르 채우기·작가 선택, 따라 만들기 기록, 0034 적용 전 비교 | 4 |
 
 ### AI 분석, 검색과 품질 (30개 파일)
 
@@ -188,7 +189,7 @@
 | [sentry-reporting](../../../scripts/test-sentry-reporting.cjs) | 순수 계산 | 오류 보고 내용 | 허용 항목만 남는지, 걸러내기 실패 시 버리는지 비교 | 11 |
 | [sentry-worker](../../../scripts/test-sentry-worker.cjs) | 실제 SDK+메모리 전송 | 오류 보고 스위치 | 끔·켬별 전송 건수와 내용 비교 | 2 |
 
-### 브라우저 (15개 파일)
+### 브라우저 (16개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
@@ -202,6 +203,7 @@
 | [joint-overlay-ui](../../../scripts/test-joint-overlay-ui.cjs) | 브라우저 | 관절 표시 | 점과 뼈 선의 위치·선택 비교 | 1 |
 | [rating-popup-ui](../../../scripts/test-rating-popup-ui.cjs) | 브라우저, 만든 세션 | 작업실 평가 창 | 묻기·이유·닫기·툴바에서 누르기, 저장 요청 비교 | 1 |
 | [plain-names-ui](../../../scripts/test-plain-names-ui.cjs) | 브라우저 | 메뉴 설명과 작업실 첫 방문 안내 | PC 툴팁, 휴대폰 메뉴 글, 안내 3단계와 한 번만 보이기 비교 | 1 |
+| [home-sort-ui](../../../scripts/test-home-sort-ui.cjs) | 브라우저, 만든 세션 | 홈 정렬·기간·장르 | 주소와 요청 비교, 새로고침 뒤 유지, 빈 장르, 390px 가로 넘침 | 1 |
 | [panel-width-ui](../../../scripts/test-panel-width-ui.cjs) | 브라우저 | 작업실 패널 너비 | 끌기·한계·키보드·두 번 누르기·새로고침 뒤 너비 비교 | 1 |
 | [pose-control-panel](../../../scripts/test-pose-control-panel.cjs) | 브라우저 | 작업실 패널 | 탭·자세 카드·조절·인원 한도 조작 | 1 |
 | [pose-ik-pins-ui](../../../scripts/test-pose-ik-pins-ui.cjs) | 브라우저 | 손발 고정 | 끌기·고정·되돌리기 뒤 자세 비교 | 1 |

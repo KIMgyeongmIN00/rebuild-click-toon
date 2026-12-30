@@ -14,6 +14,7 @@ import {
   unassignedFigureIds,
 } from "@/lib/generation/figures";
 import { dataUrlToBuffer } from "@/lib/utils";
+import { followSourceSchema, recordFollow } from "@/lib/server/work-genre";
 import { dispatchGeneration } from "@/lib/jobs/dispatch";
 import { makeQstashQueue, qstashConfigured } from "@/lib/jobs/qstash";
 import { demoQueue } from "@/lib/jobs/demo";
@@ -58,6 +59,9 @@ export async function POST(req: NextRequest) {
       typeof body.idempotencyKey === "string" && body.idempotencyKey
         ? body.idempotencyKey
         : nanoid(16);
+
+    // Optional and never a reason to refuse: which public work this was made from.
+    const source = followSourceSchema.safeParse(body.source);
 
     // 등장인물은 장면(pose.figures)이 단일 진실 공급원이다.
     const missing = unassignedFigureIds(pose);
@@ -179,6 +183,8 @@ export async function POST(req: NextRequest) {
       }
     }
     after(() => trackServer("generation_queued", { generation_id: generationId, kind: "pose", provider }, { userId: user.id, eventKey: generationId, isDemo: demo }));
+
+    if (source.success) await recordFollow(user.id, generationId, source.data);
 
     // 비동기 처리: 시연 모드 → 데모 큐(지정 이미지), 아니면 QStash
     const origin = process.env.APP_URL ?? req.nextUrl.origin;

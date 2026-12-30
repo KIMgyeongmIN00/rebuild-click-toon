@@ -127,6 +127,7 @@ const mocks = {
     "@/lib/providers/types": { GENERATION_PROVIDER: "openai", isActiveProvider: (value) => value === "openai" },
     "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: zod.z.any(), parsePoseState: () => ({}) },
     "@/types/character": { characterMetaSchema: { parse: () => ({}) } },
+    "@/lib/server/work-genre": { followSourceSchema: { safeParse: () => ({ success: false }) }, recordFollow: async () => {} },
     "@/lib/generation/figures": { characterIdsFromPose: () => ["char"], unassignedFigureIds: () => [] },
     "@/lib/utils": { dataUrlToBuffer: () => ({ mime: "image/png", buffer: Buffer.from("x") }) },
     nanoid: { nanoid: () => "unique" },

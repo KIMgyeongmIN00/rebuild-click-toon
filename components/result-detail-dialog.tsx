@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ResultTitleForm } from "@/components/result-title-form";
 import { ExtraPrompt } from "@/components/extra-prompt";
 import { GenerationFeedback } from "@/components/result-feedback";
+import { GENRE_IDS, GENRE_LABELS, type GenreId } from "@/lib/feed/genres";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { PROVIDER_LABELS, type Provider } from "@/lib/providers/types";
 import type { GalleryItem } from "@/lib/data/queries";
@@ -29,7 +30,7 @@ const SECTION = "space-y-2 p-5 text-sm";
  * Who sees this result. Its own block so later notes under the hint (data use, etc.)
  * have one place to go.
  */
-function ResultVisibility({ item, saving, onChange }: { item: GalleryItem; saving: boolean; onChange: (visibility: Visibility) => void }) {
+function ResultVisibility({ item, saving, onChange, onGenre }: { item: GalleryItem; saving: boolean; onChange: (visibility: Visibility) => void; onGenre: (genre: GenreId) => void }) {
   const current = item.visibility ?? "private";
   const headingId = useId();
   return (
@@ -53,6 +54,17 @@ function ResultVisibility({ item, saving, onChange }: { item: GalleryItem; savin
         })}
       </div>
       <p className="text-xs text-[var(--muted)]">{VISIBILITY_HINTS[current]}</p>
+      {current !== "private" && item.genre !== undefined && (
+        <div className="space-y-2 pt-2">
+          <p id={`${headingId}-genre`} className="text-xs font-semibold">장르{!item.genre && <span className="font-normal text-[var(--muted)]"> · 고르면 홈의 장르 목록에도 보여요</span>}</p>
+          <div role="radiogroup" aria-labelledby={`${headingId}-genre`} className="flex flex-wrap gap-2">
+            {GENRE_IDS.map((id) => (
+              <ChoiceButton look="chip" selected={item.genre === id} key={id} type="button" role="radio" aria-checked={item.genre === id} disabled={saving} onClick={() => onGenre(id)}
+                >{GENRE_LABELS[id]}</ChoiceButton>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -86,6 +98,7 @@ type Props = {
   onTitleSaved: (title: string | null) => void;
   visibilitySaving: boolean;
   onVisibility: (visibility: Visibility) => void;
+  onGenre: (genre: GenreId) => void;
   downloading: boolean;
   onDownload: () => void;
 };
@@ -94,7 +107,7 @@ type Props = {
  * 내 작품 상세 (one window). Header with close, then picture and info side by side on wide
  * screens, one scrolling column on phones. Saving is done by the page; this only lays out.
  */
-export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySaving, onVisibility, downloading, onDownload }: Props) {
+export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySaving, onVisibility, onGenre, downloading, onDownload }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useDialogFocus(dialog, true);
@@ -162,7 +175,7 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
             {item.extra_prompt?.trim() && <ExtraPrompt key={`prompt-${item.id}`} prompt={item.extra_prompt.trim()} className={SECTION} />}
             {/* Renders nothing when the result cannot be rated, so its divider goes too. */}
             <GenerationFeedback key={`feedback-${item.id}`} id={item.id} variant="panel" className={SECTION} />
-            <ResultVisibility item={item} saving={visibilitySaving} onChange={onVisibility} />
+            <ResultVisibility item={item} saving={visibilitySaving} onChange={onVisibility} onGenre={onGenre} />
           </div>
         </div>
       </div>

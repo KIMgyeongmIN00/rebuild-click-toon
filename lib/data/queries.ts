@@ -4,12 +4,13 @@ import type { FeedDetail, FeedItem, ResultFeedItem } from "@/lib/feed/types";
 import type { SavedScene } from "@/lib/pose/saved-scenes";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import { infiniteQueryOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
+import type { GenreId } from "@/lib/feed/genres";
 import type { CharacterWithUrls } from "@/types/character";
 import { FRIENDLY, FriendlyError } from "@/lib/ui/friendly-error";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { CreditStatus } from "@/lib/quota";
 import { DEFAULT_POLICY, type ServicePolicy } from "@/lib/service-policy";
-import { feedPageQuery, type FeedSort } from "@/lib/feed/pagination";
+import { feedPageQuery, feedViewPath, type FeedView } from "@/lib/feed/pagination";
 
 /**
  * Shared page data. Each key is fetched once and reused across pages until
@@ -34,7 +35,7 @@ export const queryKeys = {
   usage: ["usage", "history"] as const,
   savedPoses: ["saved-poses"] as const,
   popular: (window: string, kind = "pose") => ["compositions", "popular", window, kind] as const,
-  feed: (sort: string) => ["feed", sort] as const,
+  feed: (view: FeedView) => ["feed", feedViewPath(view)] as const,
   feedDetail: (id: string) => ["feed", "item", id] as const,
   compositionCounts: (keys: string) => ["compositions", "counts", keys] as const,
 };
@@ -83,7 +84,7 @@ export const quotaQuery = queryOptions({
  * `thumb_url` is the small list picture (null until the browser has made one); `result_url` the original.
  * `title` is absent while the database has no title column (bootstrap/0018); null means untitled.
  */
-export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string | null; thumb_url: string | null; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null; title?: string | null };
+export type GalleryItem = { id: string; character_id: string; character_name: string; provider: string; model: string; created_at: string; result_url: string | null; thumb_url: string | null; visibility?: "private" | "composition" | "with_image"; extra_prompt?: string | null; title?: string | null; /** Absent until bootstrap/0034 is applied. */ genre?: GenreId | null };
 export type GalleryPage = { items: GalleryItem[]; nextBefore: string | null };
 /** Pages of my finished results, newest first (24 a page). */
 export const galleryQuery = infiniteQueryOptions({
@@ -190,14 +191,15 @@ export const popularQuery = (window: "realtime" | "today" | "week", kind: "pose"
 });
 
 export type { FeedItem, FeedDetail } from "@/lib/feed/types";
-export type FeedPage = { items: FeedItem[]; next: string | null };
+/** `filters`: periods and genres work (bootstrap/0034 is applied). */
+export type FeedPage = { items: FeedItem[]; next: string | null; filters: boolean };
 /** The home feed, FEED_PAGE_SIZE items per page; `next` is the server's cursor (lib/feed/pagination.ts). */
-export const feedQuery = (sort: FeedSort) => infiniteQueryOptions({
-  queryKey: queryKeys.feed(sort),
+export const feedQuery = (view: FeedView) => infiniteQueryOptions({
+  queryKey: queryKeys.feed(view),
   initialPageParam: null as string | null,
   queryFn: async ({ pageParam }): Promise<FeedPage> => {
-    const body = await json<FeedPage>(`/api/feed?${feedPageQuery(sort, pageParam)}`, () => new Error("feed"));
-    return { items: body.items, next: body.next ?? null };
+    const body = await json<FeedPage>(`/api/feed?${feedPageQuery(view, pageParam)}`, () => new Error("feed"));
+    return { items: body.items, next: body.next ?? null, filters: body.filters === true };
   },
   getNextPageParam: (last) => last.next,
 });

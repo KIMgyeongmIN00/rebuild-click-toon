@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HomeView } from "@/components/home/home-view";
+import { parseFeedView } from "@/lib/feed/pagination";
 import { readServicePolicy } from "@/lib/server/service-policy";
 import type { ServicePolicy } from "@/lib/service-policy";
 import { BRAND_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, jsonLd, pageOpenGraph } from "@/lib/seo/site";
@@ -53,11 +54,13 @@ async function StructuredData() {
 }
 
 /** Home (S01): metadata, structured data and the first feed page; the interactive view is a client component. */
-export default function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const view = parseFeedView((name) => [params[name]].flat()[0]);
   return (
     <>
       <StructuredData />
-      <HomeView />
+      <HomeView view={view} />
     </>
   );
 }

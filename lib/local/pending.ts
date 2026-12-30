@@ -7,12 +7,20 @@ import { Provider } from "@/lib/providers/types";
 //
 // 등장인물은 pose.figures[].characterId에 들어 있다 — 별도 필드로 들고 있지 않다.
 
+/** A public work opened in the workshop. `scene`: its poses as they arrived (`posesOf`), null until they are in the scene. */
+export type SceneSource = { kind: "result" | "pose"; id: string; mode: "full" | "composition"; scene: string | null };
+
+/** The figures' poses and places, without who plays them. */
+export const posesOf = (pose: PoseState): string => JSON.stringify(pose.figures.map(({ id, characterId, ...figure }) => { void id; void characterId; return figure; }));
+
 const KEY = "omc:pending-generation";
 
 export type PendingGeneration = {
   provider: Provider;
   extraPrompt: string;
   pose: PoseState;
+  /** The public work the scene came from. */
+  source?: SceneSource | null;
   createdAt: number;
 };
 
