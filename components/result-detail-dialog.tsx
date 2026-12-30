@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, Globe, ImageOff, Lock, PencilRuler, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ResultTitleForm } from "@/components/result-title-form";
+import { ExtraPrompt } from "@/components/extra-prompt";
 import { GenerationFeedback } from "@/components/result-feedback";
 import { VISIBILITIES, VISIBILITY_LABELS, type Visibility } from "@/lib/pose/saved-scenes";
 import { PROVIDER_LABELS, type Provider } from "@/lib/providers/types";
@@ -158,6 +159,7 @@ export function ResultDetailDialog({ item, onClose, onTitleSaved, visibilitySavi
             {item.title !== undefined && (
               <ResultTitleForm key={item.id} id={item.id} title={item.title} onSaved={onTitleSaved} className={SECTION} />
             )}
+            {item.extra_prompt?.trim() && <ExtraPrompt key={`prompt-${item.id}`} prompt={item.extra_prompt.trim()} className={SECTION} />}
             {/* Renders nothing when the result cannot be rated, so its divider goes too. */}
             <GenerationFeedback key={`feedback-${item.id}`} id={item.id} variant="panel" className={SECTION} />
             <ResultVisibility item={item} saving={visibilitySaving} onChange={onVisibility} />

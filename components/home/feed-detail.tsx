@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Lock, Repeat2, Wand2, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Repeat2, Wand2, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { PoseSilhouette } from "@/components/pose-editor/workshop/pose-silhouette";
 import { styleSample } from "@/components/pose-editor/workshop/style-picker";
 import { LIGHT_PRESETS } from "@/components/pose-editor/workshop/light-presets";
@@ -18,8 +17,8 @@ import type { Figure } from "@/types/pose";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import { workTitle, type PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
-import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ExtraPrompt } from "@/components/extra-prompt";
 
 /** What the detail window shows: a public result or pose by id, or an operator example. */
 export type DetailTarget = { kind: "item"; id: string } | { kind: "example"; pictureId: string };
@@ -56,7 +55,7 @@ type View = {
   figures: SilhouetteFigure[];
   createdAt: number | null;
   /** Result and example: the 디렉팅 panel. Pose: the 원작자 정보 panel. */
-  directing: { settings: ResultSettings | null; prompt: string | null; promptHidden: boolean; promptKnown: boolean } | null;
+  directing: { settings: ResultSettings | null; prompt: string | null; promptHidden: boolean } | null;
   author: { creator: { value: PublicAuthor | null; fallback: string }; tags: string[]; scope: string; description: string | null } | null;
   fullHref: string | null;
   compositionHref: string;
@@ -70,7 +69,7 @@ function exampleView(picture: ExamplePicture): View | null {
   return {
     title: picture.title, byline: `${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label}`, creator: null, badge: "운영 예시",
     image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, createdAt: null,
-    directing: { settings: { style: picture.style, aspect: null, light: null, distortion: null, renderMode: null }, prompt: null, promptHidden: false, promptKnown: false },
+    directing: { settings: { style: picture.style, aspect: null, light: null, distortion: null, renderMode: null }, prompt: null, promptHidden: false },
     author: null,
     fullHref: `${info.href}&style=${picture.style}`, compositionHref: info.href,
   };
@@ -84,7 +83,7 @@ function itemView(item: FeedDetail): View {
     return {
       title: resultTitle(item.settings, item.figures.length, item.title), byline: fallback, creator, badge: null,
       image: item.image, ratio: null, figures: silhouetteOf(item.figures), createdAt: item.createdAt,
-      directing: { settings: item.settings, prompt: item.extraPrompt, promptHidden: item.promptHidden, promptKnown: true },
+      directing: { settings: item.settings, prompt: item.extraPrompt, promptHidden: item.promptHidden },
       author: null,
       fullHref: `/workshop?from=${item.id}&mode=full`, compositionHref: `/workshop?from=${item.id}&mode=composition`,
     };
@@ -141,25 +140,15 @@ function DirectingPanel({ directing }: { directing: NonNullable<View["directing"
         ) : NONE}</Row>
       </dl>
     </section>
-    <section aria-labelledby="detail-prompt" className="space-y-2">
-      <h3 id="detail-prompt" className="text-xs font-semibold text-[var(--muted)]">추가 지시 (프롬프트)</h3>
-      {directing.promptHidden ? (
+    {directing.promptHidden ? (
+      <section aria-labelledby="detail-prompt" className="space-y-2">
+        <h3 id="detail-prompt" className="text-xs font-semibold text-[var(--muted)]">추가 지시 (프롬프트)</h3>
         <p className="flex items-start gap-2 rounded-lg border border-dashed border-[var(--border)] bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">
           <Lock size={15} className=" shrink-0" aria-hidden="true" />
           <span>원작자가 추가 지시를 공개하지 않았어요. 이 그림은 <b className="font-medium text-[var(--foreground)]">구도만 공개</b>로 올라와 있어 그림과 생성 설정만 볼 수 있어요.</span>
         </p>
-      ) : !directing.promptKnown ? (
-        <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">기록 없음</p>
-      ) : directing.prompt ? (
-        <div className="space-y-2 rounded-lg bg-[var(--surface-2)] p-3">
-          <p className="whitespace-pre-wrap break-words text-sm">{directing.prompt}</p>
-          <Button variant="link" size="text" type="button" onClick={() => void navigator.clipboard.writeText(directing.prompt!).then(() => toast.success("추가 지시를 복사했어요."), () => toast.error(FRIENDLY.copyFailed))}
-            className="gap-1 text-[var(--accent)]"><Copy size={12} aria-hidden="true" /> 복사</Button>
-        </div>
-      ) : (
-        <p className="rounded-lg bg-[var(--surface-2)] p-3 text-sm text-[var(--muted)]">추가 지시 없음</p>
-      )}
-    </section>
+      </section>
+    ) : directing.prompt && <ExtraPrompt prompt={directing.prompt} headingClassName="text-xs text-[var(--muted)]" />}
   </>;
 }
 
@@ -217,63 +206,74 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, onPrev, onNext]);
 
+  // Phones: one scrolling area (picture and info) with the actions as a fixed row under it.
+  // Wide screens: `md:contents` drops that wrapper, so picture | info over actions share the grid.
+  const frame = "relative flex w-full max-w-5xl flex-col overflow-hidden bg-[var(--background)] md:grid md:max-h-[92dvh] md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)_auto]";
   const shell = variant === "modal"
-    ? "relative grid max-h-[92dvh] w-full max-w-5xl overflow-hidden rounded-t-xl bg-[var(--background)] shadow-2xl sm:rounded-xl md:grid-cols-[minmax(0,1fr)_340px]"
-    : "relative mx-auto grid w-full max-w-5xl overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] md:grid-cols-[minmax(0,1fr)_340px]";
+    ? `${frame} max-h-[92dvh] rounded-t-xl shadow-2xl sm:rounded-xl`
+    : `${frame} mx-auto rounded-lg border border-[var(--border)]`;
 
   return (
     <div ref={root} role={variant === "modal" ? "dialog" : undefined} aria-modal={variant === "modal" ? true : undefined} aria-label={view ? `${view.title} 상세` : "그림 상세"} className={shell}
       onMouseDown={(event) => event.stopPropagation()}>
-      <div className="relative flex min-h-[280px] items-center justify-center bg-[var(--stage)] md:min-h-[520px]">
-        <Button variant="glass" size="icon" type="button" onClick={onClose} aria-label={variant === "modal" ? "닫기" : "홈으로"} className="absolute left-3 top-3 z-10"><ArrowLeft size={18} aria-hidden="true" /></Button>
-        {onPrev && <Button variant="glass" size="icon" type="button" onClick={onPrev} aria-label="이전 그림" className="absolute left-3 top-1/2 z-10 -translate-y-1/2"><ChevronLeft size={20} aria-hidden="true" /></Button>}
-        {onNext && <Button variant="glass" size="icon" type="button" onClick={onNext} aria-label="다음 그림" className="absolute right-3 top-1/2 z-10 -translate-y-1/2"><ChevronRight size={20} aria-hidden="true" /></Button>}
-        {view?.image
-          // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
-          ? <img src={view.image} alt={view.title} draggable={false} onContextMenu={(event) => event.preventDefault()} className="max-h-[60dvh] w-full select-none object-contain md:max-h-[86dvh]" />
-          : view ? <PoseSilhouette figures={view.figures} className="h-64 w-64 text-[var(--surface-2)]" />
-          : !unavailable && <div className="h-64 w-48 animate-pulse rounded-lg bg-[var(--on-dark)]/10" />}
-        {unavailable && <p className="px-6 text-center text-sm text-[var(--on-dark)]/80">볼 수 없는 그림이에요.</p>}
-      </div>
-      <div className="flex max-h-[92dvh] min-h-0 flex-col overflow-y-auto">
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] p-5">
-          <div className="min-w-0 space-y-1">
-            {view?.badge && <span className="inline-block rounded bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-[var(--muted)]">{view.badge}</span>}
-            <h2 className="truncate text-lg font-semibold">{view?.title ?? (unavailable ? "볼 수 없는 그림이에요" : "불러오는 중…")}</h2>
-            {view && (
-              <p className="flex min-w-0 items-center gap-1 text-xs text-[var(--muted)]">
-                {view.creator
-                  ? <AuthorLink author={view.creator.value} fallback={view.creator.fallback} className="min-w-0" />
-                  : <><span aria-hidden="true" className="h-4 w-4 rounded-full bg-[var(--accent)]/20" />{view.byline}</>}
-                {view.createdAt && <span className="shrink-0">· {new Date(view.createdAt).toLocaleDateString("ko-KR")}</span>}
-              </p>
-            )}
-          </div>
-          <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label="닫기" className="-mr-2 -mt-2 shrink-0 text-[var(--muted)]"><X size={18} aria-hidden="true" /></Button>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:contents">
+        <div className="relative flex min-h-[280px] items-center justify-center bg-[var(--stage)] md:row-span-2 md:min-h-[520px]">
+          <Button variant="glass" size="icon" type="button" onClick={onClose} aria-label={variant === "modal" ? "닫기" : "홈으로"} className="absolute left-3 top-3 z-10"><ArrowLeft size={18} aria-hidden="true" /></Button>
+          {onPrev && <Button variant="glass" size="icon" type="button" onClick={onPrev} aria-label="이전 그림" className="absolute left-3 top-1/2 z-10 -translate-y-1/2"><ChevronLeft size={20} aria-hidden="true" /></Button>}
+          {onNext && <Button variant="glass" size="icon" type="button" onClick={onNext} aria-label="다음 그림" className="absolute right-3 top-1/2 z-10 -translate-y-1/2"><ChevronRight size={20} aria-hidden="true" /></Button>}
+          {view?.image
+            // eslint-disable-next-line @next/next/no-img-element -- static example or signed storage URL
+            ? <img src={view.image} alt={view.title} draggable={false} onContextMenu={(event) => event.preventDefault()} className="max-h-[60dvh] w-full select-none object-contain md:max-h-[86dvh]" />
+            : view ? <PoseSilhouette figures={view.figures} className="h-64 w-64 text-[var(--surface-2)]" />
+            : !unavailable && <div className="h-64 w-48 animate-pulse rounded-lg bg-[var(--on-dark)]/10" />}
+          {unavailable && <p className="px-6 text-center text-sm text-[var(--on-dark)]/80">볼 수 없는 그림이에요.</p>}
         </div>
-        {unavailable ? (
-          <p className="p-5 text-sm text-[var(--muted)]">작가가 이 그림을 비공개로 바꿨거나 삭제했어요.</p>
-        ) : view && (
-          <div className="flex flex-1 flex-col gap-5 p-5">
-            {view.directing && <DirectingPanel directing={view.directing} />}
-            {view.author && <AuthorPanel author={view.author} />}
-            <div className="mt-auto space-y-2 pt-2">
-              {view.fullHref && (
-                <ButtonLink size="lg" href={view.fullHref} className="w-full">
-                  <Wand2 size={15} aria-hidden="true" /> 이 설정 그대로 만들기
-                </ButtonLink>
+        <div className="flex min-w-0 flex-col md:min-h-0 md:overflow-hidden">
+          <div className="flex items-start justify-between gap-3 sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--background)] p-5 md:static md:shrink-0">
+            <div className="min-w-0 space-y-1">
+              {view?.badge && <span className="inline-block rounded bg-[var(--surface-2)] px-2 py-1 text-[10px] font-medium text-[var(--muted)]">{view.badge}</span>}
+              <h2 className="truncate text-lg font-semibold">{view?.title ?? (unavailable ? "볼 수 없는 그림이에요" : "불러오는 중…")}</h2>
+              {view && (
+                <p className="flex min-w-0 items-center gap-1 text-xs text-[var(--muted)]">
+                  {view.creator
+                    ? <AuthorLink author={view.creator.value} fallback={view.creator.fallback} className="min-w-0" />
+                    : <><span aria-hidden="true" className="h-4 w-4 rounded-full bg-[var(--accent)]/20" />{view.byline}</>}
+                  {view.createdAt && <span className="shrink-0">· {new Date(view.createdAt).toLocaleDateString("ko-KR")}</span>}
+                </p>
               )}
-              <ButtonLink variant={view.fullHref ? "outline" : "default"} size="lg" href={view.compositionHref} className="w-full">
-                <Repeat2 size={15} aria-hidden="true" /> {view.fullHref ? "구도만 가져오기" : "이 구도로 만들기"}
-              </ButtonLink>
-              {view.fullHref && <p className="text-center text-[11px] text-[var(--muted)]">캐릭터는 비워 두고 열어요. 내 캐릭터로 바꿔 쓰세요.</p>}
-              <Button variant="link" size="text" type="button" onClick={() => {
-                void navigator.clipboard.writeText(`${window.location.origin}${detailPath(target)}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
-              }} className="w-full">{copied ? "링크를 복사했어요" : "공유 링크 복사"}</Button>
             </div>
+            <Button variant="ghost" size="icon" type="button" onClick={onClose} aria-label="닫기" className="-mr-2 -mt-2 shrink-0 text-[var(--muted)]"><X size={18} aria-hidden="true" /></Button>
           </div>
-        )}
+          {unavailable ? (
+            <p className="p-5 text-sm text-[var(--muted)]">작가가 이 그림을 비공개로 바꿨거나 삭제했어요.</p>
+          ) : view && (
+            <div className="flex flex-col gap-5 p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+              {view.directing && <DirectingPanel key={detailPath(target)} directing={view.directing} />}
+              {view.author && <AuthorPanel author={view.author} />}
+            </div>
+          )}
+        </div>
       </div>
+      {!unavailable && view && (
+        <div className="shrink-0 space-y-2 border-t border-[var(--border)] px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:col-start-2 md:pb-5 md:pt-4">
+          <div className="flex gap-2 md:flex-col">
+            {view.fullHref && (
+              <ButtonLink size="lg" href={view.fullHref} className="flex-1 px-2 md:flex-none">
+                <Wand2 size={15} aria-hidden="true" /> 이 설정 그대로 만들기
+              </ButtonLink>
+            )}
+            <ButtonLink variant={view.fullHref ? "outline" : "default"} size="lg" href={view.compositionHref} className="flex-1 px-2 md:flex-none">
+              <Repeat2 size={15} aria-hidden="true" /> {view.fullHref ? "구도만 가져오기" : "이 구도로 만들기"}
+            </ButtonLink>
+          </div>
+          <div className="flex items-center justify-between gap-3 md:flex-col md:gap-2">
+            {view.fullHref && <p className="min-w-0 text-[11px] text-[var(--muted)]">캐릭터는 비워 두고 열어요. 내 캐릭터로 바꿔 쓰세요.</p>}
+            <Button variant="link" size="text" type="button" onClick={() => {
+              void navigator.clipboard.writeText(`${window.location.origin}${detailPath(target)}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+            }} className="ms-auto min-h-10 shrink-0 md:ms-0 md:min-h-0 md:w-full">{copied ? "링크를 복사했어요" : "공유 링크 복사"}</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

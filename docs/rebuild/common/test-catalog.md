@@ -187,11 +187,12 @@
 | [sentry-reporting](../../../scripts/test-sentry-reporting.cjs) | 순수 계산 | 오류 보고 내용 | 허용 항목만 남는지, 걸러내기 실패 시 버리는지 비교 | 11 |
 | [sentry-worker](../../../scripts/test-sentry-worker.cjs) | 실제 SDK+메모리 전송 | 오류 보고 스위치 | 끔·켬별 전송 건수와 내용 비교 | 2 |
 
-### 브라우저 (10개 파일)
+### 브라우저 (11개 파일)
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
 | [design-system-ui](../../../scripts/test-design-system-ui.cjs) | 브라우저 | 디자인 규칙 | 로그인·홈·작업실에서 실제 적용된 모양 비교 | 1 |
+| [extra-prompt-ui](../../../scripts/test-extra-prompt-ui.cjs) | 브라우저 | 추가 지시 길이·공개 여부 | 홈 상세에서 접기·펼치기·복사와 버튼 위치 비교 | 1 |
 | [generation-drawer-ui](../../../scripts/test-generation-drawer-ui.cjs) | 브라우저 | 생성 패널 | 열기·스크롤 때 버튼과 입력 칸 위치 비교. 생성은 누르지 않음 | 1 |
 | [gizmo-modes-ui](../../../scripts/test-gizmo-modes-ui.cjs) | 브라우저 | 조작 모드 | Q·W·E 전환, 설명, 끌기 뒤 관절 값 비교 | 1 |
 | [guest-editor](../../../scripts/test-guest-editor.cjs) | 브라우저 | `user.id` | 비로그인 장면이 새로고침 뒤 남고 사진 API는 401인지 확인 | 1 |
