@@ -13,9 +13,9 @@ terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/p
 
 | 문서 | 맞춰야 할 것 |
 | --- | --- |
-| `terms` | 무료 생성·크레딧 정의(제2조), 무료 생성(제6조) ↔ `lib/payments`, 공개 작품 제목 노출(제8조) ↔ `lib/server/feed.ts`의 `publicTitles`, 서비스 내부 재사용 한 문장(제8조; 화면 안내·별도 활용 안내 페이지는 두지 않기로 결정, 2026-12-10) |
+| `terms` | 내 그림체 업로드 권한(제8·9조) ↔ `components/my-styles/style-form.tsx`, 무료 생성·크레딧 정의(제2조), 무료 생성(제6조) ↔ `lib/payments`, 공개 작품 제목 노출(제8조) ↔ `lib/server/feed.ts`의 `publicTitles`, 서비스 내부 재사용 한 문장(제8조; 화면 안내·별도 활용 안내 페이지는 두지 않기로 결정, 2026-12-10) |
 | `refund` | 계산식 ↔ DB `payapp_refund_quote`(0007) |
-| `privacy` | 탈퇴 뒤 1년 보관 항목(제2항, 약관 제4조·`delete-account.tsx`와 함께) ↔ DB 0026, 실제 수집 항목, 위탁사(Supabase·Cloudflare·OpenAI·PayApp·Mixpanel·Sentry 등). Sentry 항목은 `lib/observability/sanitize.ts`의 허용 목록과 맞춘다 |
+| `privacy` | 탈퇴 뒤 1년 보관 항목(제2항, 약관 제4조·`delete-account.tsx`와 함께) ↔ DB 0026, 실제 수집 항목(내 그림체 0036, 만족도 조사 0035, 결과 평가 0033 포함), 위탁사(Supabase·Cloudflare·OpenAI·PayApp·Mixpanel·Sentry 등). Sentry 항목은 `lib/observability/sanitize.ts`의 허용 목록과 맞춘다 |
 | `cookies` | `lib/analytics`, `lib/observability`, `components/cookie-consent.tsx`의 실제 쿠키·저장소 |
 | `photo` | `app/api/reference-pose`의 실제 처리 |
 

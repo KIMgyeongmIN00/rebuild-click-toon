@@ -136,7 +136,8 @@ export function StyleForm({ style }: { style?: DrawingStyle }) {
         {files.length > 0 && (
           <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
             <input type="checkbox" checked={rights} disabled={!!busy} onChange={(event) => setRights(event.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--accent)]" />
-            {t("모두 내가 그렸거나 사용 권한이 있는 그림이에요")}
+            <span className="break-keep">{t("모두 내가 그렸거나 사용 권한이 있는 그림이에요")}
+              <span className="block text-xs text-[var(--muted)]">{t("다른 작가의 그림은 허락 없이 올릴 수 없어요.")}</span></span>
           </label>
         )}
       </div>
