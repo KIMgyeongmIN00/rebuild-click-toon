@@ -61,6 +61,7 @@ UI를 만들거나 고칠 때 이 문서를 기준으로 한다.
 | --- | --- |
 | 브랜드 면(히어로 배경, 강조 띠) | `--accent` → `--surface-2`, 또는 `--surface-2` → `--background`. 은은하게, 면 하나에 한 번 |
 | 이미지 위 글자 보호(오버레이) | `--gradient-scrim`(`--foreground` 5% → 25% → 80%). 흰 글자가 놓이는 마지막 단계는 흰 그림 위에서도 4.5:1이 되도록 80%다(65%는 3.9:1). `black/65` 대신 |
+| 피드 카드 아래 버튼 줄 | `--gradient-scrim-foot`(아래에서 위로 `--foreground` 80% → 75%(32px) → 투명). 좋아요와 "이 구도로 만들기"가 늘 이 위에 있다 |
 | 버튼·입력·카드 테두리 | 그라데이션 쓰지 않는다. 단색 토큰만 |
 
 - `--gradient-scrim`은 `app/globals.css`에 있다(`bg-[image:var(--gradient-scrim)]`). 브랜드 면도 자주 쓰면 `--gradient-brand` 같은 역할 이름으로 정의해 재사용한다.

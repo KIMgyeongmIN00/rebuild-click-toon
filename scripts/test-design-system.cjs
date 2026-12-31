@@ -142,6 +142,21 @@ test("white text stays readable on the scrim over a white picture", () => {
   assert.ok(stops.every((stop, index) => index === 0 || stop >= stops[index - 1]), "darker towards the bottom");
 });
 
+test("the always visible card buttons are readable over a white picture", () => {
+  const feed = read("components/home/composition-feed.tsx");
+  assert.match(feed, /bg-\[image:var\(--gradient-scrim-foot\)\]/);
+  assert.doesNotMatch(feed.match(/const MAKE_BUTTON = "([^"]+)"/)[1], /opacity-0|group-hover/, "no hover needed");
+  const css = read("app/globals.css");
+  const foot = css.match(/--gradient-scrim-foot:\s*linear-gradient\(([\s\S]*?)\);/)[1];
+  const stops = [...foot.matchAll(/var\(--foreground\)\s+(\d+)%/g)].map(([, percent]) => Number(percent) / 100);
+  assert.equal(stops.length, 2);
+  const tokens = rootTokens(css);
+  for (const stop of stops) {
+    const ratio = contrast(hexToRgb(tokens["--accent-fg"]), over(hexToRgb(tokens["--foreground"]), stop, [255, 255, 255]));
+    assert.ok(ratio >= 4.5, `${stop}: ${ratio.toFixed(2)}:1`);
+  }
+});
+
 test("the example badge keeps its contrast on a white picture", () => {
   const feed = read("components/home/composition-feed.tsx");
   const badge = feed.match(/bg-\[var\(--foreground\)\]\/(\d+) px-2 py-1 text-\[10px\] text-\[var\(--accent-fg\)\]">\{t\("운영 예시"\)\}/);

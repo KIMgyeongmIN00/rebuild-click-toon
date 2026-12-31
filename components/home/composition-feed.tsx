@@ -403,13 +403,18 @@ function PictureAction({ card, onOpen, children }: { card: Card; onOpen: () => v
     : <Link href={card.href} aria-label={t("{0} 작업실에서 열기", card.title)} className="block h-full w-full">{children}</Link>;
 }
 
-const MAKE_BUTTON = "absolute right-2 top-2 h-7 gap-1 px-2 shadow transition focus-visible:opacity-100 sm:h-8 sm:px-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100";
-const MakeLabel = () => { const t = useT(); return (<><Repeat2 size={12} aria-hidden="true" /><span className="[@media(hover:none)]:hidden">{t("이 구도로 만들기")}</span><span className="[@media(hover:hover)]:hidden">{t("이 구도로")}</span></>); };
+const MAKE_BUTTON = "ml-auto flex h-10 min-w-0 items-center gap-1.5 px-1 text-xs font-semibold text-[var(--on-dark)] hover:underline sm:text-sm";
+/** Two columns on a phone have no room for the whole English label, and below 375px for none. */
+const MakeLabel = () => {
+  const t = useT();
+  const [whole, short] = t.locale === "en" ? ["max-sm:hidden", "sm:hidden"] : ["max-[374px]:hidden", "min-[375px]:hidden"];
+  return <><Repeat2 size={16} aria-hidden="true" className="shrink-0" /><span className={`truncate ${whole}`}>{t("이 구도로 만들기")}</span><span className={short}>{t("이 구도로")}</span></>;
+};
 
 /** How often others made their own picture from this one. */
 function Followers({ count }: { count: number }) {
   const t = useT();
-  return <span title={t("이 구도로 만든 횟수")} aria-label={t("이 구도로 만든 횟수 {0}", count)} className="ml-auto flex shrink-0 items-center gap-1 tabular-nums"><Repeat2 size={12} aria-hidden="true" />{count}</span>;
+  return <span title={t("이 구도로 만든 횟수")} aria-label={t("이 구도로 만든 횟수 {0}", count)} className="shrink-0 text-[11px] font-normal tabular-nums text-[var(--muted)]">{t("이 구도로 {0}", count)}</span>;
 }
 
 function FeedCard({ card, uses, eager, onOpen, onMake, onLike }: { card: Card; uses: number; eager: boolean; onOpen: () => void; onMake: () => void; onLike: (item: FeedItem) => void }) {
@@ -439,7 +444,7 @@ function FeedCard({ card, uses, eager, onOpen, onMake, onLike }: { card: Card; u
         {card.kind === "example" && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--foreground)]/80 px-2 py-1 text-[10px] text-[var(--accent-fg)]">{t("운영 예시")}</span>}
         {pose && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">{t("자세")}</span>}
         {card.kind === "preset" && <span className="pointer-events-none absolute left-2 top-2 rounded bg-[var(--background)]/90 px-2 py-1 text-[10px] text-[var(--muted)]">{t("기본 구도")}</span>}
-        {/* Hover layer: darker towards the bottom, the eye in the middle, counts at the bottom. */}
+        {/* Hover layer: the eye in the middle. */}
         <div className="pointer-events-none absolute inset-0 bg-[image:var(--gradient-scrim)] opacity-0 transition group-hover:opacity-100" />
         {card.target && <>
         <Button variant="plain" type="button" onClick={onOpen} aria-label={t("디렉팅 보기")} title={pose ? t("원작자 정보 보기") : t("디렉팅 보기")}
@@ -448,31 +453,30 @@ function FeedCard({ card, uses, eager, onOpen, onMake, onLike }: { card: Card; u
         </Button>
         <span role="tooltip" className="pointer-events-none absolute left-1/2 top-[calc(50%+24px)] hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--foreground)] px-2 py-1 text-[11px] text-[var(--on-dark)] peer-hover:block">{pose ? t("원작자 정보 보기") : t("디렉팅 보기")}</span>
         </>}
-        {/* A work with drawing settings opens the window; a pose alone opens the workshop. */}
-        {card.kind === "result" || card.kind === "example"
-          ? <Button size="sm" type="button" onClick={onMake} title={t("같은 자세로 내 그림 만들기")} aria-label={t("{0} 구도로 만들기", card.title)} className={MAKE_BUTTON}><MakeLabel /></Button>
-          : <ButtonLink size="sm" href={card.href} title={t("같은 자세로 내 그림 만들기")} aria-label={t("{0} 구도로 만들기", card.title)} className={MAKE_BUTTON}><MakeLabel /></ButtonLink>}
-        <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 text-[11px] text-[var(--on-dark)] opacity-0 transition group-hover:opacity-100">
+        {/* Always there, also without hovering: likes on the left, the next step on the right. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end gap-2 bg-[image:var(--gradient-scrim-foot)] px-2 text-xs text-[var(--on-dark)]">
           {item && (
             <Button variant="plain" type="button" onClick={() => onLike(item)} disabled={item.mine} aria-pressed={item.liked} aria-label={t("좋아요 {0}개", item.likes)}
-              className={`flex items-center gap-1 disabled:opacity-70 ${item.liked ? "text-[var(--like)]" : "hover:text-[var(--like)]"}`}>
-              <Heart size={13} fill={item.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.likes}
+              className={`pointer-events-auto flex h-10 shrink-0 items-center gap-1 px-1 tabular-nums ${item.liked ? "text-[var(--like)]" : "hover:text-[var(--like)]"}`}>
+              <Heart size={16} fill={item.liked ? "currentColor" : "none"} aria-hidden="true" /> {item.likes}
             </Button>
           )}
+          {/* A work with drawing settings opens the window; a pose alone opens the workshop. */}
+          {card.kind === "result" || card.kind === "example"
+            ? <Button variant="plain" type="button" onClick={onMake} title={t("같은 자세로 내 그림 만들기")} aria-label={t("{0} 구도로 만들기", card.title)} className={`pointer-events-auto ${MAKE_BUTTON}`}><MakeLabel /></Button>
+            : <Link href={card.href} title={t("같은 자세로 내 그림 만들기")} aria-label={t("{0} 구도로 만들기", card.title)} className={`pointer-events-auto ${MAKE_BUTTON}`}><MakeLabel /></Link>}
         </div>
       </div>
       <div className="space-y-1 overflow-hidden p-3" style={{ height: CARD_CAPTION_HEIGHT }}>
-        <p className={`truncate font-semibold leading-5 ${pose ? "text-xs" : "text-sm"}`}>{card.title}</p>
+        <p className={`flex items-baseline justify-between gap-2 font-semibold leading-5 ${pose ? "text-xs" : "text-sm"}`}><span className="min-w-0 truncate">{card.title}</span><Followers count={uses} /></p>
         {card.author ? (
           <p className="flex h-4 min-w-0 items-center gap-1 text-[11px] leading-4 text-[var(--muted)]">
             <AuthorLink author={card.author.value} fallback={card.author.fallback} className="max-w-[60%] shrink-0" />
             <span aria-hidden="true">·</span><span className="truncate">{t(card.byline)}</span>
-            <Followers count={uses} />
           </p>
         ) : (
           <p className="flex h-4 min-w-0 items-center gap-1 text-[11px] leading-4 text-[var(--muted)]">
             <span className="h-4 w-4 shrink-0 rounded-full bg-[var(--surface-2)]" aria-hidden="true" /><span className="truncate">{t(card.byline)}</span>
-            <Followers count={uses} />
           </p>
         )}
         {(card.variants.length > 0 || card.tags.length > 0) && (

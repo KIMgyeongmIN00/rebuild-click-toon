@@ -122,7 +122,12 @@ async function signup(browser, viewport) {
 async function home(browser, viewport) {
   const { page, errors, context } = await open(browser, viewport, "/");
   const badge = page.getByText("운영 예시", { exact: true }).first();
-  await badge.waitFor({ timeout: 60000 });
+  // Operator examples close the list, after every page of shared works.
+  for (let i = 0; i < 60 && !await badge.isVisible(); i += 1) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(1000);
+  }
+  await badge.waitFor({ timeout: 5000 });
   const card = badge.locator("xpath=ancestor::li[1]");
   const scrim = card.locator("div.pointer-events-none.absolute.inset-0").first();
   const seen = {

@@ -39,6 +39,13 @@
     color-mix(in srgb, var(--foreground) 25%, transparent) 50%,
     color-mix(in srgb, var(--foreground) 80%, transparent)
   );
+  /* The strip under a feed card's buttons: even behind the 40px row, then fading out. */
+  --gradient-scrim-foot: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--foreground) 80%, transparent),
+    color-mix(in srgb, var(--foreground) 75%, transparent) 32px,
+    transparent
+  );
 }
 
 @theme inline {
