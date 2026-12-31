@@ -8,6 +8,7 @@ import { toCreatorWork, type CreatorWork } from "@/lib/feed/creator";
 import type { FeedDetail, FeedItem, ResultFeedItem, ResultSettings } from "@/lib/feed/types";
 import { PAINT_STYLES, TONES } from "@/lib/pose/paint-styles";
 import { logFailure } from "@/lib/server/log";
+import { workCast } from "@/lib/server/shared-characters";
 import { isMissingTitleColumn } from "@/lib/generation/title";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -130,15 +131,16 @@ export async function feedDetail(id: string, viewer: string | null): Promise<Fee
   const result = await sb.from("generations").select(PUBLIC_RESULT_COLUMNS).eq("id", id).neq("visibility", "private").eq("status", "done").maybeSingle();
   if (result.data?.result_path) {
     const row = result.data as ResultRow & { extra_prompt: string | null };
-    const [likes, liked, uses] = await Promise.all([
+    const [likes, liked, uses, characters] = await Promise.all([
       sb.from("generation_likes").select("user_id", { head: true, count: "exact" }).eq("generation_id", id),
       viewer ? sb.from("generation_likes").select("user_id", { head: true, count: "exact" }).eq("generation_id", id).eq("user_id", viewer) : null,
       sb.from("composition_uses").select("id", { head: true, count: "exact" }).eq("composition_key", `result:${id}`).gt("created_at", since),
+      workCast(sb, id, row.owner, viewer),
     ]);
     const title = (await publicTitles([id])).get(id) ?? null;
     const [item] = await withAuthors([await toResultItem({ ...row, title }, { likes: likes.count ?? 0, liked: !!liked?.count, uses: uses.count ?? 0, mine: viewer === row.owner })], [row.owner]);
     const promptHidden = row.visibility !== "with_image";
-    return { ...item, extraPrompt: promptHidden ? null : (row.extra_prompt?.trim() || null), promptHidden };
+    return { ...item, extraPrompt: promptHidden ? null : (row.extra_prompt?.trim() || null), promptHidden, characters };
   }
   const pose = await sb.from("saved_poses").select("id,owner,name,scope,data,tags,collection_id,thumb_path,visibility,result_generation_id,created_at,description")
     .eq("id", id).is("deleted_at", null).neq("visibility", "private").maybeSingle();

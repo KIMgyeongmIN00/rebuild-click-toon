@@ -13,12 +13,13 @@ import { DISTORTIONS } from "@/lib/distortion";
 import { PAINT_STYLES, TONES } from "@/lib/pose/paint-styles";
 import { EXAMPLE_PICTURES, exampleImage, type ExamplePicture } from "@/lib/home/example-feed";
 import { feedDetailQuery } from "@/lib/data/queries";
-import type { FeedDetail, ResultSettings } from "@/lib/feed/types";
+import type { CastCharacter, FeedDetail, ResultSettings } from "@/lib/feed/types";
 import type { SilhouetteFigure } from "@/lib/pose/pose-silhouette";
 import type { Figure } from "@/types/pose";
 import { AuthorLink } from "@/components/profile/creator-avatar";
 import { workTitle, type PublicAuthor } from "@/lib/feed/creator";
 import { compositionInfo } from "./composition-info";
+import { WorkCast } from "@/components/characters/work-cast";
 import { MakeFromWork } from "./make-from-work";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ExtraPrompt } from "@/components/extra-prompt";
@@ -60,6 +61,8 @@ type View = {
   /** Result and example: the 디렉팅 panel. Pose: the 원작자 정보 panel. */
   directing: { settings: ResultSettings | null; prompt: string | null; promptHidden: boolean } | null;
   author: { creator: { value: PublicAuthor | null; fallback: string }; tags: string[]; scope: string; description: string | null } | null;
+  /** Shared characters in the work, and the makers of the ones that are not its author's. */
+  characters: CastCharacter[];
   fullHref: string | null;
   compositionHref: string;
 };
@@ -73,7 +76,7 @@ function exampleView(t: Translate, picture: ExamplePicture): View | null {
     title: t(picture.title), byline: t(`${picture.cast.join(" · ")} · ${PAINT_STYLES[picture.style].label}`), creator: null, badge: t("운영 예시"),
     image: exampleImage(picture), ratio: picture.ratio, figures: info.figures, createdAt: null,
     directing: { settings: { style: picture.style, aspect: null, light: null, distortion: null, renderMode: null }, prompt: null, promptHidden: false },
-    author: null,
+    author: null, characters: [],
     fullHref: `${info.href}&style=${picture.style}`, compositionHref: info.href,
   };
 }
@@ -87,7 +90,7 @@ function itemView(t: Translate, item: FeedDetail): View {
       title: resultTitle(t, item.settings, item.figures.length, item.title), byline: fallback, creator, badge: null,
       image: item.image, ratio: null, figures: silhouetteOf(item.figures), createdAt: item.createdAt,
       directing: { settings: item.settings, prompt: item.extraPrompt, promptHidden: item.promptHidden },
-      author: null,
+      author: null, characters: item.characters ?? [],
       fullHref: `/workshop?from=${item.id}&mode=full`, compositionHref: `/workshop?from=${item.id}&mode=composition`,
     };
   }
@@ -97,7 +100,7 @@ function itemView(t: Translate, item: FeedDetail): View {
     image: item.resultUrl ?? item.thumbUrl ?? null, ratio: null, figures, createdAt: item.createdAt,
     directing: null,
     author: { creator, tags: item.tags, scope: SCOPE_LABELS[item.scope] ?? item.scope, description: item.description },
-    fullHref: null, compositionHref: `/workshop?saved=${item.id}`,
+    characters: [], fullHref: null, compositionHref: `/workshop?saved=${item.id}`,
   };
 }
 
@@ -277,6 +280,7 @@ export function FeedDetailView({ target, variant, onClose, onPrev, onNext }: Fee
           ) : view && (
             <div className="flex flex-col gap-5 p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
               {view.directing && <DirectingPanel key={detailPath(target)} directing={view.directing} />}
+              {view.characters.length > 0 && <WorkCast characters={view.characters} returnPath={detailPath(target)} />}
               {view.author && <AuthorPanel author={view.author} />}
             </div>
           )}

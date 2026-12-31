@@ -49,7 +49,7 @@ function Setting({ label, children }: { label: string; children: React.ReactNode
 
 /**
  * "이 구도로 만들기" (개선 6): what is brought from the work, my character in it, and one button that
- * makes the picture. Only my own characters can be used; the work's character is never copied.
+ * makes the picture. Characters I made or saved can be used; the work's own character is only there once I saved it.
  * `work` null: still loading. A sheet from the bottom on phones, centred on wide screens.
  */
 export function MakeFromWork({ work, missing, onClose }: { work: SourceWork | null; missing: boolean; onClose: () => void }) {
@@ -124,6 +124,7 @@ export function MakeFromWork({ work, missing, onClose }: { work: SourceWork | nu
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-[var(--muted)]">{t(label)}</p>
                       <p className="truncate text-sm font-semibold">{character?.name ?? (characters ? t("아직 캐릭터가 없어요") : t("불러오는 중…"))}</p>
+                      {character?.shared && <p className="truncate text-xs text-[var(--muted)]">{t("원작 {0}", character.shared.maker?.name ?? t("클릭툰 작가"))}</p>}
                     </div>
                     {characters && characters.length > 1 && (
                       <Button variant="outline" size="sm" type="button" aria-expanded={choosing === index} aria-label={t("{0} 바꾸기", t(label))} onClick={() => setChoosing(choosing === index ? null : index)} className="min-h-10 shrink-0">{t("바꾸기")}</Button>

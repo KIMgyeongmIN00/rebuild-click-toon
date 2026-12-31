@@ -44,7 +44,15 @@ export type ResultFeedItem = Counts & {
 
 export type FeedItem = PoseFeedItem | ResultFeedItem;
 
+/**
+ * A character in a public work, when it is shared or was made by someone other than the work's author.
+ * "closed": no longer shared, so only its maker is named.
+ */
+export type CastCharacter =
+  | { state: "mine" | "saved" | "open"; id: string; name: string; image: string; maker: PublicAuthor | null }
+  | { state: "closed"; maker: PublicAuthor | null };
+
 /** The detail window's data. Results add the extra instruction unless the author hid it. */
 export type FeedDetail =
   | (PoseFeedItem & { description: string | null })
-  | (ResultFeedItem & { extraPrompt: string | null; promptHidden: boolean });
+  | (ResultFeedItem & { extraPrompt: string | null; promptHidden: boolean; characters: CastCharacter[] });

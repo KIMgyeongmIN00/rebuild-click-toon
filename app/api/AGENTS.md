@@ -15,6 +15,7 @@
 | 라우트 | 하는 일 |
 | --- | --- |
 | `characters/`, `characters/[id]`, `characters/[id]/adopt-concept`, `characters/from-concept`, `characters/[id]/views` | 캐릭터 CRUD(`soft_delete_character`), 캐릭터 그림 채택·생성(`mode`: create·views, 생성 규칙은 `generate/AGENTS.md`), 확인한 옆·뒤 그림 붙이기 |
+| `characters/[id]/sharing`, `characters/[id]/save` | 공유 켜기·끄기(`PUT`, 켤 때 `rights: true` 필수, 만든 회원만), 남의 공유 캐릭터 담기·빼기(`POST`·`DELETE`). `GET characters`는 내 것 뒤에 담은 것을, `GET characters/[id]`는 공유 중이면 남의 것도 `shared`를 붙여 돌려준다 |
 | `generations/` (`[id]`, `retry`, `visibility`, `title`, `like`, `thumb`, `scene`, `feedback`) | 생성 기록(목록은 24개씩 `?before=`, `thumb_url`+`result_url`), 작업실에서 이어하기용 장면 읽기(`GET [id]/scene`, 본인·완료 기록만, 읽기 전용, 남의 기록은 404), 품질 재시도(`enqueue_quality_retry`), 공개 전환, 내 작품 제목(`PATCH [id]/title`, 본인·완료 기록만, 빈 값은 삭제. `title`은 본인 응답과, 공개 결과에 한해 피드·상세·인기 응답의 `title`로 나간다. 비공개 결과의 제목은 공개 응답에 넣지 않는다), 좋아요, 목록 썸네일 저장(`PUT [id]/thumb`, 브라우저가 만든 WebP), 결과 평가(`GET`/`PUT [id]/feedback`, 본인의 완료된 포즈 결과만, 컨셉·시연은 `available: false`, 남의 기록은 404. 바디는 `rating`만 받고 검색 사용 여부는 서버 기록 — `lib/server/result-feedback.ts`, 0021) |
 | `quota/`, `wallet/`, `wallet/ledger`, `usage/history`, `hourly-usage/` | 잔액·크레딧 내역·사용 내역·시간당 사용량(`credit_status`, `hourly_usage_status`) |
 | `survey/` | 서비스 만족도 조사(0035). `POST` 지금 물어볼지(판단은 DB), `PUT` 응답 저장, `DELETE` 나중에. 만든 그림 수와 가입 일수는 DB가 센다 |
@@ -22,7 +23,7 @@
 | `policy/` | 비회원 화면의 무료 생성 횟수·회복 시간(`public_service_policy`, 0031). 표시용이다 |
 | `saved-poses/` (`import`, `[id]`, `public`, `like`) | 자세 저장·가져오기·공개·좋아요(입력 검증 `lib/server/saved-poses.ts`) |
 | `feed/`, `feed/[id]`, `compositions/*`, `collections/` | 공개 피드(`feed_items_v2`, `?sort=latest\|popular&period=week\|month\|all&genre=`, 한 페이지 20개: 최신은 `before` 시간 커서, 인기는 `offset`, 최대 200개 — `lib/feed/pagination.ts`. 0034 전에는 `feed_items`로 답하고 `filters: false`; DB 오류는 502), 인기 포즈(좋아요 순 `popular_by_likes`, 0011. 2026-12-26부터 부르는 화면이 없고 추후 사용을 위해 유지), 모음 |
-| `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`, `avatar/<공개 id>-<사진 버전>`). 매 요청마다 현재 공개 여부를 먼저 확인한다. 다른 작품을 연결한 자세는 작품 소유자도 일치해야 한다. Worker 내부에 R2 200 사본만 3,600초 보관한다. 브라우저 200·304는 `private, max-age=300, must-revalidate`, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
+| `public-images/[kind]/[id]` | 공개 그림(`saved/<자세 id>` 썸네일, `result/<생성 id>`, `avatar/<공개 id>-<사진 버전>`, 공유 중인 캐릭터 `character/<캐릭터 id>-<그림 버전>`). 매 요청마다 현재 공개 여부를 먼저 확인한다. 다른 작품을 연결한 자세는 작품 소유자도 일치해야 한다. Worker 내부에 R2 200 사본만 3,600초 보관한다. 브라우저 200·304는 `private, max-age=300, must-revalidate`, 404는 `private, no-store`. 이유·승인 항목은 `docs/rebuild/features/feed/2026-12-06-public-image-cdn-cache.md`. 비공개·삭제·미완료·모르는 id는 404. 서명 URL로 리다이렉트하지 않는다(경로 노출) |
 | `private-images/[id]` | 인증된 본인만 매핑 UUID로 캐릭터 참조·저장 자세 썸네일·생성 결과를 조회. 0016 `private_image_source`에서 현재 소유권과 파일 연결을 검증한 뒤 스트리밍(`private, no-store`) |
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
 | `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 논리 경로 `avatars/<public_id>/`를 유지하고 R2에 저장. 실제 교체한 객체만 DB 경로 비교 뒤 삭제) |

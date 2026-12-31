@@ -4,6 +4,7 @@ import {
   serverSupabase,
 } from "@/lib/supabase/server";
 import { imageUrl, imageUrls } from "@/lib/storage/images";
+import { openCharacter } from "@/lib/server/shared-characters";
 import { conceptFileName, settleDrafts } from "@/lib/server/character-drafts";
 import { conceptJobOf, isPendingRef } from "@/lib/characters/concept-job";
 import { resultImages } from "@/lib/server/result-images";
@@ -14,6 +15,18 @@ import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** 이 캐릭터가 "등장한" 내 생성물 전부. generations.character_id는 대표 캐릭터일 뿐이므로 조인 테이블을 경유해야 조연으로 참여한 장면도 나온다. */
+async function myPictures(sb: ReturnType<typeof serverSupabase>, owner: string, characterId: string) {
+  const links = await sb.from("generation_characters").select("generation_id").eq("character_id", characterId).eq("owner", owner);
+  if (links.error) throw links.error;
+  const ids = (links.data ?? []).map((link) => link.generation_id as string);
+  if (!ids.length) return [];
+  const found = await sb.from("generations").select("*").in("id", ids).eq("owner", owner).order("created_at", { ascending: false });
+  if (found.error) throw found.error;
+  const images = await resultImages(found.data ?? []);
+  return (found.data ?? []).map((g) => ({ ...g, result_url: images.get(g.id)?.url ?? null, thumb_url: images.get(g.id)?.thumb ?? null }));
+}
 
 export async function GET(
   _req: NextRequest,
@@ -33,8 +46,12 @@ export async function GET(
       .is("deleted_at", null)
       .maybeSingle();
     if (charRes.error) throw charRes.error;
-    if (!charRes.data)
-      return NextResponse.json({ error: "not found" }, { status: 404 });
+    if (!charRes.data) {
+      // Another member's: open while its maker shares it. The works are still only mine.
+      const open = await openCharacter(sb, user.id, id);
+      if (!open) return NextResponse.json({ error: "not found" }, { status: 404 });
+      return NextResponse.json({ character: open, generations: (await myPictures(sb, user.id, id)).filter((g) => g.kind !== "concept"), drawings: [] });
+    }
 
     const [row] = await settleDrafts(sb, user.id, [charRes.data]);
     if (!row) return NextResponse.json({ error: "not found" }, { status: 404 });
@@ -57,36 +74,11 @@ export async function GET(
       back_url: viewUrls.get(viewPath("back") ?? "") ?? null,
     };
 
-    // 이 캐릭터가 "등장한" 모든 생성물. generations.character_id는 대표 캐릭터일
-    // 뿐이므로 조인 테이블을 경유해야 조연으로 참여한 장면도 갤러리에 뜬다.
-    const gcRes = await sb
-      .from("generation_characters")
-      .select("generation_id")
-      .eq("character_id", id);
-    if (gcRes.error) throw gcRes.error;
-    const genIds = (gcRes.data ?? []).map((r) => r.generation_id as string);
-
-    let generations: Record<string, unknown>[] = [];
+    const all = await myPictures(sb, user.id, id);
+    const generations = all.filter((g) => g.kind !== "concept");
     // Pictures of the character itself are not works. Listed apart, and only the ones the character does not already show.
-    let drawings: Record<string, unknown>[] = [];
-    if (genIds.length) {
-      const genRes = await sb
-        .from("generations")
-        .select("*")
-        .in("id", genIds)
-        .eq("owner", user.id)
-        .order("created_at", { ascending: false });
-      if (genRes.error) throw genRes.error;
-      const images = await resultImages(genRes.data ?? []);
-      const all = (genRes.data ?? []).map((g) => ({
-        ...g,
-        result_url: images.get(g.id)?.url ?? null,
-        thumb_url: images.get(g.id)?.thumb ?? null,
-      }));
-      generations = all.filter((g) => g.kind !== "concept");
-      drawings = all.filter((g) => g.kind === "concept" && g.status === "done" && conceptJobOf(g.pose)?.mode !== "views"
-        && !row.ref_path.includes(`/${conceptFileName(g.id)}`));
-    }
+    const drawings = all.filter((g) => g.kind === "concept" && g.status === "done" && conceptJobOf(g.pose)?.mode !== "views"
+      && !row.ref_path.includes(`/${conceptFileName(g.id)}`));
 
     return NextResponse.json({ character, generations, drawings });
   } catch (e) {

@@ -490,6 +490,8 @@ const ROUTES = {
   "admin/policy": ["admin", "POST"],
   "characters/[id]/adopt-concept": ["session", "POST"],
   "characters/[id]/views": ["session", "POST"],
+  "characters/[id]/sharing": ["session", "PUT"],
+  "characters/[id]/save": ["session", "POST,DELETE"],
   "characters/[id]": ["session", "GET,PATCH,DELETE"],
   "characters/from-concept": ["session", "POST"],
   "characters": ["session", "GET,POST"],

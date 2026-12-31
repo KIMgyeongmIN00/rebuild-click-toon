@@ -10,7 +10,7 @@ import { EXAMPLE_CHARACTERS, type ExampleCharacter } from "@/lib/characters/exam
 import { Button } from "@/components/ui/button";
 import { ChoiceButton } from "@/components/ui/choice-button";
 
-/** 캐릭터 tab: the scene's figure slots, then a grid of the user's characters. */
+/** 캐릭터 tab: the scene's figure slots, then the user's characters and the ones saved from other members. */
 export function CharacterTab({ figures, characters, loading, selectedFigureId, onSelectFigure, onAddFigure, onRemoveFigure, onAssignCharacter, onUseExample, creatingExample }: {
   figures: Figure[];
   characters: CharacterWithUrls[];
@@ -28,6 +28,26 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
   const t = useT();
   const targetIndex = Math.max(0, figures.findIndex((figure) => figure.id === selectedFigureId));
   const target = figures[targetIndex];
+  const mine = characters.filter((character) => !character.shared);
+  const saved = characters.filter((character) => character.shared);
+  const card = (character: CharacterWithUrls) => {
+    const assignedTo = figures.findIndex((figure) => figure.characterId === character.id);
+    return (
+      <li key={character.id}>
+        <ChoiceButton look="card" selected={target?.characterId === character.id} type="button" disabled={!target} onClick={() => target && onAssignCharacter(target.id, character.id)}
+          aria-pressed={target?.characterId === character.id}
+          className="group relative flex w-full flex-col items-center gap-1 p-2">
+          <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL */}
+            {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-full w-full object-cover" />}
+          </span>
+          <span className="w-full truncate text-center text-[11px]">{character.name}</span>
+          {character.shared && <span className="w-full truncate text-center text-[10px] text-[var(--muted)]">{t("원작 {0}", character.shared.maker?.name ?? t("클릭툰 작가"))}</span>}
+          {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">{t("피규어 {0}", assignedTo + 1)}</span>}
+        </ChoiceButton>
+      </li>
+    );
+  };
   return (
     <div className="space-y-5">
       <section aria-label={t("장면 속 인물")} className="space-y-2">
@@ -66,23 +86,7 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
           </div>
         ) : (
           <ul className="grid grid-cols-3 gap-2 @md:grid-cols-4">
-            {characters.map((character) => {
-              const assignedTo = figures.findIndex((figure) => figure.characterId === character.id);
-              return (
-                <li key={character.id}>
-                  <ChoiceButton look="card" selected={target?.characterId === character.id} type="button" disabled={!target} onClick={() => target && onAssignCharacter(target.id, character.id)}
-                    aria-pressed={target?.characterId === character.id}
-                    className="group relative flex w-full flex-col items-center gap-1 p-2">
-                    <span className="aspect-square w-full overflow-hidden rounded-lg bg-[var(--surface-2)]">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- signed thumbnail URL */}
-                      {(character.thumb_url || character.ref_url) && <img src={character.thumb_url ?? character.ref_url ?? undefined} alt="" className="h-full w-full object-cover" />}
-                    </span>
-                    <span className="w-full truncate text-center text-[11px]">{character.name}</span>
-                    {assignedTo >= 0 && <span className="absolute left-1 top-1 rounded bg-[var(--accent)] px-2 text-[9px] font-medium text-[var(--accent-fg)]">{t("피규어 {0}", assignedTo + 1)}</span>}
-                  </ChoiceButton>
-                </li>
-              );
-            })}
+            {mine.map(card)}
             <li>
               <Link href="/characters/new" className="flex aspect-[1/1.2] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--border)] text-[11px] text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
                 <Plus size={18} aria-hidden="true" /> {t("캐릭터 등록")}
@@ -91,6 +95,12 @@ export function CharacterTab({ figures, characters, loading, selectedFigureId, o
           </ul>
         )}
       </section>
+      {saved.length > 0 && (
+        <section aria-label={t("담은 캐릭터")} className="@container space-y-2">
+          <h2 className="text-sm font-semibold">{t("담은 캐릭터")}</h2>
+          <ul className="grid grid-cols-3 gap-2 @md:grid-cols-4">{saved.map(card)}</ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -116,7 +116,8 @@
 | [usage-history-api](../../../scripts/test-usage-history-api.cjs) | API+대역 | `user.id`, `(reason, ref)` | 생성과 사진 분석을 섞은 시간순 목록 비교 | 3 |
 | [work-genre](../../../scripts/test-work-genre.cjs) | API+대역 | `generations.genre`, `generation_follows` | 공개할 때 장르 채우기·작가 선택, 따라 만들기 기록, 캐릭터 그림 공개 거절, 0034 적용 전 비교 | 5 |
 | [service-survey](../../../scripts/test-service-survey.cjs) | API+대역 | `service_surveys` | 비회원, 잘못된 값, 하루 한도, 0035 적용 전 비교 | 4 |
-| [shared-characters](../../../scripts/test-shared-characters.cjs) | 대역, 소스 검사 | `characters.visibility`, `character_saves` | 내 것이 아닌 ID만 조회, 0038 적용 전, 결과를 만든 회원 폴더에 저장 | 3 |
+| [shared-characters](../../../scripts/test-shared-characters.cjs) | 대역, 소스 검사 | `characters.visibility`, `character_saves` | 내 것이 아닌 ID만 조회, 0038 적용 전, 결과를 만든 회원 폴더에 저장, 공개 작품의 등장 캐릭터와 원작자, 소유자·경로 비노출 | 6 |
+| [character-sharing-ui](../../../scripts/test-character-sharing-ui.cjs) | 브라우저, 가짜 응답 | 캐릭터 상세·모음, 작업실, 작품 상세 창 | 직접 체크해야 공유, 담기·빼기, 작업실 배정, 원작자 표시, 1280px와 390px | 1 |
 | [drawing-styles](../../../scripts/test-drawing-styles.cjs) | API+대역 | `drawing_styles` | 잘못된 입력, 파일 되돌리기, 다른 탭의 변경, 0036 적용 전, 프롬프트와 이미지 순서, 공개 정보 | 8 |
 | [i18n](../../../scripts/test-i18n.cjs) | 단위 | `lib/i18n` | 언어 고르기, 문장 찾기, en·ja 누락과 자리표시(약관·정책·결제 포함), 크레딧 단가 문장, 토스트 | 7 |
 

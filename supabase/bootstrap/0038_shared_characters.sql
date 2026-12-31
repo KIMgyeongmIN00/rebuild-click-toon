@@ -1,6 +1,6 @@
 -- Characters stand on their own: `owner` is the member who made one, and other members may use it
--- while its maker shares it. Everything starts private and no route shares yet, so applying this
--- changes nothing members see.
+-- while its maker shares it. Everything starts private, so applying this alone changes nothing
+-- members see.
 --   * Using a character = its maker, or a member who saved it while it is shared.
 --   * Editing, deleting, sharing and drawing its pictures stay with the maker.
 --   * When the maker stops sharing, deletes it or leaves, it cannot be used for new pictures.
@@ -15,6 +15,8 @@ begin
 end $guard$;
 
 alter table public.characters add column visibility text not null default 'private' check (visibility in ('private', 'shared'));
+-- When the maker last confirmed the right to share it.
+alter table public.characters add column share_confirmed_at timestamptz;
 -- Empty only for a character whose maker left while others' works refer to it.
 alter table public.characters alter column owner drop not null;
 alter table public.characters add column former_user_id uuid;
@@ -65,7 +67,8 @@ begin
   -- A path ending in /pending has no picture yet (lib/characters/concept-job.ts).
   if p_visibility = 'shared' and exists (select 1 from public.characters
       where id = p_character_id and owner = p_owner and ref_path like '%/pending') then raise exception 'CHARACTER_NOT_READY'; end if;
-  update public.characters set visibility = p_visibility, updated_at = pg_catalog.now()
+  update public.characters set visibility = p_visibility, updated_at = pg_catalog.now(),
+      share_confirmed_at = case when p_visibility = 'shared' then pg_catalog.now() else share_confirmed_at end
     where id = p_character_id and owner = p_owner and deleted_at is null;
   return found;
 end $$;

@@ -6,7 +6,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/ui/toast";
 import { FRIENDLY, FriendlyError, friendlyMessage } from "@/lib/ui/friendly-error";
-import { Edit3, Trash2, Wand2 } from "lucide-react";
+import { Edit3, Minus, Plus, Trash2, Wand2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ResultThumb } from "@/components/result-thumb";
@@ -14,6 +14,9 @@ import {
   CharacterFormFields,
   CharacterFormValue,
 } from "@/components/characters/character-form";
+import { AuthorLink } from "@/components/profile/creator-avatar";
+import { SharePanel } from "@/components/characters/share-panel";
+import { useSaveCharacter } from "@/components/characters/use-save-character";
 import { CharacterWithUrls, GenerationWithUrl } from "@/types/character";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -35,6 +38,8 @@ export default function CharacterDetailPage({
   // One delete per press, from the question to the response.
   const deleting = useRef(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const { save: keep, busy: keeping } = useSaveCharacter();
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -46,7 +51,7 @@ export default function CharacterDetailPage({
         setGenerations(json.generations ?? []);
         setDrawings(json.drawings ?? []);
       } catch (e) {
-        toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
+        setFailed(friendlyMessage(e, FRIENDLY.charactersLoad));
       }
     })();
   }, [id]);
@@ -108,12 +113,28 @@ export default function CharacterDetailPage({
     }
   }
 
+  if (failed) {
+    return (
+      <main className="mx-auto w-full max-w-5xl px-6 py-8">
+        <EmptyState action={failed === FRIENDLY.login
+          ? <ButtonLink href={`/login?next=${encodeURIComponent(`/characters/${id}`)}`}>{t("로그인")}</ButtonLink>
+          : <ButtonLink href="/characters" variant="outline">{t("캐릭터 보관함")}</ButtonLink>}>{t(failed)}</EmptyState>
+      </main>
+    );
+  }
+
   if (!character) {
     return (
       <main className="mx-auto w-full max-w-5xl px-6 py-8">
         <div className="animate-pulse text-sm text-[var(--muted)]">{t("불러오는 중…")}</div>
       </main>
     );
+  }
+
+  const shared = character.shared;
+  async function toggleSaved() {
+    if (!shared) return;
+    if (await keep(id, !shared.saved)) setCharacter((c) => c?.shared ? { ...c, shared: { ...c.shared, saved: !shared.saved } } : c);
   }
 
   return (
@@ -124,17 +145,21 @@ export default function CharacterDetailPage({
           <p className="text-sm text-[var(--muted)]">
             {character.meta.mainConcept}
           </p>
+          {shared && <p className="mt-1 flex items-center gap-1 text-xs text-[var(--muted)]"><span>{t("원작")}</span><AuthorLink author={shared.maker} fallback="클릭툰 작가" /></p>}
         </div>
         <div className="flex items-center gap-2">
-          {!character.pending && <ButtonLink href={`/workshop?character=${character.id}`}>
+          {!character.pending && (!shared || shared.saved) && <ButtonLink href={`/workshop?character=${character.id}`}>
               <Wand2 /> {t("포즈 생성")}
             </ButtonLink>}
-          <Button variant="outline" onClick={startEdit}>
+          {shared && <Button variant={shared.saved ? "outline" : "default"} disabled={keeping} onClick={() => void toggleSaved()}>
+            {shared.saved ? <><Minus /> {t("담은 캐릭터에서 빼기")}</> : <><Plus /> {t("캐릭터 담기")}</>}
+          </Button>}
+          {!shared && <><Button variant="outline" onClick={startEdit}>
             <Edit3 /> {t("편집")}
           </Button>
           <Button variant="danger" onClick={remove}>
             <Trash2 /> {t("삭제")}
-          </Button>
+          </Button></>}
         </div>
       </div>
 
@@ -163,6 +188,9 @@ export default function CharacterDetailPage({
           )}
         </div>
         <div className="space-y-4">
+          {!shared && !character.pending && character.visibility && (
+            <SharePanel id={character.id} shared={character.visibility === "shared"} onChange={(on) => setCharacter((c) => c ? { ...c, visibility: on ? "shared" : "private" } : c)} />
+          )}
           {!editing && (
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <Meta label={t("성별")} value={character.meta.gender ?? "—"} />

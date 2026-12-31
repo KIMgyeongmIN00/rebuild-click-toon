@@ -36,6 +36,7 @@ begin
   exception when raise_exception then if sqlerrm <> 'INVALID_VISIBILITY' then raise; end if; end;
   -- A write and the check of it are separate statements: a stable function does not see the write of its own statement.
   if not public.set_character_visibility(hero, maker, 'shared') then raise exception 'not shared'; end if;
+  if (select share_confirmed_at from public.characters where id = hero) is null or (select share_confirmed_at from public.characters where id = solo) is not null then raise exception 'confirmation time'; end if;
   if public.can_use_character(hero, fan) then raise exception 'sharing'; end if;
   if public.save_shared_character(hero, maker) then raise exception 'own character saved'; end if;
   if not public.save_shared_character(hero, fan) or not public.save_shared_character(hero, fan) then raise exception 'not saved'; end if;

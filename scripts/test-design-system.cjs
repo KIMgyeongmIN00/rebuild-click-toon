@@ -221,7 +221,7 @@ test("cards stop at 8px and only dialogs reach 12px", () => {
   assert.deepEqual(matches(screens, /\brounded-(?:[trbl]-)?(?:2xl|3xl)\b/g), []);
   const wide = matches(screens, /\brounded-(?:t-)?xl\b/g).map((hit) => hit.split(":")[0]);
   assert.deepEqual([...new Set(wide)].sort(), [
-    "components/characters/choice-group.tsx",
+    "components/characters/choice-group.tsx", "components/characters/share-panel.tsx",
     "components/cookie-consent.tsx",
     "components/home/feed-detail.tsx",
     "components/home/make-from-work.tsx",

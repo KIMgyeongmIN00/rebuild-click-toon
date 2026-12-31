@@ -6,10 +6,13 @@
  * therefore never sign: they point at /api/public-images/…, which checks that the item
  * is public at that moment and streams the file. Shared by server and browser.
  */
-/** "card" is the same picture as "result", made small for lists (lib/storage/card-image.ts). */
-export type PublicImageKind = "saved" | "result" | "card" | "avatar";
+/**
+ * "card" is the same picture as "result", made small for lists (lib/storage/card-image.ts).
+ * "character" is a shared character's picture, also made small; its id is `<uuid>-<picture version>`.
+ */
+export type PublicImageKind = "saved" | "result" | "card" | "avatar" | "character";
 
-export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result", "card", "avatar"];
+export const PUBLIC_IMAGE_KINDS: readonly PublicImageKind[] = ["saved", "result", "card", "avatar", "character"];
 export const PUBLIC_AVATAR_PATH = /^[0-9a-f]{10}\/[0-9a-f]{16}\.(webp|jpg)$/;
 
 // Only the browser may reuse a response without asking the Worker to authorize it again.

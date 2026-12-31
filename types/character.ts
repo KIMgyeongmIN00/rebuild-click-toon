@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PublicAuthor } from "@/lib/feed/creator";
 
 /** The items of 캐릭터 만들기 (lib/characters/creation.ts). Stored: add keys, never rename them. */
 export const CREATION_KEYS = ["gender", "age", "build", "height", "genre", "job", "hair", "hairColor", "face", "outfit", "props", "mood"] as const;
@@ -52,6 +53,10 @@ export type CharacterWithUrls = Character & {
   ref_url: string | null;
   thumb_url: string | null;
   pending?: boolean;
+  /** Mine: whether other members may use it. Absent until bootstrap/0038 is applied. */
+  visibility?: "private" | "shared";
+  /** Another member's character. `maker` is null when the profile could not be read. */
+  shared?: { maker: PublicAuthor | null; saved: boolean };
 };
 
 export type Generation = {

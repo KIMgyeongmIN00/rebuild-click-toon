@@ -168,7 +168,7 @@ export function invalidatePublicTitles(client: QueryClient) {
   void client.invalidateQueries({ queryKey: ["creators"] });
 }
 
-/** After a character is created, changed or deleted. */
+/** After a character is created, changed, shared, saved from another member or deleted. */
 export function invalidateCharacters(client: QueryClient) {
   void client.invalidateQueries({ queryKey: queryKeys.characters });
 }

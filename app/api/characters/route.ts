@@ -11,6 +11,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
 import { logFailure } from "@/lib/server/log";
+import { savedCharacters } from "@/lib/server/shared-characters";
 import { settleDrafts } from "@/lib/server/character-drafts";
 import { isPendingRef } from "@/lib/characters/concept-job";
 import { isExampleImage } from "@/lib/characters/example-files";
@@ -26,6 +27,7 @@ function parseMeta(raw: string) {
   }
 }
 
+/** Mine first, then the ones I saved from other members. */
 export async function GET() {
   try {
     const user = await getSessionUser();
@@ -50,7 +52,7 @@ export async function GET() {
       ref_url: urls.get(row.ref_path) ?? null,
       thumb_url: row.thumb_path ? urls.get(row.thumb_path) ?? null : null,
     }));
-    return NextResponse.json({ items });
+    return NextResponse.json({ items: [...items, ...await savedCharacters(sb, user.id)] });
   } catch (e) {
     logFailure("characters", e);
     return NextResponse.json(

@@ -36,3 +36,47 @@ test("a work is stored under the member who made it, so the maker of the charact
     assert.doesNotMatch(read(file), /Path = `\$\{(gen\??\.character_id|primaryId)/, file);
   }
 });
+
+const crypto = require("node:crypto");
+const kits = { log: [] };
+const shared = { exports: {}, require: (name) => ({
+  "node:crypto": crypto,
+  "@/lib/feed/public-images": { publicImageUrl: (kind, id) => `/api/public-images/${kind}/${id}` },
+  "@/lib/server/creators": { authorsFor: async (owners) => new Map(owners.map((owner) => [owner, { id: "p-" + owner, name: "N-" + owner, avatar: null }])) },
+  "@/lib/server/log": { logFailure: (scope) => kits.log.push(scope) },
+  "@/lib/server/result-feedback": { isMissingFeedbackSchema: (error) => error?.code === "42P01" },
+})[name] };
+vm.runInNewContext(ts.transpileModule(read("lib/server/shared-characters.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, shared);
+const { workCast, characterImageId } = shared.exports;
+const tables = (answers) => ({ from: (table) => {
+  const q = new Proxy({}, { get: (_t, key) => key === "then" ? (ok) => ok({ data: [], error: null, ...answers[table] }) : () => q });
+  return q;
+} });
+const row = (id, owner, visibility, deleted_at = null) => ({ id, owner, name: "name-" + id, ref_path: `folder-${id}/front.png`, meta: {}, visibility, deleted_at });
+const cast = async (viewer, characters, saves = []) => JSON.parse(JSON.stringify(await workCast(tables({
+  generation_characters: { data: characters.map((c, sort) => ({ character_id: c.id, sort })) }, characters: { data: characters },
+  character_saves: { data: saves.map((character_id) => ({ character_id })) },
+}), "work", "author", viewer)));
+
+test("a public work names the makers of shared and borrowed characters, never a private one of its own author", async () => {
+  assert.deepEqual(await cast(null, [row("a", "author", "private")]), []);
+  const open = [row("a", "author", "shared"), row("b", "other", "shared")];
+  assert.deepEqual((await cast(null, open)).map((c) => [c.state, c.name, c.maker.name]), [["open", "name-a", "N-author"], ["open", "name-b", "N-other"]]);
+  assert.deepEqual((await cast("author", open, ["b"])).map((c) => c.state), ["mine", "saved"]);
+  // Not shared any more, deleted, or its maker left: only the maker's name, or nothing at all about it.
+  assert.deepEqual(await cast("author", [row("b", "other", "private"), row("c", "other", "shared", "2026-12-31"), row("d", null, "private", "2026-12-31")]), [
+    { state: "closed", maker: { id: "p-other", name: "N-other", avatar: null } }, { state: "closed", maker: { id: "p-other", name: "N-other", avatar: null } }, { state: "closed", maker: null }]);
+  assert.doesNotMatch(JSON.stringify(await cast(null, open)), /folder-|"owner"/);
+});
+
+test("before 0038 or on an error the work is shown without its characters", async () => {
+  const run = (error) => workCast(tables({ generation_characters: { data: [{ character_id: "a" }] }, characters: { data: null, error } }), "work", "author", null);
+  assert.equal((await run({ code: "42703" })).length, 0);
+  assert.equal(kits.log.length, 0);
+  assert.equal((await run({ code: "57014" })).length, 0);
+  assert.equal(kits.log.length, 1);
+});
+
+test("a shared picture's address changes with the picture", () => {
+  assert.notEqual(characterImageId("a", "x/1.png"), characterImageId("a", "x/2.png"));
+});

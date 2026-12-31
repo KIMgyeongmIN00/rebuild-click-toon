@@ -11,11 +11,12 @@
   "admin": ["POST admin/payments/[orderId]/refund", "POST admin/policy"],
   "signed": ["POST jobs/failed", "POST jobs/publish", "POST jobs/index", "POST jobs/pose-example", "POST jobs/reap", "POST jobs/run"],
   "memberInteraction": [
-    "POST generations/[id]/like", "DELETE generations/[id]/like", "POST saved-poses/[id]/like", "DELETE saved-poses/[id]/like"
+    "POST generations/[id]/like", "DELETE generations/[id]/like", "POST saved-poses/[id]/like", "DELETE saved-poses/[id]/like",
+    "POST characters/[id]/save", "DELETE characters/[id]/save"
   ],
   "memberOwn": [
     "POST account/delete", "GET characters", "POST characters", "DELETE characters/[id]", "GET characters/[id]",
-    "PATCH characters/[id]", "POST characters/[id]/adopt-concept", "POST characters/[id]/views", "POST characters/from-concept",
+    "PATCH characters/[id]", "POST characters/[id]/adopt-concept", "POST characters/[id]/views", "POST characters/from-concept", "PUT characters/[id]/sharing",
     "GET collections", "POST collections", "GET drawing-styles", "POST drawing-styles", "DELETE drawing-styles/[id]", "PATCH drawing-styles/[id]", "POST generate", "GET generations", "DELETE generations/[id]",
     "GET generations/[id]", "GET generations/[id]/feedback", "PUT generations/[id]/feedback", "POST generations/[id]/feedback", "POST generations/[id]/retry",
     "GET generations/[id]/scene", "PUT generations/[id]/thumb", "PATCH generations/[id]/title", "PATCH generations/[id]/visibility",

@@ -13,7 +13,8 @@
 | `composition-counts.ts` | 최근 7일 "이 구도로 만들기" 횟수 |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명. 본인 화면은 `toEntries`(썸네일 주소 일괄 조회), 공개 응답은 `toPublicEntry`(공개 이미지 라우트, 스토리지 요청 없음) |
 | `character-access.ts` | 다른 회원이 공유했고 내가 담은 캐릭터 조회(0038 `shared_characters_for`). 내 캐릭터에 없는 ID만 묻고, 0038이 없으면 빈 목록. 생성 가능 여부의 최종 판단은 DB가 한다 |
-| `public-images.ts` | `/api/public-images/{saved\|result\|avatar}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |
+| `shared-characters.ts` | 공유 캐릭터를 화면에 보일 때: 담은 목록, 남의 공유 캐릭터 하나, 공개 작품의 등장 캐릭터(`workCast`). 소유자 ID·저장 경로·만든 사람의 메모는 내보내지 않는다 |
+| `public-images.ts` | `/api/public-images/{saved\|result\|avatar\|character}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |
 | `creators.ts` | 작가 프로필 조회(`ensure_creator_profiles`, 0012), 피드 항목 작가 붙이기, 버전이 붙은 아바타 공개 이미지 경로. 실패하면 작가 없이(링크 없는 "클릭툰 작가") |
 | `avatar-image.ts` | 프로필 사진 검사: WebP/JPEG 바이트만, 32~1024px, 100KB, 애니메이션 거부, EXIF·XMP·ICC·주석 제거(Worker는 디코딩하지 않는다). 크기 검사를 바꿔 자동 색인(`lib/rag/index-image.ts`)도 같은 정리 함수를 쓴다 |
 | `account-object-cleanup.ts` | 탈퇴 트랜잭션(0015)이 남긴 파일 큐를 서명된 QStash reap에서 처리. 폴더는 `image_object_map`의 논리 경로 접두사로 찾아 `removeImages`(삭제 마커 → R2 객체 삭제 → `r2_key` 비움)로 지운다. 실행당 폴더 8·객체 100·폴더 배치 100으로 제한하고, 오류면 큐에 남겨 다음 실행에서 재시도. Supabase Storage는 쓰지 않는다 |

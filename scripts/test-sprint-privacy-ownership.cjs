@@ -27,6 +27,10 @@ let user, tables, rpcs, effects;
 // The rows each function owns. SQL ownership itself is checked by sprint-privacy-db.cjs (OWN-01).
 const RPC = {
   soft_delete_character: ({ p_owner, p_character_id }) => ({ data: p_owner === A && p_character_id === HERO }),
+  set_character_visibility: ({ p_owner, p_character_id }) => ({ data: p_owner === A && p_character_id === HERO }),
+  // HERO is not shared, so nobody can save it.
+  save_shared_character: () => ({ data: false }),
+  unsave_character: () => ({ data: false }),
   get_generation_feedback_detail: ({ p_owner }) => ({ data: { state: p_owner === A ? "good" : "not_found", reason: null } }),
   set_generation_feedback_detail: ({ p_owner }) => ({ data: { state: p_owner === A ? "good" : "not_found", reason: null } }),
   offer_generation_feedback: ({ p_owner }) => ({ data: p_owner === A ? true : null }),
@@ -120,6 +124,7 @@ test.beforeEach(() => {
     generation_likes: [{ generation_id: WORK, user_id: A }],
     characters: [{ id: HERO, owner: A, name: MARK, ref_path: "hero/" + MARK, thumb_path: null, deleted_at: null, created_at: at }],
     character_assets: [],
+    character_saves: [],
     drawing_styles: [{ id: STYLE, owner: A, name: MARK, paths: ["style/" + MARK + ".png"], created_at: at }],
     pose_collections: [{ id: FOLDER, owner: A, name: MARK, created_at: at }],
     saved_poses: [{ id: POSE, owner: A, name: MARK, scope: "camera", data: {}, tags: [], collection_id: FOLDER, thumb_path: null,
@@ -152,6 +157,7 @@ const ITEMS = [
   ["GET characters/[id]", { id: HERO }],
   ["PATCH characters/[id]", { id: HERO }, { name: "changed" }],
   ["DELETE characters/[id]", { id: HERO }],
+  ["PUT characters/[id]/sharing", { id: HERO }, { shared: true, rights: true }],
   ["POST characters/[id]/adopt-concept", { id: HERO }, { generationId: WORK }],
   ["POST characters/[id]/views", { id: HERO }, sides()],
   ["PATCH drawing-styles/[id]", { id: STYLE }, style()],
@@ -187,7 +193,8 @@ test("OWN-01 every member route is in one ownership group", () => {
   const listed = [...ITEMS.map(([spec]) => spec), ...LISTS, ...SESSION_ONLY, ...BODY];
   assert.deepEqual(listed.sort(), [...policy.memberOwn].sort());
   const likes = LIKES.flatMap(([route]) => [`POST ${route}/[id]/like`, `DELETE ${route}/[id]/like`]);
-  assert.deepEqual(likes.sort(), [...policy.memberInteraction].sort());
+  const saves = ["POST characters/[id]/save", "DELETE characters/[id]/save"];
+  assert.deepEqual([...likes, ...saves].sort(), [...policy.memberInteraction].sort());
 });
 
 for (const [spec, params, body, ownerStatus] of ITEMS) {
@@ -229,6 +236,30 @@ for (const [route, id, table] of LIKES) {
     assert.deepEqual(tables[table].map(row => row.user_id), [A]);
   });
 }
+
+test("OWN-01 a private character can be neither opened nor saved, and a shared one opens without its owner or paths", async () => {
+  user = { id: B, user_metadata: agreed };
+  assert.equal((await call("POST characters/[id]/save", { id: HERO })).status, 404);
+  assert.equal((await call("DELETE characters/[id]/save", { id: HERO })).status, 200);
+  assert.deepEqual(rpcs.filter(([name]) => name.includes("save")).map(([, args]) => args), [{ p_character_id: HERO, p_user: B }, { p_character_id: HERO, p_user: B }]);
+  RPC.ensure_creator_profiles = () => ({ data: [{ user_id: A, public_id: "0123456789", nickname: "maker", avatar_path: null }] });
+  Object.assign(tables.characters[0], { visibility: "shared", meta: { mainConcept: "c", creationNote: "NOTE" }, share_confirmed_at: "x" });
+  tables.character_saves.push({ user_id: B, character_id: HERO });
+  for (const spec of ["GET characters/[id]", "GET characters"]) {
+    const res = await call(spec, { id: HERO });
+    assert.equal(res.status, 200, res.text);
+    const body = JSON.parse(res.text), item = body.character ?? body.items[0];
+    assert.equal(item.shared.maker.name, "maker");
+    assert.equal(item.shared.saved, true);
+    assert.match(item.ref_url, new RegExp(`^/api/public-images/character/${HERO}-[0-9a-f]{12}$`));
+    for (const secret of [A, "hero/", "NOTE", "share_confirmed_at", WORK]) assert.ok(!res.text.includes(secret), secret);
+  }
+  // Its maker sees it as their own, and turning sharing on needs the confirmation.
+  user = { id: A, user_metadata: agreed };
+  assert.equal(JSON.parse((await call("GET characters/[id]", { id: HERO })).text).character.shared, undefined);
+  assert.equal((await call("PUT characters/[id]/sharing", { id: HERO }, { shared: true })).status, 400);
+  assert.equal((await call("PUT characters/[id]/sharing", { id: HERO }, { shared: false })).status, 200);
+});
 
 test("OWN-01 a pose is saved only into the caller's own collection", async () => {
   const body = { name: "pose", scope: "camera", data: { camera: { position: [0, 1.5, 5], target: [0, 1, 0], fov: 40 } }, collectionId: FOLDER };

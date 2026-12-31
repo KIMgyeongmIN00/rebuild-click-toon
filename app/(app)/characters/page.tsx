@@ -42,6 +42,8 @@ export default function CharactersPage() {
     setLocals((cur) => (cur ?? []).filter((c) => c.id !== id));
   }
 
+  const mine = (items ?? []).filter((c) => !c.shared);
+  const saved = (items ?? []).filter((c) => c.shared);
   const loading = items === null || (authed === false && locals === null);
   const isEmpty =
     !loading && (items?.length ?? 0) === 0 && (locals?.length ?? 0) === 0;
@@ -76,9 +78,11 @@ export default function CharactersPage() {
         </EmptyState>
       )}
 
+      {!loading && saved.length > 0 && <h2 className="mb-3 text-sm font-semibold">{t("내 캐릭터")}</h2>}
+      {!loading && saved.length > 0 && !mine.length && <p className="text-sm text-[var(--muted)]">{t("아직 직접 만든 캐릭터가 없어요.")}</p>}
       {!loading && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {(items ?? []).map((c) => (
+          {mine.map((c) => (
             <CharacterCard key={c.id} c={c} />
           ))}
           {(locals ?? []).map((c) => {
@@ -120,6 +124,16 @@ export default function CharactersPage() {
             );
           })}
         </div>
+      )}
+
+      {saved.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold">{t("담은 캐릭터")}</h2>
+          <p className="mb-3 mt-1 text-xs text-[var(--muted)]">{t("다른 작가가 공유한 캐릭터예요. 작가가 공유를 끝내면 여기서 사라져요.")}</p>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {saved.map((c) => <CharacterCard key={c.id} c={c} />)}
+          </div>
+        </section>
       )}
     </main>
   );

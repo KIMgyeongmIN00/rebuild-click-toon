@@ -27,7 +27,7 @@ const notFound = () => NextResponse.json({ error: "not found" }, { status: 404, 
  * Only 200 responses are kept internally. Browser responses are private. Never
  * redirects to a signed URL: its address (and the Location header) holds the storage path,
  * which holds the owner's auth id or a character id. 404 when private, deleted or unknown.
- * "card" is a result made small by Cloudflare Images. When that fails the original is sent and not
+ * "card" (a result) and "character" are made small by Cloudflare Images. When that fails the original is sent and not
  * kept internally, so a later request tries again.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
@@ -46,7 +46,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
     response.headers.set("Cache-Control", PUBLIC_IMAGE_CACHE_CONTROL);
     return response;
   }
-  const images = kind === "card" ? cardImages() : null;
+  const small = kind === "card" || kind === "character";
+  const images = small ? cardImages() : null;
   const asked = req.headers.get("if-none-match");
   const known = !images ? asked : asked && CARD_TAG.test(asked) ? asked.replace(CARD_TAG, '"') : null;
   let upstream = await readImage(source.bucket, source.path, known).catch(() => null);
@@ -74,7 +75,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   if (length) headers["Content-Length"] = length;
   if (etag) headers.ETag = card ? cardTag(etag) : etag;
   const response = new Response(card ?? upstream.body, { status: 200, headers });
-  if (cache && (kind !== "card" || card)) {
+  if (cache && (!small || card)) {
     const copy = response.clone();
     copy.headers.set("Cache-Control", PUBLIC_IMAGE_EDGE_CACHE_CONTROL);
     after(() => cache.put(key, copy).catch(() => console.error("[public-images] edge put failed")));
