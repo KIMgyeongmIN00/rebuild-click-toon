@@ -112,7 +112,7 @@ test.beforeEach(() => {
   effects = [];
   const at = "2026-12-20T00:00:00Z";
   tables = {
-    generations: [{ id: WORK, owner: A, character_id: HERO, kind: "concept", status: "done", result_path: MARK, provider: "openai",
+    generations: [{ id: WORK, owner: A, character_id: HERO, kind: "pose", status: "done", result_path: MARK, provider: "openai",
       model: "m", visibility: "private", title: MARK, extra_prompt: MARK, created_at: at, pose: { figures: [] } },
     { id: NEW_WORK, owner: A, character_id: HERO, status: "queued", created_at: at }],
     generation_policy_events: [{ generation_id: WORK, owner: A, root_id: WORK, event_kind: "initial", character_snapshot: {} }],

@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: FRIENDLY.titleInvalid }, { status: 400 });
     const { data, error } = await serverSupabase().from("generations").update({ title: parsed.data.title })
-      .eq("id", id).eq("owner", user.id).eq("status", "done").select("id,title").maybeSingle();
+      .eq("id", id).eq("owner", user.id).eq("status", "done").eq("kind", "pose").select("id,title").maybeSingle();
     if (error) {
       logFailure("generations title", error, { generationId: id });
       return NextResponse.json({ error: FRIENDLY.titleSave }, { status: isMissingTitleColumn(error) ? 503 : 500 });

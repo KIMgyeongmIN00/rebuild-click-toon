@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 /**
  * Sets who can see one of my finished results (내 작품): 나만 보기 / 구도만 공개 /
  * 결과 그림과 함께 공개. Only "결과 그림과 함께 공개" shows the extra instruction.
+ * A character's picture (kind concept) is not a work: it can be made private, never public.
  * `genre` is the author's choice; without one, a work made public takes its first character's genre.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -23,8 +24,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const parsed = z.object({ visibility: z.enum(VISIBILITIES), genre: genreSchema.nullable().optional() }).strict().safeParse(await req.json().catch(() => null));
   if (!UUID.test(id) || !parsed.success) return NextResponse.json({ error: FRIENDLY.badRequest }, { status: 400 });
-  const { data, error } = await serverSupabase().from("generations").update({ visibility: parsed.data.visibility })
-    .eq("id", id).eq("owner", user.id).eq("status", "done").select("id,visibility").maybeSingle();
+  let update = serverSupabase().from("generations").update({ visibility: parsed.data.visibility })
+    .eq("id", id).eq("owner", user.id).eq("status", "done");
+  if (parsed.data.visibility !== "private") update = update.eq("kind", "pose");
+  const { data, error } = await update.select("id,visibility").maybeSingle();
   if (error) {
     if (!/RESULT_NOT_READY/.test(error.message)) logFailure("generations visibility", error);
     return NextResponse.json({ error: FRIENDLY.visibilityFailed }, { status: /RESULT_NOT_READY/.test(error.message) ? 409 : 500 });

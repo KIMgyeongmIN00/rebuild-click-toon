@@ -12,6 +12,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(f
 const OWNER = "5b0f7a52-1c2d-4e3f-8a9b-0c1d2e3f4a5b";
 const OTHER = "6c1f8b63-2d3e-4f40-9bac-1d2e3f4a5b6c";
 const WORK = "11111111-1111-4111-8111-111111111111";
+const CHARACTER_PICTURE = "99999999-9999-4999-8999-999999999999";
 const UNFINISHED = "88888888-8888-4888-8888-888888888888";
 
 let user;
@@ -69,8 +70,8 @@ function reset() {
   failure = null;
   writes = [];
   logs.length = 0;
-  const row = (id, extra) => ({ id, owner: OWNER, character_id: "c1", provider: "openai", model: "m", created_at: "2026-12-05T02:00:00+00:00", result_path: "c1/a.png", visibility: "private", extra_prompt: null, status: "done", title: null, ...extra });
-  rows = [row(WORK), row(UNFINISHED, { status: "processing" })];
+  const row = (id, extra) => ({ id, owner: OWNER, character_id: "c1", provider: "openai", model: "m", created_at: "2026-12-05T02:00:00+00:00", result_path: "c1/a.png", visibility: "private", extra_prompt: null, status: "done", kind: "pose", title: null, ...extra });
+  rows = [row(WORK), row(UNFINISHED, { status: "processing" }), row(CHARACTER_PICTURE, { kind: "concept" })];
 }
 const send = (id, body) => PATCH({ json: async () => body }, { params: Promise.resolve({ id }) });
 const list = () => listRoute({ nextUrl: new URL("https://app.example/api/generations") });
@@ -84,6 +85,13 @@ test("title rule: trimmed, one line, up to 40 characters, empty is null", () => 
   assert.equal(read("가".repeat(40)), "가".repeat(40));
   assert.equal(read("😀".repeat(40)), "😀".repeat(40));
   for (const bad of ["가".repeat(41), "두\n줄", "두\r\n줄", "탭\t안", "두\u2028줄", "널\u0000값", 3, undefined]) assert.equal(read(bad), "invalid", JSON.stringify(bad));
+});
+
+test("a picture of a character is not a work: it is not listed and takes no title", async () => {
+  reset();
+  assert.deepEqual((await list()).body.items.map((item) => item.id), [WORK]);
+  assert.equal((await send(CHARACTER_PICTURE, { title: "캐릭터" })).status, 404);
+  assert.deepEqual(writes, []);
 });
 
 test("the owner sets, changes and removes a title", async () => {

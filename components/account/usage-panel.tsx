@@ -73,7 +73,7 @@ export function UsagePanel() {
       <section aria-labelledby="usage-title" className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="usage-title" className="text-sm font-semibold">{t("사용 내역")}</h2>
-          <Link href="/gallery" className="text-xs text-[var(--accent)] hover:underline">{t("완성된 이미지는 내 작품에서")}</Link>
+          <Link href="/gallery" className="text-xs text-[var(--accent)] hover:underline">{t("완성된 장면은 내 작품에서")}</Link>
         </div>
         {history.isPending ? <p className="text-sm text-[var(--muted)]">{t("불러오는 중이에요…")}</p>
           : history.isError ? <p className="text-sm text-[var(--muted)]">{t("사용 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}</p>

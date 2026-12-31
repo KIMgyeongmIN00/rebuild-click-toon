@@ -58,9 +58,10 @@ const at = (n) => new Date(Date.UTC(2026, 10, 1, 0, n)).toISOString();
 test("gallery pages by created_at and links each page with two bounded map lookups", async () => {
   tables.generations = Array.from({ length: 30 }, (_, i) => ({
     id: `g${i}`, owner: "me", character_id: "c1", provider: "openai", model: "m", status: "done",
-    result_path: `c1/${i}.png`, visibility: "private", extra_prompt: null, created_at: at(i),
+    kind: "pose", result_path: `c1/${i}.png`, visibility: "private", extra_prompt: null, created_at: at(i),
   }));
   tables.generations.push({ ...tables.generations[0], id: "other", owner: "someone" });
+  tables.generations.push({ ...tables.generations[29], id: "character", kind: "concept" });
   tables.characters = [{ id: "c1", owner: "me", name: "세라", deleted_at: null }];
   for (let i = 0; i < 30; i++) store.seed("results", `c1/${i}.png`);
   store.seed("results", "me/g2.thumb.webp", new Uint8Array([1]), "image/webp");

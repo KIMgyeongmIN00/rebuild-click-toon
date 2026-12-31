@@ -19,7 +19,7 @@ function from(table) {
   const run = () => {
     if (table === "characters") return { data: { meta }, error: null };
     if (!migrated && (!update || "genre" in update)) return { data: null, error: missing };
-    if (filters.owner !== OWNER || filters.id !== WORK) return { data: null, error: null };
+    if (filters.owner !== OWNER || filters.id !== WORK || (filters.kind && filters.kind !== work.kind)) return { data: null, error: null };
     if (update) Object.assign(work, update);
     return { data: { ...work }, error: null };
   };
@@ -39,7 +39,7 @@ Module._load = function (name, ...args) {
 const { PATCH } = require("../app/api/generations/[id]/visibility/route.ts");
 const { followSourceSchema, recordFollow } = require("../lib/server/work-genre.ts");
 const patch = (body) => PATCH({ json: async () => body }, { params: Promise.resolve({ id: WORK }) });
-function reset() { work = { id: WORK, visibility: "private", genre: null, character_id: "c" }; meta = { creation: { genre: { picks: ["판타지"], custom: [] } } }; migrated = true; calls = []; logs.length = 0; }
+function reset() { work = { id: WORK, kind: "pose", visibility: "private", genre: null, character_id: "c" }; meta = { creation: { genre: { picks: ["판타지"], custom: [] } } }; migrated = true; calls = []; logs.length = 0; }
 
 test("publishing takes the character's genre once; the author's choice wins and stays", async () => {
   reset();
@@ -47,6 +47,14 @@ test("publishing takes the character's genre once; the author's choice wins and 
   assert.deepEqual((await patch({ visibility: "with_image", genre: "sf" })).body.genre, "sf");
   assert.equal((await patch({ visibility: "composition" })).body.genre, "sf");
   assert.equal((await patch({ visibility: "with_image", genre: "cooking" })).status, 400);
+});
+
+test("a picture of a character can be made private but never public", async () => {
+  reset(); work.kind = "concept"; work.visibility = "with_image";
+  for (const visibility of ["with_image", "composition"]) assert.equal((await patch({ visibility })).status, 404);
+  assert.equal(work.visibility, "with_image");
+  assert.equal((await patch({ visibility: "private" })).status, 200);
+  assert.equal(work.visibility, "private");
 });
 
 test("a private work gets no genre by itself, an imported character none at all", async () => {

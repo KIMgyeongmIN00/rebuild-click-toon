@@ -20,7 +20,7 @@ type GenerationRow = {
 };
 
 /**
- * 본인의 완료된 생성물, 최신순 한 페이지. `?before=<created_at>`로 다음 페이지.
+ * 본인의 완료된 장면(kind=pose), 최신순 한 페이지. 캐릭터 그림(kind=concept)은 작품이 아니라 캐릭터에서만 보인다. `?before=<created_at>`로 다음 페이지.
  * 목록은 `thumb_url`(없으면 null — 브라우저가 만들어 올린다), 크게 보기는 `result_url`.
  * `title`은 본인에게만. 0018 적용 전 DB에서는 응답에서 빠지고, 화면은 제목 입력을 숨긴다. `genre`(0034)도 같다.
  */
@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
         .select(columns)
         .eq("owner", user.id)
         .eq("status", "done")
+        .eq("kind", "pose")
         .order("created_at", { ascending: false })
         .limit(limit + 1);
       if (before) query = query.lt("created_at", before);

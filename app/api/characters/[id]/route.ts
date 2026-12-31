@@ -4,8 +4,8 @@ import {
   serverSupabase,
 } from "@/lib/supabase/server";
 import { imageUrl, imageUrls } from "@/lib/storage/images";
-import { settleDrafts } from "@/lib/server/character-drafts";
-import { isPendingRef } from "@/lib/characters/concept-job";
+import { conceptFileName, settleDrafts } from "@/lib/server/character-drafts";
+import { conceptJobOf, isPendingRef } from "@/lib/characters/concept-job";
 import { resultImages } from "@/lib/server/result-images";
 import { getSessionUser } from "@/lib/supabase/session";
 import { characterMetaSchema } from "@/types/character";
@@ -67,6 +67,8 @@ export async function GET(
     const genIds = (gcRes.data ?? []).map((r) => r.generation_id as string);
 
     let generations: Record<string, unknown>[] = [];
+    // Pictures of the character itself are not works. Listed apart, and only the ones the character does not already show.
+    let drawings: Record<string, unknown>[] = [];
     if (genIds.length) {
       const genRes = await sb
         .from("generations")
@@ -76,14 +78,17 @@ export async function GET(
         .order("created_at", { ascending: false });
       if (genRes.error) throw genRes.error;
       const images = await resultImages(genRes.data ?? []);
-      generations = (genRes.data ?? []).map((g) => ({
+      const all = (genRes.data ?? []).map((g) => ({
         ...g,
         result_url: images.get(g.id)?.url ?? null,
         thumb_url: images.get(g.id)?.thumb ?? null,
       }));
+      generations = all.filter((g) => g.kind !== "concept");
+      drawings = all.filter((g) => g.kind === "concept" && g.status === "done" && conceptJobOf(g.pose)?.mode !== "views"
+        && !row.ref_path.includes(`/${conceptFileName(g.id)}`));
     }
 
-    return NextResponse.json({ character, generations });
+    return NextResponse.json({ character, generations, drawings });
   } catch (e) {
     logFailure("characters/:id GET", e);
     return NextResponse.json(

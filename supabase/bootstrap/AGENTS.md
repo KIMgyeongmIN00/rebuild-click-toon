@@ -20,6 +20,8 @@
 
 **2026-12-27 운영 적용: 0022 → 0025 → 0023 → 0026 → 0027 → 0028 → 0029 → 0030 → 0031 → 0032.** 운영 사본으로 예행연습한 뒤 적용했고, 적용 직후 검증이 모두 `VERIFY_OK`였다. 0023 검증은 기존 대기열 행이 있으면 `legacy_pending` 건수 비교에서 실패하므로 그 기대값만 현재 건수로 바꿔 돌렸다. 아래의 "로컬에서만 검증"은 적용 전 기록이다.
 
+**2026-12-31 운영 적용: 0033 → 0034 → 0035 → 0036.** 하나씩 롤백 드라이런한 뒤 적용했고 드라이런과 적용 직후 검증이 모두 `VERIFY_OK`였다. 앱 배포보다 먼저 적용했다.
+
 0022 실패 확정·크레딧 반환은 로컬 검증만 완료했다. 서버 전용 `fail_generation_atomic`·`generation_reap_candidates`·`generation_refund_audit`를 사용한다. 앱 전환 전 기존 유료 대기 건을 비우고 주문 연결을 확인한다. [검증 내역](../../docs/rebuild/common/sprint-B.md)
 
 ## 새 변경 절차
@@ -50,10 +52,12 @@
 
 0032 [무료 생성 3회](0032_free_generations_3.sql)는 0031 다음이며 바뀐 약관이 든 앱 배포와 함께 적용한다. 무료 10회를 전제로 한 이전 검증 SQL은 적용한 뒤에는 실패할 수 있다. 로컬에서만 검증했다.
 
-0033 [평가 이유와 평가 창](0033_result_feedback_reasons.sql)은 0021 다음이면 된다. `result_feedback`에 이유·평가한 곳·창을 띄운 시각을 더하고, 창을 띄울지(완성 3장마다 한 번, 작품마다 한 번)를 `offer_generation_feedback`이 정한다. 앱은 0033이 없어도 동작한다(평가만 저장, 창 없음). 로컬에서만 검증했다. **운영 미적용.**
+0033 [평가 이유와 평가 창](0033_result_feedback_reasons.sql)은 0021 다음이면 된다. `result_feedback`에 이유·평가한 곳·창을 띄운 시각을 더하고, 창을 띄울지(완성 3장마다 한 번, 작품마다 한 번)를 `offer_generation_feedback`이 정한다. 앱은 0033이 없어도 동작한다(평가만 저장, 창 없음).
 
-0034 [작품 장르와 따라 만들기](0034_work_genre_and_follows.sql)는 0016 다음이면 된다. `generations.genre`, 남의 공개 작품으로 만든 그림의 기록 `generation_follows`, 기록 함수 `record_generation_follow`, 정렬·기간·장르를 받는 `feed_items_v2`를 더한다. 인기는 완성된 그림만, 한 작품에 한 사람 한 번으로 센다. 앱은 0034가 없어도 동작한다(예전 순위, 장르·기간 칩 없음). 로컬에서만 검증했다. **운영 미적용.**
+0034 [작품 장르와 따라 만들기](0034_work_genre_and_follows.sql)는 0016 다음이면 된다. `generations.genre`, 남의 공개 작품으로 만든 그림의 기록 `generation_follows`, 기록 함수 `record_generation_follow`, 정렬·기간·장르를 받는 `feed_items_v2`를 더한다. 인기는 완성된 그림만, 한 작품에 한 사람 한 번으로 센다. 앱은 0034가 없어도 동작한다(예전 순위, 장르·기간 칩 없음).
 
-0035 [서비스 만족도 조사](0035_service_survey.sql)는 순서 제약이 없다. 응답 `service_surveys`, 띄운 기록 `service_survey_prompts`, 함수 `offer_service_survey`(완성 5장부터, 7일 뒤 다시, 두 번 닫으면 그만, 응답 뒤 90일 쉼)·`close_service_survey`·`submit_service_survey`(하루 5번)·`service_survey_summary`(관리자)를 더한다. 앱은 0035가 없어도 동작한다(묻지 않고, 의견 보내기는 잠시 후 안내). 로컬에서만 검증했다. **운영 미적용.**
+0035 [서비스 만족도 조사](0035_service_survey.sql)는 순서 제약이 없다. 응답 `service_surveys`, 띄운 기록 `service_survey_prompts`, 함수 `offer_service_survey`(완성 5장부터, 7일 뒤 다시, 두 번 닫으면 그만, 응답 뒤 90일 쉼)·`close_service_survey`·`submit_service_survey`(하루 5번)·`service_survey_summary`(관리자)를 더한다. 앱은 0035가 없어도 동작한다(묻지 않고, 의견 보내기는 잠시 후 안내).
 
-0036 [내 그림체](0036_drawing_styles.sql)는 0015와 0016 다음이다. `drawing_styles`(계정당 5개, 그림 1~3장), 함수 `create_drawing_style`, 뺀 그림·지운 그림체·탈퇴 계정의 그림을 `account_object_cleanup`에 넣는 트리거를 더하고, `image_owner_can_read`에 본인 그림체 그림을 더해 다시 만든다(이후 이 함수를 바꿀 때는 0036을 기준으로). 앱은 0036이 없어도 동작한다(메뉴는 준비 중 안내, 작업실 카드 없음). 로컬에서만 검증했다. **운영 미적용.**
+0036 [내 그림체](0036_drawing_styles.sql)는 0015와 0016 다음이다. `drawing_styles`(계정당 5개, 그림 1~3장), 함수 `create_drawing_style`, 뺀 그림·지운 그림체·탈퇴 계정의 그림을 `account_object_cleanup`에 넣는 트리거를 더하고, `image_owner_can_read`에 본인 그림체 그림을 더해 다시 만든다(이후 이 함수를 바꿀 때는 0036을 기준으로). 앱은 0036이 없어도 동작한다(메뉴는 준비 중 안내, 작업실 카드 없음).
+
+0037 [캐릭터 그림은 비공개](0037_character_pictures_private.sql)는 0028 다음이다. 캐릭터 그림(`kind='concept'`)은 작품이 아니므로 공개된 것을 비공개로 돌리고, 제약 조건으로 다시 공개하지 못하게 한다. 저장 자세에 붙이는 결과도 장면만 받는다. 앱은 0037이 없어도 동작한다. 2026-12-31 운영 적용: 공개된 3건을 비공개로 바꿨고 드라이런과 적용 후 검증이 `VERIFY_OK`였다.

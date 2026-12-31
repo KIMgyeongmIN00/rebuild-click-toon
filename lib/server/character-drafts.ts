@@ -9,9 +9,12 @@ import { logFailure } from "@/lib/server/log";
 type Db = ReturnType<typeof serverSupabase>;
 type Draft = { id: string; ref_path: string; created_at?: string };
 
+/** How the file of an adopted result begins, so a character's picture tells which job drew it. */
+export const conceptFileName = (generationId: string) => `concept-${generationId.slice(0, 8)}-`;
+
 /** Copies the result into the character. Returns the new path, or null when the character is gone. */
 export async function adoptConcept(sb: Db, owner: string, character: Draft, generation: { id: string; result_path: string }): Promise<string | null> {
-  const name = `concept-${generation.id.slice(0, 8)}-`;
+  const name = conceptFileName(generation.id);
   // The page and the character list can both arrive here for one job.
   if (character.ref_path.includes(`/${name}`)) return character.ref_path;
   const file = await downloadImage(RESULT_BUCKET, generation.result_path);

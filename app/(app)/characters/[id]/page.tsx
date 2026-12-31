@@ -28,6 +28,7 @@ export default function CharacterDetailPage({
   const queryClient = useQueryClient();
   const [character, setCharacter] = useState<(CharacterWithUrls & { side_url?: string | null; back_url?: string | null }) | null>(null);
   const [generations, setGenerations] = useState<GenerationWithUrl[]>([]);
+  const [drawings, setDrawings] = useState<GenerationWithUrl[]>([]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CharacterFormValue | null>(null);
   const [saving, setSaving] = useState(false);
@@ -43,6 +44,7 @@ export default function CharacterDetailPage({
         if (!r.ok) throw new FriendlyError(r.status === 401 ? FRIENDLY.login : r.status === 404 ? FRIENDLY.characterNotFound : FRIENDLY.charactersLoad);
         setCharacter(json.character);
         setGenerations(json.generations ?? []);
+        setDrawings(json.drawings ?? []);
       } catch (e) {
         toast.error(friendlyMessage(e, FRIENDLY.charactersLoad));
       }
@@ -214,37 +216,50 @@ export default function CharacterDetailPage({
         </div>
       </div>
 
+      {drawings.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-sm font-semibold text-[var(--muted)]">{t("AI로 만든 다른 캐릭터 그림")}</h2>
+          <PictureGrid items={drawings} />
+        </section>
+      )}
+
       <section className="mt-10">
         <h2 className="mb-3 text-sm font-semibold text-[var(--muted)]">
-          {t("생성 갤러리")}
+          {t("이 캐릭터가 나온 작품")}
         </h2>
         {generations.length === 0 ? (
           <EmptyState>{t("아직 생성한 이미지가 없어요.")}</EmptyState>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {generations.map((g) => (
-              <div
-                key={g.id}
-                className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
-              >
-                <ResultThumb
-                  id={g.id}
-                  thumbUrl={g.thumb_url}
-                  resultUrl={g.result_url}
-                  alt="generation"
-                  className="block aspect-square w-full object-cover"
-                />
-                <div className="flex items-center justify-between px-3 py-2 text-xs text-[var(--muted)]">
-                  <span>{g.provider}</span>
-                  <span>{new Date(g.created_at).toLocaleString()}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <PictureGrid items={generations} />
         )}
       </section>
       {confirmDialog}
     </main>
+  );
+}
+
+function PictureGrid({ items }: { items: GenerationWithUrl[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {items.map((g) => (
+        <div
+          key={g.id}
+          className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
+        >
+          <ResultThumb
+            id={g.id}
+            thumbUrl={g.thumb_url}
+            resultUrl={g.result_url}
+            alt="generation"
+            className="block aspect-square w-full object-cover"
+          />
+          <div className="flex items-center justify-between px-3 py-2 text-xs text-[var(--muted)]">
+            <span>{g.provider}</span>
+            <span>{new Date(g.created_at).toLocaleString()}</span>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
