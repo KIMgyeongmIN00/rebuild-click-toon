@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 1059",
+    "dev:prod-images": "DEV_IMAGES=production next dev -p 1059",
     "build": "next build",
     "cf:build": "opennextjs-cloudflare build && node scripts/cloudflare-env-guard.cjs sanitize && node scripts/sentry-sourcemaps.cjs",
     "cf:preview": "opennextjs-cloudflare preview",

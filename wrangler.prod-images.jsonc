@@ -1,0 +1,9 @@
+{
+  // Only for `npm run dev:prod-images` (next.config.ts): the local app with the real image bucket,
+  // because .env.local points at the real database. Never deployed; wrangler.jsonc is.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clicktoon-rebuild-local-images",
+  "compatibility_date": "2026-11-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "r2_buckets": [{ "binding": "CLICKTOON_IMAGES", "bucket_name": "clicktoon-rebuild-images", "remote": true }]
+}

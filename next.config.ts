@@ -2,8 +2,10 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 // `next dev` has no Worker bindings; this gives it a local simulated R2 (CLICKTOON_IMAGES)
-// from wrangler.jsonc so image storage works without Supabase Storage.
-if (process.env.NODE_ENV === "development") void initOpenNextCloudflareForDev();
+// from wrangler.jsonc so image storage works without Supabase Storage. `npm run dev:prod-images`
+// connects the real bucket instead: what is uploaded, replaced or deleted there is so in production.
+if (process.env.NODE_ENV === "development")
+  void initOpenNextCloudflareForDev(process.env.DEV_IMAGES === "production" ? { configPath: "wrangler.prod-images.jsonc" } : undefined);
 
 // Pages may not be shown inside another site (clickjacking). script-src and the other fetch
 // directives are left out on purpose: PayApp's script and the 3D editor need their own review.
