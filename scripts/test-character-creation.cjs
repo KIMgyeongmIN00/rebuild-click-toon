@@ -170,11 +170,11 @@ test("the picture follows the camera; a front view or a missing picture adds not
   const figure = { ...DEFAULT_POSE.figures[0], characterId: "a", ultimateRigPose: undefined, position: [0, 0, 0] };
   const seen = (rotationY) => ({ ...DEFAULT_POSE, camera: { ...DEFAULT_POSE.camera, position: [0, 1, 5], target: [0, 1, 0] }, figures: [{ ...figure, rotationY }] });
   rows.character_assets = { data: [{ character_id: "a", kind: "back", path: "p/back-new.png" }, { character_id: "a", kind: "back", path: "p/back-old.png" }], error: null };
-  assert.deepEqual(await characterViews(db, "member", seen(Math.PI), ["a"]), [{ characterIndex: 0, view: "back", path: "p/back-new.png" }]);
-  assert.deepEqual(await characterViews(db, "member", seen(0), ["a"]), []);
-  assert.deepEqual(await characterViews(db, "member", seen(Math.PI / 2), ["a"]), []);
+  assert.deepEqual(await characterViews(db, seen(Math.PI), ["a"]), [{ characterIndex: 0, view: "back", path: "p/back-new.png" }]);
+  assert.deepEqual(await characterViews(db, seen(0), ["a"]), []);
+  assert.deepEqual(await characterViews(db, seen(Math.PI / 2), ["a"]), []);
   const both = { ...seen(0), figures: [...seen(0).figures, ...seen(Math.PI).figures] };
-  assert.deepEqual(await characterViews(db, "member", both, ["a"]), []);
+  assert.deepEqual(await characterViews(db, both, ["a"]), []);
 });
 
 const png = (name) => new File([name], `${name}.png`, { type: "image/png" });

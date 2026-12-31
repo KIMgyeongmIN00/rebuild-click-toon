@@ -146,7 +146,7 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
     // A missing side or back picture never stops the generation; the front one is enough.
     const loadViews = async () => {
       try {
-        const views = provider === "openai" ? await characterViews(sb, gen.owner, pose, ids) : [];
+        const views = provider === "openai" ? await characterViews(sb, pose, ids) : [];
         return await Promise.all(views.map(async ({ path, ...view }) => ({ ...view, image: await downloadRef(path) })));
       } catch (error) {
         logFailure("generation character view not loaded", error, { generationId });
@@ -236,7 +236,8 @@ export async function runGeneration(generationId: string, hooks: GenerationRunHo
   // Reject a MIME type the result bucket cannot serve, as the worker does.
   const ext = imageExtension(result.mime);
   if (!ext) throw new Error("unsupported provider image MIME type");
-  const resultPath = `${gen.character_id}/${nanoid(12)}.${ext}`;
+  // The folder of the member who made the work, not of the character: its maker may be someone else who leaves.
+  const resultPath = `${gen.owner}/${nanoid(12)}.${ext}`;
   await hooks.beforeStore?.({ resultPath, model: result.model, prompt: result.prompt, bytes: result.buffer });
   const up = await uploadImage(RESULT_BUCKET, resultPath, result.buffer, {
     contentType: result.mime,

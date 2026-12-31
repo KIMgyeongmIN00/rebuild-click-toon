@@ -52,7 +52,7 @@
 
 | 파일 | 형식 | 다루는 변수 | 구성 | 건수 |
 | --- | --- | --- | --- | ---: |
-| [beta-quota](../../../scripts/test-beta-quota.cjs) | API+대역 | `daily_free_credits`, `balance`, 시간당 `created_at`, `characters.owner`, `ct_demo`, `QSTASH_TOKEN` | DB 거절 코드별로 두 생성 API의 상태와 안내 코드 비교 | 9 |
+| [beta-quota](../../../scripts/test-beta-quota.cjs) | API+대역 | `daily_free_credits`, `balance`, 시간당 `created_at`, `characters.owner`, `ct_demo`, `QSTASH_TOKEN` | DB 거절 코드별로 두 생성 API의 상태와 안내 코드 비교 | 10 |
 | [payapp](../../../scripts/test-payapp.cjs) | 순수 계산 | PayApp 서명 | 서명 필드를 하나씩 바꾼 통지와 취소 요청 형식 비교 | 5 |
 | [sprint-independent-accounting](../../../scripts/test-sprint-independent-accounting.cjs) | 격리 DB | `plan_id`, `current_period_end`, `daily_free_credits`, `balance`, 생성 비용, `(reason, ref)`, `generation_order_id`, `payment_orders.status`, `amount`, `payment_key`, 회수 `updated_at` | 회원·주문을 만들고 DB 함수를 순서대로 호출한 뒤 상태·원장·지갑을 함께 비교 | 0 + 제외 25 |
 | [sprint-policy-orders](../../../scripts/test-sprint-policy-orders.cjs) | API+대역 | `payment_orders.status`, `amount`, 주문 `version`, `payment_key`, `fail_code`, `former_user_id`, `payapp_notices`, PayApp 서명, `agreements` | 주문, 결제 직전 확인, 완료, 취소, 다시 열기의 호출 순서와 답 비교 | 12 |
@@ -83,7 +83,7 @@
 | [qstash-schedule-config](../../../scripts/test-qstash-schedule-config.cjs) | 명령 실행 | QStash 서명 | 스케줄 등록 명령을 미리보기로 실행해 출력 비교 | 1 |
 | [quality-retry-api](../../../scripts/test-quality-retry-api.cjs) | API+대역 | `idempotency_key`, `root_id` | DB 거절 코드별 응답과 큐 등록 횟수 비교 | 8 |
 | [reaper-timeout](../../../scripts/test-reaper-timeout.cjs) | API+대역 | QStash 서명, 회수 `updated_at` | 일부 실패가 섞인 회수의 건수와 응답 비교 | 3 |
-| [resume-workshop](../../../scripts/test-resume-workshop.cjs) | API+대역, 소스 검사 | `generations.owner`, `generations.status` | 저장된 작품을 장면으로 복원, 타인 404, 쓰기 0건 | 12 |
+| [resume-workshop](../../../scripts/test-resume-workshop.cjs) | API+대역, 소스 검사 | `generations.owner`, `generations.status` | 저장된 작품을 장면으로 복원, 타인 404, 쓰기 0건 | 13 |
 | [unload-guard](../../../scripts/test-unload-guard.cjs) | 순수 계산, 소스 검사 | 요청 중 이탈 | 이벤트를 보내 경고 설정·해제 확인 | 3 |
 | [confirm-and-wait](../../../scripts/test-confirm-and-wait.cjs) | 모듈+대역 | 사진 전송 확인 | 질문 응답·연속 클릭·무응답 순서별 요청 횟수 비교 | 6 |
 
@@ -116,6 +116,7 @@
 | [usage-history-api](../../../scripts/test-usage-history-api.cjs) | API+대역 | `user.id`, `(reason, ref)` | 생성과 사진 분석을 섞은 시간순 목록 비교 | 3 |
 | [work-genre](../../../scripts/test-work-genre.cjs) | API+대역 | `generations.genre`, `generation_follows` | 공개할 때 장르 채우기·작가 선택, 따라 만들기 기록, 캐릭터 그림 공개 거절, 0034 적용 전 비교 | 5 |
 | [service-survey](../../../scripts/test-service-survey.cjs) | API+대역 | `service_surveys` | 비회원, 잘못된 값, 하루 한도, 0035 적용 전 비교 | 4 |
+| [shared-characters](../../../scripts/test-shared-characters.cjs) | 대역, 소스 검사 | `characters.visibility`, `character_saves` | 내 것이 아닌 ID만 조회, 0038 적용 전, 결과를 만든 회원 폴더에 저장 | 3 |
 | [drawing-styles](../../../scripts/test-drawing-styles.cjs) | API+대역 | `drawing_styles` | 잘못된 입력, 파일 되돌리기, 다른 탭의 변경, 0036 적용 전, 프롬프트와 이미지 순서, 공개 정보 | 8 |
 | [i18n](../../../scripts/test-i18n.cjs) | 단위 | `lib/i18n` | 언어 고르기, 문장 찾기, en·ja 누락과 자리표시(약관·정책·결제 포함), 크레딧 단가 문장, 토스트 | 7 |
 
@@ -223,7 +224,7 @@
 | 파일 | 형식 | 다루는 변수 | 구성 |
 | --- | --- | --- | --- |
 | [sprint-privacy-db](../../../scripts/sprint-privacy-db.cjs) | 격리 DB | `user.id`, 시간당 `created_at`, `characters.owner`, `generations.owner`, `corpus` | DB-01 역할 권한, LIMIT-01 동시 제출과 한도, OWN-01 타인 거부, RAG-01 공개 전환별 검색 |
-| [sprint-verify-db](../../../scripts/sprint-verify-db.cjs) | 격리 DB | 아래 SQL 9개 | SQL을 차례로 적용하고 검증 SQL이 `VERIFY_OK`를 내는지 확인 |
+| [sprint-verify-db](../../../scripts/sprint-verify-db.cjs) | 격리 DB | 아래 표의 **자동** SQL | SQL을 차례로 적용하고 검증 SQL이 `VERIFY_OK`를 내는지 확인 |
 | [e2e-sentry-smoke](../../../scripts/e2e-sentry-smoke.cjs) | 브라우저 + 로컬 Worker | 오류 보고 | 빌드한 앱의 오류를 로컬 수집기로 받아 확인 |
 | [e2e-workshop-rig-loading](../../../scripts/e2e-workshop-rig-loading.cjs) | 브라우저 | 작업실 모델 로딩 | 모델을 늦게 불러오는 동안의 캡처 보호 확인 |
 
@@ -248,7 +249,7 @@
 | 0013 | `corpus` | 수동 |
 | 0014 | 작가 작품 페이지 | 수동 |
 | 0015 | `withdrawn_accounts`, `run_after` | 자동 |
-| 0016 | `copy_state`, 비공개 이미지 `owner` | 수동 |
+| 0016 | `copy_state`, 비공개 이미지 `owner` | 자동 |
 | 0017 | AI 사용 기록 | 수동 |
 | 0018 | 작품 제목 | 수동 |
 | 0019, 0020 | 색인 작업 `status`, `kind`, `corpus` | 수동 |
@@ -261,7 +262,9 @@
 | 0028 | `saved_poses.visibility`, `result_generation_id`, 저장 자세·모음·좋아요의 테이블 권한 | 자동 |
 | 0029 | 지운 열과 함수가 없는지, 무료 차감·반환, 다시 만들기, 배달 실패 통지 | 자동 |
 | 0030 | `visual_index_jobs.source_revision`이 없는지, 색인 저장 함수의 권한 | 직접 |
+| 0036 | `drawing_styles` 개수·그림·권한, 파일 정리 | 자동 |
 | 0037 | `generations.kind`와 `visibility`, 저장 자세에 붙인 캐릭터 그림 | 자동 |
+| 0038 | `characters.visibility`, `character_saves`, 공유 중지·삭제·탈퇴·전체 파기 뒤의 캐릭터와 작품 | 자동 |
 
 ## 실행 방법
 

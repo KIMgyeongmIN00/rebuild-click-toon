@@ -10,8 +10,8 @@ const applyFeedSchema = require("./isolated-feed-schema.cjs");
 async function verify() {
   const dir = path.join(__dirname, "../supabase/bootstrap");
   const modules = fs.readdirSync(dir).filter((file) =>
-    /^(000[1-9]|001[05]|002[2356789]|003[127])_.*\.sql$/.test(file) && !file.endsWith("_verify.sql")).sort();
-  assert.equal(modules.length, 21);
+    /^(000[1-9]|001[056]|002[2356789]|003[12678])_.*\.sql$/.test(file) && !file.endsWith("_verify.sql")).sort();
+  assert.equal(modules.length, 24);
   const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
   const notices = [];
   const db = new PGlite({ extensions: { pgcrypto } });

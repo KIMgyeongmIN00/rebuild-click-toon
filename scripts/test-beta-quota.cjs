@@ -20,6 +20,7 @@ require.extensions[".ts"] = (mod, filename) => mod._compile(ts.transpileModule(
 let user = null;
 let rpcCalls = [];
 let owned = true;
+let shared = [];
 let rpcError = null;
 let uploads = 0;
 let demo = false;
@@ -55,6 +56,7 @@ Module._load = function (name, ...args) {
     uploadImage: (bucket, ...args) => db.storage.from(bucket).upload(...args),
     removeImages: (bucket, paths) => db.storage.from(bucket).remove(paths),
   };
+  if (name === "@/lib/server/character-access") return { sharedCharacters: async (_sb, userId, ids) => shared.filter((c) => c.user === userId && ids.includes(c.id)) };
   if (name === "@/lib/analytics/server") return { trackServer: () => {} };
   if (name === "@/lib/providers") return { adapters: { google: {}, openai: {} } };
   if (name === "@/lib/jobs/qstash") return { qstashConfigured: () => qstash, makeQstashQueue: () => queue };
@@ -156,6 +158,22 @@ test("metering does not bypass character ownership", async () => {
   user = { id: "user" }; rpcCalls = []; owned = false;
   assert.equal((await pose.POST(poseRequest())).status, 404);
   assert.equal(rpcCalls.length, 0);
+});
+
+test("another member's character is accepted only while this member may use it, and the work goes to this member's folder", async () => {
+  user = { id: "user" }; rpcCalls = []; owned = false;
+  try {
+    shared = [{ user: "someone-else", id: "char" }];
+    assert.equal((await pose.POST(poseRequest())).status, 404);
+    assert.equal(rpcCalls.length, 0);
+    shared = [{ user: "user", id: "char" }];
+    assert.equal((await pose.POST(poseRequest())).status, 202);
+    const [{ args }] = rpcCalls;
+    assert.equal(args.p_owner, "user");
+    assert.match(args.p_render_path, /^user\//);
+  } finally {
+    shared = []; owned = true;
+  }
 });
 
 test("both generation APIs return a clear conflict for an occupied slot", async () => {

@@ -13,15 +13,18 @@ export function viewOf(facing: Facing): CharacterView | null {
   return facing === "back" || facing.startsWith("back_") ? "back" : null;
 }
 
-/** At most one extra picture per character. A character seen from two different sides gets none. */
-export async function characterViews(sb: SupabaseClient, owner: string, pose: PoseState, ids: string[]): Promise<ViewReference[]> {
+/**
+ * At most one extra picture per character. A character seen from two different sides gets none.
+ * `ids` are the characters of an accepted generation: the database checked then that the member may use them.
+ */
+export async function characterViews(sb: SupabaseClient, pose: PoseState, ids: string[]): Promise<ViewReference[]> {
   const wanted = ids.flatMap((id, characterIndex) => {
     const views = new Set(pose.figures.filter((figure) => figure.characterId === id).map((figure) => viewOf(figureGeometry(figure, pose.camera).body.facing)));
     const [view] = views;
     return views.size === 1 && view ? [{ id, characterIndex, view }] : [];
   });
   if (!wanted.length) return [];
-  const { data, error } = await sb.from("character_assets").select("character_id,path").eq("owner", owner)
+  const { data, error } = await sb.from("character_assets").select("character_id,path")
     .in("character_id", wanted.map(({ id }) => id)).eq("kind", "back").order("created_at", { ascending: false })
     .retry(false); // optional: a slow retry would hold up the generation
   if (error) throw error;

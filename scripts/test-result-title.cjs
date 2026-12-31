@@ -53,6 +53,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return { RESULT_BUCKET: "results", serverSupabase: () => ({ from }) };
   if (name === "@/lib/server/result-images") return { resultImages: async () => new Map() };
+  if (name === "@/lib/server/character-access") return { sharedCharacters: async () => [] };
   if (name === "@/lib/server/feed") return { UUID: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i };
   if (name === "@/lib/server/log") return { logFailure: (scope) => logs.push(scope) };
   if (name.startsWith("@/")) return load.call(this, path.join(__dirname, "..", name.slice(2)) + ".ts", ...args);

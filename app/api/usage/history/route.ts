@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { serverSupabase } from "@/lib/supabase/server";
 import { resultImages, type ResultImage } from "@/lib/server/result-images";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { sharedCharacters } from "@/lib/server/character-access";
 import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
@@ -78,6 +79,7 @@ export async function GET(req: NextRequest) {
       const chars = await sb.from("characters").select("id,name,deleted_at").eq("owner", user.id).in("id", [...characterIds]);
       if (chars.error) throw chars.error;
       for (const c of chars.data ?? []) names.set(c.id, c.deleted_at ? "(삭제됨)" : c.name);
+      for (const c of await sharedCharacters(sb, user.id, [...characterIds].filter((id) => !names.has(id)))) names.set(c.id, c.name);
     }
     const castOf = new Map<string, string[]>();
     for (const link of [...(links.data ?? [])].sort((a, b) => a.sort - b.sort)) {

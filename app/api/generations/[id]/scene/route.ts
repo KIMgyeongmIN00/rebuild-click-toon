@@ -3,6 +3,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resumeCharacterIds, resumeSnapshot } from "@/lib/pose/resume-scene";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { sharedCharacters } from "@/lib/server/character-access";
 import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
@@ -38,7 +39,7 @@ export async function GET(
     if (!res.data || res.data.owner !== user.id || res.data.status !== "done")
       return NextResponse.json({ error: "not found" }, { status: 404 });
 
-    // Characters are the owner's own, never another user's; deleted ones are left unassigned.
+    // Only characters the member may use now: their own and saved shared ones. Others are left unassigned.
     const ids = resumeCharacterIds(res.data.pose);
     const live = new Set<string>();
     if (ids.length) {
@@ -46,6 +47,7 @@ export async function GET(
         .eq("owner", user.id).in("id", ids).is("deleted_at", null);
       if (chars.error) throw chars.error;
       for (const c of chars.data ?? []) live.add(c.id);
+      for (const c of await sharedCharacters(sb, user.id, ids.filter((id) => !live.has(id)))) live.add(c.id);
     }
     const result = resumeSnapshot(res.data, live);
     if (!result.ok)

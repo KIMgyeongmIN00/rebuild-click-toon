@@ -140,7 +140,7 @@ test("only a changed scene or a typed instruction counts as edited", () => {
 
 // ── The route, with an in-memory database that records every write ──
 
-let user, rows, characters, writes, queries;
+let user, rows, characters, writes, queries, shared;
 const db = {
   from(table) {
     const filters = [];
@@ -164,6 +164,7 @@ const mocks = {
   "next/server": { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } },
   "@/lib/supabase/server": { serverSupabase: () => db },
   "@/lib/supabase/session": { getSessionUser: async () => user },
+  "@/lib/server/character-access": { sharedCharacters: async (_sb, userId, ids) => shared.filter((c) => c.user === userId && ids.includes(c.id)) },
   "@/lib/pose/resume-scene": require("../lib/pose/resume-scene.ts"),
 };
 const sandbox = { exports: {}, console: { error: () => {} }, require: (name) => name in mocks ? mocks[name] : require(name) };
@@ -185,7 +186,7 @@ beforeEach(() => {
     // Another user's character with the same id must never count as live.
     { id: "char-1", owner: "intruder", deleted_at: null },
   ];
-  writes = []; queries = [];
+  writes = []; queries = []; shared = [];
 });
 
 test("the owner gets the scene; deleted characters come back unassigned; nothing is written", async () => {
@@ -199,6 +200,14 @@ test("the owner gets the scene; deleted characters come back unassigned; nothing
   assert.deepEqual(writes, []);
   assert.equal(JSON.stringify(rows), before);
   assert.ok(queries.some(([table, , key, value]) => table === "characters" && key === "owner" && value === "owner"));
+});
+
+test("a saved shared character stays assigned; one the member may not use does not", async () => {
+  characters = [{ id: "char-2", owner: "owner", deleted_at: null }];
+  shared = [{ user: "intruder", id: "char-1" }];
+  assert.deepEqual((await open(ID)).body.scene.pose.figures.map((f) => f.characterId), [null, "char-2"]);
+  shared = [{ user: "owner", id: "char-1" }];
+  assert.deepEqual((await open(ID)).body.scene.pose.figures.map((f) => f.characterId), ["char-1", "char-2"]);
 });
 
 test("a retry row opens like its root", async () => {

@@ -29,7 +29,7 @@ async function runDemoJob(generationId: string): Promise<void> {
 
     const { data: gen } = await sb
       .from("generations")
-      .select("kind, character_id, pose")
+      .select("kind, owner, pose")
       .eq("id", generationId)
       .single();
     const kind = (gen?.kind ?? "pose") as string;
@@ -37,7 +37,7 @@ async function runDemoJob(generationId: string): Promise<void> {
       ?.renderMode;
 
     const src = `${DEMO_PREFIX}/${pickDemoImage(kind, renderMode)}`;
-    const resultPath = `${gen?.character_id ?? "demo"}/${nanoid(12)}.png`;
+    const resultPath = `${gen?.owner ?? "demo"}/${nanoid(12)}.png`;
     const cp = await copyImage(RESULT_BUCKET, src, resultPath);
     if (cp.error) throw cp.error;
 

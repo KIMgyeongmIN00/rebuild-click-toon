@@ -42,6 +42,7 @@ Module._load = function (name, ...args) {
   if (name === "@/lib/ui/friendly-error" || name === "@/lib/server/log" || name === "@/lib/generation/title") return require(require("node:path").join(__dirname, "..", `${name.slice(2)}.ts`));
   if (name === "next/server") return { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } };
   if (name === "@opennextjs/cloudflare") return { getCloudflareContext: () => store.cloudflare };
+  if (name === "@/lib/server/character-access") return { sharedCharacters: async () => [] };
   if (name === "@/lib/server/work-genre") return { isMissingGenreColumn: () => false };
   if (name === "@/lib/supabase/session") return { getSessionUser: async () => user };
   if (name === "@/lib/supabase/server") return server;

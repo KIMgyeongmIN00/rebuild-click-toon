@@ -12,6 +12,7 @@
 | `service-policy.ts` | 화면에 보일 무료 생성 정책(0031). 1분 보관, 실패하면 마지막 값. 차감·제한 판단에는 쓰지 않는다 |
 | `composition-counts.ts` | 최근 7일 "이 구도로 만들기" 횟수 |
 | `saved-poses.ts` | 자세 저장 입력 검증(브라우저와 같은 스키마), 원작자 설명. 본인 화면은 `toEntries`(썸네일 주소 일괄 조회), 공개 응답은 `toPublicEntry`(공개 이미지 라우트, 스토리지 요청 없음) |
+| `character-access.ts` | 다른 회원이 공유했고 내가 담은 캐릭터 조회(0038 `shared_characters_for`). 내 캐릭터에 없는 ID만 묻고, 0038이 없으면 빈 목록. 생성 가능 여부의 최종 판단은 DB가 한다 |
 | `public-images.ts` | `/api/public-images/{saved\|result\|avatar}/{id}`가 내보낼 파일 위치. 지금 공개인 항목만(공개 결과, 또는 "결과 그림과 함께 공개"한 자세가 보여 주는 결과) |
 | `creators.ts` | 작가 프로필 조회(`ensure_creator_profiles`, 0012), 피드 항목 작가 붙이기, 버전이 붙은 아바타 공개 이미지 경로. 실패하면 작가 없이(링크 없는 "클릭툰 작가") |
 | `avatar-image.ts` | 프로필 사진 검사: WebP/JPEG 바이트만, 32~1024px, 100KB, 애니메이션 거부, EXIF·XMP·ICC·주석 제거(Worker는 디코딩하지 않는다). 크기 검사를 바꿔 자동 색인(`lib/rag/index-image.ts`)도 같은 정리 함수를 쓴다 |
@@ -22,7 +23,7 @@
 ## 결과 썸네일
 - Worker는 이미지를 디코딩하지 않는다(CPU 한도). 썸네일은 목록에서 원본을 처음 본 브라우저가 만들어 올린다(`components/result-thumb.tsx`). 없으면 `thumb_url`이 null이고 원본을 보여 준다.
 - 썸네일은 본인 목록(내 작품·캐릭터 상세·사용 내역·자세 저장 창)에서만 쓴다. 브라우저가 만든 파일이므로 공개 피드에는 쓰지 않는다.
-- 작품 삭제(`DELETE /api/generations/[id]`)와 회원 탈퇴 파일 큐가 썸네일을 지운다. 0015는 `generations.result_path`와 `results/<owner>/`·`results/<character_id>/`를 큐에 기록한다.
+- 작품 삭제(`DELETE /api/generations/[id]`)와 회원 탈퇴 파일 큐가 썸네일을 지운다. 0015는 `generations.result_path`와 `results/<owner>/`·`results/<character_id>/`를 큐에 기록한다. 결과와 입력 렌더는 만든 회원의 폴더(`<owner>/`)에 저장한다. 그 전 그림은 `<character_id>/`에 있다. 다른 회원의 작품에 쓰인 캐릭터의 원본 그림은 탈퇴해도 지우지 않는다(0038).
 
 ## 규칙
 - Server only. 공개 여부 확인 없이 다른 사람 데이터를 돌려주지 않는다.

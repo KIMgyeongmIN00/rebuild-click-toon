@@ -128,6 +128,7 @@ const mocks = {
     "@/types/pose": { MAX_FIGURES: 2, figureLayoutSchema: zod.z.any(), parsePoseState: () => ({}) },
     "@/types/character": { characterMetaSchema: { parse: () => ({}) } },
     "@/lib/server/work-genre": { followSourceSchema: { safeParse: () => ({ success: false }) }, recordFollow: async () => {} },
+    "@/lib/server/character-access": { sharedCharacters: async () => [] },
     "@/lib/generation/drawing-style": { drawingStylePaths: async () => null },
     "@/lib/generation/figures": { characterIdsFromPose: () => ["char"], unassignedFigureIds: () => [] },
     "@/lib/utils": { dataUrlToBuffer: () => ({ mime: "image/png", buffer: Buffer.from("x") }) },

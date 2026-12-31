@@ -4,6 +4,7 @@ import { z } from "zod";
 import { serverSupabase } from "@/lib/supabase/server";
 import { genreOfCharacter, type GenreId } from "@/lib/feed/genres";
 import { isMissingFeedbackSchema as isMissingFunction } from "@/lib/server/result-feedback";
+import { sharedCharacters } from "@/lib/server/character-access";
 import { logFailure } from "@/lib/server/log";
 
 /** True while 0034 is not applied: Postgres (42703) on select, PostgREST (PGRST204) on update. */
@@ -24,7 +25,8 @@ export async function saveGenre(owner: string, id: string, chosen: GenreId | nul
       if (error) { if (!isMissingGenreColumn(error)) logFailure("work genre", error); return undefined; }
       if (!data || data.genre || !isPublic) return data?.genre ?? null;
       const character = await sb.from("characters").select("meta").eq("id", data.character_id).eq("owner", owner).maybeSingle();
-      next = genreOfCharacter(character.data?.meta);
+      const [shared] = character.data ? [] : await sharedCharacters(sb, owner, [data.character_id]);
+      next = genreOfCharacter(character.data?.meta ?? shared?.meta);
       if (!next) return null;
     }
     const { error } = await sb.from("generations").update({ genre: next }).eq("id", id).eq("owner", owner);

@@ -22,6 +22,7 @@ import { isDemoMode } from "@/lib/demo";
 import { isPendingRef } from "@/lib/characters/concept-job";
 import { drawingStylePaths } from "@/lib/generation/drawing-style";
 import { FRIENDLY, figureLimitMessage } from "@/lib/ui/friendly-error";
+import { sharedCharacters } from "@/lib/server/character-access";
 import { logFailure } from "@/lib/server/log";
 
 export const runtime = "nodejs";
@@ -95,19 +96,20 @@ export async function POST(req: NextRequest) {
     if (!demo && !qstashConfigured())
       return NextResponse.json({ error: FRIENDLY.unavailable, code: "GENERATION_UNAVAILABLE" }, { status: 503 });
 
-    // 등장인물 전원이 본인 캐릭터인지 확인 — 한 명이라도 아니면 거절.
+    // 등장인물 전원이 본인 캐릭터이거나 저장해 둔 공유 캐릭터인지 확인 — 한 명이라도 아니면 거절.
     const charRes = await sb
       .from("characters")
       .select("id,owner,ref_path")
       .is("deleted_at", null)
       .in("id", characterIds);
     if (charRes.error) throw charRes.error;
-    const owned = new Set(
+    const usable = new Set(
       (charRes.data ?? [])
         .filter((c) => c.owner === user.id && !isPendingRef(c.ref_path))
         .map((c) => c.id as string),
     );
-    if (characterIds.some((id) => !owned.has(id)))
+    for (const c of await sharedCharacters(sb, user.id, characterIds.filter((id) => !usable.has(id)))) usable.add(c.id);
+    if (characterIds.some((id) => !usable.has(id)))
       return NextResponse.json(
         { error: FRIENDLY.characterNotFound },
         { status: 404 },
@@ -117,7 +119,7 @@ export async function POST(req: NextRequest) {
     if (pose.drawingStyleId && !await drawingStylePaths(sb, user.id, pose.drawingStyleId))
       return NextResponse.json({ error: FRIENDLY.drawingStyleNotFound, code: "DRAWING_STYLE_NOT_FOUND" }, { status: 404 });
 
-    // 대표 캐릭터 — 스토리지 경로 prefix와 갤러리 대표 이름에 쓰인다.
+    // 대표 캐릭터 — 갤러리 대표 이름에 쓰인다.
     const primaryId = characterIds[0];
 
     // 렌더 업로드
@@ -128,7 +130,8 @@ export async function POST(req: NextRequest) {
         : render.mime === "image/webp"
           ? "webp"
           : "png";
-    const renderPath = `${primaryId}/${nanoid(12)}.${renderExt}`;
+    // 그림을 만드는 회원의 폴더. 캐릭터를 만든 사람이 탈퇴해도 지워지지 않는다.
+    const renderPath = `${user.id}/${nanoid(12)}.${renderExt}`;
     const rup = await uploadImage(RENDER_BUCKET, renderPath, render.buffer, {
       contentType: render.mime,
       upsert: false,

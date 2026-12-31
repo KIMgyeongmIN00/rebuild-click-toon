@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+// 0001 기준이다. 0038이 외래 키와 사용 조건을 바꾸며, 그 동작은 0038_shared_characters_verify.sql이 확인한다.
 // 정적 계약 테스트: 실제 PostgreSQL 동시성·RLS·스토리지 검증을 대체하지 않는다.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");

@@ -3,6 +3,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/supabase/session";
 import { resultImages } from "@/lib/server/result-images";
 import { FRIENDLY } from "@/lib/ui/friendly-error";
+import { sharedCharacters } from "@/lib/server/character-access";
 import { logFailure } from "@/lib/server/log";
 import { isMissingGenreColumn } from "@/lib/server/work-genre";
 import { isMissingTitleColumn } from "@/lib/generation/title";
@@ -64,6 +65,7 @@ export async function GET(req: NextRequest) {
     ]);
     if (chars.error) throw chars.error;
     for (const c of chars.data ?? []) names.set(c.id, c.deleted_at ? "(삭제됨)" : c.name);
+    for (const c of await sharedCharacters(sb, user.id, charIds.filter((id) => !names.has(id)))) names.set(c.id, c.name);
 
     const items = rows.map((g) => ({
       id: g.id,
