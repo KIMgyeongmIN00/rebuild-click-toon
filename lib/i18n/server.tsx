@@ -17,7 +17,15 @@ export async function getT(): Promise<Translate> {
   return translator(locale, await loaders[locale]());
 }
 
-/** Around every screen that is translated. The www landing and the policies stay Korean. */
+const policies = { ko: async () => ({}), en: async () => (await import("./messages/policy.en.json")).default, ja: async () => (await import("./messages/policy.ja.json")).default };
+
+/** For the policy pages. Their long sentences are in files of their own, which the browser never fetches. */
+export async function getPolicyT(): Promise<Translate> {
+  const locale = await getLocale();
+  return translator(locale, await policies[locale]());
+}
+
+/** Around every screen that is translated. The www landing stays Korean. */
 export async function Localized({ children }: { children: ReactNode }) {
   return <LocaleProvider locale={await getLocale()}>{children}</LocaleProvider>;
 }

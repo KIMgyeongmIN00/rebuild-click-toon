@@ -117,7 +117,7 @@
 | [work-genre](../../../scripts/test-work-genre.cjs) | API+대역 | `generations.genre`, `generation_follows` | 공개할 때 장르 채우기·작가 선택, 따라 만들기 기록, 캐릭터 그림 공개 거절, 0034 적용 전 비교 | 5 |
 | [service-survey](../../../scripts/test-service-survey.cjs) | API+대역 | `service_surveys` | 비회원, 잘못된 값, 하루 한도, 0035 적용 전 비교 | 4 |
 | [drawing-styles](../../../scripts/test-drawing-styles.cjs) | API+대역 | `drawing_styles` | 잘못된 입력, 파일 되돌리기, 다른 탭의 변경, 0036 적용 전, 프롬프트와 이미지 순서, 공개 정보 | 8 |
-| [i18n](../../../scripts/test-i18n.cjs) | 단위 | `lib/i18n` | 언어 고르기, 문장 찾기, en·ja 누락과 자리표시, 토스트 | 5 |
+| [i18n](../../../scripts/test-i18n.cjs) | 단위 | `lib/i18n` | 언어 고르기, 문장 찾기, en·ja 누락과 자리표시(약관·정책·결제 포함), 크레딧 단가 문장, 토스트 | 7 |
 
 ### AI 분석, 검색과 품질 (30개 파일)
 
@@ -211,7 +211,7 @@
 | [service-survey-ui](../../../scripts/test-service-survey-ui.cjs) | 브라우저, 만든 세션 | 만족도 조사 카드 | 낮은 점수 이유, 높은 점수 바로 저장, 닫기, 프로필 메뉴에서 열기 | 1 |
 | [drawing-styles-ui](../../../scripts/test-drawing-styles-ui.cjs) | 브라우저, 만든 세션 | 내 그림체 | 만들기·관리·지우기, 작업실과 캐릭터 만들기에서 고르기, 적용 전·비회원 안내 | 1 |
 | [character-pictures-ui](../../../scripts/test-character-pictures-ui.cjs) | 브라우저, 만든 세션 | 캐릭터 상세 | 캐릭터가 나온 작품과 AI로 만든 캐릭터 그림이 따로 보이는지, 없을 때 숨김, PC와 390px 폭 | 3 |
-| [language-ui](../../../scripts/test-language-ui.cjs) | 브라우저, 만든 세션 | 화면 언어 | 브라우저 언어로 첫 표시, 바꿔도 고른 값 유지, 계정 저장, 새로고침 뒤 유지, 남은 한국어 없음, 390px 폭. 내 작품·마이페이지는 만든 세션으로 열 수 없어 빠져 있다 | 1 |
+| [language-ui](../../../scripts/test-language-ui.cjs) | 브라우저, 만든 세션 | 화면 언어 | 브라우저 언어로 첫 표시, 바꿔도 고른 값 유지, 계정 저장, 새로고침 뒤 유지, 남은 한국어 없음(약관·정책·요금제·결제 확인창·동의 화면 포함), 여러 브라우저 언어의 감지, 390px 폭. 내 작품·마이페이지·결제 복귀 화면은 만든 세션으로 열 수 없어 빠져 있다 | 1 |
 | [panel-width-ui](../../../scripts/test-panel-width-ui.cjs) | 브라우저 | 작업실 패널 너비 | 끌기·한계·키보드·두 번 누르기·새로고침 뒤 너비 비교 | 1 |
 | [pose-control-panel](../../../scripts/test-pose-control-panel.cjs) | 브라우저 | 작업실 패널 | 탭·자세 카드·조절·인원 한도 조작 | 1 |
 | [pose-ik-pins-ui](../../../scripts/test-pose-ik-pins-ui.cjs) | 브라우저 | 손발 고정 | 끌기·고정·되돌리기 뒤 자세 비교 | 1 |

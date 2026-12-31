@@ -8,6 +8,7 @@ terms · privacy · refund · cookies · photo. 렌더러는 `components/legal/p
 - **반드시 비로그인 공개**(www 랜딩 푸터와 앱의 결제 확인창·요금제·가입 화면 링크에서 누구나, PG 심사도 계정 없이 본다. 앱에는 푸터가 없다).
 - 문구 변경은 사용자 결정. 법적 판단이 필요한 문구는 초안만 제안한다.
 - 파일 상단 주석에 근거 법령과 맞춰야 할 코드(예: refund ↔ `payapp_refund_quote`)를 적는다.
+- 문구를 바꾸면 `lib/i18n/messages/policy.en.json`·`policy.ja.json`의 키와 번역도 함께 바꾼다. 시행일도 키다. 빠지면 `scripts/test-i18n.cjs`가 실패한다.
 - 사업자 정보는 `lib/legal/business.ts`의 `BUSINESS`만 쓴다.
 
 | 문서 | 맞춰야 할 것 |

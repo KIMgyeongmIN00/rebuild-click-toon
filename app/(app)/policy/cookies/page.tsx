@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PolicyDocument, type PolicySection } from "@/components/legal/policy-document";
 import { BUSINESS } from "@/lib/legal/business";
+import { getPolicyT } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 import { CookieSettingsButton } from "@/components/legal/cookie-settings-button";
 
 export const metadata: Metadata = {
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // 실제로 쓰는 쿠키 · 저장소가 바뀌면 이 표를 함께 고친다 (lib/analytics, lib/observability, components/cookie-consent).
-const SECTIONS: PolicySection[] = [
+const sections = (t: Translate): PolicySection[] => [
   {
     title: "1. 쿠키와 브라우저 저장소란",
     body: ["쿠키와 브라우저 저장소(localStorage)는 웹사이트가 이용자의 브라우저에 저장하는 작은 데이터입니다. 서비스는 로그인 유지 같은 꼭 필요한 기능과, 선택 항목인 이용 통계에만 사용합니다. 광고 쿠키는 쓰지 않습니다."],
@@ -39,14 +41,15 @@ const SECTIONS: PolicySection[] = [
   },
   {
     title: "4. 문의",
-    body: [`쿠키와 관련한 문의는 ${BUSINESS.email}로 보내 주세요.`],
+    body: [t("쿠키와 관련한 문의는 {0}로 보내 주세요.", BUSINESS.email)],
   },
 ];
 
-export default function CookiePolicyPage() {
+export default async function CookiePolicyPage() {
+  const t = await getPolicyT();
   return (
     <>
-      <PolicyDocument title="쿠키 정책" sections={SECTIONS} />
+      <PolicyDocument title="쿠키 정책" sections={sections(t)} t={t} />
       <div className="mx-auto -mt-4 w-full max-w-3xl px-5 pb-12 sm:px-8"><CookieSettingsButton /></div>
     </>
   );

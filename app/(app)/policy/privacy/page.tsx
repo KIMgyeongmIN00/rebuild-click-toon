@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PolicyDocument, type PolicySection } from "@/components/legal/policy-document";
 import { BUSINESS } from "@/lib/legal/business";
+import { getPolicyT } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const metadata: Metadata = {
   title: { absolute: "개인정보 처리방침 | 클릭툰" },
@@ -11,11 +13,11 @@ export const metadata: Metadata = {
 // 개인정보 보호법 제30조(처리방침) · 같은 법 시행령 제31조 기재 사항 기준.
 // 탈퇴 뒤 1년 보관 항목은 supabase/bootstrap/0026의 withdrawn_*·former_user_id와 맞춘다. 자동 파기는 아직 없다(docs/rebuild/todo.md).
 // 처리하는 항목이나 수탁자가 바뀌면 이 문서와 lib/legal/business.ts를 함께 고친다.
-const SECTIONS: PolicySection[] = [
+const sections = (t: Translate): PolicySection[] => [
   {
     title: "1. 처리하는 개인정보 항목과 목적",
     body: [
-      `${BUSINESS.legalName}(이하 "회사")는 ${BUSINESS.serviceName} 서비스(이하 "서비스")를 제공하기 위해 필요한 최소한의 개인정보만 처리합니다.`,
+      t("{0}(이하 \"회사\")는 {1} 서비스(이하 \"서비스\")를 제공하기 위해 필요한 최소한의 개인정보만 처리합니다.", BUSINESS.legalName, t(BUSINESS.serviceName)),
       {
         table: [
           ["구분", "항목", "목적", "근거"],
@@ -99,13 +101,13 @@ const SECTIONS: PolicySection[] = [
     title: "6. 이용자의 권리와 행사 방법",
     body: [
       "이용자는 언제든지 자신의 개인정보 열람, 정정, 삭제, 처리 정지와 동의 철회를 요구할 수 있습니다(개인정보 보호법 제35조~제37조).",
-      `마이페이지에서 직접 확인하거나 회원 탈퇴를 할 수 있고, ${BUSINESS.email}로 요청하면 10일 이내에 처리 결과를 알려 드립니다. 대리인을 통해서도 요청할 수 있으며, 이 경우 위임장을 함께 보내 주세요.`,
+      t("마이페이지에서 직접 확인하거나 회원 탈퇴를 할 수 있고, {0}로 요청하면 10일 이내에 처리 결과를 알려 드립니다. 대리인을 통해서도 요청할 수 있으며, 이 경우 위임장을 함께 보내 주세요.", BUSINESS.email),
       "법령에서 보관을 정한 정보는 삭제를 요구해도 그 기간 동안 보관하며, 그 이유를 알려 드립니다.",
     ],
   },
   {
     title: "7. 만 14세 미만 아동",
-    body: ["서비스는 만 14세 이상만 가입할 수 있으며, 회원가입 시 만 14세 이상임을 확인합니다. 만 14세 미만 아동의 개인정보는 수집하지 않으며, 만 14세 미만이 가입한 사실이 확인되거나 보호자(법정대리인)가 삭제를 요청하면 즉시 해당 계정을 정지하고 개인정보를 파기합니다. 다만 법령에 따라 보관해야 하는 기록은 제2항에 따라 분리해 보관합니다.", `보호자의 삭제 요청은 ${BUSINESS.privacyOfficer.email}로 보내 주세요.`],
+    body: ["서비스는 만 14세 이상만 가입할 수 있으며, 회원가입 시 만 14세 이상임을 확인합니다. 만 14세 미만 아동의 개인정보는 수집하지 않으며, 만 14세 미만이 가입한 사실이 확인되거나 보호자(법정대리인)가 삭제를 요청하면 즉시 해당 계정을 정지하고 개인정보를 파기합니다. 다만 법령에 따라 보관해야 하는 기록은 제2항에 따라 분리해 보관합니다.", t("보호자의 삭제 요청은 {0}로 보내 주세요.", BUSINESS.privacyOfficer.email)],
   },
   {
     title: "8. 쿠키 등 자동 수집 장치",
@@ -126,7 +128,7 @@ const SECTIONS: PolicySection[] = [
   {
     title: "10. 개인정보 보호책임자",
     body: [
-      `개인정보 보호책임자: ${BUSINESS.privacyOfficer.name} (${BUSINESS.privacyOfficer.title}) · 전화 ${BUSINESS.privacyOfficer.phone} · 이메일 ${BUSINESS.privacyOfficer.email}`,
+      t("개인정보 보호책임자: {0} ({1}) · 전화 {2} · 이메일 {3}", BUSINESS.privacyOfficer.name, t(BUSINESS.privacyOfficer.title), BUSINESS.privacyOfficer.phone, BUSINESS.privacyOfficer.email),
       "개인정보 관련 문의, 불만, 피해 구제는 위 책임자에게 연락해 주시면 지체 없이 답변 · 처리합니다.",
     ],
   },
@@ -143,6 +145,7 @@ const SECTIONS: PolicySection[] = [
   },
 ];
 
-export default function PrivacyPage() {
-  return <PolicyDocument title="개인정보 처리방침" intro={`${BUSINESS.legalName}는 개인정보 보호법 등 관계 법령을 지키며, 이용자의 개인정보를 소중하게 다룹니다.`} sections={SECTIONS} />;
+export default async function PrivacyPage() {
+  const t = await getPolicyT();
+  return <PolicyDocument title="개인정보 처리방침" intro={t("{0}는 개인정보 보호법 등 관계 법령을 지키며, 이용자의 개인정보를 소중하게 다룹니다.", BUSINESS.legalName)} sections={sections(t)} t={t} />;
 }

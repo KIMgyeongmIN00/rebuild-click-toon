@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PolicyDocument, type PolicySection } from "@/components/legal/policy-document";
 import { BUSINESS } from "@/lib/legal/business";
+import { getPolicyT } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const metadata: Metadata = {
   title: { absolute: "이용약관 | 클릭툰" },
@@ -9,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 // 「약관의 규제에 관한 법률」, 전자상거래법, 콘텐츠산업진흥법(콘텐츠이용자보호지침) 기준.
-const SECTIONS: PolicySection[] = [
+const sections = (t: Translate): PolicySection[] => [
   {
     title: "제1조 (목적)",
-    body: [`이 약관은 ${BUSINESS.legalName}(이하 "회사")가 운영하는 ${BUSINESS.serviceName}(이하 "서비스")의 이용 조건과 절차, 회사와 회원의 권리 · 의무 및 책임을 정합니다.`],
+    body: [t("이 약관은 {0}(이하 \"회사\")가 운영하는 {1}(이하 \"서비스\")의 이용 조건과 절차, 회사와 회원의 권리 · 의무 및 책임을 정합니다.", BUSINESS.legalName, t(BUSINESS.serviceName))],
   },
   {
     title: "제2조 (용어)",
@@ -92,16 +94,17 @@ const SECTIONS: PolicySection[] = [
   {
     title: "제11조 (분쟁 해결과 관할)",
     body: [
-      `서비스 이용과 관련한 문의 · 불만은 ${BUSINESS.email} 또는 ${BUSINESS.phone}로 접수하며, 회사는 지체 없이 처리 결과를 알립니다.`,
+      t("서비스 이용과 관련한 문의 · 불만은 {0} 또는 {1}로 접수하며, 회사는 지체 없이 처리 결과를 알립니다.", BUSINESS.email, BUSINESS.phone),
       "분쟁이 해결되지 않으면 회원은 한국소비자원 또는 콘텐츠분쟁조정위원회에 조정을 신청할 수 있습니다. 소송은 민사소송법에 따른 관할 법원에 제기하며, 이 약관은 대한민국 법률에 따릅니다.",
     ],
   },
   {
     title: "부칙",
-    body: [`이 약관은 시행일부터 적용합니다. 사업자: ${BUSINESS.legalName} · 대표 ${BUSINESS.representative} · ${BUSINESS.address} · 사업자등록번호 ${BUSINESS.registrationNumber} · 통신판매업 ${BUSINESS.mailOrderNumber}`],
+    body: [t("이 약관은 시행일부터 적용합니다. 사업자: {0} · 대표 {1} · {2} · 사업자등록번호 {3} · 통신판매업 {4}", BUSINESS.legalName, BUSINESS.representative, BUSINESS.address, BUSINESS.registrationNumber, BUSINESS.mailOrderNumber)],
   },
 ];
 
-export default function TermsPage() {
-  return <PolicyDocument title="이용약관" sections={SECTIONS} />;
+export default async function TermsPage() {
+  const t = await getPolicyT();
+  return <PolicyDocument title="이용약관" sections={sections(t)} t={t} />;
 }

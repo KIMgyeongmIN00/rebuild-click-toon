@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getPolicyT } from "@/lib/i18n/server";
+import { TranslationNote } from "@/components/legal/policy-document";
 
 export const metadata: Metadata = {
   title: { absolute: "사진 처리 안내 | 클릭툰" },
@@ -20,16 +22,18 @@ const SECTIONS: { title: string; body: string[] }[] = [
   { title: "올리기 전에 확인해 주세요", body: ["직접 찍었거나 사용할 권리가 있는 사진만 올려 주세요. 다른 사람의 얼굴이 담긴 사진은 그 사람의 동의를 받아 주세요."] },
 ];
 
-export default function PhotoPolicyPage() {
+export default async function PhotoPolicyPage() {
+  const t = await getPolicyT();
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8 sm:py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">사진 처리 안내</h1>
-      <p className="mt-2 text-sm text-[var(--muted)]">포즈 작업실의 &ldquo;사진에서 자세 가져오기&rdquo;에 올린 사진을 이렇게 처리해요.</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("사진 처리 안내")}</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">{t("포즈 작업실의 “사진에서 자세 가져오기”에 올린 사진을 이렇게 처리해요.")}</p>
+      <TranslationNote t={t} />
       <div className="mt-8 space-y-6">
         {SECTIONS.map((section) => (
           <section key={section.title} className="space-y-2">
-            <h2 className="text-base font-semibold">{section.title}</h2>
-            {section.body.map((line) => <p key={line} className="text-sm leading-relaxed text-[var(--muted)]">{line}</p>)}
+            <h2 className="text-base font-semibold">{t(section.title)}</h2>
+            {section.body.map((line) => <p key={line} className="text-sm leading-relaxed text-[var(--muted)]">{t(line)}</p>)}
           </section>
         ))}
       </div>

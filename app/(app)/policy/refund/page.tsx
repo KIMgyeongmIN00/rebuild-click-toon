@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PolicyDocument, type PolicySection } from "@/components/legal/policy-document";
 import { BUSINESS } from "@/lib/legal/business";
+import { getPolicyT } from "@/lib/i18n/server";
+import type { Translate } from "@/lib/i18n/translate";
 
 export const metadata: Metadata = {
   title: { absolute: "환불 정책 | 클릭툰" },
@@ -10,11 +12,11 @@ export const metadata: Metadata = {
 
 // 전자상거래법 제17조 · 제18조, 콘텐츠산업진흥법 및 콘텐츠이용자보호지침, 민법 제5조 기준.
 // 환불 금액 계산은 DB 함수 payapp_refund_quote(supabase/bootstrap/0007)와 같아야 한다.
-const SECTIONS: PolicySection[] = [
+const sections = (t: Translate): PolicySection[] => [
   {
     title: "1. 적용 범위",
     body: [
-      `이 정책은 ${BUSINESS.legalName}(이하 "회사")가 판매하는 ${BUSINESS.serviceName} 1개월 이용권(Basic · Pro · Studio)의 결제 취소, 청약철회와 환불에 적용됩니다.`,
+      t("이 정책은 {0}(이하 \"회사\")가 판매하는 {1} 1개월 이용권(Basic · Pro · Studio)의 결제 취소, 청약철회와 환불에 적용됩니다.", BUSINESS.legalName, t(BUSINESS.serviceName)),
       "이 정책에 없는 사항은 「전자상거래 등에서의 소비자보호에 관한 법률」(전자상거래법), 「콘텐츠산업진흥법」과 콘텐츠이용자보호지침 등 관계 법령을 따르며, 법령보다 이용자에게 불리한 부분은 효력이 없습니다.",
     ],
   },
@@ -61,7 +63,7 @@ const SECTIONS: PolicySection[] = [
   {
     title: "7. 환불 신청과 처리",
     body: [
-      `환불은 ${BUSINESS.email} 또는 ${BUSINESS.phone}로 신청해 주세요. 가입 이메일과 주문번호(마이페이지 > 결제 내역)를 함께 알려 주시면 빠르게 처리됩니다.`,
+      t("환불은 {0} 또는 {1}로 신청해 주세요. 가입 이메일과 주문번호(마이페이지 > 결제 내역)를 함께 알려 주시면 빠르게 처리됩니다.", BUSINESS.email, BUSINESS.phone),
       "회사는 신청을 받은 날부터 3영업일 이내에 결제대행사를 통해 결제를 취소(부분 취소)합니다. 카드사 · 결제 수단에 따라 실제 환불 반영까지 며칠이 더 걸릴 수 있습니다.",
       "이용 중인 이용권이 있는 상태에서 또 결제된 경우(동시 결제 등) 나중 결제는 자동으로 전액 취소됩니다.",
     ],
@@ -72,6 +74,7 @@ const SECTIONS: PolicySection[] = [
   },
 ];
 
-export default function RefundPolicyPage() {
-  return <PolicyDocument title="환불 정책" sections={SECTIONS} />;
+export default async function RefundPolicyPage() {
+  const t = await getPolicyT();
+  return <PolicyDocument title="환불 정책" sections={sections(t)} t={t} />;
 }

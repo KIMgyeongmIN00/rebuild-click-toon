@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/lib/ui/use-dialog-focus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/ui/toast";
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import { Button } from "@/components/ui/button";
 import type { PlanOffer } from "@/lib/payments/monthly-plans";
 import { FRIENDLY, serverMessage } from "@/lib/ui/friendly-error";
@@ -51,6 +53,7 @@ function openPopup(): Window | null {
 
 export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; signedIn: boolean; priceNote: string }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -140,54 +143,54 @@ export function PayAppButton({ plan, signedIn, priceNote }: { plan: PlanOffer; s
     }
   }
 
-  const price = plan.price.toLocaleString("ko-KR");
+  const price = t("{0}원", plan.price.toLocaleString(t.tag));
   return <>
-    <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/pricing"); return; } setAgreed(false); setOpen(true); }}>결제하기</Button>
+    <Button className="w-full" onClick={() => { if (!signedIn) { router.push("/login?next=/pricing"); return; } setAgreed(false); setOpen(true); }}>{t("결제하기")}</Button>
     {open && (
       <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop)] sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget && !started) close(); }}>
         {started ? (
           <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-waiting-title" className="w-full max-w-sm rounded-t-xl bg-[var(--background)] p-6 text-center shadow-xl sm:rounded-xl">
-            <h2 id="pay-waiting-title" className="text-lg font-semibold">결제창에서 결제를 진행해 주세요</h2>
-            <p className="mt-2 text-sm text-[var(--muted)]">{plan.name} 1개월 이용권 · {price}원</p>
+            <h2 id="pay-waiting-title" className="text-lg font-semibold">{t("결제창에서 결제를 진행해 주세요")}</h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">{t("{0} 1개월 이용권", plan.name)} · {price}</p>
             <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
-              {popupClosed ? "결제창이 닫혔어요. 결제를 마쳤다면 확인되는 대로 이 화면이 넘어가요." : "결제가 끝나면 이 화면이 자동으로 넘어가요."}
+              {popupClosed ? t("결제창이 닫혔어요. 결제를 마쳤다면 확인되는 대로 이 화면이 넘어가요.") : t("결제가 끝나면 이 화면이 자동으로 넘어가요.")}
             </p>
             <div className="mt-5 flex gap-2">
-              <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>닫기</Button>
-              <Button className="flex-1" disabled={busy} onClick={() => { if (popup.current && !popup.current.closed) popup.current.focus(); else void pay(started.orderId); }}>{busy ? "결제창 여는 중…" : popupClosed ? "결제창 다시 열기" : "결제창 보기"}</Button>
+              <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>{t("닫기")}</Button>
+              <Button className="flex-1" disabled={busy} onClick={() => { if (popup.current && !popup.current.closed) popup.current.focus(); else void pay(started.orderId); }}>{busy ? t("결제창 여는 중…") : popupClosed ? t("결제창 다시 열기") : t("결제창 보기")}</Button>
             </div>
           </div>
         ) : (
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="pay-confirm-title" className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-xl bg-[var(--background)] p-6 shadow-xl sm:rounded-xl">
-          <h2 id="pay-confirm-title" className="text-lg font-semibold">결제 전 확인</h2>
+          <h2 id="pay-confirm-title" className="text-lg font-semibold">{t("결제 전 확인")}</h2>
           {/* 전자상거래법 제13조 거래조건, 제17조제6항 청약철회 제한 사전 고지 */}
           <dl className="mt-4 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] text-sm">
             {[
-              ["상품", `클릭툰 ${plan.name} 1개월 이용권`],
-              ["결제 금액", `${price}원 (부가세 포함, 1회 결제)`],
-              ["제공 내용", `크레딧 ${plan.credits.toLocaleString("ko-KR")}개 (${priceNote})`],
-              ["이용 기간", "결제가 확인된 때부터 1개월. 자동으로 갱신되거나 다시 결제되지 않아요."],
-              ["크레딧 소멸", "이용 기간이 끝나면 남은 유료 크레딧은 사라져요."],
-              ["재구매", "이용 기간 중에는 다른 플랜을 살 수 없어요."],
+              [t("상품"), t("클릭툰 {0} 1개월 이용권", plan.name)],
+              [t("결제 금액"), t("{0} (부가세 포함, 1회 결제)", price)],
+              [t("제공 내용"), t("크레딧 {0}개 ({1})", plan.credits.toLocaleString(t.tag), t(priceNote))],
+              [t("이용 기간"), t("결제가 확인된 때부터 1개월. 자동으로 갱신되거나 다시 결제되지 않아요.")],
+              [t("크레딧 소멸"), t("이용 기간이 끝나면 남은 유료 크레딧은 사라져요.")],
+              [t("재구매"), t("이용 기간 중에는 다른 플랜을 살 수 없어요.")],
             ].map(([term, detail]) => (
               <div key={term} className="flex gap-3 px-4 py-3"><dt className="w-20 shrink-0 text-[var(--muted)]">{term}</dt><dd>{detail}</dd></div>
             ))}
           </dl>
           <div className="mt-4 space-y-1 rounded-lg bg-[var(--surface-2)] p-4 text-xs leading-relaxed text-[var(--muted)]">
-            <p className="font-semibold text-[var(--foreground)]">청약철회 · 환불</p>
-            <p>· 결제일부터 7일 이내이고 크레딧을 쓰지 않았다면 전액 환불돼요.</p>
-            <p>· 일부 썼다면 남은 크레딧 비율만큼 환불돼요 (결제 금액 × 남은 크레딧 ÷ 지급 크레딧).</p>
-            <p>· 생성이 완료되어 쓴 크레딧은 디지털 콘텐츠 제공이 시작된 것이라 청약철회가 제한돼요. 서비스 오류로 실패한 생성은 크레딧이 자동으로 돌아와요.</p>
-            <p>· 환불되면 플랜과 남은 크레딧은 회수돼요. 자세한 내용은 <Link href="/policy/refund" target="_blank" className="underline">환불 정책</Link>을 확인해 주세요.</p>
+            <p className="font-semibold text-[var(--foreground)]">{t("청약철회 · 환불")}</p>
+            <p>{t("· 결제일부터 7일 이내이고 크레딧을 쓰지 않았다면 전액 환불돼요.")}</p>
+            <p>{t("· 일부 썼다면 남은 크레딧 비율만큼 환불돼요 (결제 금액 × 남은 크레딧 ÷ 지급 크레딧).")}</p>
+            <p>{t("· 생성이 완료되어 쓴 크레딧은 디지털 콘텐츠 제공이 시작된 것이라 청약철회가 제한돼요. 서비스 오류로 실패한 생성은 크레딧이 자동으로 돌아와요.")}</p>
+            <p>{rich(t("· 환불되면 플랜과 남은 크레딧은 회수돼요. 자세한 내용은 {0}을 확인해 주세요."), <Link key="refund" href="/policy/refund" target="_blank" className="underline">{t("환불 정책")}</Link>)}</p>
           </div>
           <label className="mt-4 flex items-start gap-2 text-sm">
             <input type="checkbox" className=" h-4 w-4 accent-[var(--accent)]" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
-            <span>위 내용과 <Link href="/policy/terms" target="_blank" className="underline">이용약관</Link>, <Link href="/policy/refund" target="_blank" className="underline">환불 정책</Link>, <Link href="/policy/privacy" target="_blank" className="underline">개인정보 처리방침</Link>을 확인했으며 결제에 동의합니다. (필수)</span>
+            <span>{rich(t("위 내용과 {0}, {1}, {2}을 확인했으며 결제에 동의합니다. (필수)"), <Link key="terms" href="/policy/terms" target="_blank" className="underline">{t("이용약관")}</Link>, <Link key="refund" href="/policy/refund" target="_blank" className="underline">{t("환불 정책")}</Link>, <Link key="privacy" href="/policy/privacy" target="_blank" className="underline">{t("개인정보 처리방침")}</Link>)}</span>
           </label>
-          <p className="mt-2 text-[11px] text-[var(--muted)]">결제는 전자결제대행사 페이앱((주)유디아이디)의 결제창에서 진행돼요.</p>
+          <p className="mt-2 text-[11px] text-[var(--muted)]">{t("결제는 전자결제대행사 페이앱((주)유디아이디)의 결제창에서 진행돼요.")}</p>
           <div className="mt-5 flex gap-2">
-            <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>닫기</Button>
-            <Button className="flex-1" disabled={!agreed || busy} onClick={() => void pay()}>{busy ? "결제창 여는 중…" : `${price}원 결제하기`}</Button>
+            <Button variant="secondary" className="flex-1" disabled={busy} onClick={close}>{t("닫기")}</Button>
+            <Button className="flex-1" disabled={!agreed || busy} onClick={() => void pay()}>{busy ? t("결제창 여는 중…") : t("{0} 결제하기", price)}</Button>
           </div>
         </div>
         )}
