@@ -68,6 +68,20 @@ export async function downloadAsPng(url: string, filename: string) {
   }
 }
 
+/** Saves the file as it is stored, without redrawing it. False when it could not be read. */
+export async function downloadOriginal(url: string, filename: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) return false;
+    const href = URL.createObjectURL(await response.blob());
+    saveHref(href, filename);
+    setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export type ResultDownload = "saved" | "missing" | "failed";
 
 /**

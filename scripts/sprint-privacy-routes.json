@@ -8,7 +8,7 @@
   "gateway": ["POST payments/payapp/feedback"],
   "development": ["GET dev/ultimate-rig"],
   "demoSecret": ["GET admin/demo"],
-  "admin": ["POST admin/payments/[orderId]/refund", "POST admin/policy"],
+  "admin": ["POST admin/payments/[orderId]/refund", "POST admin/policy", "GET admin/images", "GET admin/images/[id]"],
   "signed": ["POST jobs/failed", "POST jobs/publish", "POST jobs/index", "POST jobs/pose-example", "POST jobs/reap", "POST jobs/run"],
   "memberInteraction": [
     "POST generations/[id]/like", "DELETE generations/[id]/like", "POST saved-poses/[id]/like", "DELETE saved-poses/[id]/like",

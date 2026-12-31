@@ -99,6 +99,7 @@
 | [feed-pagination](../../../scripts/test-feed-pagination.cjs) | API+대역 | 피드 페이지, 정렬·기간·장르 | 주소 읽기, 다음 페이지 값, 중복 제거, 0034 적용 전 비교 | 11 |
 | [character-creation](../../../scripts/test-character-creation.cjs) | API+대역 | `characters.meta`·`ref_path`, `generations.pose`, `character_assets.kind` | 고르기 규칙, 프롬프트와 이미지 순서, 생성 요청, 그림을 기다리는 캐릭터 정리, 옆·뒤 저장 비교 | 14 |
 | [character-limit](../../../scripts/test-character-limit.cjs) | API+대역 | `service_policy.character_daily_limit`, `app_metadata.role` | 등록 전 횟수 사용, 초과 시 저장 0건, 실패 시 반환, 예시 파일만 제외, 관리자만 정책 변경 | 5 |
+| [admin-images](../../../scripts/test-admin-images.cjs) | API+대역 | `image_object_map`, `app_metadata.role` | 관리자만 목록·원본 조회, 25장씩 커서, 지운 이미지 제외, 소유자·경로 노출 0건 | 5 |
 | [service-policy](../../../scripts/test-service-policy.cjs) | 모듈+대역, 소스 검사 | `service_policy`, `plans.daily_free_credits` | 1분 보관, 실패·잘못된 값이면 마지막 값, 화면 코드에 정책 숫자 0건 | 3 |
 | [home-feed-ssr](../../../scripts/test-home-feed-ssr.cjs) | 모듈+대역, 소스 검사 | 홈 첫 피드 | 비회원·회원별 첫 HTML 항목, DB 오류·지연, 캐시하지 않음, 순서 유지 확인 | 6 |
 | [feed-suggestions](../../../scripts/test-feed-suggestions.cjs) | 순수 계산 | 검색 추천 | 검색어별 추천 순서 비교 | 5 |

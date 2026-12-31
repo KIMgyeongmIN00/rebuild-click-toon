@@ -81,6 +81,13 @@ export async function readPrivateImage(owner: string, id: string, ifNoneMatch?: 
   return readMappedImage(r2Bucket(), map, ifNoneMatch);
 }
 
+/** Any image that is not deleted, by its map id. No ownership check: only for routes that require an administrator. */
+export async function readStoredImage(id: string, ifNoneMatch?: string | null): Promise<Response> {
+  const { data, error } = await serverSupabase().from("image_object_map").select(MAP_FIELDS).eq("id", id).maybeSingle();
+  if (error) throw new Error("Image mapping lookup failed");
+  return data ? readMappedImage(r2Bucket(), data as Mapping, ifNoneMatch) : EMPTY_IMAGE();
+}
+
 export async function downloadImage(bucket: string, path: string): Promise<{ data: Blob | null; error: Error | null }> {
   try {
     const response = await readImage(bucket, path);

@@ -9,6 +9,7 @@ const PAGES = [
   ["/admin/generations", "생성 작업"],
   ["/admin/ai-usage", "AI 사용량"],
   ["/admin/feedback", "결과 피드백"],
+  ["/admin/images", "이미지"],
 ] as const;
 
 export function AdminNav() {

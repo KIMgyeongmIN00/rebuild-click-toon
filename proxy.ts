@@ -12,7 +12,7 @@ import { isPublicPath } from "@/lib/supabase/public-paths";
 
 const PROTECTED_PAGES = new Set([
   "/gallery", "/me", "/charge/fail", "/charge/success",
-  "/admin/ai-usage", "/admin/feedback", "/admin/generations", "/admin/payments", "/admin/policy",
+  "/admin/ai-usage", "/admin/feedback", "/admin/generations", "/admin/images", "/admin/payments", "/admin/policy",
 ]);
 
 // 등록되지 않은 경로로 내부 이동해 Next의 루트 not-found.tsx를 렌더링한다.

@@ -28,7 +28,7 @@
 | `creators/[id]` | 작가 공개 프로필 + 공개 작품 24개씩(`creator_works_page_v2`, `?before=`에 시각과 작품 ID를 함께 전달). 응답은 `PublicAuthor`·`CreatorWork` 키만(`scripts/test-creator-profile.cjs`) |
 | `profile/`, `profile/avatar` | 내 닉네임 조회·변경(`PATCH`, 중복은 `NICKNAME_TAKEN`), 프로필 사진 올리기·지우기(`PUT`/`DELETE`, 논리 경로 `avatars/<public_id>/`를 유지하고 R2에 저장. 실제 교체한 객체만 DB 경로 비교 뒤 삭제) |
 | `account/delete` | 회원 탈퇴 RPC(0015, 0026에서 갱신). 내부 기록 보관과 파일 삭제 큐 기록을 한 트랜잭션에서 처리한다 |
-| `admin/demo`, `admin/payments/[orderId]/refund`, `admin/policy` | 시연 모드 토글, 관리자 환불, 운영 정책 값 변경(`change_service_policy`). 뒤의 둘은 `isAdmin` 필수 |
+| `admin/demo`, `admin/payments/[orderId]/refund`, `admin/policy` | 시연 모드 토글, 관리자 환불, 운영 정책 값 변경(`change_service_policy`), 저장된 모든 이미지의 목록과 원본(`admin/images`, `admin/images/[id]`). 시연 토글을 뺀 나머지는 `isAdmin` 필수 |
 | `geo/` | 국외 접속 판단(쿠키 동의 배너) |
 | `dev/ultimate-rig` | 개발 전용 |
 
